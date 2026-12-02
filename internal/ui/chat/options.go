@@ -74,18 +74,21 @@ func New(initialMessages []llm.Message, stream StreamFunc, w Wiring) Model {
 		verbosity: verbosityNormal,
 		atBottom:  true,
 		copyFn:    clipboard.Copy,
-		// On unless the config says otherwise: unlike mouse reporting, a
-		// notification takes nothing away, and it cannot fire while anyone is
-		// looking at the screen.
-		notifyOn: !w.NotifyOff,
-		// On unless the config says otherwise, for the same reason: naming
-		// the tab takes nothing away, and the reader with eight of them cannot
-		// ask for it once they are lost among the others (terminal.go).
-		windowTitleOn: !w.WindowTitleOff,
-		pointer:       pointerState{mouseOn: !w.MouseOff},
-		windowDir:     sessionDir(),
-		pasteLines:    attachment.DefaultPasteLines,
-		pasteColumns:  attachment.DefaultPasteColumns,
+		terminalState: terminalState{
+			// On unless the config says otherwise: unlike mouse reporting, a
+			// notification takes nothing away, and it cannot fire while anyone
+			// is looking at the screen.
+			notifyOn: !w.NotifyOff,
+			// On unless the config says otherwise, for the same reason: naming
+			// the tab takes nothing away, and the reader with eight of them
+			// cannot ask for it once they are lost among the others
+			// (terminal.go).
+			windowTitleOn: !w.WindowTitleOff,
+			windowDir:     sessionDir(),
+		},
+		pointer:      pointerState{mouseOn: !w.MouseOff},
+		pasteLines:   attachment.DefaultPasteLines,
+		pasteColumns: attachment.DefaultPasteColumns,
 		// Every session records what it changes; the wiring may swap in a
 		// store with a different bound, or one persisted into the local store.
 		changes:     changeset.New(changeset.DefaultMaxBytes),

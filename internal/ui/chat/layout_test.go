@@ -321,7 +321,7 @@ func TestLayout_RailSettingIsHeldToTheLadder(t *testing.T) {
 		{0, 200, 64},   // auto is the ladder
 		{-5, 200, 64},  // so is a number that is not one
 	} {
-		m := Model{railCols: c.set}
+		m := Model{terminalState: terminalState{railCols: c.set}}
 		if got := m.railWidth(c.content); got != c.want {
 			t.Errorf("set %d at content %d: rail is %d columns, want %d",
 				c.set, c.content, got, c.want)

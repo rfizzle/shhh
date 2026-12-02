@@ -174,16 +174,16 @@ func lowerFirst(s string) string {
 // reason there is nothing to hear when there is one. A setting that is on and
 // silent is the case worth explaining: the terminal is the half of this that
 // shhh does not control.
-func (m Model) notifyStatus() string {
-	if !m.notifyOn {
+func (t terminalState) notifyStatus() string {
+	if !t.notifyOn {
 		return "off"
 	}
 	switch {
-	case !m.caps.Asked:
+	case !t.caps.Asked:
 		return "on, but there is no terminal to notify"
-	case !m.away && !m.caps.FocusEvents:
+	case !t.away && !t.caps.FocusEvents:
 		return "on, but this terminal has not reported focus — nothing will fire until it does"
-	case m.caps.Notifications:
+	case t.caps.Notifications:
 		return "on (OSC 99)"
 	}
 	return "on (OSC 777, the blind fallback)"

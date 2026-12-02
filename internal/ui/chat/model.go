@@ -30,7 +30,6 @@ import (
 	"github.com/rfizzle/shhh/internal/storage"
 	"github.com/rfizzle/shhh/internal/tools"
 	"github.com/rfizzle/shhh/internal/tree"
-	"github.com/rfizzle/shhh/internal/ui/caps"
 	"github.com/rfizzle/shhh/internal/ui/components"
 	"github.com/rfizzle/shhh/internal/ui/keys"
 )
@@ -1005,25 +1004,9 @@ type Model struct {
 	// keyList is what `?` opened over a card or reading mode (keylist.go),
 	// and the surface it goes back to; nil while no list is open.
 	keyList *keyListView
-	// caps is what this terminal told shhh it can do — inline images,
-	// desktop notifications, focus events. It is asked once,
-	// when the program hands over its environment, and the replies land
-	// wherever they land. `/ui terminal` reads it, and so does the desktop
-	// notification the session raises when you are not there, which is the
-	// OSC 99 answer being spent.
-	caps caps.Terminal
-	// notifyOn is whether shhh may raise a desktop notification when a turn
-	// stops while the window is not the one in front (
-	// appearance.notify). It is on by default, because unlike mouse
-	// reporting it takes nothing away: the gate below means it can only fire
-	// when the terminal has said the reader cannot see the screen.
-	notifyOn bool
-	// away is what the terminal last said about focus. Its zero value is
-	// false, and that is deliberate: a window that is in front and a terminal
-	// that has never mentioned focus are different facts with the same
-	// answer to the only question asked of them — may shhh assume nobody is
-	// looking? — and the answer to both is no.
-	away bool
+	// What the terminal is and says: its size, what it can do, focus, the
+	// tab's title and progress, the rail's width (terminalstate.go).
+	terminalState
 	// clipOffer is the name of what the clipboard held at the last read the
 	// attach offer asked for, empty when it held nothing attachable
 	// (attachoffer.go).
@@ -1111,9 +1094,6 @@ type Model struct {
 	// empty draft is not the same thing as an idle one, and a reader between
 	// two words has an empty draft for as long as the backspace held.
 	lastKeypress time.Time
-	// resizeSeq names the latest resize, so the settle scheduled for an
-	// abandoned width recognises itself as stale (resizeSettledMsg).
-	resizeSeq int
 	// Session branching and rewind: checkpoints mark each user turn's
 	// start; sessionName is the storage slot rewind branches hang off (set by
 	// /save, /load, and branch switches); gitSnapshot records the workspace
@@ -1245,27 +1225,11 @@ type Model struct {
 	// (appearance.paste_lines / appearance.paste_columns). They hold the
 	// defaults rather than zero, so a session wired without thresholds
 	// still stages a log.
-	pasteLines   int
-	pasteColumns int
-	// railCols is the inspector rail's column count when the session was
-	// given one (appearance.rail_width, /ui rail), and zero when it is the
-	// width ladder's to decide. Both go through railWidth, which holds a
-	// given number to the same limits it holds the ladder to (layout.go).
-	railCols int
-	// The terminal's own window: whether the tab is named after this session
-	// (appearance.window_title), the directory that name carries, and the
-	// brief red the tab wears after a turn breaks with the sequence that
-	// clears it (terminal.go).
-	windowTitleOn  bool
-	windowDir      string
-	progressFailed bool
-	progressSeq    int
-	width          int
-	height         int
-	ready          bool
-	atBottom       bool
-	quitting       bool
-	initialPrompt  string
+	pasteLines    int
+	pasteColumns  int
+	atBottom      bool
+	quitting      bool
+	initialPrompt string
 
 	// TotalTokensIn and TotalTokensOut are the main agent's own spend — its
 	// turns and nothing else. The session's spend, which includes the

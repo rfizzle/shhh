@@ -77,7 +77,7 @@ type progressClearedMsg struct{ seq int }
 // a pipe anything, so it is also the one place that already knows. Dumb is
 // the other half, and it is a different fact from a query that came back
 // empty — the terminal said so itself, before being asked.
-func (m Model) windowChrome() bool { return m.caps.Asked && !m.caps.Dumb }
+func (t terminalState) windowChrome() bool { return t.caps.Asked && !t.caps.Dumb }
 
 // fileLinkRoot is the directory file links resolve against, and empty where
 // there are none: the same switch as the title (/ui window) and the same

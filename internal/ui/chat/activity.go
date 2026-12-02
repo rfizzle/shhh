@@ -801,8 +801,8 @@ func terminalName(t caps.Terminal) string {
 // asked what it can do. It is a diagnostic, and the question
 // it exists to answer is "why did that not happen here" — so a capability
 // nobody asked about says so rather than reading as a no.
-func (m Model) terminalReport() string {
-	t := m.caps
+func (s terminalState) terminalReport() string {
+	t := s.caps
 	if !t.Asked {
 		return "terminal: not asked — " + t.Held + "\nnothing was queried, so nothing here would be an answer"
 	}
@@ -822,7 +822,7 @@ func (m Model) terminalReport() string {
 	}
 	// The cell size is the terminal's pixels over the session's own columns
 	// and rows, which is why it is measured here rather than kept there.
-	if w, h := t.CellSize(m.width, m.height); w > 0 && h > 0 {
+	if w, h := t.CellSize(s.width, s.height); w > 0 && h > 0 {
 		lines = append(lines, fmt.Sprintf("cell size: %d×%d px", w, h))
 	}
 	if t.Held != "" {
@@ -866,12 +866,12 @@ func pick(ok bool, yes, no string) string {
 // because those are two facts and the one worth reading is usually the first:
 // a reader looking at a light theme they did not ask for is looking for the
 // terminal that asked for it.
-func (m Model) themeStatus() string {
+func (t terminalState) themeStatus() string {
 	name := components.ThemeName()
 	if name != components.ThemeAuto {
 		return name
 	}
-	dark, answered := m.caps.DarkGround()
+	dark, answered := t.caps.DarkGround()
 	switch {
 	case !answered:
 		return "auto — this terminal has not said what its background is, so the dark table stands"
