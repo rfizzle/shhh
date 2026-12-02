@@ -210,7 +210,10 @@ cross: ## Check every released platform still compiles
 # spelling a person runs is the one the runner runs. The quality gate
 # (.shhh/quality.json) is test, vet, lint, fmt-check and docs-check; cross, the
 # driven scenes and the host-snapshot age check are what CI adds, because a
-# scene wants a terminal a contained session has not got.
+# scene wants a terminal a contained session has not got. vulncheck is not here
+# because it needs the network and a scan whose answer moves with the advisory
+# database would make this target unhermetic; test.yml runs it as its own step
+# after this one, and make prepush runs it locally.
 ci: cross fmt-check docs-check skills-check test vet lint host-lists-check tui-check ## The gate, a cross-platform vet, the host-list age check and the driven TUI scenes
 
 # Everything CI runs that this host can run, on CI's Go. The pin is the version

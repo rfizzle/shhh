@@ -72,6 +72,18 @@ jobs:
 
       - run: make ci
 
+      # Not part of `make ci`, which stays hermetic: the scan needs the network
+      # and the advisory database, and its answer moves without a change here.
+      # It fails the job on a vulnerability the binary reaches. The version is
+      # the Makefile's GOVULNCHECK_VERSION; x/vuln is not in go.mod, so
+      # dependabot cannot move it and it is bumped by hand with that variable.
+      - name: Install govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.8.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - run: make vulncheck
+
   # The sandbox image is built by the release, where a broken Dockerfile would
   # stop the tag; building it here, without pushing, moves that failure to the
   # change that caused it.
