@@ -258,7 +258,7 @@ func heldAs[T any](h heldScreens, s state) *T {
 }
 
 func (h heldScreens) contextScreen() *components.ContextScreen {
-	return heldAs[components.ContextScreen](h, stateContext)
+	return heldTab[components.ContextScreen](h, tabContext)
 }
 
 func (h heldScreens) sources() *components.SourcesScreen {

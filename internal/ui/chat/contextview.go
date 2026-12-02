@@ -54,44 +54,39 @@ func (m *Model) setToolDefinitions(defs []ToolTokens) {
 	}
 }
 
-// openContext puts the surface up. It is built once per opening rather than
-// per render: the accounting it draws describes the conversation as it stood
-// when the reader asked, and a surface that moved under them while they read
-// it would be answering a question they had stopped asking.
-func (m Model) openContext() (tea.Model, tea.Cmd) {
+// contextTab builds the reading's context tab. It is built once per opening
+// rather than per render: the accounting it draws describes the conversation
+// as it stood when the reader asked, and a tab that moved under them while
+// they read it would be answering a question they had stopped asking.
+func (m Model) contextTab() (any, string) {
 	screen := m.contextScreenData()
-	m.screens = m.screens.with(stateContext, &screen)
-	m.enterSurface(stateContext)
+	return &screen, ""
+}
+
+// updateContext routes keys while the tab is in front.
+func (m Model) updateContext(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	screen := m.screens.contextScreen()
+	if screen == nil {
+		return m.closeReading()
+	}
+	if done, _ := screen.Update(msg); done {
+		return m.closeReading()
+	}
 	return m, nil
 }
 
-// updateContext routes keys while the surface is up.
-func (m *Model) answerContext(msg tea.KeyPressMsg) (bool, overlayAction) {
+// keepContextFolds remembers the folds the reader opened on the context tab
+// as the reading closes, because the tab is rebuilt from the accounting the
+// next time it is asked for.
+func (m *Model) keepContextFolds() {
 	screen := m.screens.contextScreen()
 	if screen == nil {
-		return true, m.closeContext()
+		return
 	}
-	done, _ := screen.Update(msg)
-	if !done {
-		return false, overlayAction{}
+	m.contextOpen = map[string]bool{}
+	for _, g := range screen.Groups {
+		m.contextOpen[g.Label] = g.Open
 	}
-	return true, m.closeContext()
-}
-
-// closeContext hands the screen back to the turn, which may have moved on
-// while the surface was up. The folds the reader opened are remembered on the
-// way out, because the surface itself is rebuilt from the accounting the next
-// time it is asked for.
-func (m *Model) closeContext() overlayAction {
-	screen := m.screens.contextScreen()
-	if screen != nil {
-		m.contextOpen = map[string]bool{}
-		for _, g := range screen.Groups {
-			m.contextOpen[g.Label] = g.Open
-		}
-	}
-	m.screens = m.screens.without(stateContext)
-	return overlayAction{close: true}
 }
 
 // contextLines renders the surface, one row per line.

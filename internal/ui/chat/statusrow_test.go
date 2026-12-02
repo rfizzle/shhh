@@ -138,7 +138,7 @@ func TestStatusRow_ChangesWithoutAReading(t *testing.T) {
 // sit above — and no row in the budget either.
 func TestStatusRow_AbsentUnderATakeover(t *testing.T) {
 	m := statusRowModel(t, 80)
-	m.state = stateContext
+	m.state = stateReading
 	if m.frameShowing() {
 		t.Fatal("a takeover surface replaces the frame")
 	}

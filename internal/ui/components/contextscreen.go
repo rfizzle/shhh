@@ -245,6 +245,8 @@ type ContextScreen struct {
 	// showKeys is whether `?` has swapped the compact key row for the whole
 	// register, in place — the idiom every takeover in the product shares.
 	showKeys bool
+	// host are the keys the surface holding the screen answers around it.
+	host []KeyOffer
 	// maxLines bounds the screen height; the header and its rule come off
 	// the body's budget before anything is drawn. 0 is unbounded, which is
 	// what a test or a host that sizes itself gets.
@@ -721,7 +723,11 @@ func (c *ContextScreen) footer() keyFooter {
 	}
 	return keyFooter{
 		offers:   []KeyOffer{keyOffer(keys.Context.Move), keyOffer(keys.Context.Expand), cancel},
-		register: append(register, cancel),
+		register: withHostKeys(append(register, cancel), c.host),
 		showing:  c.showKeys,
 	}
 }
+
+// SetHost hands the screen the keys its host answers around it, which its
+// register lists with its own.
+func (c *ContextScreen) SetHost(offers []KeyOffer) { c.host = offers }

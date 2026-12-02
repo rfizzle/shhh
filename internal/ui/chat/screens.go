@@ -85,14 +85,10 @@ func chatScreens() []screenSpec {
 				doorCommand: "/diff",
 				door:        &surfaceDoor{components.RailChanges, railDoor{Model.openSessionDiff, reviewShowing, Model.closeReview}},
 			}},
-		// The screens the session holds while they take the pane. Each is the
-		// screen's accessor and what is its own; sizedPane supplies the draw.
-		{state: stateContext, command: "/context", surface: keys.OnContext, place: placePane, held: true,
-			draw: sizedPane(heldScreens.contextScreen), row: contextScreenRow()},
 		// The reading: the screens that only read the session, as the tabs
 		// of one takeover, each command a deep link to its tab
-		// (readingscreen.go). It answers the quit chord itself, so a tab that
-		// never answered it keeps not answering it.
+		// (readingscreen.go). The row hands the quit chord to the reading,
+		// which answers it ahead of every tab but the one that never has.
 		{state: stateReading, surface: keys.OnReadingScreen, place: placePane, held: true,
 			draw: (Model).readingLines,
 			row: mode{
@@ -213,15 +209,6 @@ func sizedPane[T any, P interface {
 		}
 		held.SetSize(width, height)
 		return strings.Split(held.View(width), "\n")
-	}
-}
-
-func contextScreenRow() mode {
-	return mode{
-		ownsQuit: true,
-		hint:     (Model).renderContextHint,
-		answer:   (*Model).answerContext,
-		door:     &surfaceDoor{components.RailContext, railDoor{Model.openContext, contextShowing, Model.closeContextScreen}},
 	}
 }
 

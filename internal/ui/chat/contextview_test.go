@@ -69,12 +69,12 @@ func contextModelWith(t *testing.T, width int, wire func(*Wiring)) Model {
 // leaving a block in the transcript, and that esc gives it back.
 func TestContext_OpensAsATakeover(t *testing.T) {
 	m := sendText(t, contextModel(t, 110), "/context")
-	if m.state != stateContext || m.screens.contextScreen() == nil {
+	if !onTab(m, tabContext) || m.screens.contextScreen() == nil {
 		t.Fatalf("/context did not open the surface, state=%d screen=%v", m.state, m.screens.contextScreen())
 	}
 	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 	m = updated.(Model)
-	if m.state == stateContext || m.screens.contextScreen() != nil {
+	if m.state == stateReading || m.screens.contextScreen() != nil {
 		t.Fatal("esc did not give the screen back")
 	}
 }

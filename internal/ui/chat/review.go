@@ -258,12 +258,6 @@ func (m Model) closeReview() (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// renderContextHint is the context surface's bottom panel: it holds the
-// keyboard, so the panel states the way out and nothing else.
-func (m Model) renderContextHint() []hintSeg {
-	return paneHint("context")
-}
-
 // renderReviewHint fills the input area while review has the screen. The
 // surface's own footer carries the keys; this says where esc goes.
 func (m Model) renderReviewHint() []hintSeg {

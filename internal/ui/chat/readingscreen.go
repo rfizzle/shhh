@@ -25,7 +25,8 @@ import (
 type readingTab int
 
 const (
-	tabSources readingTab = iota
+	tabContext readingTab = iota
+	tabSources
 	tabSteps
 	tabReadings
 	tabTurns
@@ -53,6 +54,10 @@ type readingTabSpec struct {
 	// keys answers a key on the tab in front; the tab's own esc closes the
 	// whole reading.
 	keys func(m Model, msg tea.KeyPressMsg) (tea.Model, tea.Cmd)
+	// ownsQuit reports that the tab answers the quit chord itself rather than
+	// the session answering it ahead of the tab: the context tab, which has
+	// never answered it.
+	ownsQuit bool
 	// command is the command whose job is opening the reading on this tab,
 	// and the one a click on door runs.
 	command string
@@ -67,6 +72,8 @@ type readingTabSpec struct {
 // session's own methods.
 func readingTabs() [readingTabCount]readingTabSpec {
 	return [readingTabCount]readingTabSpec{
+		tabContext: {label: "context", command: "/context", door: components.RailContext, ownsQuit: true,
+			build: Model.contextTab, draw: sizedTab[components.ContextScreen](tabContext), keys: Model.updateContext},
 		tabSources: {label: "sources", command: "/sources",
 			offered: func(m Model) bool { return m.wiring.Sources != nil },
 			build:   Model.sourcesTab, draw: sizedTab[components.SourcesScreen](tabSources), keys: Model.updateSources},
@@ -189,9 +196,19 @@ func (m Model) stepReadingTab(step int) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// updateReading routes a key: the strip's keys move it, and every other key
-// is the tab's own. A tab with nothing to read answers only its way out.
+// updateReading routes a key, answering the quit chord ahead of it on every
+// tab that does not answer that itself — the way the register answers it
+// ahead of a screen that is its own row.
 func (m Model) updateReading(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if r := m.screens.reading(); r != nil && !readingTabs()[r.at].ownsQuit {
+		return m.surfaceKey(msg, m.readingKey)
+	}
+	return m.readingKey(msg)
+}
+
+// readingKey answers a key: the strip's keys move it, and every other key is
+// the tab's own. A tab with nothing to read answers only its way out.
+func (m Model) readingKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	r := m.screens.reading()
 	if r == nil {
 		return m.closeReading()
@@ -215,6 +232,7 @@ func (m Model) updateReading(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 // front, the way each tab's esc does and the way the rail cell that opened it
 // does.
 func (m Model) closeReading() (tea.Model, tea.Cmd) {
+	m.keepContextFolds()
 	m.screens = m.screens.without(stateReading)
 	m.leaveSurface()
 	m.syncViewport()

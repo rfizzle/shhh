@@ -122,13 +122,6 @@ func backlogShowing(m Model) any {
 	return m.screens.backlog()
 }
 
-func contextShowing(m Model) any {
-	if m.state != stateContext || m.screens.contextScreen() == nil {
-		return nil
-	}
-	return m.screens.contextScreen()
-}
-
 // openTodoDoor is bare /todo, the backlog screen, through the command's own
 // path so a click says whatever the command would have said first.
 func (m Model) openTodoDoor() (tea.Model, tea.Cmd) {
@@ -146,14 +139,6 @@ func (m Model) closeAgentList() (tea.Model, tea.Cmd) {
 // closeTodoScreen takes the backlog screen down the way its own esc does.
 func (m Model) closeTodoScreen() (tea.Model, tea.Cmd) {
 	m.shutTodoScreen()
-	return m, nil
-}
-
-// closeContextScreen takes the context screen down the way its own esc does.
-func (m Model) closeContextScreen() (tea.Model, tea.Cmd) {
-	m.closeContext()
-	m.leaveSurface()
-	m.syncViewport()
 	return m, nil
 }
 

@@ -70,6 +70,36 @@ the failing run exited 0
 
 [?] keys · [esc] back       failed, then passed on the rerun
 
+· the context tab
+❯ context
+/context · this session · 128k window                 ~41.2k
+────────────────────────────────────────────────────────────
+
+██████████████████████
+██████████████████████
+██████████████████████
+████▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱
+▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱
+▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱
+▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱
+▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱
+▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱
+▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱
+
+gpt-4o
+~41.2k of 128k · 32% full · provider-reported
+cache reads · 0 of 41.2k input · 0%
+
+OCCUPANCY BY CATEGORY
+█ system prompt         41.2k  32.2%
+▒ tool definitions          0   0.0%
+▰ messages                  0   0.0%
+░ tool results              0   0.0%
+▱ free space            86.8k  67.8%
+
+[↑↓/jk] move · [enter] expand or fold · [?] keys
+[esc] back
+
 · the sources tab
 ❯ sources
 /sources · 0 pages · 0 hosts
@@ -175,6 +205,36 @@ turns · [tab] the next tab
 ␛[38;5;248m  make test␛[m
 
 ␛[38;5;103m[?]␛[m␛[38;5;245m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m       ␛[38;5;245mfailed, then passed on the rerun␛[m
+
+· the context tab
+␛[1;97;48;5;61m❯ context␛[m
+␛[1;97m/context␛[m␛[38;5;245m · this session · 128k window␛[m                 ␛[92m~41.2k␛[m
+␛[38;5;245m────────────────────────────────────────────────────────────␛[m
+
+␛[38;5;246m██████████████████████␛[m
+␛[38;5;246m██████████████████████␛[m
+␛[38;5;246m██████████████████████␛[m
+␛[38;5;246m████␛[m␛[38;5;245m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[m
+␛[38;5;245m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[m
+␛[38;5;245m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[m
+␛[38;5;245m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[m
+␛[38;5;245m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[m
+␛[38;5;245m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[m
+␛[38;5;245m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[m
+
+␛[1;97mgpt-4o␛[m
+␛[38;5;252m~41.2k␛[m␛[38;5;245m of 128k · ␛[m␛[92m32%␛[m␛[38;5;245m full␛[m␛[38;5;245m · provider-reported␛[m
+␛[38;5;245mcache reads · ␛[m␛[38;5;252m0␛[m␛[38;5;245m of 41.2k input · ␛[m␛[38;5;252m0%␛[m
+
+␛[1;94mOCCUPANCY BY CATEGORY␛[m
+␛[38;5;246m█ ␛[m␛[38;5;246msystem prompt     ␛[m␛[38;5;246m    41.2k␛[m␛[38;5;245m  32.2%␛[m
+␛[38;5;214m▒ ␛[m␛[38;5;214mtool definitions  ␛[m␛[38;5;214m        0␛[m␛[38;5;245m   0.0%␛[m
+␛[38;5;252m▰ ␛[m␛[38;5;252mmessages          ␛[m␛[38;5;252m        0␛[m␛[38;5;245m   0.0%␛[m
+␛[38;5;248m░ ␛[m␛[38;5;248mtool results      ␛[m␛[38;5;248m        0␛[m␛[38;5;245m   0.0%␛[m
+␛[38;5;245m▱ ␛[m␛[38;5;245mfree space        ␛[m␛[38;5;245m    86.8k␛[m␛[38;5;245m  67.8%␛[m
+
+␛[38;5;103m[↑↓/jk]␛[m␛[38;5;245m move␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m expand or fold␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;245m keys␛[m
+␛[92m[esc]␛[m␛[38;5;245m back␛[m
 
 · the sources tab
 ␛[1;97;48;5;61m❯ sources␛[m

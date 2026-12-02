@@ -185,6 +185,9 @@ func TestQuit_NeedsTwoOfTheSameChordEverywhere(t *testing.T) {
 			updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 			return updated.(Model)
 		}, statePick},
+		{"the reading's turns tab", func(t *testing.T) Model {
+			return sendText(t, heldScreensModel(t), "/turns")
+		}, stateReading},
 		{"the key list", func(t *testing.T) Model {
 			m := readyModel(t)
 			next, _ := m.openKeyList(keys.OnInput, nil)

@@ -142,11 +142,6 @@ const (
 	// belongs on the close row and a failing one may still earn the turn
 	// another round (gate.go).
 	stateCloseGate
-	// stateContext: the context surface is up — the window drawn as a
-	// wrapped meter, the categories beside it, and the tool breakdowns
-	// folded under both. A takeover: full width, the rail hidden, esc
-	// returns. It reads the session and changes nothing in it.
-	stateContext
 	// statePreview: a staged attachment is showing full-pane — a
 	// picture, or the text of a file or a paste. It is the one surface that
 	// is opened by naming a file rather than by a key, because the chip it

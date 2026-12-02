@@ -59,7 +59,6 @@ func TestOverlayPlacements(t *testing.T) {
 		statePreview:    placePane,
 		statePasteView:  placePane,
 		stateReview:     placePane,
-		stateContext:    placePane,
 		stateReading:    placePane,
 		stateTools:      placePane,
 		stateProposals:  placePane,
@@ -276,7 +275,6 @@ func TestOverlayPaneScreensKeepTheirRows(t *testing.T) {
 		command string
 		door    string
 	}{
-		{stateContext, "/context", components.RailContext},
 		{stateProposals, "/patterns", ""},
 		{stateNotes, "/notes", ""},
 		{stateTools, "/mcp", components.RailTools},
@@ -288,8 +286,8 @@ func TestOverlayPaneScreensKeepTheirRows(t *testing.T) {
 		{stateEditor, "/edit", ""},
 	}
 	overlays()
-	if len(overlayTable) != 46 {
-		t.Errorf("the register has %d rows, want 46", len(overlayTable))
+	if len(overlayTable) != 45 {
+		t.Errorf("the register has %d rows, want 45", len(overlayTable))
 	}
 	for _, w := range want {
 		o := overlayFor(w.s)
@@ -314,8 +312,8 @@ func TestOverlayPaneScreensKeepTheirRows(t *testing.T) {
 			t.Errorf("state %d drew %q with no screen held", w.s, lines)
 		}
 	}
-	if o := overlayFor(stateContext); !o.ownsQuit || o.answer == nil {
-		t.Error("the context screen no longer answers its own keys and the quit chord")
+	if !overlayFor(stateReading).ownsQuit || !readingTabs()[tabContext].ownsQuit || readingTabs()[tabTurns].ownsQuit {
+		t.Error("the context tab no longer answers the quit chord itself, or another tab does")
 	}
 	if o := overlayFor(stateReading); o == nil || o.place != placePane || !o.holds || !o.hidesRail || o.command != "" || o.door != nil {
 		t.Error("the reading is one pane row whose commands and doors are its tabs'")

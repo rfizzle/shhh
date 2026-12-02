@@ -863,7 +863,7 @@ default [level]   show or persist the level new sessions start on (provider.reas
 			slash: &slashCommand{desc: "the window as a meter, itemised down to the tool",
 				help: `the window as a meter, by category, with the tools itemised`},
 			bare: true,
-			open: bareOpen(Model.openContext)},
+			open: openReading(tabContext)},
 		// The session's whole bill, as the rail's SPEND block reads it. It
 		// reads and changes nothing, so it is not idleOnly: mid-turn is when
 		// somebody asks what the run is costing (stats.go). While attached
