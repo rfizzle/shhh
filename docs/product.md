@@ -128,9 +128,11 @@ that raising one again takes a new reason rather than a new week:
 - **Automatic memory** — something that writes down in the background what it
   decided you meant builds a list you never agreed to; every memory here is
   proposed and yours to decline.
-- **Subscription logins** — signing into a consumer plan means carrying
-  somebody else's browser flow, token cache and terms of use; shhh takes a
-  key, and a gateway in front of it where a team has one.
+- **Subscription logins beyond ChatGPT** — signing into a consumer plan
+  means carrying somebody else's browser flow, token cache and terms of use.
+  The one sign-in shhh has is ChatGPT's, because OpenAI offers plan use to
+  open-source apps; every other provider takes a key, and a gateway in front
+  of it where a team has one.
 - **A Windows containment mechanism of its own** — a third mechanism is a
   third one to verify and to report honestly on every surface that mentions
   containment, and the disposable container already covers that host; a
