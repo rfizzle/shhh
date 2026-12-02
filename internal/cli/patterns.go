@@ -327,7 +327,11 @@ func (h patternsHost) chat() chat.Patterns {
 				if _, err := os.Stat(path); err == nil {
 					return "", "", "", fmt.Errorf("a skill named %s is already there", p.Skill.Name)
 				}
-				return shown(path), "", p.Skill.Render(), nil
+				after := p.Skill.Render()
+				seenMu.Lock()
+				seen["skill:"+p.Key] = after
+				seenMu.Unlock()
+				return shown(path), "", after, nil
 			}
 			return "", "", "", errors.New("a memory is answered on the memory card")
 		},
@@ -345,15 +349,44 @@ func (h patternsHost) chat() chat.Patterns {
 				seenMu.Lock()
 				want := []byte(seen[p.Key])
 				seenMu.Unlock()
-				if err := acceptOwnWrite(h.root, settings, want, func() error {
+				write := func() error {
 					_, err := writeConfigEdits(config.Project{}, settings, e)
 					return err
-				}); err != nil {
+				}
+				// A card whose whole file was not on screen before the yes
+				// writes it and moves nothing: the checkout is held after.
+				if !p.Read {
+					err = write()
+				} else {
+					err = acceptOwnWrite(h.root, settings, want, write)
+				}
+				if err != nil {
 					return "", err
 				}
 				return shown(settings), nil
 			case storage.ProposalSkill:
-				path, err := skill.Write(draftSkillsDir(h.root), p.Skill)
+				// The save is the person's own, by the profile rule: refused in
+				// a checkout that does not allow its own skills to load, and
+				// accepted only as the one file whose bytes the card showed.
+				// A skill never previewed accepts nothing.
+				if err := saveRefusal("skills"); err != nil {
+					return "", err
+				}
+				defer forgetProjectTrust()
+				seenMu.Lock()
+				want := []byte(seen["skill:"+p.Key])
+				seenMu.Unlock()
+				var path string
+				write := func() (_ string, err error) {
+					path, err = skill.Write(draftSkillsDir(h.root), p.Skill)
+					return path, err
+				}
+				// Unread to its end, the file is written and the record stays.
+				if !p.Read {
+					_, err := write()
+					return shown(path), err
+				}
+				err := ownDirWrite(h.root, filepath.ToSlash(filepath.Join(".shhh", "skills")), want, write)
 				return shown(path), err
 			}
 			return "", errors.New("a memory is answered on the memory card")

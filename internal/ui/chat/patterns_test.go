@@ -2,6 +2,7 @@ package chat
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -83,6 +84,8 @@ type proposalRecorder struct {
 	declined []string
 	worded   []string
 	saved    []string
+	// read is, for each write, whether the card's whole file was on screen.
+	read []bool
 	// word is the reading's answer; nil is a failed reading.
 	word func(Proposal) Proposal
 }
@@ -124,6 +127,7 @@ func (r *proposalRecorder) patterns(t *testing.T) Patterns {
 		},
 		Write: func(p Proposal) (string, error) {
 			r.written = append(r.written, p.Kind+":"+p.Key)
+			r.read = append(r.read, p.Read)
 			return ".shhh/config.toml", nil
 		},
 		Decline: func(p Proposal) error {
@@ -169,6 +173,76 @@ func openProposal(t *testing.T, m Model, i int) Model {
 		next = updated.(Model)
 	}
 	return next
+}
+
+// longSkillCard is the skill card holding a file longer than the card's body
+// can show at once.
+func longSkillCard(t *testing.T, width int, r *proposalRecorder) Model {
+	t.Helper()
+	var decisions []string
+	m := openProposal(t, patternsModel(t, width, r, &decisions), 2)
+	c := m.patterns.card
+	for i := range 30 {
+		c.p.Skill.Steps = append(c.p.Skill.Steps, fmt.Sprintf("go run ./step%d", i))
+	}
+	c.after = c.p.Skill.Render()
+	return m
+}
+
+func scrollCardDown(t *testing.T, m Model, n int) Model {
+	t.Helper()
+	for range n {
+		next, _ := pressKey(t, m, tea.KeyPressMsg{Code: tea.KeyDown, Mod: tea.ModShift})
+		m = next
+	}
+	return m
+}
+
+// A file longer than the card can show is written by a yes but trusted only
+// once the person has scrolled to its last row; one that fits needs no scroll.
+func TestProgram_AYesTrustsOnlyWhatWasReadToItsEnd(t *testing.T) {
+	var r proposalRecorder
+	m := longSkillCard(t, 110, &r)
+	if view := ansi.Strip(m.panelView()); !strings.Contains(view, "more lines") || !strings.Contains(view, "to trust it") {
+		t.Fatalf("an unread long card does not say so:\n%s", view)
+	}
+	_ = press(t, m, "y")
+	if !slices.Equal(r.read, []bool{false}) {
+		t.Fatalf("a yes before the end said read = %v", r.read)
+	}
+
+	r = proposalRecorder{}
+	m = scrollCardDown(t, longSkillCard(t, 110, &r), 80)
+	if view := ansi.Strip(m.panelView()); !strings.Contains(view, "trusts this change") || !strings.Contains(view, "go run ./step29") {
+		t.Fatalf("a card scrolled to its end:\n%s", view)
+	}
+	_ = press(t, m, "y")
+	if !slices.Equal(r.read, []bool{true}) {
+		t.Fatalf("a yes at the end said read = %v", r.read)
+	}
+
+	r = proposalRecorder{}
+	var decisions []string
+	_ = press(t, openProposal(t, patternsModel(t, 110, &r, &decisions), 2), "y")
+	if !slices.Equal(r.read, []bool{true}) {
+		t.Fatalf("a card that fits said read = %v", r.read)
+	}
+}
+
+// TestGolden_PatternsLongSkill captures the skill card for a file longer than
+// its body: unread, with the fold and the foot saying a yes only writes, then
+// scrolled to its last row, with the foot saying a yes trusts.
+func TestGolden_PatternsLongSkill(t *testing.T) {
+	captureGolden(t, "patterns-long-skill", "a skill card longer than its body", goldenWidths, func(width int) []golden.Panel {
+		var r proposalRecorder
+		m := longSkillCard(t, width, &r)
+		unread := m.panelView()
+		end := scrollCardDown(t, m, 80).panelView()
+		return []golden.Panel{
+			{Label: "unread · the fold, and a yes only writes", View: unread},
+			{Label: "scrolled to the last row · a yes trusts", View: end},
+		}
+	})
 }
 
 // Each kind opens the card it is answered on, and none of them writes

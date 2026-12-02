@@ -1364,11 +1364,16 @@ refuses it. A settings write a session's command makes lands like any write
 and moves nothing, so the checkout is held after it.
 
 Your own saves count as accepting what they wrote: a yes on a `/patterns`
-allowlist proposal, and a save from the agent-profile screen into the
-checkout's profiles. The profile save is refused in a checkout that is not
-trusted or is held, with the sentence that says so, because a saved profile is
-registered in the running session at once; in a trusted one, with nothing else
-moved, the record moves past the new file and the next session is not held.
+allowlist proposal, a yes on a `/patterns` skill proposal, and a save from the
+agent-profile screen into the checkout's profiles. The profile save is refused
+in a checkout that is not trusted or is held, with the sentence that says so,
+because a saved profile is registered in the running session at once; a skill
+proposal is refused the same way. In a trusted one, with nothing else moved,
+the record moves past the new file and the next session is not held; for a
+skill that holds only when it is the one file written and its bytes are the
+ones the card showed and you saw all of them: a proposal longer than the card
+shows is written by your yes but trusted only after you scroll to its last
+line, and the card's foot says which will happen.
 
 What the hold does not cover is a command that runs uncontained — on a host
 with no sandbox mechanism, or one you approved to run outside it. That

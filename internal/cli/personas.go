@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"errors"
 	"fmt"
 	"path/filepath"
 
@@ -148,7 +147,11 @@ func buildPersonas(session chatSession, env *sessionEnv, agents *agentProfiles, 
 // written there would be registered live under no answer, and in a held
 // checkout it would sit beside changes nobody accepted.
 // See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
-func profileSaveRefusal() error {
+func profileSaveRefusal() error { return saveRefusal("profiles") }
+
+// saveRefusal is profileSaveRefusal for what names the covered files saved
+// (a skill proposal's is "skills").
+func saveRefusal(what string) error {
 	// Read again: a checkout that became held since the session started
 	// refuses the save.
 	forgetProjectTrust()
@@ -157,9 +160,9 @@ func profileSaveRefusal() error {
 	case t.Allows():
 		return nil
 	case t.Held():
-		return errors.New("this checkout has changes you have not accepted, so its profiles are not saved; accept them with /trust first")
+		return fmt.Errorf("this checkout has changes you have not accepted, so its %s are not saved; accept them with /trust first", what)
 	}
-	return errors.New("this checkout is not trusted, so its profiles are not saved; trust it with /trust first")
+	return fmt.Errorf("this checkout is not trusted, so its %s are not saved; trust it with /trust first", what)
 }
 
 // ownProfile runs a save of a profile into dir. The person's save into the

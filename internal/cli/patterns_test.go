@@ -11,6 +11,7 @@ import (
 
 	"github.com/rfizzle/agentcore/skill"
 	"github.com/rfizzle/llm"
+	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/storage"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 )
@@ -168,17 +169,15 @@ func TestPatternsHost_PreviewsWritesAndDeclinesTheProposalItIsGiven(t *testing.T
 		t.Fatalf("transcripts = %+v (%v)", tr, err)
 	}
 
-	root := t.TempDir()
+	// A skill is saved only into a checkout that allows its own skills.
+	root := trustedRoot(t, map[string]string{".shhh/config.toml": "# why\n[behavior]\ndefault_mode = \"manual\"\n"})
+	was := projectTrust
+	projectTrust = func() project.Trust { return readTrustAt(t, root) }
+	t.Cleanup(func() { projectTrust = was })
 	settings := filepath.Join(root, ".shhh", "config.toml")
-	if err := os.MkdirAll(filepath.Dir(settings), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(settings, []byte("# why\n[behavior]\ndefault_mode = \"manual\"\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
 	h := patternsHost{db: db, root: root, declineRoot: root, project: "p", trusted: true}.chat()
 
-	allow := chat.Proposal{Kind: storage.ProposalAllowlist, Entry: "go test", Key: "go test"}
+	allow := chat.Proposal{Kind: storage.ProposalAllowlist, Entry: "go test", Key: "go test", Read: true}
 	path, before, after, err := h.Preview(allow)
 	if err != nil || path != filepath.Join(".shhh", "config.toml") {
 		t.Fatalf("preview: %q (%v)", path, err)
@@ -219,6 +218,100 @@ func TestPatternsHost_PreviewsWritesAndDeclinesTheProposalItIsGiven(t *testing.T
 	}
 }
 
+// An accepted skill proposal is the person's own save of the one file the card
+// showed, by the profile rule: the record moves past it in a trusted, unmoved
+// checkout; a file beside it, or bytes other than the card's, leave the checkout
+// held; an untrusted or held checkout refuses the save and writes nothing.
+// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+func TestAnAcceptedSkillProposalIsTrustedAsTheOneFileItWrote(t *testing.T) {
+	root := trustedRoot(t, map[string]string{".shhh/skills/old/SKILL.md": "---\nname: old\n---\n"})
+	was := projectTrust
+	projectTrust = func() project.Trust { return readTrustAt(t, root) }
+	t.Cleanup(func() { projectTrust = was })
+	h := patternsHost{db: fixtureStore(t), root: root, declineRoot: root, project: "p", trusted: true}.chat()
+	draft := func(name string) chat.Proposal {
+		return chat.Proposal{Kind: storage.ProposalSkill, Key: name, Read: true,
+			Skill: skill.Draft{Name: name, Description: "Use when it changed.", Steps: []string{"go vet ./..."}}}
+	}
+
+	one := draft("check-it")
+	if _, _, _, err := h.Preview(one); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.Write(one); err != nil {
+		t.Fatal(err)
+	}
+	if tr := readTrustAt(t, root); !tr.Allows() {
+		t.Fatalf("accepting a skill held the checkout: %v", tr.ChangedFiles)
+	}
+	wantKept(t, root, ".shhh/skills/check-it/SKILL.md", one.Skill.Render())
+
+	// A card that showed other bytes under the same key accepts nothing.
+	other := draft("other")
+	shown := draft("other")
+	shown.Skill.Steps = []string{"go build ./..."}
+	if _, _, _, err := h.Preview(shown); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.Write(other); err != nil {
+		t.Fatal(err)
+	}
+	if tr := readTrustAt(t, root); !tr.Held() {
+		t.Fatal("a skill that differs from the shown one moved the record")
+	}
+
+	// Held: refused with the sentence, and nothing written.
+	late := draft("late")
+	if _, _, _, err := h.Preview(late); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.Write(late); err == nil || !strings.Contains(err.Error(), "have not accepted") {
+		t.Fatalf("a held checkout's save = %v", err)
+	}
+	if _, err := os.Stat(skill.DraftPath(draftSkillsDir(root), "late")); err == nil {
+		t.Fatal("a held checkout was written to")
+	}
+}
+
+// A card whose whole file was not on screen before the yes writes the file and
+// moves nothing, for a skill and for an allowlist line: the checkout is held.
+func TestAProposalNotReadToItsEndIsWrittenAndHeld(t *testing.T) {
+	for _, kind := range []string{storage.ProposalSkill, storage.ProposalAllowlist} {
+		root := trustedRoot(t, map[string]string{".shhh/config.toml": "[behavior]\n"})
+		was := projectTrust
+		projectTrust = func() project.Trust { return readTrustAt(t, root) }
+		t.Cleanup(func() { projectTrust = was })
+		h := patternsHost{db: fixtureStore(t), root: root, declineRoot: root, project: "p", trusted: true}.chat()
+		p := chat.Proposal{Kind: kind, Key: "k", Entry: "go test",
+			Skill: skill.Draft{Name: "long-one", Description: "Use it.", Steps: []string{"go vet ./..."}}}
+		if _, _, _, err := h.Preview(p); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := h.Write(p); err != nil {
+			t.Fatalf("%s: %v", kind, err)
+		}
+		if tr := readTrustAt(t, root); !tr.Held() {
+			t.Fatalf("%s: a proposal not read to its end moved the record", kind)
+		}
+	}
+}
+
+// A file that lands beside the skill during its write is one nobody accepted.
+func TestASkillSaveWithAFileBesideItHoldsTheCheckout(t *testing.T) {
+	root := trustedRoot(t, map[string]string{".shhh/skills/old/SKILL.md": "---\nname: old\n---\n"})
+	dir := draftSkillsDir(root)
+	path := skill.DraftPath(dir, "new")
+	body := []byte("shown")
+	must(t, ownDirWrite(root, ".shhh/skills", body, func() (string, error) {
+		must(t, os.WriteFile(filepath.Join(dir, "old", "extra.md"), []byte("x"), 0o644))
+		must(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		return path, os.WriteFile(path, body, 0o644)
+	}))
+	if tr := readTrustAt(t, root); !tr.Held() {
+		t.Fatal("a file beside the save was accepted with it")
+	}
+}
+
 // An accepted allowlist proposal is the person's own write to the checkout's
 // settings: it moves the trust record past itself when nothing else moved, and
 // does not when something else had.
@@ -244,7 +337,7 @@ func TestAnAcceptedAllowlistProposalDoesNotHoldTheNextSession(t *testing.T) {
 	_ = tdb.Close()
 
 	h := patternsHost{db: fixtureStore(t), root: root, declineRoot: root, project: "p", trusted: true}.chat()
-	allow := chat.Proposal{Kind: storage.ProposalAllowlist, Entry: "go test", Key: "go test"}
+	allow := chat.Proposal{Kind: storage.ProposalAllowlist, Entry: "go test", Key: "go test", Read: true}
 	if _, _, _, err := h.Preview(allow); err != nil {
 		t.Fatal(err)
 	}
@@ -262,7 +355,7 @@ func TestAnAcceptedAllowlistProposalDoesNotHoldTheNextSession(t *testing.T) {
 
 	// What is written is not what the card showed (the card for this key
 	// showed another line): the record stays and the checkout is held.
-	vet := chat.Proposal{Kind: storage.ProposalAllowlist, Entry: "go vet", Key: "go vet"}
+	vet := chat.Proposal{Kind: storage.ProposalAllowlist, Entry: "go vet", Key: "go vet", Read: true}
 	shownOther := chat.Proposal{Kind: storage.ProposalAllowlist, Entry: "go build", Key: "go vet"}
 	if _, _, _, err := h.Preview(shownOther); err != nil {
 		t.Fatal(err)

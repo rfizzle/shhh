@@ -1,0 +1,22 @@
+# program test: TestProgram_AYesTrustsOnlyWhatWasReadToItsEnd
+#
+# A skill proposal on a short terminal is longer than its card can show, so
+# the card folds it and its foot says a yes only writes it. The person scrolls
+# the card to its last row, the foot then says a yes trusts the change, and
+# the yes writes the skill. The seed is the patterns scene's: its third
+# proposal is the skill. The goldens are patterns-long-skill.
+setup git config user.email tui@shhh
+setup git config user.name tui
+setup printf 'package main\n' > main.go && git add main.go && git commit -q -m main
+setup HOME=$home XDG_DATA_HOME=$home/data XDG_CONFIG_HOME=$home/config "$SHHH_BIN" trust >/dev/null
+setup python3 "$scene/../patterns/seed.py" "$home/data/shhh/shhh.db" "$PWD"
+snap 01-start "look at what repeats"
+keys Down
+keys Enter
+snap 02-list "/patterns · 4 proposals"
+keys Down Down Enter
+snap 03-folded "Approve skill" "more lines" "to trust it"
+keys S-Down S-Down S-Down S-Down S-Down S-Down S-Down S-Down S-Down S-Down S-Down S-Down S-Down S-Down
+snap 04-end "go test ./..." "trusts this change"
+keys y
+snap 05-written "wrote"

@@ -9,6 +9,7 @@ package cli
 // docs/capabilities/approvals-and-safety.md#a-checkout-declares-what-it-runs.
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -262,29 +263,36 @@ func acceptOwnWrite(root, path string, shown []byte, write func() error) error {
 // the record stays and the checkout is held. root is the checkout the
 // directory belongs to.
 func ownProfileWrite(root string, write func() (string, error)) error {
-	dir := filepath.Join(root, ".shhh", "agents")
+	return ownDirWrite(root, ".shhh/agents", nil, write)
+}
+
+// ownDirWrite is the rule ownProfileWrite states, for the covered directory
+// rel of the checkout root: one file written inside it. Where shown is given
+// the file's bytes must be exactly those, the bytes the person's card showed.
+func ownDirWrite(root, rel string, shown []byte, write func() (string, error)) error {
+	dir := filepath.Join(root, filepath.FromSlash(rel))
 	before := dirDigests(dir)
 	var written map[string]string
 	var wrote string
 	// The copy is of the one file saved: the bytes read now, which must be the
 	// ones the directory's digests were taken of.
 	keep := func(project.Trust) (storage.TrustedFile, bool) {
-		rel, err := filepath.Rel(dir, wrote)
+		sub, err := filepath.Rel(dir, wrote)
 		if err != nil {
 			return storage.TrustedFile{}, false
 		}
 		data, err := os.ReadFile(wrote)
-		if err != nil {
+		if err != nil || (shown != nil && !bytes.Equal(data, shown)) {
 			return storage.TrustedFile{}, false
 		}
 		sum := sha256.Sum256(data)
-		if hex.EncodeToString(sum[:]) != written[filepath.ToSlash(rel)] {
+		if hex.EncodeToString(sum[:]) != written[filepath.ToSlash(sub)] {
 			return storage.TrustedFile{}, false
 		}
-		file := filepath.ToSlash(filepath.Join(".shhh", "agents", rel))
+		file := rel + "/" + filepath.ToSlash(sub)
 		return keptBytes(file, project.ContentDigest(wrote, data), data), true
 	}
-	return acceptOwnChange(root, ".shhh/agents", dir, nil, func() error {
+	return acceptOwnChange(root, rel, dir, nil, func() error {
 		path, err := write()
 		if err != nil {
 			return err

@@ -71,6 +71,10 @@ type Proposal struct {
 	// that made it.
 	Facts string
 	Lines []string
+	// Read is set on the proposal a yes writes, and only then: the whole file
+	// was on screen before the yes, so the yes may trust it. A file never
+	// shown in full is still written, and the checkout is held after it.
+	Read bool
 }
 
 // Patterns wires the proposals into the chat. The zero value hides
@@ -111,6 +115,9 @@ type proposalCard struct {
 	p                   Proposal
 	path, before, after string
 	ask                 *components.NoteSelect
+	// scroll and pan are the body's window; furthest is the deepest row the
+	// person scrolled to, which says whether the end of the file was shown.
+	scroll, pan, furthest int
 }
 
 // patternWordedMsg carries a reading back for the row it was asked for.
@@ -300,25 +307,48 @@ func (m Model) proposalApprovalCard() *components.ApprovalCard {
 	if c == nil {
 		return &components.ApprovalCard{Variant: components.ApprovalGeneric, Title: "Approve proposal"}
 	}
+	return m.proposalCardAs(c, m.proposalRead(c))
+}
+
+// proposalCardAs is the card with its foot saying what a yes will do: trust
+// the change where the file was read to its end, or only write it.
+func (m Model) proposalCardAs(c *proposalCard, read bool) *components.ApprovalCard {
 	title, act := "Approve allowlist line", fmt.Sprintf("let %q run without asking in this checkout", c.p.Entry)
 	if c.p.Kind == storage.ProposalSkill {
 		title, act = "Approve skill", "write the skill "+c.p.Skill.Name
 	}
-	return &components.ApprovalCard{
-		Variant:  components.ApprovalEdit,
-		Title:    title,
-		ActGlyph: "✎",
-		Act:      act,
-		Hunks:    diff.Compute(c.before, c.after),
-		Syntax:   diffSyntax(c.path),
-		Answer:   "write it",
-		Decline:  "not now",
-		Never:    "never",
-		Return:   components.EscWaits + " — nothing written",
-		MaxLines: m.planPanelBound(),
-		KeyList:  true,
-		Footnote: "enter opened this card and writes nothing — only " + keys.Bracket(keys.Proposal.Write) + " does",
+	card := &components.ApprovalCard{
+		Variant:    components.ApprovalEdit,
+		Title:      title,
+		ActGlyph:   "✎",
+		Act:        act,
+		Hunks:      diff.Compute(c.before, c.after),
+		Syntax:     diffSyntax(c.path),
+		Answer:     "write it",
+		Decline:    "not now",
+		Never:      "never",
+		Return:     components.EscWaits + " — nothing written",
+		MaxLines:   m.planPanelBound(),
+		KeyList:    true,
+		Footnote:   "enter opened this card and writes nothing — only " + keys.Bracket(keys.Proposal.Write) + " does",
+		BodyOffset: c.scroll,
+		PanOffset:  c.pan,
 	}
+	if read {
+		card.Footnote += " · your yes trusts this change"
+	} else {
+		card.Footnote += " · read to the end with " + keys.Bracket(keys.Decision.ScrollDown) + " for your yes to trust it"
+	}
+	return card
+}
+
+// proposalRead is whether the whole file was displayable before a yes: it fit
+// without a fold, or the person scrolled until its last row was on screen.
+// The bounds are taken on the longer foot, so a body that fits only under the
+// shorter one is not counted as read.
+func (m Model) proposalRead(c *proposalCard) bool {
+	maxBody, _ := m.proposalCardAs(c, false).ScrollBounds(m.contentWidth())
+	return c.furthest >= maxBody
 }
 
 // proposalLines draws the card.
@@ -354,6 +384,22 @@ func (m *Model) answerProposal(msg tea.KeyPressMsg) (bool, overlayAction) {
 		return m.answerProposalMemory(c, msg)
 	}
 	switch {
+	case keys.Match(msg, keys.Decision.ScrollUp), keys.Match(msg, keys.Decision.ScrollDown),
+		keys.Match(msg, keys.Decision.PanLeft), keys.Match(msg, keys.Decision.PanRight):
+		// The same chords and steps as the approval card's body.
+		maxBody, maxPan := m.proposalCardAs(c, false).ScrollBounds(m.contentWidth())
+		switch {
+		case keys.Match(msg, keys.Decision.ScrollUp):
+			c.scroll = max(c.scroll-1, 0)
+		case keys.Match(msg, keys.Decision.ScrollDown):
+			c.scroll = min(c.scroll+1, maxBody)
+		case keys.Match(msg, keys.Decision.PanLeft):
+			c.pan = max(c.pan-cardPanStep, 0)
+		default:
+			c.pan = min(c.pan+cardPanStep, maxPan)
+		}
+		c.furthest = max(c.furthest, c.scroll)
+		return true, overlayAction{}
 	case keys.Match(msg, keys.Select.Cancel), keys.Match(msg, keys.Proposal.Later):
 		m.patterns.card = nil
 		return true, overlayAction{close: true, note: "nothing written; " + patternsCommandName + " offers it again"}
@@ -361,8 +407,10 @@ func (m *Model) answerProposal(msg tea.KeyPressMsg) (bool, overlayAction) {
 		m.patterns.card = nil
 		return true, overlayAction{close: true, note: m.neverProposal(c.p)}
 	case keys.Match(msg, keys.Proposal.Write):
+		p := c.p
+		p.Read = m.proposalRead(c)
 		m.patterns.card = nil
-		path, err := m.patterns.cfg.Write(c.p)
+		path, err := m.patterns.cfg.Write(p)
 		if err != nil {
 			return true, overlayAction{close: true, note: failed("patterns", "nothing written: "+err.Error())}
 		}

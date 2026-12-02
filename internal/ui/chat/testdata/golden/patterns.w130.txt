@@ -33,7 +33,7 @@
 │ +1 −0 · 1 hunk                                                                                                             │
 ├────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ [y] write it · [n] not now · [N] never · [?] keys · [esc] keeps waiting — nothing written                                  │
-│ enter opened this card and writes nothing — only [y] does                                                                  │
+│ enter opened this card and writes nothing — only [y] does · your yes trusts this change                                    │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ── ansi ────────────────────────────────────────────────────
@@ -60,5 +60,5 @@
 ␛[94m│␛[m ␛[38;5;245m+1 −0 · 1 hunk␛[m                                                                                                             ␛[94m│␛[m
 ␛[94m├────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤␛[m
 ␛[94m│␛[m ␛[38;5;103m[y]␛[m␛[38;5;252m write it␛[m␛[38;5;245m · ␛[m␛[38;5;103m[n]␛[m␛[38;5;252m not now␛[m␛[38;5;245m · ␛[m␛[38;5;103m[N]␛[m␛[38;5;252m never␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc] keeps waiting — nothing written␛[m                                  ␛[94m│␛[m
-␛[94m│␛[m ␛[38;5;245menter opened this card and writes nothing — only [y] does␛[m                                                                  ␛[94m│␛[m
+␛[94m│␛[m ␛[38;5;245menter opened this card and writes nothing — only [y] does · your yes trusts this change␛[m                                    ␛[94m│␛[m
 ␛[94m╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯␛[m
