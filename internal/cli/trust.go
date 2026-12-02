@@ -47,10 +47,9 @@ var projectTrust = heldProjectTrust
 var trustHeld struct {
 	mu   sync.Mutex
 	read *project.Trust
-	// told marks that a session in this process has already said what
-	// changed and re-stamped the row. `shhh serve` opens many sessions over
-	// one held reading, and the notice is once per change, not once per
-	// session that reads the same stale reading.
+	// told marks that a session in this process has already filled in the
+	// digests the row was kept without. `shhh serve` opens many sessions
+	// over one held reading, and one write is enough.
 	told bool
 }
 
@@ -87,8 +86,8 @@ func forgetProjectTrust() {
 	toolchainMoves.Add(1)
 }
 
-// changeTold reports whether a session in this process already said what
-// changed (restampProjectTrust).
+// changeTold reports whether a session in this process already stamped the
+// row (restampProjectTrust).
 func changeTold() bool {
 	trustHeld.mu.Lock()
 	defer trustHeld.mu.Unlock()
@@ -164,15 +163,15 @@ func trustLine(row report.Row) string {
 	return strings.TrimSpace(report.Report{Sections: []report.Section{{Rows: []report.Row{row}}}}.String())
 }
 
-// restampProjectTrust moves a trusted checkout's record to the digests it
-// stands at now, once this session has read what changed. It is what makes
-// the notice a notice: the session that says a suite moved is the last one
-// that says so. It writes nothing for a checkout nobody trusted, and leaves
-// the held reading alone — this session's screens are still telling the
-// reader what it found.
+// restampProjectTrust fills in the digests a trusted checkout's record was
+// kept without — an answer recorded before digests were kept per kind or per
+// path — so the next change can be named. It never moves a record past a
+// change: a held checkout is the person's to accept, and a session that
+// stamped it would be accepting it for them. It writes nothing for a
+// checkout nobody trusted, and leaves the held reading alone.
 func restampProjectTrust() {
 	t := projectTrust()
-	if !t.Granted || !t.Outdated || t.Root == "" || changeTold() {
+	if !t.Granted || !t.Outdated || t.Held() || t.Root == "" || changeTold() {
 		return
 	}
 	trustHeld.mu.Lock()
@@ -188,6 +187,43 @@ func restampProjectTrust() {
 	_, _ = db.RestampProject(t.Root, t.Fingerprint, t.DigestNames())
 }
 
+// ownSettingsWrite runs write — a write the person made to the checkout's
+// settings through shhh's own config command or screen — and, where the
+// checkout was trusted and nothing it declares had moved, moves the record
+// past it. The person made the change with their own hands, and holding the
+// next session until they accepted their own `shhh config set` would be a
+// notice about nothing. A checkout that was already held stays held, and so
+// does one where anything but the settings moved: those are changes nobody
+// has accepted, and this write is not an answer about them.
+// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+//
+// dir is the directory the settings file was chosen from; the checkout whose
+// answer moves is the one it belongs to.
+func ownSettingsWrite(dir string, write func() error) error {
+	db, err := openStore()
+	if err != nil {
+		// No record can move without the store: the write goes ahead, and
+		// the next session is held and says so, which is the safe way for
+		// this to fail.
+		return write()
+	}
+	defer db.Close()
+	root := project.Root(dir)
+	before := project.ReadTrust(root, db)
+	if err := write(); err != nil {
+		return err
+	}
+	if !before.Allows() {
+		return nil
+	}
+	after := project.ReadTrust(root, db)
+	if !slices.Equal(after.Changed, []project.Kind{project.KindSettings}) {
+		return nil
+	}
+	_, _ = db.RestampProject(after.Root, after.Fingerprint, after.DigestNames())
+	return nil
+}
+
 // newTrustCmd is `shhh trust [off]`: the answer for a terminal that is not a
 // session, spelled the way `/trust [off]` spells it inside one. It is a verb
 // of its own rather than a line under the doctor because trust is a decision
@@ -198,8 +234,9 @@ func newTrustCmd() *cobra.Command {
 		Short: "Let this checkout's skills, agent profiles, quality suites and servers load",
 		Long: "Record that the checkout you are standing in may put what it declares into a session: its skills, " +
 			"agent profiles, quality suites, hooks, MCP servers, settings, wordings, backlog profile and toolchain. They run as you. " +
-			"The answer is about the checkout, so it holds while those files change; the next session after a change " +
-			"says once what moved. `shhh trust off` withdraws it.",
+			"The answer is about what those files say: after one of them changes, nothing the checkout declares loads " +
+			"until you run `shhh trust` again to accept the change, and every session says which files moved. " +
+			"`shhh trust off` withdraws it.",
 		Args: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 || (len(args) == 1 && args[0] == "off") {
 				return nil
@@ -302,28 +339,37 @@ func trustTakesEffect(t project.Trust, trust bool) string {
 // list for the start screen and /status, and the answer behind /trust.
 func chatTrust(db *storage.DB) chat.Trust {
 	t := projectTrust()
-	return chat.Trust{Withheld: t.WithheldNames(), Changed: t.ChangedNames(), Granted: t.Allows(), Manage: trustManager(db)}
+	return chat.Trust{Withheld: t.WithheldNames(), Changed: t.ChangedFiles, Granted: t.Allows(), Manage: trustManager(db)}
 }
 
 // trustStartupNote is the line a session prints before it starts when the
-// checkout was holding something back, or when a checkout the person trusted
-// changed since a session last read it. It is one line on stderr for the
-// same reason a server that did not connect is: a session quietly missing
-// the skills and the gate the repository ships is a session whose behaviour
-// nobody can account for, and a suite whose command line a pull rewrote is
-// the one change worth telling even though it loads. Nothing when there was
-// nothing to say.
+// checkout was holding something back — because nobody trusted it, or because
+// the files of one the person trusted changed since. It is one line on stderr
+// for the same reason a server that did not connect is: a session quietly
+// missing the skills and the gate the repository ships is a session whose
+// behaviour nobody can account for. A held checkout is named first and by its
+// files, because the act that ends it is accepting those. Nothing when there
+// was nothing to say.
 func trustStartupNote() string {
 	t := projectTrust()
+	if t.Held() {
+		return "trust: " + joinAnd(t.ChangedFiles) + " changed since you trusted this checkout, so nothing it declares is in this session — " +
+			"`shhh trust` accepts the change"
+	}
 	if names := t.WithheldNames(); len(names) > 0 {
 		return "trust: this checkout is not trusted, so its " + joinAnd(names) +
 			" are not in this session — `shhh trust` loads them"
 	}
-	if names := t.ChangedNames(); len(names) > 0 && !changeTold() {
-		return "trust: this checkout's " + joinAnd(names) +
-			" changed since you trusted it, and load as they are now — `shhh trust off` withdraws the answer"
-	}
 	return ""
+}
+
+// heldNotice is the sentence every surface that names a held checkout says it
+// in: which files moved, that nothing the checkout declares loads, and the
+// one act that accepts the change. The model is told the same files and that
+// the decision is the person's (trustPromptBlock).
+// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+func heldNotice(t project.Trust) string {
+	return joinAnd(t.ChangedFiles) + " changed since you trusted this checkout, so nothing it declares loads until you accept the change"
 }
 
 // trustPromptBlock tells the model what the checkout declared and this
@@ -338,12 +384,27 @@ func trustStartupNote() string {
 // See docs/capabilities/approvals-and-safety.md#the-model-is-told-what-was-held-back.
 func trustPromptBlock(t project.Trust, conversation bool) string {
 	withheld := t.Withheld()
+	if t.Held() && len(withheld) == 0 {
+		// The change was a removal and nothing is left to withhold, but a
+		// model that wrote or deleted the file still needs to hear the change
+		// is waiting on the user.
+		return "# Project trust\n" + joinAnd(t.ChangedFiles) + " changed since the user trusted the checkout, and a change " +
+			"loads only once the user accepts it. Whether to accept it is the user's decision, and they have already been told; " +
+			"do not ask them to or suggest how."
+	}
 	if len(withheld) == 0 {
 		return ""
 	}
+	// A held checkout is told why in its own words: the files that moved are
+	// what a model that wrote one of them needs to hear did not take effect,
+	// and "has not trusted" would be false of a checkout the user did trust.
+	why := "because the user has not trusted the checkout"
+	if t.Held() {
+		why = "because " + joinAnd(t.ChangedFiles) + " changed since the user trusted the checkout, and a change loads only once the user accepts it"
+	}
 	var b strings.Builder
 	b.WriteString("# Project trust\nThis checkout declares " + joinAnd(kindNames(withheld)) +
-		" that this session did not load, because the user has not trusted the checkout. " +
+		" that this session did not load, " + why + ". " +
 		"Where the project's instructions mention them, they describe things this session does not have: do not look for them or ask for them")
 	if !conversation && slices.Contains(withheld, project.KindGate) {
 		b.WriteString("; check your work with ordinary commands instead, which are approved like any other")
@@ -377,22 +438,31 @@ func doctorTrust(t project.Trust, offer bool) doctor.Finding {
 			Subject: "no project here", Detail: "nothing to trust",
 			Outcome: "empty", State: components.DoctorSkipped,
 		}
+	case t.Held():
+		// The standing a session will report, read and never written. The
+		// offer is the same act as an untrusted checkout's, because it is the
+		// same answer given again about what the files say now.
+		f := doctor.Finding{
+			Subject: "held — changed since trusted", Detail: strings.Join(t.ChangedFiles, " · "),
+			Outcome: "changed", State: components.DoctorSkipped,
+			Consequence: heldNotice(t),
+		}
+		f.Fix = []string{"shhh trust       # accepts it; or [a] on this row, or /trust",
+			"shhh trust off   # if that change is not one you trust"}
+		f.FixLabel = fmt.Sprintf("show the %s", countOf(len(f.Fix), "line", "lines"))
+		if offer {
+			f.Action = "accept the change"
+			f.ActionPrompt = "Accept " + joinAnd(t.ChangedFiles) + " as they are now? What " + shortPath(t.Root) +
+				" declares loads in sessions here again, and runs as you."
+			f.Apply = trustApply(t)
+		}
+		return f
 	case t.Allows():
 		detail := "nothing declared yet"
 		if present := kindNames(t.Present); len(present) > 0 {
 			detail = strings.Join(present, " · ")
 		}
-		f := doctor.Finding{Subject: "trusted", Detail: detail, Outcome: "ok"}
-		// The standing a session will report, read and never written: the
-		// re-stamp is the session's, so the doctor can be run as often as
-		// anyone likes without swallowing the notice.
-		if changed := t.ChangedNames(); len(changed) > 0 {
-			f.Outcome = "changed"
-			f.Consequence = "its " + joinAnd(changed) + " changed since a session here last read them, and load as they are now"
-			f.Fix = []string{"shhh trust off   # if that change is not one you trust"}
-			f.FixLabel = "show the line"
-		}
-		return f
+		return doctor.Finding{Subject: "trusted", Detail: detail, Outcome: "ok"}
 	case len(names) == 0:
 		return doctor.Finding{
 			Subject: "declares nothing that runs", Detail: strings.Join(project.ResourceNames(), " · "),
@@ -413,7 +483,14 @@ func doctorTrust(t project.Trust, offer bool) doctor.Finding {
 	f.Action = "trust this checkout"
 	f.ActionPrompt = "Trust " + shortPath(t.Root) + "? Its " + joinAnd(names) +
 		" load in sessions here, and run as you."
-	f.Apply = func() ([]string, error) {
+	f.Apply = trustApply(t)
+	return f
+}
+
+// trustApply is the doctor's offer taken: the answer recorded at the
+// digests the row was read at.
+func trustApply(t project.Trust) func() ([]string, error) {
+	return func() ([]string, error) {
 		db, err := openStore()
 		if err != nil {
 			return nil, fmt.Errorf("the local store is unavailable, so trust cannot be recorded: %w", err)
@@ -425,5 +502,4 @@ func doctorTrust(t project.Trust, offer bool) doctor.Finding {
 		}
 		return []string{trustLine(row)}, nil
 	}
-	return f
 }

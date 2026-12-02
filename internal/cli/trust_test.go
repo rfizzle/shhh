@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -234,12 +235,12 @@ func TestDoctorTrustReadsAsADiagnostic(t *testing.T) {
 		t.Error("the row offers no way to answer")
 	}
 
-	// An edited checkout is still a trusted one: the row says what moved and
-	// offers nothing, because there is no answer left to give.
+	// An edited checkout is held: the row names the file that moved, says
+	// nothing loads, and offers the one answer that accepts it.
 	edited := held
-	edited.Granted, edited.Changed = true, []project.Kind{project.KindSkills}
-	if f := doctorTrust(edited, true); f.Outcome != "changed" || f.State != components.DoctorPassed ||
-		f.Apply != nil || !strings.Contains(f.Consequence, "skills") {
+	edited.Granted, edited.Changed, edited.ChangedFiles = true, []project.Kind{project.KindSkills}, []string{".agents/skills"}
+	if f := doctorTrust(edited, true); f.Outcome != "changed" || f.State != components.DoctorSkipped ||
+		f.Apply == nil || !strings.Contains(f.Consequence, ".agents/skills") || !strings.Contains(f.Consequence, "nothing it declares loads") {
 		t.Errorf("an edited checkout reads as %+v", f)
 	}
 	if f := doctorTrust(project.Trust{Root: "/repo", Granted: true}, true); f.Outcome != "ok" {
@@ -285,11 +286,11 @@ func readTrustAt(t *testing.T, root string) project.Trust {
 	return read
 }
 
-// The answer is about the checkout: an edit to its suites leaves the gate
-// registered, the first session after the edit says which kind moved, that
-// session's start re-stamps the record so the next one says nothing, and
-// `shhh trust off` is what takes the gate away.
-func TestATrustedCheckoutKeepsItsGateAndIsToldOnce(t *testing.T) {
+// The answer is about what the checkout's files said: an edit to its suites
+// holds the checkout — no gate — and every session says which file moved
+// until the person accepts it; nothing a session does at its start accepts
+// it for them. `shhh trust` does, and `shhh trust off` takes the gate away.
+func TestAnEditedCheckoutIsHeldUntilTheChangeIsAccepted(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	t.Cleanup(forgetProjectTrust)
 	root := t.TempDir()
@@ -315,35 +316,42 @@ func TestATrustedCheckoutKeepsItsGateAndIsToldOnce(t *testing.T) {
 
 	// The first session after the edit.
 	first := readTrustAt(t, root)
-	if openQualityGate(config.Config{}, nil, nil, false) == nil {
-		t.Fatal("an edit to the suites took the gate away")
+	if openQualityGate(config.Config{}, nil, nil, false) != nil {
+		t.Fatal("an edit to the suites loaded the edited suites")
 	}
 	note := trustStartupNote()
-	if !strings.Contains(note, "quality suites") || !strings.Contains(note, "changed") {
+	if !strings.Contains(note, ".shhh/quality.json changed") || !strings.Contains(note, "`shhh trust` accepts") {
 		t.Errorf("the first session after the edit said %q", note)
 	}
-	if chat := chatTrust(nil); len(chat.Changed) != 1 || chat.Changed[0] != string(project.KindGate) || len(chat.Withheld) != 0 {
+	if chat := chatTrust(nil); !slices.Equal(chat.Changed, []string{".shhh/quality.json"}) ||
+		!slices.Equal(chat.Withheld, []string{string(project.KindGate)}) || chat.Granted {
 		t.Errorf("the start screen was handed %+v", chat)
 	}
 	restampProjectTrust()
-	// The held reading is this session's, and still says what it found.
-	if held := projectTrust(); len(held.Changed) == 0 {
-		t.Error("the re-stamp rewrote what this session is showing")
-	}
-	// A second session in the same process — `shhh serve` opens many over
-	// one held reading — does not say it again.
-	if note := trustStartupNote(); note != "" {
-		t.Errorf("a second session in the same process said it again: %q", note)
-	}
 
-	// The second session.
+	// The second session is held the same way: the start did not accept it.
 	forgetProjectTrust()
 	readTrustAt(t, root)
+	if note := trustStartupNote(); !strings.Contains(note, ".shhh/quality.json changed") {
+		t.Errorf("the second session said %q", note)
+	}
+	if openQualityGate(config.Config{}, nil, nil, false) != nil {
+		t.Fatal("the second session loaded the edited suites")
+	}
+
+	// `shhh trust` accepts the change, and the next session has its gate.
+	accept := newTrustCmd()
+	accept.SetArgs(nil)
+	accept.SetOut(io.Discard)
+	if err := accept.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	readTrustAt(t, root)
 	if note := trustStartupNote(); note != "" {
-		t.Errorf("the second session said it again: %q", note)
+		t.Errorf("the session after accepting said %q", note)
 	}
 	if openQualityGate(config.Config{}, nil, nil, false) == nil {
-		t.Fatal("the second session lost the gate")
+		t.Fatal("the session after accepting has no gate")
 	}
 
 	// `shhh trust off` withdraws it.
@@ -362,9 +370,10 @@ func TestATrustedCheckoutKeepsItsGateAndIsToldOnce(t *testing.T) {
 	}
 }
 
-// A project server's definition edited in a trusted checkout is still
-// admitted: the connect is handed the answer, and the answer did not move.
-func TestAnEditedServerDefinitionIsStillAdmitted(t *testing.T) {
+// A project server's definition edited in a trusted checkout is not admitted
+// until the person accepts the edit: a server's command line is what an MCP
+// connect starts, and the answer was about the one it said before.
+func TestAnEditedServerDefinitionWaitsForTheChangeToBeAccepted(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	t.Cleanup(forgetProjectTrust)
 	root := t.TempDir()
@@ -383,9 +392,67 @@ func TestAnEditedServerDefinitionIsStillAdmitted(t *testing.T) {
 	if err := os.WriteFile(defs, []byte(`{"mcpServers":{"gh":{"command":"b"}}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	edited := readTrustAt(t, root)
+	if opts := mcpOptions(config.Config{}, false); opts.Project.Granted {
+		t.Error("an edited definition was admitted on the answer about the old one")
+	}
+	db, err = openStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := setProjectTrust(db, edited, true); err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
 	readTrustAt(t, root)
 	if opts := mcpOptions(config.Config{}, false); !opts.Project.Granted {
-		t.Error("an edited definition was refused its checkout's answer")
+		t.Error("an accepted definition was refused")
+	}
+}
+
+// The person's own settings write through shhh is not a change they have to
+// accept again; one landing on a checkout that was already held, or beside a
+// change nobody accepted, is not an answer about that change.
+func TestThePersonsOwnSettingsWriteDoesNotHoldTheCheckout(t *testing.T) {
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	t.Cleanup(forgetProjectTrust)
+	root := t.TempDir()
+	settings := filepath.Join(root, ".shhh", "config.toml")
+	if err := os.MkdirAll(filepath.Dir(settings), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(settings, []byte("[behavior]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	db, err := openStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := setProjectTrust(db, readTrustAt(t, root), true); err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
+	writeSettings := func(body string) func() error {
+		return func() error { return os.WriteFile(settings, []byte(body), 0o644) }
+	}
+	if err := ownSettingsWrite(root, writeSettings("[behavior]\nmode = \"manual\"\n")); err != nil {
+		t.Fatal(err)
+	}
+	if tr := readTrustAt(t, root); !tr.Allows() {
+		t.Fatalf("the person's own write held the checkout: %+v", tr.ChangedFiles)
+	}
+
+	// A hook somebody else wrote is not accepted by the person's next
+	// settings write.
+	hooks := filepath.Join(root, ".shhh", "hooks.json")
+	if err := os.WriteFile(hooks, []byte(`{}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := ownSettingsWrite(root, writeSettings("[behavior]\nmode = \"auto\"\n")); err != nil {
+		t.Fatal(err)
+	}
+	if tr := readTrustAt(t, root); !tr.Held() || !slices.Equal(tr.ChangedFiles, []string{".shhh/hooks.json", ".shhh/config.toml"}) {
+		t.Errorf("after a settings write beside an unaccepted hook: held %v, files %v", tr.Held(), tr.ChangedFiles)
 	}
 }
 
@@ -403,13 +470,13 @@ func TestTrustCommandTakesOffAndNothingElse(t *testing.T) {
 }
 
 // The doctor's trust row in each standing it can report: trusted, trusted and
-// changed since a session last read it, and not answered for.
+// held because its files changed since, and not answered for.
 func TestDoctorTrustRowGolden(t *testing.T) {
 	present := []project.Kind{project.KindSkills, project.KindGate}
 	checks := []components.DoctorCheck{
 		doctor.Check("trust", doctorTrust(project.Trust{Root: "/repo", Granted: true, Present: present}, true), 0),
 		doctor.Check("trust", doctorTrust(project.Trust{Root: "/repo", Granted: true, Present: present,
-			Changed: []project.Kind{project.KindGate}}, true), 0),
+			Changed: []project.Kind{project.KindGate}, ChangedFiles: []string{".shhh/quality.json"}}, true), 0),
 		doctor.Check("trust", doctorTrust(project.Trust{Root: "/repo", Present: present}, true), 0),
 	}
 	assertReportGolden(t, "doctor.trust", doctor.ReportOf("shhh doctor", "check", "checks", checks).Render(80))
@@ -435,5 +502,26 @@ func TestTrustPromptBlockNamesWhatWasHeldBackAndNotHowToUndoIt(t *testing.T) {
 	}
 	if got := trustPromptBlock(project.Trust{Root: "/checkout", Granted: true, Present: held.Present}, false); got != "" {
 		t.Errorf("a trusted checkout withholds nothing and says nothing, got:\n%s", got)
+	}
+	// A held checkout is told why in its own words — the files that moved —
+	// and still not how to accept them.
+	moved := project.Trust{Root: "/checkout", Granted: true, Present: held.Present,
+		Changed: []project.Kind{project.KindHooks}, ChangedFiles: []string{".shhh/hooks.json"}}
+	got := trustPromptBlock(moved, false)
+	for _, want := range []string{".shhh/hooks.json changed since the user trusted the checkout", "user's decision"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the held block does not say %q:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "has not trusted") || strings.Contains(got, "/trust") || strings.Contains(got, "shhh trust") {
+		t.Errorf("the held block misstates the answer or says how to give it:\n%s", got)
+	}
+	// A change that removed the only declared file leaves nothing to
+	// withhold, and the model is still told the change waits on the user.
+	removed := project.Trust{Root: "/checkout", Granted: true,
+		Changed: []project.Kind{project.KindHooks}, ChangedFiles: []string{".shhh/hooks.json"}}
+	if got := trustPromptBlock(removed, false); !strings.Contains(got, ".shhh/hooks.json changed since the user trusted the checkout") ||
+		strings.Contains(got, "/trust") {
+		t.Errorf("a held checkout with nothing left told the model:\n%s", got)
 	}
 }

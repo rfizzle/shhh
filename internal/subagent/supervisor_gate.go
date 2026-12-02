@@ -414,6 +414,12 @@ func (s *Supervisor) classify(c *child, mode permission.Mode, tc llm.ToolCall, a
 	if len(action.OutOfScope) > 0 {
 		return permission.Ask, 0, "", false, false
 	}
+	// Nor is a write to a file the checkout's trust covers: its yes would be
+	// turned back into a card, so it is not paid to give one.
+	// See docs/capabilities/approvals-and-safety.md#a-write-to-what-trust-covers-is-always-asked.
+	if _, gated := permission.TrustGated(action); gated {
+		return permission.Ask, 0, "", false, false
+	}
 	req := permission.ClassifierRequest{
 		Tool:      tc.Name,
 		Arguments: tc.Arguments,

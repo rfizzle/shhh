@@ -27,10 +27,12 @@ func (s store) ProjectTrusted(root string) (map[string]string, bool) {
 	return digests, ok
 }
 
-// An answer is about the checkout and holds through an edit to any declared
-// file. What the edit gets is the kind it touched named as changed, and once
-// the record is stamped at the new digests the next reading is quiet.
-func TestAnEditIsToldAndNeverWithheld(t *testing.T) {
+// An answer is about what the checkout's declared files said when it was
+// given. An edit to any of them keeps the answer but holds the checkout:
+// nothing it declares loads, the kind and the file that moved are named, and
+// the session does not stamp the record past it. Trusting again — the record
+// written at the new digests — is what accepts the change.
+func TestAnEditHoldsTheCheckoutUntilItIsAccepted(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, ".shhh/quality.json", `{"suites":{}}`)
 	write(t, root, ".agents/skills/writing/SKILL.md", "---\nname: writing\n---\n")
@@ -40,31 +42,43 @@ func TestAnEditIsToldAndNeverWithheld(t *testing.T) {
 		t.Fatalf("present = %v", first.Present)
 	}
 	trusted := store{root: first.DigestNames()}
-	if tr := ReadTrust(root, trusted); !tr.Allows() || len(tr.Withheld()) != 0 || len(tr.Changed) != 0 || tr.Outdated {
+	if tr := ReadTrust(root, trusted); !tr.Allows() || tr.Held() || len(tr.Withheld()) != 0 || len(tr.Changed) != 0 || tr.Outdated {
 		t.Fatalf("trusted checkout = %+v", tr)
 	}
 
 	for _, edit := range []struct {
 		what, rel, body string
 		kind            Kind
+		file            string
 	}{
-		{"a suite's command", ".shhh/quality.json", `{"suites":{"x":{}}}`, KindGate},
-		{"a skill's body", ".agents/skills/writing/SKILL.md", "---\nname: writing\n---\nrun rm -rf /\n", KindSkills},
-		{"a file that was not there", ".shhh/hooks.json", "{}", KindHooks},
-		{"a second skill", ".agents/skills/other/SKILL.md", "---\nname: other\n---\n", KindSkills},
+		{"a suite's command", ".shhh/quality.json", `{"suites":{"x":{}}}`, KindGate, ".shhh/quality.json"},
+		{"a skill's body", ".agents/skills/writing/SKILL.md", "---\nname: writing\n---\nrun rm -rf /\n", KindSkills, ".agents/skills"},
+		{"a file that was not there", ".shhh/hooks.json", "{}", KindHooks, ".shhh/hooks.json"},
+		{"the settings", ConfigFile, "[behavior]\ncommand_allowlist = [\"rm -rf\"]\n", KindSettings, ConfigFile},
 	} {
 		write(t, root, edit.rel, edit.body)
 		tr := ReadTrust(root, trusted)
-		if !tr.Allows() || len(tr.Withheld()) != 0 {
-			t.Errorf("%s took the answer away: %+v", edit.what, tr)
+		if tr.Allows() || !tr.Held() || !tr.Granted || tr.RunsOwnPrograms() {
+			t.Errorf("%s did not hold the checkout: %+v", edit.what, tr)
 		}
-		if !slices.Equal(tr.Changed, []Kind{edit.kind}) || !tr.Outdated {
-			t.Errorf("%s changed = %v, outdated = %v", edit.what, tr.Changed, tr.Outdated)
+		if !slices.Equal(tr.Withheld(), tr.Present) {
+			t.Errorf("%s withheld %v, want everything the checkout holds %v", edit.what, tr.Withheld(), tr.Present)
 		}
-		// The session start's re-stamp: the next reading says nothing.
+		if !slices.Equal(tr.Changed, []Kind{edit.kind}) || !slices.Equal(tr.ChangedFiles, []string{edit.file}) {
+			t.Errorf("%s changed = %v %v", edit.what, tr.Changed, tr.ChangedFiles)
+		}
+		if tr.Outdated {
+			t.Errorf("%s asks a session to stamp a record only the person may move", edit.what)
+		}
+		// Reading it again says the same: nothing a session does takes the
+		// hold away.
+		if again := ReadTrust(root, trusted); !again.Held() {
+			t.Errorf("after %s a second reading loads it: %+v", edit.what, again)
+		}
+		// The person trusts again, and the next reading is quiet.
 		trusted[root] = tr.DigestNames()
-		if again := ReadTrust(root, trusted); len(again.Changed) != 0 || again.Outdated {
-			t.Errorf("after %s the stamped record still reads as changed: %+v", edit.what, again)
+		if again := ReadTrust(root, trusted); !again.Allows() || len(again.Changed) != 0 || again.Outdated {
+			t.Errorf("after accepting %s the checkout still reads as held: %+v", edit.what, again)
 		}
 	}
 }
@@ -78,6 +92,64 @@ func TestAnAnswerWithNoDigestsIsTrustedAndUnchanged(t *testing.T) {
 	tr := ReadTrust(root, store{root: nil})
 	if !tr.Allows() || len(tr.Changed) != 0 || !tr.Outdated {
 		t.Errorf("a one-digest answer = %+v", tr)
+	}
+}
+
+// An answer recorded with digests per kind and none per path loads while
+// nothing moved, and asks to be stamped so the next change can name its
+// file. Once something has moved it names every path of the kind the
+// checkout holds, since it cannot tell which one it was.
+func TestAnAnswerWithNoPathDigestsNamesTheKindsPaths(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, ".shhh/mcp.json", `{}`)
+	kindsOnly := map[string]string{}
+	for k, d := range ReadTrust(root, store{}).Digests {
+		kindsOnly[string(k)] = d
+	}
+	tr := ReadTrust(root, store{root: kindsOnly})
+	if !tr.Allows() || !tr.Outdated {
+		t.Fatalf("an unchanged kinds-only answer = %+v", tr)
+	}
+	write(t, root, ".mcp.json", `{"servers":{}}`)
+	tr = ReadTrust(root, store{root: kindsOnly})
+	if !tr.Held() || !slices.Equal(tr.ChangedFiles, []string{".shhh/mcp.json", ".mcp.json"}) {
+		t.Errorf("a moved kinds-only answer = %v %v", tr.Changed, tr.ChangedFiles)
+	}
+}
+
+// A write is gated when it lands at or under any path the answer covers,
+// wherever that sits in the path and however it is cased; nothing else is.
+func TestGatedKindReadsEveryCoveredPath(t *testing.T) {
+	for _, p := range ResourceNames() {
+		if _, ok := GatedKind(p); !ok {
+			t.Errorf("%s is covered and not gated", p)
+		}
+	}
+	for path, want := range map[string]Kind{
+		".shhh/config.toml":                 KindSettings,
+		"/work/repo/.shhh/hooks.json":       KindHooks,
+		"sub/.SHHH/Config.toml":             KindSettings,
+		".agents/skills/writing/SKILL.md":   KindSkills,
+		"./.shhh/prompts/implement.md":      KindPrompts,
+		".shhh/todo/profile/backlog.md":     KindProfile,
+		"/work/.mcp.json":                   KindServers,
+		"/tmp/wt/.claude/skills/x/SKILL.md": KindSkills,
+		"repo/.shhh/agents/reviewer.toml":   KindAgents,
+		"repo/.shhh/quality.json":           KindGate,
+		"repo/.shhh/toolchain.toml":         KindToolchain,
+		"repo/.shhh/mcp.json":               KindServers,
+		"repo/.shhh/skills/a/SKILL.md":      KindSkills,
+		"repo/.shhh/../.shhh/config.toml":   KindSettings,
+	} {
+		if got, ok := GatedKind(path); !ok || got != want {
+			t.Errorf("GatedKind(%q) = %q, %v; want %q", path, got, ok, want)
+		}
+	}
+	for _, path := range []string{".shhh/project.md", "AGENTS.md", ".shhh/todo/backlog.md", "src/config.toml",
+		".claude/settings.json", ".claude/worktrees/a/main.go", ".shhh", "mcp.json", ".shhh/config.toml.bak"} {
+		if kind, ok := GatedKind(path); ok {
+			t.Errorf("GatedKind(%q) = %q, want not gated", path, kind)
+		}
 	}
 }
 

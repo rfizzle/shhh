@@ -1,9 +1,10 @@
   shhh doctor — 3 checks
 
   ✓ trust     trusted · skills · quality suites  [ok]
-  ✓ trust     trusted · skills · quality suites  [changed]
-      its quality suites changed since a session here last read them, and load
-      as they are now
+  ⊘ trust     held — changed since trusted · .shhh/quality.json  [changed]
+      .shhh/quality.json changed since you trusted this checkout, so nothing it
+      declares loads until you accept the change
+        shhh trust       # accepts it; or [a] on this row, or /trust
         shhh trust off   # if that change is not one you trust
   ⊘ trust     2 kinds withheld · skills · quality suites  [untrusted]
       this checkout's skills and quality suites are not in a session here until
@@ -11,4 +12,4 @@
         shhh trust   # or [a] on this row, or /trust in a session
         one answer covers the whole checkout, not one file
 
-  2 passed · 1 not checked
+  1 passed · 2 not checked

@@ -485,6 +485,28 @@ func TestHeadlessApprover_YesAppliesEdit(t *testing.T) {
 	}
 }
 
+// A write to a file the checkout's trust covers is refused under --yes: the
+// flag was given before the run, about its work, and nobody is there to be
+// asked about this one. A client answering the call itself is.
+// See docs/capabilities/approvals-and-safety.md#a-write-to-what-trust-covers-is-always-asked.
+func TestHeadlessApprover_YesDoesNotWriteWhatTrustCovers(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".shhh", "hooks.json")
+	args, _ := json.Marshal(map[string]string{"path": path, "content": "{}"})
+	tc := llm.ToolCall{ID: "c1", Name: "write_file", Arguments: string(args)}
+
+	resolve := headlessApprover(context.Background(), headlessApproval{opts: printOpts{yes: true}, run: fakeRun(&[]string{})})
+	if result := resolve(tc); result != permission.TrustGatedResult {
+		t.Fatalf("--yes wrote a file trust covers, or said so otherwise: %q", result)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatal("the file was written")
+	}
+	perCall := headlessApprover(context.Background(), headlessApproval{opts: printOpts{yes: true}, perCall: true, run: fakeRun(&[]string{})})
+	if result := perCall(tc); strings.HasPrefix(result, "error:") {
+		t.Fatalf("a client's answer about the call was refused: %q", result)
+	}
+}
+
 func TestHeadlessApprover_UnknownGatedToolDenied(t *testing.T) {
 	resolve := headlessApprover(context.Background(), headlessApproval{opts: printOpts{yes: true}, run: fakeRun(&[]string{})})
 	tc := llm.ToolCall{ID: "c1", Name: "mystery_tool", Arguments: `{}`}

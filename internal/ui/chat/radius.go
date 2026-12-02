@@ -19,6 +19,7 @@ import (
 	"strings"
 
 	"github.com/rfizzle/shhh/internal/changeset"
+	"github.com/rfizzle/shhh/internal/permission"
 	"github.com/rfizzle/shhh/internal/radius"
 	"github.com/rfizzle/shhh/internal/scope"
 	"github.com/rfizzle/shhh/internal/subagent"
@@ -306,6 +307,9 @@ func (m Model) editRadius(req *approvalRequest) blastRadius {
 	if req.secret != "" {
 		b.risks = append(b.risks, req.secret)
 	}
+	if note := m.trustGated(req); note != "" {
+		b.risks = append(b.risks, note)
+	}
 	switch {
 	case m.changes == nil:
 		b.reversibility = "undo none — this session records no changeset"
@@ -575,6 +579,17 @@ func (m Model) childEditRadius(ask *subagent.Ask) blastRadius {
 	}
 	if ask.Secret != "" {
 		b.risks = append(b.risks, ask.Secret)
+	}
+	// The child's write is asked for the same reason the session's is, and
+	// the row says the same thing: a worktree is a checkout whose files a
+	// session loads like any other.
+	paths := make([]string, 0, len(ask.EditFiles)+1)
+	paths = append(paths, ask.Path)
+	for _, f := range ask.EditFiles {
+		paths = append(paths, f.Path)
+	}
+	if kind, gated := permission.TrustGated(permission.Action{Kind: permission.ActionEdit, Paths: paths}); gated {
+		b.risks = append(b.risks, trustGatedNote(kind))
 	}
 	b.fields = append(b.fields, landsInField(ask))
 	b.reversibility = "undo none here — this session records the agent's patch, not its edits"

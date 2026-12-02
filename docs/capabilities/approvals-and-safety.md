@@ -89,7 +89,10 @@ How much has been decided in advance:
 
 - **Manual** — every command and every write is asked.
 - **Accept-edits** — writes proceed, commands are asked. This is the mode for
-  work where the edits are the point and you will review them at the end.
+  work where the edits are the point and you will review them at the end. Two
+  kinds of write are asked all the same: one that adds a secret, and one to a
+  file the checkout's trust covers
+  ([below](#a-write-to-what-trust-covers-is-always-asked)).
 - **Auto** — a classifier decides, and asks when it is not sure.
 - **Read-only** — nothing is written. Reading, searching and the inspection
   commands run as they do in every mode; a file edit and any other command are
@@ -1277,20 +1280,11 @@ on the doctor's trust row, or `/trust` in a session. It covers
 `.shhh/config.toml`, `.shhh/prompts`, `.shhh/todo/profile` and
 `.shhh/toolchain.toml`. The answer
 is keyed on the checkout and held until you withdraw it — `shhh trust off`,
-or `/trust off` — so the files it covers are yours to edit, and editing them
-does not ask again. The answer is kept outside the checkout, in the local
+or `/trust off`. The answer is kept outside the checkout, in the local
 store, because a file in the checkout is the thing being decided about.
-
-A change is told once, never withheld. What a trusted checkout's files say
-can still move under you without your hand on them — a pull that rewrites a
-suite's command line is the case worth guarding — so beside the answer shhh
-keeps what each kind of file said when a session last read it. The first
-session after one of them moves names the kinds that changed — on the start
-screen, in `/status`, and in the line before a headless run begins — loads
-them as they are now, and records what it read, so the session after says
-nothing. That notice is the reading a person acts on, and `shhh trust off`
-is the act. The doctor's row reports the same standing and writes nothing,
-so running it does not use the notice up.
+Beside it shhh keeps what each of those files said when you gave it, and a
+change to any of them waits for you
+([below](#a-change-waits-for-you-to-accept-it)).
 
 Withholding is a diagnostic and never an error. The session starts; it starts
 smaller, and it says so — on the start screen, in `/status`, in a line before
@@ -1336,6 +1330,62 @@ It does not tell the model how to undo it, and it tells it not to ask. Trust
 is a person's answer about files that run as them, and the person has already
 been told what was held back. The checkout the withholding exists for is one
 whose own `AGENTS.md` would like the model to press for it.
+
+### A change waits for you to accept it
+
+The answer was about what those files said. What they say can move without
+your hand on them — a pull that rewrites a suite's command line, a session's
+model that wrote a hook the next session would run, a command that wrote a
+server list — and an answer stretched over words it was never given about is
+how a checkout widens its own allowlist. So a trusted checkout whose files
+moved since you trusted it is held: the answer stands, and nothing the
+checkout declares loads until you accept the change. Not only the kind that
+moved: a skill and a hook can be one change, and loading half of it is a
+state nobody wrote.
+
+Accepting is the same act as trusting — `shhh trust`, `[a]` on the doctor's
+row, or `/trust` — and it takes effect from the next session, as trusting
+does. Until then every session says so, naming the files that moved: on the
+start screen (`trust  held · /trust accepts the change`, the files under it),
+in `/status`, in the line before a headless run begins, and on the doctor's
+row with the offer on it. The model is told the same files and that the
+decision is yours, so a model that wrote one of them does not go looking for
+why it did not take. `shhh trust off` withdraws the answer instead.
+
+Your own edits move the files too. A change you make through shhh's own
+settings — `shhh config set` in the checkout, or the settings screen writing
+the project file — is not one you have to accept again: where nothing else
+had moved, the record moves past it as it lands. An edit in your editor, a
+pull, or a write you approved on a card is accepted with one `/trust` the
+next session asks for. A checkout that was already held, or where anything
+but the settings had moved, stays held through a settings write: that write
+is not an answer about the other change.
+
+### A write to what trust covers is always asked
+
+The model's writes to those same files — by the write tool, the edit tool or
+an edit across files, to any path at or under one of them, as spelled or
+through a link — are put to you in every mode that writes: manual,
+accept-edits and auto, under any grant of edits, and in auto mode without
+asking the classifier, whose yes would not be taken. Plan and read-only mode
+refuse them like any write, and the deny lists answer first. A run with
+nobody to ask refuses one, `--yes` included: it was given before the run,
+about its work. The card says what saying yes costs — `⚠ writes this
+checkout's hooks · next session waits for /trust` — and offers no grant,
+since none would be honoured.
+
+Why it asks and does not refuse: you may mean it — a skill you asked for, a
+suite you are fixing. Why it asks at all, when the change waits for you
+anyway: a write you approve is one you have read, and a write you never saw
+is one you would accept the next morning with a `/trust` you meant for
+something else. Your own edits are not asked about, as they are not for a
+path git runs
+([containment.md](containment.md#the-hosts-own-git-runs-nothing-a-command-wrote)).
+
+The writing half of git and the shell are not guarded here. A `git_write`
+switch that replaces one of these files and a command that writes one are
+answered as what they are — a command you approve or the sandbox contains —
+and what they wrote waits for you to accept it like any other change.
 
 ## Quality gates run what you wrote
 

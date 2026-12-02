@@ -3240,11 +3240,13 @@ names the same engine and image after its containment line.
 A trust row follows them only when there is something to say about the
 checkout's answer
 ([approvals-and-safety.md](../capabilities/approvals-and-safety.md#a-checkout-declares-what-it-runs)):
-what was withheld and `shhh trust`, where nobody has answered for it; or, in
-the one session after a trusted checkout's declared files moved, the kinds
-that changed and `shhh trust off`. A trusted checkout that has not moved
-draws no row, because a row that reads the same on every session is a row
-nobody reads by the third one.
+what was withheld and `shhh trust`, where nobody has answered for it; or,
+in every session while a trusted checkout's declared files have moved since
+the answer, `held · /trust accepts the change` with the files that moved
+under it
+([approvals-and-safety.md](../capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it)).
+A trusted checkout that has not moved draws no row, because a row that reads
+the same on every session is a row nobody reads by the third one.
 
 Three suggestions follow, ordered by what the working tree suggests — a
 session to resume, then something read-only, then something needing a single
@@ -3379,9 +3381,10 @@ session already knows these. The MCP server listing is the doctor screen over
 servers rather than checks: a connect is a check, so it is the same row, and a
 server waiting on the person's trust offers it the way a pending migration
 offers the move. The doctor's own trust row is the same reading as the start
-screen's — trusted, trusted and changed since a session last read it, or
-withheld with `[a]` on it — and it only reads: the session that shows a
-change is the one that records it, so a doctor run never uses the notice up.
+screen's — trusted, held because its files changed since the answer, or
+withheld, the last two with `[a]` on them — and it only reads: a change is
+accepted by the person's answer and nothing else, so a doctor run never
+records one.
 The saved-chat browser is the same cut over conversations:
 the list on the left, the one the pointer is on beside it — its title, and
 under that the account the session kept of where it left off

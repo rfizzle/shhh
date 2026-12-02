@@ -11,7 +11,9 @@ import (
 	"strings"
 
 	"github.com/rfizzle/shhh/internal/logs"
+	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/prompt"
+	"github.com/rfizzle/shhh/internal/tools"
 	"github.com/rfizzle/shhh/internal/web"
 )
 
@@ -962,6 +964,13 @@ func (p ModePolicy) decide(a Action) (Decision, string) {
 	if a.ScopeRefused {
 		return Deny, scopeRefusedReason(a)
 	}
+	// A write to a file the checkout's trust covers is the person's, in
+	// every mode that writes: the permissive modes and every grant were
+	// given over the work, and this is the file that says what the next
+	// session may run without asking.
+	if _, gated := TrustGated(a); gated {
+		return Ask, ""
+	}
 	if len(a.OutOfScope) > 0 {
 		return Ask, ""
 	}
@@ -1013,6 +1022,46 @@ func (p ModePolicy) decide(a Action) (Decision, string) {
 	}
 	return Ask, ""
 }
+
+// TrustGated reports whether an edit names a file the checkout's trust
+// covers — a skill, an agent profile, a suite, the hooks, a server list, the
+// settings, a wording, the backlog profile or the toolchain — and the kind
+// of the first one it names. Such a write is asked in every mode that
+// writes, under every grant, and no classifier's yes answers it; the plan
+// and read-only refusals and the deny lists stand ahead of it. It is read
+// off the action rather than set on it, so every door that asks this policy
+// gets it from the paths it already fills in.
+// See docs/capabilities/approvals-and-safety.md#a-write-to-what-trust-covers-is-always-asked.
+func TrustGated(a Action) (project.Kind, bool) {
+	if a.Kind != ActionEdit {
+		return "", false
+	}
+	paths := a.Paths
+	if len(paths) == 0 {
+		paths = []string{a.Path}
+	}
+	for _, p := range paths {
+		if kind, ok := tools.TrustGatedPath("", p); ok {
+			return kind, true
+		}
+	}
+	return "", false
+}
+
+// TrustGatedAsksReason is why a classifier's yes about such a write was put
+// to the person instead, and the reason an unattended run refuses it under.
+const TrustGatedAsksReason = "this writes a file the checkout's trust covers; only you can accept a change to one"
+
+// TrustGatedResult is what the model reads where a write to such a file is
+// refused because nobody is there to ask. Like the other standing refusals
+// it names no flag and no setting that lifts it: there is none, and a
+// sentence that hinted at one would be the way around it.
+// See docs/capabilities/approvals-and-safety.md#a-write-to-what-trust-covers-is-always-asked.
+const TrustGatedResult = "error: this file is one the checkout's trust covers — a skill, an agent profile, a quality suite, " +
+	"the hooks, an MCP server list, the project settings, a wording, the backlog profile or the toolchain — which a " +
+	"session loads and runs as the user. A write to it is always put to the user, in every mode, and no grant, flag or " +
+	"classifier answers it for them; this run has nobody to ask, so it is refused. Do not write it another way, " +
+	"through the shell or under another name: finish without it, and say what change you wanted and why."
 
 // ReadingAllows reports whether a fetch's reading answers it in mode, with the
 // reason the row prints. It is a known host in auto mode and nothing else:

@@ -82,7 +82,10 @@ func newConfigSetCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				if _, err := writeConfigEdits(config.Project{}, path, edit); err != nil {
+				if err := ownSettingsWrite(dir, func() error {
+					_, err := writeConfigEdits(config.Project{}, path, edit)
+					return err
+				}); err != nil {
 					return err
 				}
 				// Named from the checkout rather than absolutely: the file is
@@ -115,8 +118,12 @@ func newConfigSetCmd() *cobra.Command {
 // say so would leave the person reading a value that is written down and not
 // in force.
 func projectTrustNote() string {
-	if projectTrust().Allows() {
+	t := projectTrust()
+	switch {
+	case t.Allows():
 		return "in force from the next session in this checkout"
+	case t.Held():
+		return heldNotice(t) + " — `shhh trust` accepts it"
 	}
 	return "this checkout is not trusted, so its settings do not load here — `shhh trust` loads them"
 }
@@ -531,7 +538,10 @@ func (m *configModel) write() (receipt, note string) {
 	if m.toProject {
 		// The project file overrides nothing of itself, so what is
 		// left to say is whether it is read at all.
-		if _, err = writeConfigEdits(config.Project{}, m.path, edits...); err == nil {
+		if err = ownSettingsWrite(m.dir, func() error {
+			_, err := writeConfigEdits(config.Project{}, m.path, edits...)
+			return err
+		}); err == nil {
 			note = projectTrustNote()
 		}
 	} else {

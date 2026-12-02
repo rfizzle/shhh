@@ -1,0 +1,30 @@
+# program test: TestProgram_ShiftTabWalksTheModes,
+#   TestProgram_AnEditCardAppliesTheEdit,
+#   TestProgram_TheQuitChordArmsThenLeaves
+#
+# A model's write to a file the checkout's trust covers is put to the reader
+# in accept-edits, where every other write applies unasked
+# (docs/capabilities/approvals-and-safety.md#a-write-to-what-trust-covers-is-always-asked).
+# The golden is trust-gated-card.
+#
+# What the capture is for: the edit card for .shhh/hooks.json, with the
+# warning row under the severity saying which kind of file this is and what
+# saying yes costs — `writes this checkout's hooks · next session waits for
+# /trust` — and a decision run with no grant key, since no grant would be
+# honoured. Read it against the approval-card artboard: the row is the
+# secret warning's row, in the same place and voice. The reader says no and
+# the turn goes on to its answer.
+snap 01-start "Some things worth doing first"
+keys BTab
+snap 02-accept-edits "⏵⏵ accept edits"
+keys "add a post-edit hook" Enter
+snap 03-card "next session waits for /trust" "write .shhh/hooks.json" "⚠ writes this checkout's hooks" "[n] deny"
+# The card landed just after the Enter, inside the grace window; a decision
+# key pressed in it is discarded by design.
+sleep 1
+keys n
+snap 04-denied "Left the hooks file alone" "denied · you"
+keys C-c
+snap 05-quit-armed "again quits"
+keys C-c
+snap 06-exit "that is everything the screen was holding"

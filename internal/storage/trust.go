@@ -3,8 +3,9 @@ package storage
 // Trust for a checkout. The skills, agent profiles, quality suites, hooks
 // and servers a repository defines are not the person's own decision, so
 // none of them load until they have said so. The answer is keyed on the root
-// and holds until it is withdrawn; beside it is the digest of each kind as a
-// session last read it, which is what lets the next one say, once, what moved.
+// and holds until it is withdrawn; beside it is the digest of each kind and
+// each path as the person accepted them, which is what lets a session say
+// what moved and hold it until they accept that too.
 // The answer lives here rather than in the checkout because a file in a
 // checkout is the thing being decided about.
 // See
@@ -46,10 +47,10 @@ func (db *DB) TrustProject(root, fingerprint string, kinds map[string]string) er
 }
 
 // RestampProject moves an existing answer to the digests the checkout stands
-// at now, so a change is told once rather than at every session. It never
-// creates an answer — a checkout with no row is one nobody has trusted — and
-// it leaves when the answer was given alone. It reports whether there was a
-// row to move.
+// at now, where what moved is not news: digests the record was kept without,
+// or the person's own settings write. It never creates an answer — a checkout
+// with no row is one nobody has trusted — and it leaves when the answer was
+// given alone. It reports whether there was a row to move.
 func (db *DB) RestampProject(root, fingerprint string, kinds map[string]string) (bool, error) {
 	enc, err := json.Marshal(kinds)
 	if err != nil {

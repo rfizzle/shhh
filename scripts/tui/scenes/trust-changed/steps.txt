@@ -1,17 +1,23 @@
 # program test: none — the trust row is read by the command line before
 #   any program starts, and the sitting after is a second process
 #
-# A trusted checkout whose quality suite changed since the answer. The first
-# sitting after the change says so once on the start screen — the trust row
-# names `quality suites`, says it changed since you trusted it and offers
-# `shhh trust off` — and the gate row names the suite as it is now, because a
-# change withholds nothing. That sitting records what it read, so the second
-# sitting draws no trust row at all. Read 01 against the start-screen
-# artboard: the rule, the facts line and the frame are the artboard's, and the
-# trust row is the one addition.
+# A trusted checkout whose quality suite changed since the answer is held
+# (docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it).
+# The golden is start-screen, its held panel.
+#
+# The first sitting after the change says so on the start screen — the trust
+# row reads `held · /trust accepts the change` and names the file that moved
+# under it, and the gate row says the gate is held rather than naming the
+# suite, because nothing the checkout declares loads until the change is
+# accepted. The reader accepts it with /trust in that sitting, and the second
+# sitting loads the suite and draws no trust row at all. Read 01 against the
+# start-screen artboard: the rule, the facts line and the frame are the
+# artboard's, and the trust row is the one addition.
 setup mkdir -p .shhh
 setup printf '{"suites":{"default":{"checks":[{"name":"test","exe":"./checks/unit.sh"}]}}}\n' > .shhh/quality.json
-snap 01-changed "changed since you trusted it" "quality suites" "shhh trust off"
+snap 01-held "held · /trust accepts the change" ".shhh/quality.json changed since you trusted it" "gate     held"
+keys "/trust" Enter
+snap 02-accepted "from the next session" "trusted"
 keys C-c
 sleep 0.3
 keys C-c
@@ -19,7 +25,7 @@ keys C-c
 # Wait for the frame to come back rather than for text the first sitting
 # already drew; its start screen has the gate row and no trust row.
 sleep 3
-snap 02-quiet "Some things worth doing first"
+snap 03-quiet "Some things worth doing first" "gate     default"
 keys C-c
 sleep 0.3
 keys C-c

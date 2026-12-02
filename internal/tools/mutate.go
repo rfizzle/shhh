@@ -252,6 +252,14 @@ func (r *Recorder) PreviewMutation(name string, raw json.RawMessage) (Mutation, 
 // model told otherwise plans around a pause that never comes and reports its
 // own edits as pending.
 // See docs/capabilities/approvals-and-safety.md#the-five-modes.
+// trustGatedLine is the sentence both descriptions carry about the files the
+// checkout's trust covers, so a model planning a change to one expects the
+// pause that always comes rather than reading it as a slow approval.
+// See docs/capabilities/approvals-and-safety.md#a-write-to-what-trust-covers-is-always-asked.
+const trustGatedLine = "A file the checkout's trust covers — .shhh/config.toml, .shhh/hooks.json, .shhh/mcp.json, .mcp.json, " +
+	".shhh/quality.json, .shhh/toolchain.toml, a skill, an agent profile, a wording under .shhh/prompts, the backlog profile — " +
+	"is always shown to the user for approval first, in every mode, and refused where nobody can be asked. "
+
 var writeFile = Definition{
 	Receipt: describe.Describer{Kind: describe.KindWrite, Verb: "write",
 		Does: "a new file, or one written whole"},
@@ -261,6 +269,7 @@ var writeFile = Definition{
 			"Overwriting an existing file requires having read it in full first, and fails if it has changed since: prefer edit_file for changing part of a file you have already read. " +
 			"Missing parent directories are created automatically. " +
 			"A path git runs or reads as configuration — a hook, .git/config, .git/info, a worktree's .git file — is refused in every mode. " +
+			trustGatedLine +
 			"Whether the change is applied straight away or is shown to the user as a diff for approval first is the session's permission mode's to decide; a declined call returns an error result.",
 		Parameters: json.RawMessage(`{
 			"type": "object",
@@ -379,6 +388,7 @@ var editFile = Definition{
 			"Every quote is matched against the file as it stands, not against the edit before it, so the order does not matter and two edits that would touch the same text are refused. Nothing is written unless all of them apply. " +
 			"A file that has changed since you last read it is refused: read it again and rebase the edits. " +
 			"append is for adding to the end of a file without reading it first — a new entry in a log, a changelog, a backlog or a list: it quotes nothing, so a file that moved is not refused; a newline goes before the text when the file does not end with one. Use it rather than a shell redirect. " +
+			trustGatedLine +
 			"Whether the change is applied straight away or shown for approval is the session's permission mode's to decide; a declined call returns an error result.",
 		Parameters: json.RawMessage(`{
 			"type": "object",

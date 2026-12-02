@@ -451,8 +451,12 @@ func (m Model) batchCategory(req *approvalRequest) (permission.ActionKind, bool)
 	// A claim is out because the list row states the call's summary and
 	// not the claim's rows, which are what the person is answering.
 	// See docs/capabilities/approvals-and-safety.md#the-writing-half-of-git-is-a-tool-too.
+	// A write to a file the checkout's trust covers is out for the reason a
+	// claim is: its card says what the change does to the next session, and a
+	// list row does not.
+	_, gated := permission.TrustGated(act)
 	if act.SafetyFlagged || act.Kind == permission.ActionOther || act.Kind == permission.ActionFetch ||
-		len(act.OutOfScope) > 0 || len(act.Claims) > 0 {
+		len(act.OutOfScope) > 0 || len(act.Claims) > 0 || gated {
 		return act.Kind, false
 	}
 	return act.Kind, true
@@ -734,7 +738,7 @@ func (m *Model) takeQueueAnswer(req *approvalRequest) (allow, answered bool) {
 	// A claim is answered on its own card: a tick on a list row stood for
 	// the call's summary, and the claim's rows are what is being asked.
 	// See docs/capabilities/approvals-and-safety.md#the-writing-half-of-git-is-a-tool-too.
-	if m.turnMode().ReadOnly() || act.SafetyFlagged || len(act.OutOfScope) > 0 || len(act.Claims) > 0 {
+	if _, gated := permission.TrustGated(act); m.turnMode().ReadOnly() || act.SafetyFlagged || len(act.OutOfScope) > 0 || len(act.Claims) > 0 || gated {
 		return false, false
 	}
 	return true, true

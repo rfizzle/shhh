@@ -612,6 +612,15 @@ func (r headlessApproval) approveWrite(ctx context.Context, tc llm.ToolCall, cal
 			edit.Path = mut.Path
 		}
 	}
+	// A file the checkout's trust covers is answered by somebody looking at
+	// this call, as a claim is: --yes was given before the run, about its
+	// work, and the classifier may not accept a change to what the next
+	// session runs. A run with nobody to ask refuses it.
+	// See docs/capabilities/approvals-and-safety.md#a-write-to-what-trust-covers-is-always-asked.
+	if _, gated := permission.TrustGated(edit); gated && (!r.opts.yes || !r.perCall) {
+		r.refuse(tc, "", observe.ReasonSafety)
+		return permission.TrustGatedResult
+	}
 	reason, took, ok := r.answer(tc, edit, r.opts.yes, observe.ReasonHeadlessYes,
 		"file modification", "edits by default (run with --yes)")
 	if !ok {

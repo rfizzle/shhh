@@ -132,6 +132,10 @@ func (m Model) grantOffers(req *approvalRequest) ([]grantOffer, []components.Sel
 		if !strings.Contains(req.command, "\n") {
 			narrow, narrowLabel = strings.TrimSpace(req.command), "this exact line"
 		}
+	case req.kind == approvalDiff && m.trustGated(req) != "":
+		// A file the checkout's trust covers is asked every time, so a grant
+		// over it would be an offer the policy does not honour.
+		return nil, nil
 	case req.kind == approvalDiff && len(req.files) > 0:
 		// An edit across files is never granted from its card: the list can
 		// span directories, and a grant over one would answer for files the

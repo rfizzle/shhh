@@ -466,6 +466,8 @@ func startNotes(info StartInfo) []components.StartNote {
 	// A withheld gate is not an absent one, and saying "not configured"
 	// about a checkout that configured one and was not trusted to run it
 	// would send the reader to write a file that is already there.
+	case info.Trust.withholds(project.KindGate) && info.Trust.held():
+		gate.Value, gate.Detail = "held", "the checkout changed since you trusted it"
 	case info.Trust.withholds(project.KindGate):
 		gate.Value, gate.Detail = "withheld", "this checkout is not trusted to run its own checks"
 	case info.Gate.Err != "":
@@ -500,23 +502,37 @@ func startNotes(info StartInfo) []components.StartNote {
 	}
 	// Last, and only when there is something to say. A trusted checkout
 	// says nothing here: a row that reads "trusted" on every session is a
-	// row nobody reads by the third one. A trusted checkout whose files moved
-	// since a session here last read them says so once, naming the kinds:
-	// what it holds still loads, and this is the reading a person acts on
-	// (docs/capabilities/approvals-and-safety.md#a-checkout-declares-what-it-runs).
-	switch {
-	case info.Trust.withholding():
-		notes = append(notes, components.StartNote{
-			Label: "trust", Value: "withheld",
-			Detail: strings.Join(info.Trust.Withheld, ", ") + " · shhh trust loads them",
-		})
-	case len(info.Trust.Changed) > 0:
-		notes = append(notes, components.StartNote{
-			Label: "trust", Value: strings.Join(info.Trust.Changed, " · "),
-			Detail: "changed since you trusted it · shhh trust off withdraws it",
-		})
+	// row nobody reads by the third one.
+	if note, ok := trustNote(info.Trust); ok {
+		notes = append(notes, note)
 	}
 	return notes
+}
+
+// trustNote is the start screen's trust row, and false where there is
+// nothing to say. Each standing a checkout can be in that withholds something
+// is one case, so a notice for another sits beside these rather than inside
+// them.
+//
+// A trusted checkout whose files moved since is held, and says so on every
+// session until the person accepts the change: the files are named, because
+// "settings changed" is not something a person can check, and the one act
+// that accepts them is on the row
+// (docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it).
+func trustNote(t Trust) (components.StartNote, bool) {
+	switch {
+	case t.held():
+		return components.StartNote{
+			Label: "trust", Value: "held · /trust accepts the change",
+			Detail: strings.Join(t.Changed, ", ") + " changed since you trusted it",
+		}, true
+	case t.withholding():
+		return components.StartNote{
+			Label: "trust", Value: "withheld",
+			Detail: strings.Join(t.Withheld, ", ") + " · shhh trust loads them",
+		}, true
+	}
+	return components.StartNote{}, false
 }
 
 // instructionLoss is what the context line adds where the instruction files

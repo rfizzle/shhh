@@ -5,14 +5,16 @@ package chat
 // suites, hooks and servers, and none of them load until the person has
 // answered for the checkout, so a session in a fresh clone is quietly smaller
 // than the same session in a trusted one — quietly being the failure this
-// states out loud. A trusted checkout loads what it holds as it is now, and
-// the first session after a change says once what moved.
+// states out loud. A trusted checkout whose files moved since is held: none
+// of them load until the person accepts the change, and every session until
+// then names the files that moved.
 // See
 // docs/capabilities/approvals-and-safety.md#a-checkout-declares-what-it-runs.
 
 import (
 	"strings"
 
+	"github.com/rfizzle/shhh/internal/permission"
 	"github.com/rfizzle/shhh/internal/project"
 )
 
@@ -29,9 +31,11 @@ type Trust struct {
 	// Withheld names what this checkout declares and the session did not
 	// load, in the words the doctor uses for the same list.
 	Withheld []string
-	// Changed names the kinds that moved since a session here last read a
-	// trusted checkout. Nothing is withheld for it: it is the notice, and
-	// this is the one session that shows it.
+	// Changed names the files that moved since the person trusted the
+	// checkout, root-relative. While it is set the checkout is held: the
+	// answer stands, Withheld is everything the checkout declares, and every
+	// session says so until the person accepts the change with /trust.
+	// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
 	Changed []string
 	// Manage backs the /trust slash command.
 	Manage func(args []string) string
@@ -55,6 +59,9 @@ func (m Model) trust() Trust {
 
 // withholding reports whether anything at all was left out.
 func (t Trust) withholding() bool { return len(t.Withheld) > 0 }
+
+// held reports whether the checkout was trusted and its files moved since.
+func (t Trust) held() bool { return len(t.Changed) > 0 }
 
 // withholds reports whether one kind of resource is in the withheld list.
 func (t Trust) withholds(kind project.Kind) bool {
@@ -88,16 +95,38 @@ func (m Model) trustStatus() string { return m.trust().status() }
 // start screen, which is what /safety holds in a conversation: that session
 // draws no start screen, and its checkout was answered for all the same.
 func (t Trust) status() string {
-	if len(t.Changed) > 0 {
-		return "Changed\nThis checkout's " + joinAnd(t.Changed) +
-			" changed since you trusted it, and are in this session as they are now.\n" +
-			"/trust off withdraws the answer from the next session on."
+	if t.held() {
+		return "Held\n" + joinAnd(t.Changed) + " changed since you trusted this checkout, so its " +
+			joinAnd(t.Withheld) + " are not in this session.\n" +
+			"/trust accepts the change from the next session on; /trust off withdraws the answer."
 	}
 	if !t.withholding() {
 		return ""
 	}
 	return "Withheld\nThis checkout is not trusted, so its " + joinAnd(t.Withheld) +
 		" are not in this session.\n/trust loads them from the next session on."
+}
+
+// trustGated is the warning row an edit card carries when the edit writes a
+// file the checkout's trust covers, or "" for any other request. The policy
+// has already put the call in front of the reader whatever the mode; what the
+// row adds is what saying yes costs, which the diff cannot show — the next
+// session holds what the checkout declares until the change is accepted.
+// See docs/capabilities/approvals-and-safety.md#a-write-to-what-trust-covers-is-always-asked.
+func (m Model) trustGated(req *approvalRequest) string {
+	if req == nil || req.kind != approvalDiff {
+		return ""
+	}
+	kind, gated := permission.TrustGated(baseAction(req))
+	if !gated {
+		return ""
+	}
+	return trustGatedNote(kind)
+}
+
+// trustGatedNote is that row for a write of one kind.
+func trustGatedNote(kind project.Kind) string {
+	return "writes this checkout's " + string(kind) + " · next session waits for /trust"
 }
 
 // trustCommand is `/trust`: the answer, and `/trust off` to withdraw it.

@@ -779,6 +779,13 @@ func resolveVerdict(a Action, v ClassifierVerdict) (Decision, string) {
 	if v.Decision == Allow && a.ScopeRefused {
 		return Deny, scopeRefusedReason(a)
 	}
+	// A file the checkout's trust covers is the person's to write, never a
+	// model's to wave through: the classifier's yes becomes a card, and
+	// where nobody can be asked, a refusal.
+	// See docs/capabilities/approvals-and-safety.md#a-write-to-what-trust-covers-is-always-asked.
+	if _, gated := TrustGated(a); gated && v.Decision == Allow {
+		return Ask, TrustGatedAsksReason
+	}
 	// A host the lists warn about is the person's to wave through, never a
 	// model's: the classifier's yes becomes a card saying why. Its no stands,
 	// since narrowing is always allowed.

@@ -5,10 +5,13 @@ package project
 // run, servers to start and settings that say which commands run without
 // asking, and every one of them is somebody else's writing executing as the
 // person who cloned it. So none of them load until that person has said so,
-// once, for the whole checkout — and the answer is about the repository, so
-// it holds while they edit its files and until they withdraw it. What an
-// edit gets instead is a notice, once: a pull that rewrote a suite's command
-// line is still worth saying, and saying it is what the person acts on. See
+// once, for the whole checkout — and the answer is about what those files
+// said when they gave it. A change since is not something they answered for:
+// a pull that rewrote a suite's command line, or a session's model that wrote
+// a hook the next session would run, would otherwise load on the strength of
+// an answer about other words. So a trusted checkout whose files moved loads
+// none of them until the person accepts the change, with one answer, and the
+// notice says which files moved. See
 // docs/capabilities/approvals-and-safety.md#a-checkout-declares-what-it-runs.
 //
 // Instruction files are deliberately not in this set. AGENTS.md and its
@@ -35,6 +38,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strings"
 )
 
 // Kind is one class of thing a checkout can put into a session, in the words
@@ -84,9 +88,11 @@ var resources = []resource{
 // which is the safe reading of "cannot tell".
 type Store interface {
 	// ProjectTrusted returns the digest of each kind the checkout under
-	// root was last read at, keyed by the kind's name, if it was ever
-	// trusted. An answer recorded before digests were kept per kind comes
-	// back with none, and reads as trusted and unchanged.
+	// root was last read at, keyed by the kind's name, and of each path the
+	// kinds are read from, keyed by the path, if it was ever trusted. An
+	// answer recorded before digests were kept per kind comes back with
+	// none, and reads as trusted and unchanged; one recorded before they
+	// were kept per path names the kinds that moved and not the files.
 	ProjectTrusted(root string) (digests map[string]string, ok bool)
 }
 
@@ -99,23 +105,29 @@ type Store interface {
 type Trust struct {
 	// Root is the directory the answer is keyed on.
 	Root string
-	// Fingerprint is the checkout's resource set as it stands now, and
-	// Digests is the same reading one kind at a time — what a re-stamp
-	// records, so the next session can say which kinds moved.
+	// Fingerprint is the checkout's resource set as it stands now, Digests
+	// is the same reading one kind at a time, and PathDigests one path at a
+	// time — what an answer records, so the next session can say which
+	// kinds and which files moved.
 	Fingerprint string
 	Digests     map[Kind]string
+	PathDigests map[string]string
 	// Granted is the answer: the person trusted this checkout and has not
-	// withdrawn it. It is keyed on the root and nothing else, so an edit to
-	// the checkout's own files does not take it away.
+	// withdrawn it. It is keyed on the root, so it outlives an edit; what
+	// an edit takes away is that the answer covers what the files say now.
 	Granted bool
-	// Changed are the kinds whose files moved since the answer was last
-	// read, in listing order. It withholds nothing — it is the notice a
-	// trusted checkout gets, once, because the session that reads it
-	// re-stamps the row.
-	Changed []Kind
-	// Outdated says the record is not at the digests read now: something
-	// changed, or the answer was recorded before digests were kept per kind.
-	// Either way the session start writes the current ones.
+	// Changed are the kinds whose files moved since the answer was given,
+	// in listing order, and ChangedFiles the paths among them, root-relative
+	// and in listing order. While either is set the checkout is held: the
+	// answer stands, and nothing it declares loads until the person accepts
+	// the change by trusting the checkout again.
+	Changed      []Kind
+	ChangedFiles []string
+	// Outdated says the record lacks digests this reading has and nothing it
+	// held moved: an answer recorded before digests were kept per kind or per
+	// path. The session start writes the current ones. A record whose
+	// digests moved is never stamped by a session: only the person's answer
+	// moves it.
 	Outdated bool
 	// Present are the kinds this checkout actually holds, in listing order.
 	// A clone with no skills and no suites has nothing to withhold, and
@@ -123,8 +135,17 @@ type Trust struct {
 	Present []Kind
 }
 
-// Allows reports whether the checkout's own resources may load.
-func (t Trust) Allows() bool { return t.Granted }
+// Allows reports whether the checkout's own resources may load: the person
+// trusted it, and nothing it declares moved since they did.
+func (t Trust) Allows() bool { return t.Granted && !t.Held() }
+
+// Held reports whether a trusted checkout's declared files moved since the
+// answer was given, so that none of them load until the person accepts the
+// change. The answer is not taken away — one `shhh trust` or `/trust`
+// accepts what the files say now — but it is not stretched over words it was
+// never given about.
+// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+func (t Trust) Held() bool { return t.Granted && len(t.Changed) > 0 }
 
 // RunsOwnPrograms reports whether a program the checkout itself carries may
 // be run by something shhh starts. It is the same answer Allows gives, under
@@ -136,13 +157,13 @@ func (t Trust) Allows() bool { return t.Granted }
 // runs no hooks, and the receipt says so. It is the line trust already draws,
 // asked about a program that is not in the resource set because it is not a
 // file shhh reads; nothing here changes what is fingerprinted.
-func (t Trust) RunsOwnPrograms() bool { return t.Granted }
+func (t Trust) RunsOwnPrograms() bool { return t.Allows() }
 
 // Withheld is what this session did not load and would have, or nothing
-// when the checkout is trusted or holds none of it. It is a diagnostic:
-// nothing here stops a session starting.
+// when the checkout is trusted and unchanged or holds none of it. It is a
+// diagnostic: nothing here stops a session starting.
 func (t Trust) Withheld() []Kind {
-	if t.Granted {
+	if t.Allows() {
 		return nil
 	}
 	return t.Present
@@ -154,11 +175,16 @@ func (t Trust) WithheldNames() []string { return kindNames(t.Withheld()) }
 // ChangedNames is Changed as a surface prints it.
 func (t Trust) ChangedNames() []string { return kindNames(t.Changed) }
 
-// DigestNames is Digests keyed by the kinds' names, as the store keeps them.
+// DigestNames is Digests keyed by the kinds' names and PathDigests by the
+// paths, in the one map the store keeps. A kind's name is words and a path
+// starts with a dot, so the two cannot meet.
 func (t Trust) DigestNames() map[string]string {
-	out := make(map[string]string, len(t.Digests))
+	out := make(map[string]string, len(t.Digests)+len(t.PathDigests))
 	for k, d := range t.Digests {
 		out[string(k)] = d
+	}
+	for p, d := range t.PathDigests {
+		out[p] = d
 	}
 	return out
 }
@@ -175,14 +201,14 @@ func kindNames(kinds []Kind) []string {
 }
 
 // ReadTrust is a session's standing in the checkout rooted at root: what it
-// holds, whether the person has answered for it, and which kinds moved since
-// the answer was last read.
+// holds, whether the person has answered for it, and which kinds and files
+// moved since the answer was given.
 func ReadTrust(root string, store Store) Trust {
 	t := Trust{Root: root}
 	if root == "" {
 		return t
 	}
-	t.Fingerprint, t.Digests, t.Present = fingerprint(root)
+	t.Fingerprint, t.Digests, t.PathDigests, t.Present = fingerprint(root)
 	if store == nil {
 		return t
 	}
@@ -206,11 +232,54 @@ func ReadTrust(root string, store Store) Trust {
 		}
 		if was != t.Digests[res.Kind] {
 			t.Changed = append(t.Changed, res.Kind)
+			t.ChangedFiles = append(t.ChangedFiles, t.movedPaths(res, recorded)...)
 		}
 	}
-	t.Outdated = len(t.Changed) > 0
+	if len(t.Changed) > 0 {
+		return t
+	}
+	for p := range t.PathDigests {
+		if _, known := recorded[p]; !known {
+			t.Outdated = true
+			break
+		}
+	}
 	return t
 }
+
+// movedPaths are the paths of one kind that moved since the record was made.
+// A record kept before digests were kept per path cannot say which of the
+// kind's paths it was, so it names every one the checkout now holds — or, if
+// it holds none, every one it could, since the change was a removal.
+func (t Trust) movedPaths(res resource, recorded map[string]string) []string {
+	var moved, held []string
+	perPath := false
+	for _, rel := range res.Paths {
+		was, known := recorded[rel]
+		perPath = perPath || known
+		if was != t.PathDigests[rel] {
+			moved = append(moved, rel)
+		}
+		if t.PathDigests[rel] != absentDigest {
+			held = append(held, rel)
+		}
+	}
+	switch {
+	case perPath:
+		return moved
+	case len(held) > 0:
+		return held
+	}
+	return res.Paths
+}
+
+// absentDigest is the digest of a path that is not there, which is a state
+// like any other: writing the file for the first time moves it.
+var absentDigest = func() string {
+	h := sha256.New()
+	fmt.Fprint(h, "absent")
+	return hex.EncodeToString(h.Sum(nil)[:16])
+}()
 
 // Fingerprint identifies the checkout's resource set by its contents, and
 // reports which kinds it holds. Two checkouts whose declared resources are
@@ -222,33 +291,36 @@ func ReadTrust(root string, store Store) Trust {
 // as current across an edit that replaced the command a suite runs, which is
 // the one change worth telling.
 func Fingerprint(root string) (string, []Kind) {
-	whole, _, present := fingerprint(root)
+	whole, _, _, present := fingerprint(root)
 	return whole, present
 }
 
-// fingerprint is Fingerprint with the digest of each kind beside the whole,
-// read in the one walk: the whole is what the row has always carried, and
-// the kinds are what lets a notice name what changed.
-func fingerprint(root string) (string, map[Kind]string, []Kind) {
+// fingerprint is Fingerprint with the digest of each kind and of each path
+// beside the whole, read in the one walk: the whole is what the row has
+// always carried, the kinds are what the answer is checked against, and the
+// paths are what lets a notice name the file that changed.
+func fingerprint(root string) (string, map[Kind]string, map[string]string, []Kind) {
 	h := sha256.New()
 	digests := make(map[Kind]string, len(resources))
+	paths := make(map[string]string)
 	var present []Kind
 	for _, res := range resources {
 		kh := sha256.New()
-		w := io.MultiWriter(h, kh)
 		found := false
 		for _, rel := range res.Paths {
-			fmt.Fprintf(w, "\x00%s\x00", rel)
-			if hashPath(w, filepath.Join(root, filepath.FromSlash(rel))) {
+			fmt.Fprintf(io.MultiWriter(h, kh), "\x00%s\x00", rel)
+			ph := sha256.New()
+			if hashPath(io.MultiWriter(h, kh, ph), filepath.Join(root, filepath.FromSlash(rel))) {
 				found = true
 			}
+			paths[rel] = hex.EncodeToString(ph.Sum(nil)[:16])
 		}
 		digests[res.Kind] = hex.EncodeToString(kh.Sum(nil)[:16])
 		if found {
 			present = append(present, res.Kind)
 		}
 	}
-	return hex.EncodeToString(h.Sum(nil)[:16]), digests, present
+	return hex.EncodeToString(h.Sum(nil)[:16]), digests, paths, present
 }
 
 // maxFingerprintFiles bounds the walk of one resource directory. It is a
@@ -355,4 +427,46 @@ func ResourceNames() []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// GatedKind is the kind a file at path would be read as, if it lies at or
+// under one of the paths the trust answer covers, and ok is false where it
+// does not. It is read off the path's own components, anywhere along it and
+// regardless of case, because the checkout root a write lands in is not
+// always the one the session was started in — a sub-agent's worktree, a
+// nested clone — and a case-insensitive filesystem opens .SHHH/config.toml
+// as the same file. Following links is the caller's: this answers for the
+// spelling it is given.
+//
+// It is the reading behind the rule that a model's write to one of these
+// files is always put to the person: the answer that lets them load was
+// given about what they said, and a session that could rewrite them could
+// widen its own allowlist or add a hook the next session runs.
+// See docs/capabilities/approvals-and-safety.md#a-write-to-what-trust-covers-is-always-asked.
+func GatedKind(path string) (Kind, bool) {
+	parts := splitSlash(path)
+	for _, res := range resources {
+		for _, rel := range res.Paths {
+			want := splitSlash(rel)
+			for i := 0; i+len(want) <= len(parts); i++ {
+				if componentsFold(parts[i:i+len(want)], want) {
+					return res.Kind, true
+				}
+			}
+		}
+	}
+	return "", false
+}
+
+func splitSlash(p string) []string {
+	return strings.FieldsFunc(filepath.ToSlash(p), func(r rune) bool { return r == '/' })
+}
+
+func componentsFold(a, b []string) bool {
+	for i := range b {
+		if !strings.EqualFold(a[i], b[i]) {
+			return false
+		}
+	}
+	return true
 }

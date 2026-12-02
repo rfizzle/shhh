@@ -275,6 +275,12 @@ func HostReason(s web.Standing) string {
 // AskReason is the reason code recorded when policy falls through to
 // prompting the user.
 func AskReason(a permission.Action) string {
+	// A write to a file the checkout's trust covers is filed with the
+	// safety asks, as a write that adds a secret is: both are an edit asked
+	// in every mode for what it is, not for where the mode left it.
+	if _, gated := permission.TrustGated(a); gated {
+		return ReasonSafety
+	}
 	switch {
 	case a.SafetyFlagged:
 		return ReasonSafety

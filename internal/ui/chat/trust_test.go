@@ -36,23 +36,21 @@ func TestStartScreenNamesWhatWasWithheld(t *testing.T) {
 	}
 }
 
-// A trusted checkout that changed since a session last read it names the
-// kinds that moved, and withholds nothing: the gate that was configured is
-// the gate in force.
-func TestStartScreenNamesWhatChangedOnce(t *testing.T) {
+// A trusted checkout whose files changed since it was trusted is held: the
+// screen names the files that moved, says nothing loads, and names the one
+// act that accepts them, and it says the held row in place of the withheld
+// one.
+func TestStartScreenNamesTheFilesAHeldCheckoutChanged(t *testing.T) {
 	info := startFixture()
-	info.Trust = Trust{Granted: true, Changed: []string{"quality suites"}}
+	info.Trust = Trust{Withheld: []string{"quality suites"}, Changed: []string{".shhh/quality.json"}}
 	screen := startModel(t, info).renderStartScreen(110)
-	for _, want := range []string{"trust", "quality suites", "changed since you trusted it", "shhh trust off"} {
+	for _, want := range []string{"trust", "held", ".shhh/quality.json changed since you trusted it", "/trust accepts"} {
 		if !strings.Contains(screen, want) {
 			t.Errorf("the screen does not say %q:\n%s", want, screen)
 		}
 	}
 	if strings.Contains(screen, "withheld") {
-		t.Errorf("a changed checkout read as withholding:\n%s", screen)
-	}
-	if (Trust{Changed: []string{"skills"}}).withholding() {
-		t.Error("a change was read as something withheld")
+		t.Errorf("a held checkout read as an untrusted one:\n%s", screen)
 	}
 	if !(Trust{Withheld: []string{string(project.KindGate)}}).withholds(project.KindGate) {
 		t.Error("the gate is in the list and was not found")
@@ -71,10 +69,11 @@ func TestStatusCommandNamesWhatWasWithheld(t *testing.T) {
 			t.Errorf("/status missing %q:\n%s", want, text)
 		}
 	}
-	info.Trust = Trust{Granted: true, Changed: []string{"quality suites"}}
+	info.Trust = Trust{Withheld: []string{"quality suites"}, Changed: []string{".shhh/quality.json"}}
 	cm := startModel(t, info)
 	changed, _ := cm.statusCommand()
-	for _, want := range []string{"Changed", "quality suites changed since you trusted it", "/trust off"} {
+	for _, want := range []string{"Held", ".shhh/quality.json changed since you trusted this checkout",
+		"quality suites are not in this session", "/trust accepts"} {
 		if !strings.Contains(changed, want) {
 			t.Errorf("/status missing %q:\n%s", want, changed)
 		}
