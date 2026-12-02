@@ -426,7 +426,10 @@ resells a stepped model at one price is right, and a gateway that copied the
 standard rate from a card is not. `shhh providers` says so, once per model, in
 a warning that names the built-in threshold and what to add, and `shhh
 providers --json` carries the threshold as `clears_tier_from` on the model.
-A profile that declares no price at all keeps the built-in step. Spend
+A profile that declares no price at all keeps the built-in step. The second
+price shows in `shhh providers`, on the rail as `long-context rate` once a
+request was billed at it, and on the spend tab as a count
+([the rail](../interface/surfaces.md#the-inspector-rail)). Spend
 already recorded is never re-costed: a change to a declaration prices the
 requests made after it.
 

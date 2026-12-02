@@ -541,6 +541,9 @@ func modelRows(routes []profile.Endpoint, prices *pricing.Table) []report.Row {
 			if len(facts) > 0 {
 				row.Subject, row.Detail = facts[0], strings.Join(facts[1:], " · ")
 			}
+			// A second price makes the row longer than the clip's room: it
+			// wraps, so the standard price is never what is cut.
+			_, _, _, row.Wrap = longRates(m, prices)
 			rows = append(rows, row)
 		}
 	}
@@ -682,13 +685,16 @@ func contextCell(m profile.Model, prices *pricing.Table) string {
 // priceCell is the pair of per-million-token prices as one field, in the unit
 // model cards publish them in.
 func priceCell(m profile.Model, prices *pricing.Table) string {
+	standard := ""
 	if m.Cost.HasPricing() {
-		return fmt.Sprintf("$%s / $%s", modelPrice(m.Cost.Input), modelPrice(m.Cost.Output))
+		standard = fmt.Sprintf("$%s / $%s", modelPrice(m.Cost.Input), modelPrice(m.Cost.Output))
+	} else if in, out, ok := publicCost(prices, m.ID); ok {
+		standard = fmt.Sprintf("$%s / $%s", modelPrice(in), modelPrice(out))
 	}
-	if in, out, ok := publicCost(prices, m.ID); ok {
-		return fmt.Sprintf("$%s / $%s", modelPrice(in), modelPrice(out))
+	if from, in, out, ok := longRates(m, prices); ok && standard != "" {
+		return standard + " · " + longCell(from, in, out)
 	}
-	return ""
+	return standard
 }
 
 // modelPrice is a per-million-token price as a model card writes one: the

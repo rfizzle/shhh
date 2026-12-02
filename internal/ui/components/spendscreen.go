@@ -91,6 +91,9 @@ type SpendRow struct {
 	// have cost for the same writes and pauses, a line each. Empty where
 	// nothing was written under a lease or the model has no price.
 	Cache []string
+	// LongContext is how many of the row's requests were billed at the
+	// model's higher rate, said as a sentence; empty where none were.
+	LongContext string
 	// OnPlan is that a ChatGPT plan answered some of the requests behind the
 	// row: the figure is tokens, the cost is on the plan, and PlanUsage is
 	// where the allowance is managed, said in text.
@@ -218,6 +221,13 @@ func (s *SpendScreen) previewRows(width int) []string {
 		label := ""
 		if i == 0 {
 			label = "cache"
+		}
+		fields = append(fields, field{label, line})
+	}
+	for i, line := range wrapWords(r.LongContext, width-2-spendLabelWidth) {
+		label := ""
+		if i == 0 {
+			label = "billed"
 		}
 		fields = append(fields, field{label, line})
 	}

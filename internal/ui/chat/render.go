@@ -770,6 +770,12 @@ func (m Model) cockpitData(includeQueued bool) components.Cockpit {
 	if _, warned := m.wiring.Ledger.Warning(); warned {
 		c.Extra = append(c.Extra, "spend warning")
 	}
+	// The word beside the figure says that some of it was billed at a model's
+	// higher rate, so a figure that outgrew the standard rate card is not
+	// taken for a mistake. See docs/interface/surfaces.md#the-inspector-rail.
+	if m.sessionSpend().LongContext > 0 {
+		c.Extra = append(c.Extra, components.LongContextWord)
+	}
 	// What the fold in the draft is about to cost. It is here with the
 	// session's own counters rather than beside the chip, because it is a
 	// price and this rail is where prices are read — and it is on the rail

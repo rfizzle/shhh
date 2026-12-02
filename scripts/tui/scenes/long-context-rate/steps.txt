@@ -1,0 +1,16 @@
+# program test: TestProgram_ALongPromptIsNamedOnTheRailAndOnStats
+#
+# A model whose price steps up at a long prompt, and a session whose first
+# request crosses it: the rail carries `long-context rate` beside the spend
+# figure, and /stats counts the requests at the higher rate against all of
+# them: one of the three the session made (the start offers and the
+# suggestion are the other two), and the turn's figure is the same $0.10 the
+# total says. The pane wraps the sentence rather than clipping it
+# (docs/interface/surfaces.md#the-inspector-rail).
+snap 01-start "Some things worth doing first"
+keys "how is this billed" Enter
+snap 02-reply "which rate it paid" "long-context rate"
+keys "/stats" Enter
+snap 03-stats "billed       1 of 3 requests at the" "long-context rate"
+keys Escape
+snap 04-closed "[enter] send"

@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -61,6 +62,82 @@ func TestSpend_CockpitNamesTheConfiguredWarning(t *testing.T) {
 	if extra := strings.Join(m.cockpitData(true).Extra, " "); !strings.Contains(extra, "spend warning") {
 		t.Fatalf("cockpit extras = %q, want spend warning", extra)
 	}
+}
+
+// A session says so once a request was billed at a model's higher rate, on
+// the rail and on /stats, from the ledger's own count; before that, and for a
+// model with one rate, neither says anything.
+func TestSpend_LongContextRequestsAreNamedOnTheRailAndOnStats(t *testing.T) {
+	table := pricing.NewTable(map[string]pricing.ModelPricing{
+		"tiered": {InputCostPerToken: 1e-6, OutputCostPerToken: 2e-6, LongFrom: 1_000,
+			LongInputCostPerToken: 2e-6, LongOutputCostPerToken: 4e-6},
+	})
+	ledger := meter.New(table)
+	m := New([]llm.Message{{Role: llm.RoleSystem, Content: "sys"}}, mockStream, Wiring{
+		Prices: table, ModelName: "tiered", Ledger: ledger,
+	})
+	say := func() (string, string) {
+		rows := m.spendScreenData().Rows
+		return strings.Join(m.cockpitData(true).Extra, " "), rows[0].LongContext + "|" + rows[1].LongContext
+	}
+	ledger.Record(meter.Origin{Source: meter.SourceAgent}, "tiered", llm.Usage{PromptTokens: 400, CompletionTokens: 10})
+	if rail, stats := say(); strings.Contains(rail, components.LongContextWord) || stats != "|" {
+		t.Fatalf("under the threshold: rail %q, stats %q", rail, stats)
+	}
+	ledger.Record(meter.Origin{Source: meter.SourceAgent}, "tiered", llm.Usage{PromptTokens: 1_500, CompletionTokens: 10})
+	// The session's own figure for the request is the ledger's: a request over
+	// the threshold is one request at the higher rate on both.
+	u := llm.Usage{PromptTokens: 1_500, CompletionTokens: 10}
+	if got, _ := m.usageCost(u); got != 1_500*2e-6+10*4e-6 {
+		t.Fatalf("the turn's figure for a request over the threshold = %v, want the higher rate", got)
+	}
+	want := "1 of 2 requests at the long-context rate"
+	if rail, stats := say(); !strings.Contains(rail, components.LongContextWord) || stats != want+"|"+want {
+		t.Fatalf("over the threshold: rail %q, stats %q", rail, stats)
+	}
+}
+
+// The route through the program: a reply whose reported prompt is past the
+// model's threshold is billed at the higher rate by the ledger, the rail says
+// so beside the spend, and /stats counts it.
+func TestProgram_ALongPromptIsNamedOnTheRailAndOnStats(t *testing.T) {
+	table := pricing.NewTable(map[string]pricing.ModelPricing{
+		"tiered": {InputCostPerToken: 1e-6, OutputCostPerToken: 2e-6, LongFrom: 1_000,
+			LongInputCostPerToken: 2e-6, LongOutputCostPerToken: 4e-6},
+	})
+	ledger := meter.New(table)
+	p := &programProvider{turns: []programTurn{{text: "a long prompt answered",
+		usage: &llm.Usage{PromptTokens: 1_500, CompletionTokens: 10}}}}
+	// The gate the CLI puts around the provider bills each request as it
+	// closes; here the stream func stands in for it.
+	stream := func(msgs []llm.Message, choice string) (<-chan llm.StreamEvent, context.CancelFunc, error) {
+		events, cancel, err := streamOf(p)(msgs, choice)
+		if err != nil {
+			return nil, nil, err
+		}
+		out := make(chan llm.StreamEvent, 2)
+		go func() {
+			defer close(out)
+			for ev := range events {
+				if ev.Usage != nil {
+					ledger.Record(meter.Origin{Source: meter.SourceAgent}, "tiered", *ev.Usage)
+				}
+				out <- ev
+			}
+		}()
+		return out, cancel, nil
+	}
+	m := New([]llm.Message{{Role: llm.RoleSystem, Content: "sys"}}, stream, Wiring{
+		Prices: table, ModelName: "tiered", Ledger: ledger,
+	})
+	tm := runProgram(t, m)
+
+	tm.Type("how is this billed")
+	tm.Send(programEnter)
+	waitForText(t, tm, "long-context rate")
+	tm.Type("/stats")
+	tm.Send(programEnter)
+	waitForText(t, tm, "1 of 1 request at the")
 }
 
 // Background work runs on a cheaper model, and pricing it at the session's

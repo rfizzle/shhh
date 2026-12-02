@@ -930,7 +930,7 @@ func (m Model) spendShares() []spendShare {
 				continue
 			}
 			share.plan = share.plan || e.Provider == planName
-			t := meter.Totals{In: e.In, Out: e.Out, Cached: e.Cached, Cost: e.Cost, Priced: e.Priced, Requests: e.Requests}
+			t := meter.Totals{In: e.In, Out: e.Out, Cached: e.Cached, Cost: e.Cost, Priced: e.Priced, Requests: e.Requests, LongContext: e.LongContext}
 			if e.Origin.Source == meter.SourceSubagent {
 				share.children = share.children.Plus(t)
 				continue

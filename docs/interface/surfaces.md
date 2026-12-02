@@ -1166,6 +1166,13 @@ about reads `granted: edits, 2 commands`, never beginning with a mode's name
 beside the segment that states the mode; and a sentence typed while the turn
 works is counted `1 queued for this turn`, the one spelling every rail that
 counts it uses.
+Once any request of the session was billed at a model's higher long-context
+rate, the extras carry `long-context rate` beside the spend: a word, so it
+reads the same with no colour at all, derived from the ledger's count when the
+rail is drawn and never stored. It is an extra, so it leaves with the others on
+a narrow rail, and the spend tab keeps the count. A session with none says
+nothing, and a turn's figure and a child's share carry no mark of their own:
+they are already the cost that was billed.
 What never moves while a session runs — the directory, the branch, the model
 and the reasoning level — is the header's, in dim after the surface's name
 above the transcript. Those four used to sit on the rail beside the three
@@ -4261,7 +4268,10 @@ on its own — so the header counts them as fields beside the total rather than
 adding them up. Beside the row under the pointer is its account: what it
 cost, what it was billed for — the tokens each way and what came from the
 cache — and how many requests; on the total and on a model, each kind of
-request with its own cost under that. `[enter]` on a turn puts the turns tab
+request with its own cost under that. On the total and on a model that
+had requests billed at the higher long-context rate, the account says how many
+(`3 of 41 requests at the long-context rate`), wrapped rather than clipped; a
+row with none says nothing. `[enter]` on a turn puts the turns tab
 in front with that turn under the pointer, and is grey anywhere else. A
 turn whose figures were not kept is left off the bill rather than drawn as a
 zero ([a stat that cannot be reported is left
@@ -4271,6 +4281,13 @@ it is the context tab's ([the context surface](#the-context-surface)). A
 session that has spent nothing opens it on one sentence saying so, since the
 block is absent then and the command is the only door. While the keyboard is
 in a child, `/stats` answers for that child alone, in its own transcript.
+
+The same tier is on the other side of the bill in `shhh providers`: a model
+whose price steps up with the prompt, built in or declared in a profile, shows
+both pairs and where the second begins in the form `$2 / $10 · $4 / $15 from
+272k`, and a model with one price shows what it always did. A tiered row wraps
+rather than clips, so the standard price is never the part that is cut; the
+`--json` listing carries the second pair as `long_context` on the model.
 
 The sources tab is the ledger of what the session read ([what was
 read](../capabilities/chat.md#what-was-read)), and the flakes tab every check

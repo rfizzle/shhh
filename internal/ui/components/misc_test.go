@@ -55,6 +55,24 @@ func TestGolden_CockpitFlowChip(t *testing.T) {
 	})
 }
 
+// TestGolden_CockpitLongContext captures the rail once a request was billed at
+// a model's higher rate: the word stands beside the spend figure, in words
+// and not in a colour, so it reads the same under NO_COLOR.
+func TestGolden_CockpitLongContext(t *testing.T) {
+	captureGolden(t, "cockpit-long-context", "the rail with the long-context word", goldenWidths, func(width int) []golden.Panel {
+		seg := func(extra ...string) string {
+			c := Cockpit{Mode: "manual", ModeKind: CockpitGated, Round: "round 3 of 25", CtxPct: 12, CtxWord: "context",
+				Spend: "$0.14", Extra: extra}
+			return FitRail(c.RailSegments(), sty.status.Render(" · "), width)
+		}
+		return []golden.Panel{
+			{Label: "a request billed at the higher rate", View: seg(LongContextWord)},
+			{Label: "beside a spend warning", View: seg("spend warning", LongContextWord)},
+			{Label: "no request at the higher rate", View: seg()},
+		}
+	})
+}
+
 // The chip is mark and word again, after an arrow, and never the flow's word
 // alone; and the segment carrying it is the one no width sheds.
 func TestCockpit_FlowChipFollowsTheMode(t *testing.T) {

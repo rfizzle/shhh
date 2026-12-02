@@ -109,6 +109,7 @@ func (m Model) spendScreenData() components.SpendScreen {
 		Kind: components.SpendTotal, Cost: m.totalsLabel(total),
 		Parts: m.billParts(), Tokens: tokensLabel(total), Requests: total.Requests,
 		Cache: m.leaseLines(), OnPlan: m.planSpend(), PlanUsage: planUsageURL,
+		LongContext: components.LongContextLine(total.LongContext, total.Requests),
 	}}
 	for _, share := range m.spendShares() {
 		row := components.SpendRow{
@@ -116,6 +117,7 @@ func (m Model) spendScreenData() components.SpendScreen {
 			Cost: shareLabel(share.own), Children: shareLabel(share.children),
 			Tokens: tokensLabel(share.own), Requests: share.own.Requests,
 			OnPlan: share.plan, PlanUsage: planUsageURL,
+			LongContext: components.LongContextLine(share.own.LongContext, share.own.Requests),
 		}
 		if row.Name == "" {
 			row.Name = "(unnamed)"

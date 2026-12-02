@@ -1,0 +1,7 @@
+# The scripted model is unpriced in every other scene. Here a profile prices it
+# and steps the price at a prompt of 1,000 tokens, which the first request
+# crosses on its own: the scripted provider reports a prompt's size as its
+# bytes over four, and the session's instructions and tool definitions are
+# several thousand tokens before the person has typed a word. The launch is
+# one line, so the profile is one printf.
+printf '[[provider]]\nname = "scripted-gateway"\napi = "openai-chat"\nbase_url = "%s"\napi_key_env = "SHHH_API_KEY"\n\n[[provider.models]]\nid = "scripted-model"\ncontext_window = 200000\ncost = { input = 3.0, output = 15.0, long = { from = 1000, input = 6.0, output = 22.5 } }\n' "$SHHH_BASE_URL" > $XDG_CONFIG_HOME/shhh/providers.toml && $SHHH_BIN code

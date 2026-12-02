@@ -255,7 +255,7 @@ func (m Model) usageCost(u llm.Usage) (float64, bool) {
 	// Priced the way the ledger prices it, in the three parts the input is
 	// actually billed in; the two must not disagree about one request.
 	cached, created := int64(u.CachedTokens), int64(u.CacheCreationTokens)
-	in, out, found := m.wiring.Prices.CostTokens(m.modelName, pricing.Tokens{
+	in, out, _, found := m.wiring.Prices.PriceTokens(m.modelName, pricing.Tokens{
 		Input:   int64(u.PromptTokens) - cached - created,
 		Cached:  cached,
 		Created: created,

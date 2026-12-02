@@ -137,6 +137,8 @@ func TestProvidersReport_NotesAFlatPriceOverATieredModel(t *testing.T) {
 		return pricing.NewTable(map[string]pricing.ModelPricing{
 			"big":   {InputCostPerToken: 1e-6, OutputCostPerToken: 4e-6, LongFrom: 200_000, LongInputCostPerToken: 2e-6},
 			"plain": {InputCostPerToken: 1e-6, OutputCostPerToken: 4e-6},
+			"public-tier": {InputCostPerToken: 2e-6, OutputCostPerToken: 10e-6, LongFrom: 272_000,
+				LongInputCostPerToken: 4e-6, LongOutputCostPerToken: 15e-6},
 		})
 	}
 	t.Cleanup(func() { builtinPrices = saved })
@@ -147,10 +149,23 @@ func TestProvidersReport_NotesAFlatPriceOverATieredModel(t *testing.T) {
 	p.Models = []profile.Model{
 		{ID: "big", Cost: profile.Cost{Input: 3, Output: 15}},
 		{ID: "plain", Cost: profile.Cost{Input: 3, Output: 15}},
-		{ID: "big-declared", Cost: profile.Cost{Input: 3, Output: 15, Long: &profile.LongCost{From: 9, Input: 6, Output: 22}}},
+		{ID: "big-declared", Cost: profile.Cost{Input: 3, Output: 15, Long: &profile.LongCost{From: 100_000, Input: 6, Output: 22}}},
+		{ID: "public-tier"},
 	}
-	r := providersReport([]string{"anthropic", "corp-gw", "openai"}, nil, []profile.Profile{p}, nil, "", nil)
+	r := providersReport([]string{"anthropic", "corp-gw", "openai"}, nil, []profile.Profile{p}, builtinPrices(), "", nil)
 	assertReportGolden(t, "providers.tiered", r.Render(80))
+	assertReportGolden(t, "providers.tiered.narrow", r.Render(48))
+
+	long := modelJSON(p.Models[3], builtinPrices()).LongContext
+	if long == nil || long.FromTokens != 272_000 || long.InputCost != 4 || long.OutputCost != 15 {
+		t.Fatalf("json long_context of a built-in tier = %+v", long)
+	}
+	if d := modelJSON(p.Models[2], nil).LongContext; d == nil || d.FromTokens != 100_000 || d.InputCost != 6 {
+		t.Fatalf("json long_context of a declared tier = %+v", d)
+	}
+	if modelJSON(p.Models[0], builtinPrices()).LongContext != nil || modelJSON(p.Models[1], builtinPrices()).LongContext != nil {
+		t.Fatal("a flat model carries no long_context")
+	}
 
 	doc := modelJSON(p.Models[0], nil)
 	if doc.ClearsTierFrom != 200_000 {

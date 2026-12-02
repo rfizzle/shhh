@@ -61,6 +61,15 @@ type modelDoc struct {
 	// ClearsTierFrom is the prompt size, in tokens, of a built-in
 	// long-context tier this model's flat declared price removes.
 	ClearsTierFrom int64 `json:"clears_tier_from,omitempty"`
+	// LongContext is the second rate card of a tiered model: the prompt size
+	// from which a whole request is billed at these per-million-token rates.
+	LongContext *longContextDoc `json:"long_context,omitempty"`
+}
+
+type longContextDoc struct {
+	FromTokens int64   `json:"from_tokens"`
+	InputCost  float64 `json:"input_cost"`
+	OutputCost float64 `json:"output_cost"`
 }
 
 type ruleDoc struct {
@@ -138,6 +147,9 @@ func modelJSON(m profile.Model, prices *pricing.Table) modelDoc {
 		doc.ContextWindow, _ = prices.ContextWindow(m.ID)
 	}
 	doc.ClearsTierFrom, _ = m.ClearedTier(builtinPrices())
+	if from, in, out, ok := longRates(m, prices); ok {
+		doc.LongContext = &longContextDoc{FromTokens: from, InputCost: in, OutputCost: out}
+	}
 	switch {
 	case m.Cost.HasPricing():
 		in, out := m.Cost.Input, m.Cost.Output

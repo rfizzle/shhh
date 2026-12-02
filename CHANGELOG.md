@@ -47,6 +47,11 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Changed
 
+- A model whose price steps up with a long prompt now shows both prices and
+  where the second begins in `shhh providers` (and as `long_context` in
+  `--json`). A session with a request billed at the higher rate says
+  `long-context rate` on the rail and counts those requests on `/stats`, and a
+  turn's cost now uses the rate its request was billed at.
 - After you accept a checkout's change from `/trust`, one key (`R`) restarts
   the session in place on the same conversation, so the accepted files load
   without quitting and resuming by hand. It is offered only with an empty

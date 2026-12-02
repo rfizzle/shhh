@@ -172,6 +172,46 @@ func TestSpendScreen_EmptySaysNothingWasBilled(t *testing.T) {
 	}
 }
 
+// longContextSpendScreen is the fixture with three of the total's requests
+// and two of the first model's billed at the higher rate.
+func longContextSpendScreen(focus int) *SpendScreen {
+	s := spendScreen(focus)
+	s.Rows[0].LongContext = LongContextLine(3, s.Rows[0].Requests)
+	s.Rows[1].LongContext = LongContextLine(2, s.Rows[1].Requests)
+	return s
+}
+
+// A row with no request at the higher rate says nothing of it, and the
+// sentence counts against the requests the figure covers.
+func TestSpendScreen_LongContextLine(t *testing.T) {
+	if got := LongContextLine(0, 41); got != "" {
+		t.Fatalf("no long-context request, line = %q", got)
+	}
+	if got := LongContextLine(3, 41); got != "3 of 41 requests at the long-context rate" {
+		t.Fatalf("line = %q", got)
+	}
+	if got := LongContextLine(1, 1); got != "1 of 1 request at the long-context rate" {
+		t.Fatalf("line = %q", got)
+	}
+	if view := ansi.Strip(spendScreen(0).View(130)); strings.Contains(view, "long-context") {
+		t.Fatalf("an untiered bill mentions the tier:\n%s", view)
+	}
+	if view := ansi.Strip(longContextSpendScreen(0).View(130)); !strings.Contains(view, "billed") || !strings.Contains(view, "at the long-context rate") {
+		t.Fatalf("the total carries the line:\n%s", view)
+	}
+}
+
+// TestGolden_SpendScreenLongContext captures the total and a model whose
+// requests were billed at the higher rate.
+func TestGolden_SpendScreenLongContext(t *testing.T) {
+	captureGolden(t, "spend-screen-long-context", "the spend screen with long-context requests", goldenWidths, func(width int) []golden.Panel {
+		return []golden.Panel{
+			{Label: "the total · how many of its requests were billed at the higher rate", View: longContextSpendScreen(0).View(width)},
+			{Label: "a model · its own count", View: longContextSpendScreen(1).View(width)},
+		}
+	})
+}
+
 // TestGolden_SpendScreen captures `/stats` over a bill of two models, two
 // children and three turns: the pointer on the total, on a model, on a
 // child and on a turn, on a turn paused at its round limit, and a session
