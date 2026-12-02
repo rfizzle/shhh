@@ -856,6 +856,11 @@ default [level]   show or persist the level new sessions start on (provider.reas
 		// draws the surface names the command (overlay.go); what typing it
 		// does is open, here beside the name.
 
+		// The reading's commands, one group: each is a deep link to its tab
+		// of the reading screen (readingscreen.go). `/gate flakes` is the one
+		// tab opened by a form of a command whose other forms do other
+		// things, so /gate stays with the commands it is mostly one of.
+
 		// The occupancy surface reads the conversation and changes nothing
 		// in it, so it is not idleOnly: a window filling up mid-turn is
 		// exactly when the question gets asked.
@@ -871,18 +876,9 @@ default [level]   show or persist the level new sessions start on (provider.reas
 		// this row (attach.go).
 		{name: "/stats",
 			slash: &slashCommand{desc: "the session's whole bill: by model, by child and by turn",
-				help: `the session's whole bill on one screen, as the rail's SPEND block reads it: the session total with the kinds of request that make it up, each model's share with its own kinds and what the children on it cost, each child's share by name, and each turn's cost as its close row states it. [enter] on a turn opens it on the turns screen. What the context window is occupied by is /context. While attached to an agent, /stats is that agent's own. It reads and changes nothing`},
+				help: `the session's whole bill on one screen, as the rail's SPEND block reads it: the session total with the kinds of request that make it up, each model's share with its own kinds and what the children on it cost, each child's share by name, and each turn's cost as its close row states it. [enter] on a turn puts it in front on the turns tab. What the context window is occupied by is /context. While attached to an agent, /stats is that agent's own. It reads and changes nothing`},
 			bare: true,
 			open: openReading(tabSpend)},
-		// The rail in full: every block, nothing shed — what the rail's foot
-		// line opens once a short terminal has dropped blocks from it. It
-		// reads and changes nothing, so it is not idleOnly. `/ui rail` is
-		// the rail's width, and stays (rail.go).
-		{name: "/rail",
-			slash: &slashCommand{desc: "the inspector rail in full: every block, nothing shed",
-				help: `the inspector rail in full on one screen: every block it has, none collapsed and none dropped, at any terminal size — what the rail's foot line opens when a short terminal has had to drop blocks from it, and the way to read the rail where the terminal is too narrow to draw one. The width the rail takes is /ui rail. It reads and changes nothing`},
-			bare: true,
-			open: bareOpen(Model.openRail)},
 		// Every reading the session has taken of its own run. It reads and
 		// changes nothing, so it is not idleOnly: mid-turn is when somebody
 		// asks what the run has been saying about itself (readings.go).
@@ -917,6 +913,34 @@ default [level]   show or persist the level new sessions start on (provider.reas
 				help:    `the session's own working list on one screen: every step it declared, the paths each said it would touch, which it has marked done and the one it is on — and beside each, the calls the transcript titled for it, or not started where there are none. It reads and changes nothing`},
 			bare: true,
 			open: openReading(tabSteps)},
+		// The session's whole boundary. It reads and changes nothing, so it
+		// is not idleOnly: a turn that just asked for something is when a
+		// person wants to see what it may do (safety.go).
+		{name: "/safety",
+			slash: &slashCommand{aliases: []string{"/security"}, desc: "everything this session may do, and what fences it, in one place",
+				help: `the session's whole boundary on one screen (also /security): the mode and grants, where it may write, what contains its commands, the hosts it reaches, what the checkout was let load, its servers, secrets and tools — each section naming the command that changes it. It reads and changes nothing`},
+			aliases: []string{"/security"}, bare: true,
+			open: openReading(tabSafety)},
+		// The ledger of what the session read. Like the occupancy surface
+		// it reads and changes nothing, so it is not idleOnly: mid-turn is
+		// exactly when somebody asks where a claim came from.
+		{name: "/sources",
+			slash: &slashCommand{desc: "what this session read: every fetch and search, by host",
+				enabled: func(m *Model) bool { return m.wiring.Sources != nil },
+				help:    `what this session read: every fetch and every search, its own and its children's, grouped by host — with the whole page under [enter] where the fetch kept one`},
+			bare: true,
+			open: openReading(tabSources)},
+		// The end of the reading's commands.
+
+		// The rail in full: every block, nothing shed — what the rail's foot
+		// line opens once a short terminal has dropped blocks from it. It
+		// reads and changes nothing, so it is not idleOnly. `/ui rail` is
+		// the rail's width, and stays (rail.go).
+		{name: "/rail",
+			slash: &slashCommand{desc: "the inspector rail in full: every block, nothing shed",
+				help: `the inspector rail in full on one screen: every block it has, none collapsed and none dropped, at any terminal size — what the rail's foot line opens when a short terminal has had to drop blocks from it, and the way to read the rail where the terminal is too narrow to draw one. The width the rail takes is /ui rail. It reads and changes nothing`},
+			bare: true,
+			open: bareOpen(Model.openRail)},
 		// The whole settings file, where /ui is the handful of its keys a
 		// session flips often enough to have a word for. Not idleOnly: the
 		// settings a person wants to change mid-session are the ones the
@@ -929,14 +953,6 @@ default [level]   show or persist the level new sessions start on (provider.reas
 				help:    `every setting, staged: what each one is set to, where that value came from, and what [enter] offers instead of typing it. Nothing reaches your config file until [ctrl+s], and the way out asks before discarding what is staged. The running session keeps the settings it started on`},
 			bare: true,
 			open: bareOpen(Model.openConfigScreen)},
-		// The session's whole boundary. It reads and changes nothing, so it
-		// is not idleOnly: a turn that just asked for something is when a
-		// person wants to see what it may do (safety.go).
-		{name: "/safety",
-			slash: &slashCommand{aliases: []string{"/security"}, desc: "everything this session may do, and what fences it, in one place",
-				help: `the session's whole boundary on one screen (also /security): the mode and grants, where it may write, what contains its commands, the hosts it reaches, what the checkout was let load, its servers, secrets and tools — each section naming the command that changes it. It reads and changes nothing`},
-			aliases: []string{"/security"}, bare: true,
-			open: openReading(tabSafety)},
 		// A file in a pane, typed into by the person. Not idleOnly: the save
 		// is checked against the file as it was opened, so a turn that
 		// wrote it meanwhile is refused rather than overwritten, and the
@@ -946,15 +962,6 @@ default [level]   show or persist the level new sessions start on (provider.reas
 				enabled: func(m *Model) bool { return m.codingSurfaces() },
 				help:    `open a file in a pane over the feed and edit it yourself: every key types, [ctrl+s] saves through the same write the agent's edits take, so the turn's close counts it as changed by you and /undo reaches it, and [esc] goes back to the prompt — asking first if the buffer differs from the disk. A file outside the working scope is refused; /add-dir brings its directory in`},
 			open: Model.openEditPane},
-		// The ledger of what the session read. Like the occupancy surface
-		// it reads and changes nothing, so it is not idleOnly: mid-turn is
-		// exactly when somebody asks where a claim came from.
-		{name: "/sources",
-			slash: &slashCommand{desc: "what this session read: every fetch and search, by host",
-				enabled: func(m *Model) bool { return m.wiring.Sources != nil },
-				help:    `what this session read: every fetch and every search, its own and its children's, grouped by host — with the whole page under [enter] where the fetch kept one`},
-			bare: true,
-			open: openReading(tabSources)},
 		// The install writes only into shhh's own directory and never
 		// into the conversation, so it is not idle-only: a turn running
 		// is when the model finds the tool missing.
