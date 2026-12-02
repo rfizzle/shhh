@@ -86,9 +86,11 @@ func New(initialMessages []llm.Message, stream StreamFunc, w Wiring) Model {
 			windowTitleOn: !w.WindowTitleOff,
 			windowDir:     sessionDir(),
 		},
-		pointer:      pointerState{mouseOn: !w.MouseOff},
-		pasteLines:   attachment.DefaultPasteLines,
-		pasteColumns: attachment.DefaultPasteColumns,
+		pointer: pointerState{mouseOn: !w.MouseOff},
+		draftState: draftState{
+			pasteLines:   attachment.DefaultPasteLines,
+			pasteColumns: attachment.DefaultPasteColumns,
+		},
 		// Every session records what it changes; the wiring may swap in a
 		// store with a different bound, or one persisted into the local store.
 		changes:      changeset.New(changeset.DefaultMaxBytes),

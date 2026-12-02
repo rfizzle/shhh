@@ -202,8 +202,8 @@ func (m Model) stageAtCursor(atts []llmattachment.Attachment) (tea.Model, tea.Cm
 // this session's thresholds, against text whose line endings are already
 // settled. Both doors onto the staging area ask it, so neither can drift into
 // staging what the other would have typed.
-func (m Model) pasteOverflows(text string) bool {
-	return attachment.PasteOverflows(text, m.pasteLines, m.pasteColumns)
+func (d draftState) pasteOverflows(text string) bool {
+	return attachment.PasteOverflows(text, d.pasteLines, d.pasteColumns)
 }
 
 // stagePaste takes a paste too big for the draft and stages it as a file
@@ -454,9 +454,9 @@ type stagedPaste struct {
 // stagedPastes is the pastes in the staging area, in the order they were
 // staged — the folds with a reader and a price, not the pictures and files
 // beside them.
-func (m Model) stagedPastes() []stagedPaste {
+func (d draftState) stagedPastes() []stagedPaste {
 	var out []stagedPaste
-	for _, a := range m.attachments {
+	for _, a := range d.attachments {
 		if p, ok := pasteOf(a); ok && p.paste {
 			out = append(out, p)
 		}
@@ -615,8 +615,8 @@ func (m Model) stagedHandle(handle string) bool {
 
 // stagedName reports whether a chip already staged carries a name, matched
 // the way the verbs match one.
-func (m Model) stagedName(name string) bool {
-	for _, a := range m.attachments {
+func (d draftState) stagedName(name string) bool {
+	for _, a := range d.attachments {
 		if strings.EqualFold(a.Name, name) {
 			return true
 		}
@@ -935,12 +935,12 @@ func pasteOutputView(e entry) *components.OutputView {
 // takeAttachments hands the staged set to the message being sent and empties
 // the staging area. Every send path goes through it, so an attachment can
 // only ever ride once.
-func (m *Model) takeAttachments() []llmattachment.Attachment {
-	if len(m.attachments) == 0 {
+func (d *draftState) takeAttachments() []llmattachment.Attachment {
+	if len(d.attachments) == 0 {
 		return nil
 	}
-	atts := m.attachments
-	m.attachments = nil
+	atts := d.attachments
+	d.attachments = nil
 	return atts
 }
 
@@ -957,9 +957,9 @@ func (m Model) stagedRail() string {
 }
 
 // attachmentChips is the staged set as the strip draws it.
-func (m Model) attachmentChips() []components.AttachmentChip {
-	chips := make([]components.AttachmentChip, 0, len(m.attachments))
-	for _, a := range m.attachments {
+func (d draftState) attachmentChips() []components.AttachmentChip {
+	chips := make([]components.AttachmentChip, 0, len(d.attachments))
+	for _, a := range d.attachments {
 		chip := components.AttachmentChip{
 			Kind:   stagedChipKind(a),
 			Handle: a.Handle,

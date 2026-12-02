@@ -35,7 +35,7 @@ type historySearch struct {
 }
 
 // historySearching reports whether the search holds the keyboard.
-func (m Model) historySearching() bool { return m.histSearch != nil }
+func (d draftState) historySearching() bool { return d.histSearch != nil }
 
 // openHistorySearch starts the search. A session with nothing in the ring
 // has nothing to filter, and says so instead of opening a mode whose every
@@ -111,15 +111,15 @@ func (m Model) updateHistorySearch(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 // historyMatches are the ring entries containing the query, newest first —
 // the order the chord steps through them. Case-insensitive, because the ring
 // is prose and a prompt remembered as "Go test" should be findable as such.
-func (m Model) historyMatches(query string) []string {
+func (d draftState) historyMatches(query string) []string {
 	if query == "" {
 		return nil
 	}
 	q := strings.ToLower(query)
 	var out []string
-	for i := len(m.inputHistory) - 1; i >= 0; i-- {
-		if strings.Contains(strings.ToLower(m.inputHistory[i]), q) {
-			out = append(out, m.inputHistory[i])
+	for i := len(d.inputHistory) - 1; i >= 0; i-- {
+		if strings.Contains(strings.ToLower(d.inputHistory[i]), q) {
+			out = append(out, d.inputHistory[i])
 		}
 	}
 	return out

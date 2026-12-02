@@ -91,9 +91,9 @@ func (m Model) pullQueued() (tea.Model, tea.Cmd, bool) {
 // cancel, a broken stream, a cancelled retry wait — calls it: what was
 // queued was written against work that did not finish, so nothing sends it
 // unasked.
-func (m *Model) holdFollowUps() {
-	if len(m.followUps) > 0 {
-		m.followUpsHeld = true
+func (d *draftState) holdFollowUps() {
+	if len(d.followUps) > 0 {
+		d.followUpsHeld = true
 	}
 }
 

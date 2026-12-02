@@ -14,7 +14,6 @@ import (
 	llmattachment "github.com/rfizzle/llm/attachment"
 	"github.com/rfizzle/llm/failure"
 	"github.com/rfizzle/shhh/internal/ask"
-	"github.com/rfizzle/shhh/internal/attachment"
 	"github.com/rfizzle/shhh/internal/changeset"
 	"github.com/rfizzle/shhh/internal/clipboard"
 	"github.com/rfizzle/shhh/internal/digest"
@@ -883,13 +882,9 @@ type Model struct {
 	// answer (streammd.go).
 	streamMD streamingMarkdown
 
-	// Input recall: inputHistory holds previously submitted inputs;
-	// historyIdx == len(inputHistory) means "not browsing".
-	inputHistory []string
-	historyIdx   int
-	// histSearch is the open reverse search over the ring, or nil
-	// (historysearch.go).
-	histSearch *historySearch
+	// The draft and what rides it: the input history, staged attachments
+	// and pastes, and the queue (draftstate.go).
+	draftState
 
 	// state is the current surface: the stage of the session's own turn, or
 	// a transient view borrowing the screen. turnBack parks the turn's stage
@@ -964,10 +959,6 @@ type Model struct {
 	// What the terminal is and says: its size, what it can do, focus, the
 	// tab's title and progress, the rail's width (terminalstate.go).
 	terminalState
-	// clipOffer is the name of what the clipboard held at the last read the
-	// attach offer asked for, empty when it held nothing attachable
-	// (attachoffer.go).
-	clipOffer string
 	// pointer is what the mouse and the pane's pointer are doing: mouse
 	// reporting, the press, the drag selection and its edge scroll, the
 	// rail cell a surface was opened from, the lit pointer, and the notices
@@ -994,11 +985,6 @@ type Model struct {
 	// Child agents: their asks, the attached view and the manager
 	// (childstate.go).
 	childState
-	// lastKeypress is when the keyboard was last touched, whatever it was
-	// pointed at. It is the second half of "nobody is typing into it": an
-	// empty draft is not the same thing as an idle one, and a reader between
-	// two words has an empty draft for as long as the backspace held.
-	lastKeypress time.Time
 	// Rich diff rendering: fullDiff is the viewer showing full
 	// screen, diffReturn where esc goes back to.
 	fullDiff   *components.DiffView
@@ -1021,10 +1007,6 @@ type Model struct {
 	// draft leads to (preview.go). It is a pointer so the offset the reader
 	// scrolled to survives the frames drawn under it.
 	pasteRead *pasteReader
-	// staged is the staging area's doors: where reading mode's cursor stands
-	// on the strip, and where the card or reader up now came from
-	// (stagedstrip.go).
-	staged stagedDoor
 	// Review mode: review is the surface while it has the screen,
 	// reviewTurnN the turn it is reviewing (0 for a review of something
 	// else), and reviewReturn where esc goes back to.
@@ -1087,40 +1069,8 @@ type Model struct {
 	// is how the tests stop depending on the directory they run in.
 	palette     *paletteState
 	recentFiles func() []project.RecentFile
-	// steering holds messages queued while the agent is working; they
-	// are injected before the next stream request.
-	steering []steeringItem
-	// followUps are drafts queued with the queue chord while a turn was live,
-	// sent one per turn end once the session is idle (followup.go). held
-	// stops the automatic send after a cancel: the queue survives, the rail
-	// says so, and the reader decides what still applies.
-	followUps     []steeringItem
-	followUpsHeld bool
-	// queue is the queue's own: the next id a queued message is given and
-	// the one the pointer is on while the keyboard is in it (msgqueue.go).
-	queue queueState
-	// pasteDrop is the open `/paste drop` selector and pasteDropConfirm the
-	// inline confirm the one-chip case asks through (attachments.go).
-	pasteDrop        *components.MultiSelect
-	pasteDropConfirm *components.Confirm
-	// attachments are the images and files staged for the next message
-	// (attachments.go). They ride on whichever user message goes out
-	// next — a fresh turn, or a line queued while a turn runs, which takes
-	// them with it into the queue — and are never rendered, only named.
-	attachments []llmattachment.Attachment
-	// handles is the conversation's count of attachment handles, per kind
-	// (attachments.go): zeroed at the session boundary, read back off the
-	// saved messages when a conversation is resumed or loaded.
-	handles attachment.Handles
-	// pasteLines and pasteColumns are the shape past which a paste is staged
-	// as one of them rather than typed into the draft
-	// (appearance.paste_lines / appearance.paste_columns). They hold the
-	// defaults rather than zero, so a session wired without thresholds
-	// still stages a log.
-	pasteLines   int
-	pasteColumns int
-	atBottom     bool
-	quitting     bool
+	atBottom    bool
+	quitting    bool
 
 	// TotalTokensIn and TotalTokensOut are the main agent's own spend — its
 	// turns and nothing else. The session's spend, which includes the
@@ -1775,17 +1725,6 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.atBottom = m.viewport.AtBottom()
 
 	return m, tea.Batch(cmds...)
-}
-
-func (m Model) browsingHistory() bool {
-	return m.historyIdx < len(m.inputHistory)
-}
-
-func (m *Model) recordInput(text string) {
-	if n := len(m.inputHistory); n == 0 || m.inputHistory[n-1] != text {
-		m.inputHistory = append(m.inputHistory, text)
-	}
-	m.historyIdx = len(m.inputHistory)
 }
 
 func (m Model) sendUserMessage(text string) (tea.Model, tea.Cmd) {

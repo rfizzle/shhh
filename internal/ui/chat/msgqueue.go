@@ -96,12 +96,12 @@ type queuedRow struct {
 // which go at the next round, then the follow-ups, which go once the turn
 // ends. What the session queued for itself is listed among the steering it
 // joins with, under its own kind.
-func (m Model) queuedRows() []queuedRow {
+func (d draftState) queuedRows() []queuedRow {
 	var rows []queuedRow
-	for _, item := range m.steering {
+	for _, item := range d.steering {
 		rows = append(rows, queuedRow{steeringItem: item})
 	}
-	for _, item := range m.followUps {
+	for _, item := range d.followUps {
 		rows = append(rows, queuedRow{steeringItem: item, followUp: true})
 	}
 	return rows
@@ -156,21 +156,21 @@ func (m Model) queueRail() []string {
 // in, and reports false when it is in neither — delivered, or never queued.
 // The lists are rebuilt rather than cut in place, because a Model is copied
 // on every message and a slice's array is shared by every copy.
-func (m *Model) takeQueued(id int) (queuedRow, bool) {
+func (d *draftState) takeQueued(id int) (queuedRow, bool) {
 	if id == 0 {
 		return queuedRow{}, false
 	}
-	for i, item := range m.steering {
+	for i, item := range d.steering {
 		if item.id == id {
-			m.steering = append(append([]steeringItem(nil), m.steering[:i]...), m.steering[i+1:]...)
+			d.steering = append(append([]steeringItem(nil), d.steering[:i]...), d.steering[i+1:]...)
 			return queuedRow{steeringItem: item}, true
 		}
 	}
-	for i, item := range m.followUps {
+	for i, item := range d.followUps {
 		if item.id == id {
-			m.followUps = append(append([]steeringItem(nil), m.followUps[:i]...), m.followUps[i+1:]...)
-			if len(m.followUps) == 0 {
-				m.followUpsHeld = false
+			d.followUps = append(append([]steeringItem(nil), d.followUps[:i]...), d.followUps[i+1:]...)
+			if len(d.followUps) == 0 {
+				d.followUpsHeld = false
 			}
 			return queuedRow{steeringItem: item, followUp: true}, true
 		}
@@ -250,8 +250,8 @@ const queueReturnedToCard = "not sent — the turn ended first and that line is 
 
 // queueGone is what a key aimed at a message that has left the queue says,
 // by which way it left.
-func (m Model) queueGone() string {
-	switch m.queue.returned {
+func (d draftState) queueGone() string {
+	switch d.queue.returned {
 	case queueToDraft:
 		return queueReturned
 	case queueToHeldCard:
