@@ -15,129 +15,6 @@ enough detail to say no.
 
 ![A shhh code session recorded against a scripted model: a request typed in, the search it runs on its own, the edit card and the command card answered, the reply streaming in, the turn's close and the commit it offers](docs/readme/readme-hero.cast.gif)
 
-## Code — `shhh code`
-
-The agent. It reads, edits, runs, checks its work, and can hand parts of the
-job to child agents working in their own isolated copies of the repository.
-It tells you what it changed at the end of every turn, and `/undo` puts a
-turn's edits back — from records the session kept rather than from git, so it
-works whether or not the repository is clean. A command's effects are not
-recorded, and a commit is outside it.
-
-It is one agent loop with several front ends: the terminal session, a
-headless run for scripts and CI (`shhh code -p`, with a documented set of exit
-codes and a JSON or line-by-line event stream), a JSON-RPC session another
-program drives (`shhh serve`), and the backlog runner, which spends each stage
-of an item as one of those headless runs.
-
-![A command card, recorded against a scripted model: a command waiting for an answer, with what it touches, how to undo it, the network and the containment in force](docs/readme/readme-hero-03-command-card.gif)
-
-### What it is careful about
-
-- **Three tiers.** Reads run without asking, because a read changes nothing.
-  Commands and writes need an answer, and the paths that dispatch them are
-  separate, so nothing can talk a reader into writing.
-- **Five modes.** Manual asks about every command and write; accept-edits
-  lets writes through and asks about commands; auto lets a classifier decide,
-  and the classifier fails closed — an error asks you, and never becomes a
-  yes; read-only refuses; plan ends on a plan you approve.
-- **A deny list read first.** A command prefix on it never becomes a card, in
-  any mode, headless included.
-- **Containment.** An approved command runs contained by the operating system
-  on Linux and macOS, with a temporary directory and an environment of its
-  own, and its network can be a list of hosts, held by a proxy shhh runs
-  outside containment. Where the host has no mechanism, a disposable
-  container does the job, and a command with nothing containing it says so in
-  that word.
-- **A deny mask nobody can widen.** `~/.ssh`, `~/.aws`, `~/.config/gh`,
-  `~/.netrc`, `~/.gnupg` and the other credential stores are unreachable
-  always; there is a setting to add to the mask and none to subtract from it.
-- **Fetches by host.** A fetch is asked about by the host it leaves for, a
-  grant covers that host exactly, and before auto mode judges one the host is
-  read against public lists of well-known, newly registered and malicious
-  domains.
-
-### What it does that others do not
-
-**Children that start from your tree.** A writer works in an isolated copy
-seeded with your uncommitted work, so what comes back for approval is the
-child's work alone. A patch that no longer applies is merged three ways —
-the tree the writer started from, your files as they are now, and the
-writer's — and where two changes meet on the same lines, the conflict is
-handed to an integration writer rather than to you. From 130 columns an
-inspector rail opens beside the transcript, and its map of agents names
-every child and what it is doing while the fan-out runs.
-
-![Three writers in three states at 130 columns, recorded against a scripted model: one waiting on you with its command card open, one part way through its steps, one done with its report folded, and the rail's map of agents beside them](docs/readme/readme-fanout-05-three-states.gif)
-
-**A turn checks itself as it closes.** A project names a suite of checks in
-`.shhh/quality.json`; a turn that changed something can run it after its last
-tool call, a failing verdict is handed back once, and the close says what the
-last verdict was. The model chooses a suite by name and never supplies a
-command.
-
-![A turn's close, recorded against a scripted model: the steps, the answer, and the row saying one file changed](docs/readme/readme-hero-04-close.gif)
-
-**A backlog it works through.** Items are Markdown files under `.shhh/todo`.
-`shhh todo run` works one through research, implementation, checks, review
-and commit; `--all` works the ready list as a sprint, and `--parallel N` works
-several items at once, each in its own copy of the checkout, taken only where
-the paths the items declare do not meet.
-
-![The backlog screen's sprint tab, recorded against a scripted model: three items worked at once, each at its own stage](docs/readme/readme-sprint-03-sprint-tab.gif)
-
-**A record that holds no content.** Every session records which tools ran,
-what the policy decided and how each turn ended — never a prompt, an output,
-a path or a command. `shhh observe compare` splits a window of sessions on
-something they ran under, such as the system prompt's fingerprint, and draws
-the two cohorts side by side as rates.
-
-**What was read, kept.** Every fetch and search, the session's and every
-child's, is a row on `/sources`, and it persists with the session.
-
-**Keys that move.** Keys are remapped in `keybindings.toml` beside the
-settings, applied whole or refused whole.
-
-**A checkout declares what it runs.** A clone's skills, agent profiles,
-quality suites, hooks, MCP servers, settings and prompts load only once you
-have run `shhh trust` in it, and a later change to any of them is named once
-at the next session.
-
-## The other three sizes
-
-### Command — `shhh cmd <prompt>`
-
-One prompt, one command, one decision. You get the command, a line of what it
-does, and a row of keys: run it, edit it, ask for a different one, copy it,
-save it. Nothing runs until you say so. With no terminal on the other end it
-writes the bare command to stdout, so it composes.
-
-![A one-shot result, recorded against a scripted model: the generated command, the line saying what it does, its safety reading and the row of keys](docs/readme/readme-one-shot-01-result.gif)
-
-```sh
-$ shhh cmd "find every process listening on a port above 8000"
-$ echo "list open ports" | shhh cmd | sh
-```
-
-### Inline — a hotkey in your own shell
-
-`Ctrl+K` takes the half-written line already in your buffer and replaces it
-with the finished command. There is no shhh screen at all: you keep the shell
-you were in and the line you were writing, and the line gets better.
-
-```sh
-eval "$(shhh init zsh)"    # in ~/.zshrc
-eval "$(shhh init bash)"   # in ~/.bashrc
-shhh init fish | source    # in ~/.config/fish/config.fish
-```
-
-### Chat — `shhh chat`
-
-A conversation. The assistant reads whatever it needs to answer — files in
-the working scope, the web — and cannot run or edit anything. It can hand a
-question to a named colleague: a read-only sub-agent with a persona you
-wrote.
-
 ## Install
 
 ```sh
@@ -158,7 +35,7 @@ On Windows, download the release archive for your architecture from
 [GitHub Releases](https://github.com/rfizzle/shhh/releases) and put
 `shhh.exe` on `PATH`. From source, `make build` in a clone.
 
-## Quick start
+## Use
 
 ```sh
 $ export SHHH_API_KEY="sk-..."
@@ -174,21 +51,104 @@ OpenAI's Responses API (`openai-responses`); `--provider`, `SHHH_PROVIDER` or
 `provider.default` in the settings file chooses another. In a session,
 `ctrl+c` stops a running turn, and pressed twice on an empty prompt it quits.
 
-## Configuration
+### Configuration
 
 Settings live in `~/.config/shhh/config.toml` (or under `$XDG_CONFIG_HOME`),
-and a trusted checkout may layer its own `.shhh/config.toml` over them.
+and a trusted checkout may layer its own `config.toml`, kept in the `.shhh`
+directory of your project, over them.
 
 ```sh
 $ shhh config init --global     # write your settings file at its defaults
 $ shhh config init --update     # add the keys a file lacks, move renamed ones, keep every value
 $ shhh config set behavior.default_mode accept-edits
 $ shhh config                   # the editor, with where each value came from
-$ shhh init --project           # a .shhh/project.md the agent reads in this checkout
+$ shhh init --project           # a project.md in your project's .shhh directory that the agent reads
 $ shhh trust                    # let this checkout's skills, suites, hooks and servers load
 $ shhh keys                     # the keyboard in force, marked where your keymap moved it
 $ shhh doctor                   # check this machine's setup
 ```
+
+## What it does
+
+Four sizes, each one a command. Every item links to the page that says why it
+works the way it does.
+
+- **Code — `shhh code`.** The supervised agent: it reads, edits, runs and
+  checks its work, tells you what it changed at the end of every turn, and
+  `/undo` puts a turn's edits back from the session's own records, whether or
+  not the repository is clean. It has a headless run for scripts and CI
+  (`shhh code -p`), a JSON-RPC session another program drives (`shhh serve`)
+  and a backlog runner. See [the coding agent](docs/capabilities/coding-agent.md)
+  and [headless runs](docs/capabilities/headless.md).
+- **Careful by construction.** Reads run without asking; commands and writes
+  need an answer, under five modes, with a deny list read first and a
+  classifier that fails closed. An approved command runs contained by the
+  operating system, and `~/.ssh`, `~/.aws` and the other credential stores are
+  unreachable always. Fetches are asked about by host. See
+  [approvals and safety](docs/capabilities/approvals-and-safety.md) and
+  [containment](docs/capabilities/containment.md).
+
+  ![A command card, recorded against a scripted model: a command waiting for an answer, with what it touches, how to undo it, the network and the containment in force](docs/readme/readme-hero-03-command-card.gif)
+
+- **Children that start from your tree.** A writer works in an isolated copy
+  seeded with your uncommitted work, so what comes back is the child's work
+  alone; from 130 columns an inspector rail opens beside the transcript and
+  names every child and what it is doing. See
+  [sub-agents](docs/capabilities/subagents.md).
+
+  ![Three writers in three states at 130 columns, recorded against a scripted model: one waiting on you with its command card open, one part way through its steps, one done with its report folded, and the rail's map of agents beside them](docs/readme/readme-fanout-05-three-states.gif)
+
+- **A turn checks itself as it closes.** A project names a suite of checks in
+  its quality file; a failing verdict is handed back once. See
+  [testing](docs/capabilities/testing.md).
+
+  ![A turn's close, recorded against a scripted model: the steps, the answer, and the row saying one file changed](docs/readme/readme-hero-04-close.gif)
+
+- **A backlog it works through.** Items are Markdown files in the `todo`
+  folder of your project's `.shhh` directory, and `shhh todo run` works one
+  through research, implementation, checks, review and commit; `--all` works
+  the ready list as a sprint and `--parallel N` works several at once. See
+  [the backlog](docs/capabilities/todo.md).
+
+  ![The backlog screen's sprint tab, recorded against a scripted model: three items worked at once, each at its own stage](docs/readme/readme-sprint-03-sprint-tab.gif)
+
+- **A record that holds no content.** A session records which tools ran, what
+  the policy decided and how each turn ended, never a prompt, an output, a
+  path or a command; `shhh observe compare` splits a window of sessions on
+  something they ran under and draws the two cohorts side by side as rates.
+  What was read is kept on `/sources`. See
+  [sessions and memory](docs/capabilities/sessions-and-memory.md).
+- **Keys that move, and a checkout that declares what it runs.** Keys are
+  remapped in `keybindings.toml` beside the settings, applied whole or refused
+  whole; a clone's skills, agent profiles, quality suites, hooks, MCP servers,
+  settings and prompts load only once you have run `shhh trust` in it. See
+  [configuration](docs/capabilities/configuration.md).
+- **Command — `shhh cmd <prompt>`.** One prompt, one command, one decision:
+  you get the command and a line of what it does, and nothing runs until you
+  say so. With no terminal on the other end it writes the bare command to
+  stdout, so it composes. See [generation](docs/capabilities/generation.md).
+
+  ![A one-shot result, recorded against a scripted model: the generated command, the line saying what it does, its safety reading and the row of keys](docs/readme/readme-one-shot-01-result.gif)
+
+  ```sh
+  $ shhh cmd "find every process listening on a port above 8000"
+  $ echo "list open ports" | shhh cmd | sh
+  ```
+
+- **Inline — a hotkey in your own shell.** `Ctrl+K` replaces the half-written
+  line in your buffer with the finished command; there is no shhh screen at
+  all.
+
+  ```sh
+  eval "$(shhh init zsh)"    # in ~/.zshrc
+  eval "$(shhh init bash)"   # in ~/.bashrc
+  shhh init fish | source    # in ~/.config/fish/config.fish
+  ```
+
+- **Chat — `shhh chat`.** A conversation: the assistant reads whatever it
+  needs to answer, in the working scope and on the web, and cannot run or edit
+  anything. It can hand a question to a named colleague, a read-only sub-agent
+  with a persona you wrote. See [chat](docs/capabilities/chat.md).
 
 ## Read more
 
