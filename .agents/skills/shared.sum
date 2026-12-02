@@ -1,0 +1,8 @@
+# Shared skills vendored from github.com/rfizzle/skills at the tag or commit shown.
+# Edit them there, then `make skills-sync`; `make skills-check` fails on a copy edited here.
+# path source-tag-or-commit sha256
+.agents/skills/go-conformance-suite 4ca6b89 faced48236f966d90d5534606771bb48e3319e00d84d8b16a28a5bb3f3b47828
+.agents/skills/project-docs 4ca6b89 42bdd0f7d8211c5d9e2818d26a448c22a945427f291d36e2fb0b15e1927403b9
+.agents/skills/sound-patterns 4ca6b89 4ec4345f472065ba729a5d16957d7c1bd443ec891d287315b0a49ed01d70b012
+scripts/skillscheck 4ca6b89 0a652a1814251e52e612549d18d9270674b446a0b18c0d1b2105975ac36247b2
+scripts/docscheck 4ca6b89 514869459b6c3c4e400f08ef801b49daf8792ffbeb87cf483a415f9eaeacd224

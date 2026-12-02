@@ -53,11 +53,16 @@ def anchors(path):
 # Only visible documents count as citations; docs/loop.md etc. are test
 # fixture filenames. Hidden directories are editor or tool state, not the
 # checkout the documentation contract describes.
+# The vendored checker's own tests use docs paths as fixtures and follow the
+# shared standard's rules, not shhh's; its copy is held by `make skills-check`.
+def vendored(path):
+    return path.parts[:2] == ("scripts", "docscheck")
+
 REAL={str(q) for q in pathlib.Path('docs').rglob('*.md') if visible(q)}
 CITE=re.compile(r'\b(docs/[A-Za-z0-9_./-]*?\.md)(#[A-Za-z0-9-]+)?')
 bad=[]; n=0; per=collections.Counter(); CITED=set()
 for f in pathlib.Path('.').rglob('*'):
-    if not f.is_file() or not visible(f): continue
+    if not f.is_file() or not visible(f) or vendored(f): continue
     if f.suffix not in ('.go','.md'): continue
     try: txt=f.read_text()
     except Exception: continue
@@ -91,7 +96,7 @@ REF=re.compile(r"§\d+[a-z]?")
 STORY=re.compile(r"\b[SEBT]-\d{3}\b")
 CHDIR=re.compile(r"\b(?:os|t)\.Chdir\(")
 for f in pathlib.Path(".").rglob("*.go"):
-    if not visible(f): continue
+    if not visible(f) or vendored(f): continue
     raw=False
     for ln,l in enumerate(f.read_text().split("\n"),1):
         if raw:
