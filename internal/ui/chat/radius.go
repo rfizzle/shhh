@@ -136,6 +136,10 @@ func (m Model) commandRadiusIn(in radiusIn, command string, reach scopeReach, co
 		var field components.CardField
 		field, b.uncontained = m.containmentField(contain.mechanism)
 		b.fields = append(b.fields, m.networkField(contain.mechanism))
+		// The session's own card alone: a child's routed card grants nothing.
+		if f, ok := m.refusedField(command); ok && in.workspace == m.wiring.Workspace {
+			b.fields = append(b.fields, f)
+		}
 		if field.Label != "" {
 			// Under the three fields, because it is the one row that reads
 			// the same on every card of a session: what the reader is
@@ -215,6 +219,9 @@ func undoField(tracker *changeset.Tracker, res radius.Command) components.CardFi
 // command appears to want: the profile is the thing actually in force.
 func (m Model) networkField(mechanism string) components.CardField {
 	f := components.CardField{Label: "network"}
+	if auto, ok := m.autoNetworkField(); ok && mechanism != "" && mechanism != ContainerSandbox {
+		return auto
+	}
 	switch {
 	case mechanism == "":
 		f.Value, f.Detail = "open", "nothing contains this command, so nothing limits what it reaches"

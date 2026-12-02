@@ -103,6 +103,11 @@ Releases before v0.23.6 are in the GitHub release notes.
 - The file readers open the path they checked, without following a link in the
   last component, so a link swapped into the deny mask after the check is not
   read; a single file named to `search` is read the same way.
+- In auto mode a contained command reaches only the hosts you allowed
+  (`sandbox.allow_hosts`, `web.allow_hosts` and this session's host grants),
+  unless you set `sandbox.profile`. A refused host is named, and the card for
+  the same command's next run offers to grant it for the session. Manual and
+  accept-edits keep the open network.
 
 ## v0.23.6 - 2026-10-12
 

@@ -672,7 +672,11 @@ func (m Model) armApprovalDecision(req *approvalRequest) (tea.Model, tea.Cmd) {
 	// for the same reason the policy asks it: the classifier is not the one
 	// to accept a change to what the next session runs
 	// (docs/capabilities/approvals-and-safety.md#a-write-to-what-trust-covers-is-always-asked).
-	if _, gated := permission.TrustGated(m.approvalAction(req)); (req.secret != "" || gated) && decision != permission.Deny {
+	//
+	// And a command whose last run auto mode's network refused a host the
+	// person can grant: run again unasked it would meet the same refusal,
+	// and only the person can move it (autonet.go).
+	if _, gated := permission.TrustGated(m.approvalAction(req)); (req.secret != "" || gated || m.netAsk(req)) && decision != permission.Deny {
 		m.recordDecision(observe.DecisionAsk, observe.ReasonSafety)
 		m.armConfirm(req)
 		return m, nil
@@ -1444,6 +1448,7 @@ func (m Model) buildApprovalCard() *components.ApprovalCard {
 				}
 			}
 		}
+		m.netHint(req, card)
 		card.ExtraHints = append(dryRunOffer(req), amendOffer(req)...)
 		return card
 	}

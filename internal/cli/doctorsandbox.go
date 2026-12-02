@@ -24,6 +24,12 @@ func probeSandbox(_ context.Context, cfg config.Config) doctor.Finding {
 		}
 	}
 	avail := sandbox.Detect()
+	// A network of the doctor's own, seeded the way a session's is: it reads
+	// what auto mode would hold a command to before anybody granted anything.
+	if policy = withAutoNet(cfg, policy); policy.Net != nil {
+		policy.Net = sandbox.NewNet()
+		policy.Net.SetGrants(cfg.Web.AllowHosts)
+	}
 	f := withWriterDefault(doctorSandbox(avail, policy, runtime.GOOS), writerContainment(cfg, avail))
 	return withDenyExtra(withModeRequirement(f, cfg, avail), policy)
 }
@@ -112,7 +118,13 @@ func joinConsequence(head, tail string) string {
 // and `/sandbox doctor`, which resolves the whole policy.
 func doctorSandbox(avail sandbox.Availability, policy sandbox.Policy, goos string) doctor.Finding {
 	if avail.OK {
-		detail := doctor.JoinDetail(doctor.JoinDetail(doctor.JoinDetail(avail.Detail, string(policy.Profile)+" profile"), sandbox.NetworkWords(avail, policy)), "private tmpdir")
+		network := sandbox.NetworkWords(avail, policy)
+		if sandbox.AutoListed(avail, policy) {
+			// The profile in force is the mode's, so the row names both.
+			// See docs/capabilities/containment.md#auto-modes-commands-reach-only-the-hosts-you-allowed.
+			network = network + " outside auto mode; auto mode: " + sandbox.AutoNetworkWords(avail, policy)
+		}
+		detail := doctor.JoinDetail(doctor.JoinDetail(doctor.JoinDetail(avail.Detail, string(policy.Profile)+" profile"), network), "private tmpdir")
 		// The repository's hooks and config, said where they are read-only
 		// and not claimed where they are not (GitStoreWords is "" then): git
 		// runs them on the host, and this row's reader would not know.

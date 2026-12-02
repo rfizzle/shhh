@@ -369,6 +369,68 @@ describe the network that is actually open. Every surface that reports the
 network — the doctor's row, `/sandbox doctor`, the card's `network: 2 hosts`
 and the sentence the model is told — reads the same answer.
 
+## Auto mode's commands reach only the hosts you allowed
+
+In auto mode a classifier lets a command run, and nobody reads it first. A
+command that can reach any host can send the checkout anywhere, and the
+classifier is a judgement, not a wall. So in auto mode, on a host whose
+mechanism can hold a list, a contained command runs behind the host-list
+proxy: it reaches the hosts in `sandbox.allow_hosts` and `web.allow_hosts`
+and the hosts you have granted this session, and nothing else. With none of
+those, it reaches no host at all. Manual and accept-edits are unchanged,
+because there you read each command before it runs.
+
+**Your setting wins.** The default applies only where `sandbox.profile` is
+unset. `workspace` keeps the network open in auto mode too, and
+`workspace-netless` keeps it closed in every mode; a checkout cannot set
+either, since a checkout's config may not touch the `sandbox` table. A host
+with no mechanism is unchanged (its commands are uncontained in every mode),
+and so is a container sandbox, whose network is a switch.
+
+**A refusal names the host, and you can grant it from the card.** The proxy
+reads the host before it resolves anything, so it knows which host was
+refused even when the program that met the 403 says only "Forbidden". It
+files the refusal under the command that asked, through a token the
+command's proxy variables carry, so a background process's refusal is never
+blamed on the command beside it. The command's result ends with a sentence
+naming the host. When the model runs the same line again, the card is put to
+you even in auto mode: its `refused` row names the host, and `[a]` leads
+with a `network` row that grants it for the session. The grant is a host
+grant like a fetch's. It is the same list, listed by `/permissions grants`,
+taken back by `/permissions revoke` and inherited by children, and it lets a
+fetch to that host through as well as a command. A host the public lists
+warn about is named and offered no grant. To vouch for it, add it to
+`sandbox.allow_hosts`. A flagged command offers no grant of any kind,
+this one included.
+
+Only you can make the grant. The classifier never makes one, a child's
+routed card offers none, and a run with nobody at a keyboard has nobody to
+ask. `shhh -p` with `--mode auto` or `--yes`, a served session in auto mode
+and a child under an auto session all get the same default and reach only
+the hosts configured before they started. Their refusal says nobody there
+can grant another host.
+
+**The mode is read when a command starts.** A command already running keeps
+the network it started with when you move the session into or out of auto
+mode. The next command gets the new mode's network. A grant made while a
+command runs reaches that command's next connection.
+
+**Nothing fails open.** A proxy that cannot start means the command does not
+start, with the reason on its row. It never runs on the open network instead.
+
+**The model is told twice.** The command environment block says the network
+is the person's allowlist in auto mode and that a refused host is named in
+the result. The result's own sentence names the host, says the person can
+grant it for the session if the same command runs once more, and tells the
+model not to reach the host another way. A model that read a bare 403 would
+try a mirror, a second registry or a raw socket. Each of those is the
+boundary being probed rather than the work being done.
+
+**Every surface reports the profile in force per mode.** The card's network
+row reads `allowlist · none` or `allowlist · 2 hosts` while auto mode holds
+the command. `shhh doctor`'s sandbox row and `/sandbox doctor` name the
+network outside auto mode and inside it.
+
 ## Containment can be required
 
 Where no mechanism is available, an approved command runs as you, and every

@@ -1,0 +1,10 @@
+# One reply per request, and the classifier draws from this queue too: the
+# first run is judged, so it costs two lines here — the call, then the
+# decision tool the judge is asked to call. The second run of the same line
+# is put to the person and never judged. The page is the scripted endpoint's
+# own, on loopback; --noproxy '' sends curl to the proxy even for loopback,
+# so the request meets auto mode's allowlist rather than going round it.
+tool:execute_command:{"command":"curl -fsS --noproxy '' http://127.0.0.1:{port}/site/release-notes"}
+tool:permission_decision:{"decision":"allow","reason":"reading a page of release notes"}
+tool:execute_command:{"command":"curl -fsS --noproxy '' http://127.0.0.1:{port}/site/release-notes"}
+The release notes are read.

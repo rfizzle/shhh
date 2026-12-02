@@ -276,6 +276,7 @@ func (b *screenBuild) policy() error {
 			Profile:   c.Profile,
 			Network:   c.Network,
 			Hosts:     c.Hosts,
+			AutoNet:   autoNetSaid(c, false),
 			Refused:   c.Refusal != "",
 			Ceiling:   cfg.CommandTimeout(),
 			// A ceiling backgrounds a command that is still printing only
@@ -782,6 +783,17 @@ func (b *screenBuild) wireGated(w *chat.Wiring) {
 	reach := &hostReach{hosts: cfg.Web.AllowHosts}
 	if session.web != nil {
 		b.wireFetch(w, reach, gatedPreviews)
+	}
+	// The same hosts reach auto mode's command network: a host grant is the
+	// person saying this session may talk to it, whichever tool does, and
+	// the configured list is what it starts from (autonet.go).
+	fetchGrants := w.HostGrants
+	commandNet.SetGrants(cfg.Web.AllowHosts)
+	w.HostGrants = func(hosts []string) {
+		if fetchGrants != nil {
+			fetchGrants(hosts)
+		}
+		commandNet.SetGrants(hosts)
 	}
 	if b.sup != nil {
 		gatedPreviews[subagent.SpawnToolName] = b.spawnPreview(reach)

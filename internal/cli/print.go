@@ -651,6 +651,7 @@ func runPrintSession(cmd *cobra.Command, args []string, session chatSession, opt
 	tail, err := finishUnattended(cmd, asm, &session, tailOpts{
 		kind:        "print",
 		contained:   box,
+		autoNet:     opts.autoMode || opts.yes,
 		sayCommands: offersCommands(session.toolDefs),
 		settings: runSettings{
 			mode:       recordedMode,

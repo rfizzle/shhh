@@ -3,6 +3,7 @@ package chat
 import (
 	"strings"
 
+	"github.com/rfizzle/shhh/internal/sandbox"
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
@@ -54,7 +55,13 @@ type Containment struct {
 	// holds; empty is the network the profile gives. It is set only where
 	// the mechanism in force holds the list, so a card never names hosts
 	// that nothing is confining the command to.
-	Hosts  []string
+	Hosts []string
+	// Net is auto mode's command network, set only where it can hold the
+	// network on this host and the person left sandbox.profile unset: the
+	// session tells it the mode, and the card reads the hosts in force from
+	// it. Nil is a session whose network is the profile's in every mode.
+	// See docs/capabilities/containment.md#auto-modes-commands-reach-only-the-hosts-you-allowed.
+	Net    *sandbox.Net
 	Detail string
 	// GitStore is sandbox.GitStoreWords: that the workspace repository's
 	// hooks and config are read-only to a contained command, in the words

@@ -672,4 +672,8 @@ type policyState struct {
 	// extend the built-in list or turn it off entirely.
 	readOnlyExtra    []string
 	readOnlyDisabled bool
+	// netRefused is the last assistant command auto mode's network refused a
+	// host, which the same line's next run is put to the person about
+	// (autonet.go).
+	netRefused *netRefusal
 }

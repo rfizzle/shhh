@@ -41,6 +41,10 @@ import (
 // See docs/capabilities/containment.md#a-contained-commands-network-can-be-a-list-of-hosts.
 type hostProxy struct {
 	hosts []string
+	// net is auto mode's session network, whose grants this proxy reads at
+	// each request and whose commands' refusals it files; nil is a proxy for
+	// sandbox.allow_hosts alone, which nothing widens.
+	net *Net
 	// dial is how an allowed request reaches its host, a field so a test
 	// can answer for one proxy without a network.
 	dial func(ctx context.Context, network, addr string) (net.Conn, error)
@@ -121,7 +125,20 @@ func (p *hostProxy) addresses(ctx context.Context, host string) (addrs []string,
 }
 
 func (p *hostProxy) allowed(host string) bool {
-	return slices.Contains(p.hosts, normalHost(host))
+	return slices.Contains(p.hosts, normalHost(host)) || (p.net != nil && p.net.granted(host))
+}
+
+// refusedWords is the 403's sentence for a host that is not on the list: the
+// list a person would add it to, and what the command may reach instead.
+func (p *hostProxy) refusedWords(host string) string {
+	if p.net == nil {
+		return fmt.Sprintf("shhh: %s is not in sandbox.allow_hosts; a contained command reaches only %s", host, strings.Join(p.hosts, ", "))
+	}
+	reach := "no host yet"
+	if all := append(slices.Clone(p.hosts), p.net.Grants()...); len(all) > 0 {
+		reach = "only " + strings.Join(all, ", ")
+	}
+	return fmt.Sprintf("shhh: %s is not on auto mode's host allowlist; this command reaches %s, and the person can grant it for the session", host, reach)
 }
 
 func (p *hostProxy) serve(ln net.Listener) {
@@ -165,7 +182,8 @@ func (p *hostProxy) serveConn(c net.Conn) {
 		return
 	}
 	if !p.allowed(host) {
-		refuse(c, http.StatusForbidden, fmt.Sprintf("shhh: %s is not in sandbox.allow_hosts; a contained command reaches only %s", normalHost(host), strings.Join(p.hosts, ", ")))
+		p.net.note(proxyToken(req), host)
+		refuse(c, http.StatusForbidden, p.refusedWords(normalHost(host)))
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), proxyDialTimeout)
@@ -254,16 +272,21 @@ var proxies = struct {
 // tests can wrap a command without binding anything.
 var listenProxy = func(network, addr string) (net.Listener, error) { return net.Listen(network, addr) }
 
-// proxyFor is the running proxy for this mechanism and list, started on
-// first use.
-func proxyFor(mechanism string, hosts []string) (*hostProxy, error) {
+// proxyFor is the running proxy for this mechanism, list and session
+// network, started on first use. A proxy that reads a session's grants is
+// never the one a sandbox.allow_hosts command outside auto mode is given.
+func proxyFor(mechanism string, hosts []string, n *Net) (*hostProxy, error) {
 	key := mechanism + "\x00" + strings.Join(hosts, ",")
+	if n != nil {
+		key += fmt.Sprintf("\x00net%p", n)
+	}
 	proxies.Lock()
 	defer proxies.Unlock()
 	if p, ok := proxies.m[key]; ok {
 		return p, nil
 	}
 	p := newHostProxy(hosts)
+	p.net = n
 	var ln net.Listener
 	var err error
 	switch mechanism {
@@ -284,7 +307,11 @@ func proxyFor(mechanism string, hosts []string) (*hostProxy, error) {
 		return nil, fmt.Errorf("wrap unsupported: %s cannot hold a host list", mechanism)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("wrap unsupported: cannot start the proxy for sandbox.allow_hosts: %w", err)
+		list := "sandbox.allow_hosts"
+		if n != nil {
+			list = "auto mode's host allowlist"
+		}
+		return nil, fmt.Errorf("wrap unsupported: cannot start the proxy for %s, so the command does not run on the open network instead: %w", list, err)
 	}
 	p.addr = ln.Addr().String()
 	go p.serve(ln)

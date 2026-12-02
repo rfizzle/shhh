@@ -154,6 +154,13 @@ func refusalFor(whose string, avail sandbox.Availability) string {
 // they come to disagree. sup may be nil — a session without the process
 // tool.
 func buildContainment(cfg config.Config, sc *scope.Scope, sup *process.Supervisor) (chat.Containment, error) {
+	return buildContainmentFor(cfg, sc, sup, true)
+}
+
+// buildContainmentFor is buildContainment for a session with a person at a
+// card or without one (person false: a scripted or served run), which is
+// what a refused host's sentence tells the model it can do about it.
+func buildContainmentFor(cfg config.Config, sc *scope.Scope, sup *process.Supervisor, person bool) (chat.Containment, error) {
 	// The policy is rebuilt per command rather than captured once: the
 	// working scope grows mid-session, and a closure holding the
 	// policy it was built with would keep refusing writes to a directory the
@@ -166,7 +173,7 @@ func buildContainment(cfg config.Config, sc *scope.Scope, sup *process.Superviso
 	reconcileOwnedSandboxes()
 	avail := sandbox.Detect()
 	c := chat.Containment{
-		Report:  sandbox.Report(avail, policy, runningProcesses(sup)),
+		Report:  sandbox.Report(avail, withAutoNet(cfg, policy), runningProcesses(sup)),
 		Manage:  sandboxManage(cfg, sc, sup),
 		Writers: writerContainment(cfg, avail).line(),
 		Now:     func() string { return sandboxReportOn(avail, cfg, sc, sup) },
@@ -227,7 +234,10 @@ func buildContainment(cfg config.Config, sc *scope.Scope, sup *process.Superviso
 					return nil, nil, err
 				}
 				p.Cwd = dir
-				wrapped, err := sandbox.WrapArgv(avail, p.WithEnv(env), argv)
+				// A start is the assistant's command too, so it takes auto
+				// mode's network; it carries no token, since nothing reads
+				// a result of it the way a command's is read.
+				wrapped, err := sandbox.WrapArgv(avail, withAutoNet(cfg, p).WithEnv(env), argv)
 				return wrapped, nil, err
 			},
 		})
@@ -240,19 +250,29 @@ func buildContainment(cfg config.Config, sc *scope.Scope, sup *process.Superviso
 	// commands run in this process's own directory, which is the one "" asks
 	// after.
 	// See docs/capabilities/containment.md#a-command-that-never-started-names-what-it-needed.
+	//
+	// The assistant's commands take auto mode's network (autonet.go); a hook
+	// through Wrap is the person's own command and does not.
+	if sandbox.AutoListed(avail, withAutoNet(cfg, policy)) {
+		c.Net = commandNet
+	}
 	c.Run = func(ctx context.Context, command string) tools.ExecResult {
-		argv, err := wrap(command)
+		p, err := policyNow()
 		if err != nil {
 			return runner.WrapFailure("", err)
 		}
-		return readContained(avail.Mechanism, runner.RunCaptureArgvInResult(ctx, "", command, argv))
+		return runAutoNet(cfg, avail, p, "", command, person, func(argv []string) tools.ExecResult {
+			return runner.RunCaptureArgvInResult(ctx, "", command, argv)
+		})
 	}
 	c.TailRun = func(ctx context.Context, command string, onLine func(string)) tools.ExecResult {
-		argv, err := wrap(command)
+		p, err := policyNow()
 		if err != nil {
 			return runner.WrapFailure("", err)
 		}
-		return readContained(avail.Mechanism, runner.RunCaptureArgvTailResult(ctx, command, argv, onLine))
+		return runAutoNet(cfg, avail, p, "", command, person, func(argv []string) tools.ExecResult {
+			return runner.RunCaptureArgvTailResult(ctx, command, argv, onLine)
+		})
 	}
 	// The checkout's declared tools, and the install behind the card that
 	// offers them, under the containment just resolved (toolchain.go).
@@ -750,7 +770,7 @@ func sandboxReportOn(avail sandbox.Availability, cfg config.Config, sc *scope.Sc
 	if err != nil {
 		return "Command containment: policy unreadable — " + err.Error()
 	}
-	return sandbox.Report(avail, policy, runningProcesses(sup))
+	return sandbox.Report(avail, withAutoNet(cfg, policy), runningProcesses(sup))
 }
 
 // runningProcesses is the supervisor's count for the surfaces that report

@@ -32,12 +32,18 @@ type contained struct {
 
 // hostContainment is the containment the host has for a session's commands,
 // in the pieces the tail reads.
-func hostContainment(asm *assembly) (*contained, error) {
+//
+// autoNet is a run whose commands nobody reads before they run — --mode auto
+// or --yes — which takes auto mode's network for its whole length, held to
+// the hosts the person configured beforehand: there is nobody to grant one.
+// See docs/capabilities/containment.md#auto-modes-commands-reach-only-the-hosts-you-allowed.
+func hostContainment(asm *assembly, autoNet bool) (*contained, error) {
 	cfg, procSup := asm.env.cfg, asm.ts.proc
-	containment, err := buildContainment(cfg, asm.sc, procSup)
+	containment, err := buildContainmentFor(cfg, asm.sc, procSup, false)
 	if err != nil {
 		return nil, err
 	}
+	commandNet.SetGrants(cfg.Web.AllowHosts)
 	c := &contained{
 		run:     runner.RunCaptureResult,
 		refusal: containment.Refusal,
@@ -48,6 +54,7 @@ func hostContainment(asm *assembly) (*contained, error) {
 			Profile:   containment.Profile,
 			Network:   containment.Network,
 			Hosts:     containment.Hosts,
+			AutoNet:   autoNetSaid(containment, autoNet),
 			Refused:   containment.Refusal != "",
 			Ceiling:   cfg.CommandTimeout(),
 			// A ceiling backgrounds a command that is still printing only
@@ -74,6 +81,9 @@ type tailOpts struct {
 	// sayCommands tells the model what its commands run under; a surface
 	// that offers no command has nothing for that to describe.
 	sayCommands bool
+	// autoNet is a run nobody reads the commands of before they run, which
+	// holds them to the configured hosts (hostContainment).
+	autoNet bool
 	// initial is a conversation the session begins from in place of the
 	// fresh one, nil for the fresh one.
 	initial []llm.Message
@@ -124,8 +134,13 @@ func finishUnattended(cmd *cobra.Command, asm *assembly, session *chatSession, o
 
 	c := opts.contained
 	if c == nil {
-		if c, err = hostContainment(asm); err != nil {
+		if c, err = hostContainment(asm, opts.autoNet); err != nil {
 			return nil, err
+		}
+		// The hold ends with the run, and only this run's: a served process
+		// carries several, and the others keep theirs.
+		if opts.autoNet {
+			t.closers = append(t.closers, commandNet.Hold())
 		}
 	}
 	t.refusal = c.refusal

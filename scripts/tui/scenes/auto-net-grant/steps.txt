@@ -1,0 +1,39 @@
+# program test: TestProgram_ShiftTabWalksTheModes,
+#   TestProgram_ARefusedHostIsGrantedAtTheCard,
+#   TestProgram_TheQuitChordArmsThenLeaves
+#
+# In auto mode a contained command reaches only the hosts the person allowed
+# (docs/capabilities/containment.md#auto-modes-commands-reach-only-the-hosts-you-allowed).
+# The golden is auto-net-card.
+#
+# What the capture is for: the first run is judged and allowed, and the proxy
+# refuses the host — the command's row ends with the sentence naming it. The
+# same line's next run is a card, even in auto mode, with the network row
+# saying the allowlist and a `refused` row naming the host and the key that
+# grants it; [a] opens the list with the network row first. Taking it grants
+# the host for the session and runs the line, which now reaches the page.
+# Read the card against the approval-card artboard: the two rows are the
+# blast-radius block's, in its voice.
+#
+# The scene needs a mechanism that holds a host list: on a host with none
+# the network is open in every mode and nothing is refused.
+snap 01-start "Some things worth doing first"
+keys BTab
+keys BTab
+snap 02-auto "⏵⏵ auto"
+keys "read the release notes" Enter
+# The first run is judged, allowed and refused the host by the proxy (its row,
+# with the sentence naming the host folded under it); the same line again is
+# put to the person, with the host named on the card.
+snap 03-card "[a] grants it" "returned error: 403" "network   allowlist · none" "refused   127.0.0.1"
+# The card landed while the draft held the keyboard, so it is handed over
+# first: a letter before that is the start of a sentence.
+sleep 1
+keys C-Space
+keys a
+snap 05-grants "grant it, and run" "network"
+keys Enter
+snap 06-reached "The release notes are read" "release notes"
+sleep 2.5
+press 0.3 C-c C-c
+snap 07-exit "that is everything the screen was holding"

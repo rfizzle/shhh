@@ -2,6 +2,7 @@ package receipt
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -265,7 +266,7 @@ func TestReceipt_ACommandIsItsLineAndItsEnding(t *testing.T) {
 			if r.Kind != KindRun || r.Verb != "run" || r.Subject != "go test ./... …" {
 				t.Errorf("reads as %s %q %q", r.Kind, r.Verb, r.Subject)
 			}
-			if r.Ended != tc.ended || r.Account != tc.account {
+			if !reflect.DeepEqual(r.Ended, tc.ended) || r.Account != tc.account {
 				t.Errorf("ended %+v account %q, want %+v %q", r.Ended, r.Account, tc.ended, tc.account)
 			}
 			if r.Title() != "$ go test ./... …" || r.Counts() != "2 lines" {

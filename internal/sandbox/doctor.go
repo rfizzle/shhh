@@ -29,7 +29,15 @@ func Report(avail Availability, p Policy, running int) string {
 	if profile == "" {
 		profile = ProfileWorkspace
 	}
-	fmt.Fprintf(&b, "  profile:   %s (%s)\n", profile, NetworkWords(avail, p))
+	if AutoListed(avail, p) {
+		// The profile in force depends on the mode, so the report names
+		// both answers rather than whichever the session happens to be in.
+		// See docs/capabilities/containment.md#auto-modes-commands-reach-only-the-hosts-you-allowed.
+		fmt.Fprintf(&b, "  profile:   %s (%s in every mode but auto)\n", profile, NetworkWords(avail, p))
+		fmt.Fprintf(&b, "  auto mode: %s\n", AutoNetworkWords(avail, p))
+	} else {
+		fmt.Fprintf(&b, "  profile:   %s (%s)\n", profile, NetworkWords(avail, p))
+	}
 	fmt.Fprintf(&b, "  processes: %s\n", processLine(avail.OK, running))
 
 	s, err := resolvePolicy(p, avail.Mechanism)
@@ -44,7 +52,7 @@ func Report(avail Availability, p Policy, running int) string {
 	fmt.Fprintf(&b, "  writable:  %s\n", pathList(s.write))
 	fmt.Fprintf(&b, "  tmpdir:    %s\n", tmpLine(s))
 	env := s.env
-	if len(s.hosts) > 0 {
+	if s.listed {
 		// The proxy's address is known once a command starts it, and a
 		// report starts nothing; the names are what the row reports anyway.
 		env = withProxy(env, "")

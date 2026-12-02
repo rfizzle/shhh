@@ -327,6 +327,12 @@ so the answer on that card is for that one fetch and the card says why the
 key is missing. Vouching for such a host for
 good is `web.allow_hosts`, which is written down rather than pressed.
 
+A host grant is the session saying it may talk to that host, whichever tool
+does. In auto mode, where a contained command reaches only the hosts you
+allowed, the same grant lets a command reach the host, and a command refused
+a host offers this grant on its next card
+([`containment.md`](containment.md#auto-modes-commands-reach-only-the-hosts-you-allowed)).
+
 A grant is a session's, and it travels the way the other grants travel: it
 is listed by `/permissions grants`, counted on the status line, taken back
 by `/permissions revoke`, and inherited by every child the session spawns.

@@ -442,6 +442,7 @@ func openServeLoop(cmd *cobra.Command, opts serveOpts, db *storage.DB, p rpc.Sta
 	tail, err := finishUnattended(cmd, asm, &session, tailOpts{
 		kind:        "serve",
 		sayCommands: true,
+		autoNet:     opts.autoMode,
 		initial:     initial,
 		settings: runSettings{
 			mode:       recordedMode,

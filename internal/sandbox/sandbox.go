@@ -91,6 +91,15 @@ type Policy struct {
 	// the profile's switch instead (HoldsHosts).
 	// See docs/capabilities/containment.md#a-contained-commands-network-can-be-a-list-of-hosts.
 	AllowHosts []string
+	// Net is the session's auto-mode network, set only where the person left
+	// sandbox.profile unset: while it says auto, the workspace profile's
+	// network is AllowHosts and the session's grants through the proxy, even
+	// where both are empty. Nil, or not auto, is the profile's own answer.
+	// See docs/capabilities/containment.md#auto-modes-commands-reach-only-the-hosts-you-allowed.
+	Net *Net
+	// NetToken is the token (Net.Begin) this command's refusals are filed
+	// under; empty files none.
+	NetToken string
 }
 
 // WithEnv returns the policy widened by pairs the caller is handing this one
@@ -267,6 +276,12 @@ type spec struct {
 	// empty is the network switch alone. network is false whenever they
 	// are set, because the proxy is then the command's whole network.
 	hosts []string
+	// listed is a command whose whole network is the proxy, which hosts may
+	// be empty for: auto mode's default with nothing allowed yet. net and
+	// token are what that proxy reads grants from and files refusals under.
+	listed bool
+	net    *Net
+	token  string
 	// proxy is where the running proxy listens — a loopback address under
 	// Seatbelt, a socket file under bubblewrap — and bridgeExe the program
 	// bubblewrap binds in to carry a port to that socket. Both are filled
@@ -628,7 +643,13 @@ func resolvePolicy(p Policy, mechanism string) (spec, error) {
 		// A list is held only where the mechanism can hold one; elsewhere
 		// the profile's switch is what runs, and NetworkWords says so.
 		if len(hosts) > 0 && HoldsHosts(mechanism) {
-			s.hosts, s.network = hosts, false
+			s.hosts, s.network, s.listed = hosts, false, true
+		}
+		// Auto mode's default: the list even where it is empty, because the
+		// session's grants are read from it at each request.
+		if p.Net.Auto() && HoldsHosts(mechanism) {
+			s.hosts, s.network, s.listed = hosts, false, true
+			s.net, s.token = p.Net, p.NetToken
 		}
 	case ProfileWorkspaceNetless:
 		s.network = false
@@ -797,11 +818,13 @@ func (s *spec) privatiseTmp(mechanism string) error {
 // resolvePolicy because a report resolves the policy too, and a doctor run
 // that opened a listener would be a report that changed what it reports.
 func (s *spec) attachProxy(mechanism string) error {
-	if len(s.hosts) == 0 {
+	if !s.listed {
 		return nil
 	}
+	// Every failure from here is a command that does not start: a list that
+	// could not be held never falls back to the open network.
 	if mechanism == "bwrap" && s.tmpdir == "" {
-		return fmt.Errorf("wrap unsupported: sandbox.allow_hosts needs a private /tmp to carry the proxy into the namespace, and this host has none")
+		return fmt.Errorf("wrap unsupported: %s needs a private /tmp to carry the proxy into the namespace, and this host has none", s.listName())
 	}
 	var exe string
 	if mechanism == "bwrap" {
@@ -812,23 +835,38 @@ func (s *spec) attachProxy(mechanism string) error {
 			found, err = resolvePath(found)
 		}
 		if err != nil {
-			return fmt.Errorf("wrap unsupported: sandbox.allow_hosts needs the shhh program to bridge the namespace: %w", err)
+			return fmt.Errorf("wrap unsupported: %s needs the shhh program to bridge the namespace: %w", s.listName(), err)
 		}
 		exe = found
 	}
-	p, err := proxyFor(mechanism, s.hosts)
+	p, err := proxyFor(mechanism, s.hosts, s.net)
 	if err != nil {
 		return err
 	}
 	s.proxy = p.addr
+	// The token rides as the proxy URL's user, so the refusals this command
+	// meets are filed under it (Net.Begin).
+	user := ""
+	if s.token != "" {
+		user = s.token + "@"
+	}
 	switch mechanism {
 	case "sandbox-exec":
-		s.env = withProxy(s.env, p.addr)
+		s.env = withProxy(s.env, user+p.addr)
 	case "bwrap":
 		s.bridgeExe = exe
-		s.env = withProxy(s.env, net.JoinHostPort("127.0.0.1", bridgePort))
+		s.env = withProxy(s.env, user+net.JoinHostPort("127.0.0.1", bridgePort))
 	}
 	return nil
+}
+
+// listName is the list a proxy failure is about, in the words the person
+// would look it up by.
+func (s *spec) listName() string {
+	if s.net != nil {
+		return "auto mode's host allowlist"
+	}
+	return "sandbox.allow_hosts"
 }
 
 // proxyVars are the variables a command reads its proxy from. Both cases,

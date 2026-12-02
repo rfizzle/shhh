@@ -749,6 +749,7 @@ func (m Model) finishCommand(msg cmdDoneMsg) (tea.Model, tea.Cmd) {
 		}
 		afterRedirect = m.approval.request.class.AfterRedirect
 		recorded = m.recordCommandWork(msg.work)
+		m.noteNetRefusal(msg.command, result.RefusedHosts)
 	}
 	m.appendEntry(entry{kind: entryCommand, text: msg.command, toolResult: out,
 		exitCode: msg.exitCode, commandResult: result, localRun: msg.local, duration: msg.duration,

@@ -182,11 +182,11 @@ func childCommandRunnerIn(cfg config.Config, dir string, sc *scope.Scope, writer
 				// standard library once between them rather than five times.
 				// See docs/capabilities/subagents.md#what-they-share.
 				p.PrivateGoCache = true
-				argv, wErr := sandbox.Wrap(avail, p, command)
-				if wErr != nil {
-					return runner.WrapFailure(dir, wErr)
-				}
-				return readContained(avail.Mechanism, runner.RunCaptureArgvInResult(ctx, dir, command, argv))
+				// A child's command takes the network its parent's would, and
+				// grants nothing: there is nobody at a card in a child.
+				return runAutoNet(cfg, avail, p, dir, command, false, func(argv []string) tools.ExecResult {
+					return runner.RunCaptureArgvInResult(ctx, dir, command, argv)
+				})
 			}
 		}
 		// A child's command is the assistant's, and a child is the one place

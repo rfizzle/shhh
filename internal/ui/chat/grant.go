@@ -64,6 +64,9 @@ type grantOffer struct {
 	// every such way is a key learned once
 	// (docs/interface/surfaces.md#the-approval-card).
 	queue bool
+	// netHosts is the network row: the hosts a command's last run was
+	// refused, granted for the session (autonet.go).
+	netHosts []string
 }
 
 // reason is the code the record files this grant under. The length leads: a
@@ -118,6 +121,9 @@ func (m Model) grantOffers(req *approvalRequest) ([]grantOffer, []components.Sel
 	case req.kind == approvalExec:
 		prefix := permission.GrantPrefix(req.command)
 		if prefix == "" {
+			if net, row, ok := m.netGrantOffer(req); ok {
+				return []grantOffer{net}, []components.SelectOption{row}
+			}
 			return nil, nil
 		}
 		// The prefix wears the ellipsis and the exact line does not, which is
@@ -174,6 +180,12 @@ func (m Model) grantOffers(req *approvalRequest) ([]grantOffer, []components.Sel
 		options = append(options, components.SelectOption{
 			Label: narrowLabel, Desc: narrow, Meta: endsWithSession,
 		})
+	}
+	// The host a command's last run was refused leads the list: it is what
+	// the card was put to the reader about, so it is where the pointer starts.
+	if net, row, ok := m.netGrantOffer(req); ok {
+		offers = append([]grantOffer{net}, offers...)
+		options = append([]components.SelectOption{row}, options...)
 	}
 	return offers, options
 }
@@ -272,6 +284,8 @@ func (m Model) takeGrant(o grantOffer) (tea.Model, tea.Cmd) {
 // transcript keeps, or "" where there was nothing to grant.
 func (m *Model) recordGrant(req *approvalRequest, o grantOffer) string {
 	switch {
+	case len(o.netHosts) > 0:
+		return m.grantNet(o.netHosts)
 	case req.kind == approvalExec:
 		if what := m.grantCommand(req.command, o); what != "" {
 			if o.exact {

@@ -436,6 +436,10 @@ type ExecResult struct {
 	// other outcome — and empty on a did-not-start the runner could not
 	// classify, which stays the sentence it was before.
 	Prereq ExecPrereq
+	// RefusedHosts are the hosts the containment's network refused this
+	// command, where it could tell; the sentence saying so is already in
+	// Output, and this is what a surface offers the grant for.
+	RefusedHosts []string
 }
 
 // Failed reports whether the command did not complete successfully. A handoff

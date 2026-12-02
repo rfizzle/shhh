@@ -181,6 +181,10 @@ type commandEnvironment struct {
 	// Hosts narrows an open network to the hosts the mechanism holds it
 	// to; empty is the network the profile gives.
 	Hosts []string
+	// AutoNet is auto mode's host allowlist where it holds the network: "auto"
+	// while the session is in auto mode, "always" for a run that is in it
+	// throughout, empty where it does not apply (autoNetSaid).
+	AutoNet string
 	// Refused is a session that requires containment on a host with none:
 	// nothing it asks for will run, so the block says that instead.
 	Refused bool
@@ -234,6 +238,8 @@ func commandEnvironmentBlock(e commandEnvironment) string {
 		}
 		b.WriteString(": a write lands inside the working scope above and is refused outside it")
 		switch {
+		case e.Network && e.AutoNet != "":
+			b.WriteString(autoNetSentence(e.AutoNet == "always"))
 		case e.Network && len(e.Hosts) > 0:
 			// The same wall as the netless one with a door in it, and the
 			// same waste if it is not stated: a refused host reads as a
