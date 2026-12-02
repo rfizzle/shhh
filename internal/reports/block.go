@@ -1,6 +1,7 @@
 package reports
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -139,8 +140,12 @@ func (b Block) validate() error {
 	return nil
 }
 
-// overCap refuses a list longer than its cap, naming both.
-func overCap(n, limit int, unit, holder string) error {
+// listBounds refuses a list that is empty, with the sentence given, or longer
+// than its cap, naming both.
+func listBounds(n, limit int, none, unit, holder string) error {
+	if n == 0 {
+		return errors.New(none)
+	}
 	if n > limit {
 		return fmt.Errorf("%d %s is more than the %d %s", n, unit, limit, holder)
 	}
@@ -160,10 +165,10 @@ func (b Block) validateStats() error {
 }
 
 func (b Block) validateTable() error {
-	if len(b.Columns) == 0 || len(b.Rows) == 0 {
-		return fmt.Errorf("table requires columns and rows")
+	if len(b.Columns) == 0 {
+		return errors.New("table requires columns and rows")
 	}
-	if err := overCap(len(b.Rows), MaxTableRows, "rows", "a table holds"); err != nil {
+	if err := listBounds(len(b.Rows), MaxTableRows, "table requires columns and rows", "rows", "a table holds"); err != nil {
 		return err
 	}
 	for i, row := range b.Rows {
@@ -196,10 +201,7 @@ func (b Block) validateChart() error {
 }
 
 func (b Block) validateTree() error {
-	if len(b.Tree) == 0 {
-		return fmt.Errorf("tree requires at least one item")
-	}
-	if err := overCap(len(b.Tree), MaxTreeItems, "items", "a tree holds"); err != nil {
+	if err := listBounds(len(b.Tree), MaxTreeItems, "tree requires at least one item", "items", "a tree holds"); err != nil {
 		return err
 	}
 	for i, item := range b.Tree {
@@ -214,10 +216,7 @@ func (b Block) validateTree() error {
 }
 
 func (b Block) validateSources() error {
-	if len(b.Sources) == 0 {
-		return fmt.Errorf("sources requires at least one {url}")
-	}
-	if err := overCap(len(b.Sources), MaxSources, "sources", "a page lists"); err != nil {
+	if err := listBounds(len(b.Sources), MaxSources, "sources requires at least one {url}", "sources", "a page lists"); err != nil {
 		return err
 	}
 	for i, src := range b.Sources {
