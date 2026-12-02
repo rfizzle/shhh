@@ -303,7 +303,7 @@ func (t *toolset) executor(session chatSession) agent.ToolExecutor {
 		exec = t.reports.WrapExecutor(exec)
 	}
 	if session.skills.Len() > 0 {
-		exec = session.skills.WrapExecutor(exec)
+		exec = heldSkills(session.skills, session.skills.WrapExecutor(exec))
 	}
 	if session.notebook != nil {
 		exec = session.notebook.WrapExecutor(notebook.Orchestrator, exec)

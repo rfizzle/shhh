@@ -84,17 +84,58 @@ func TestApproval_AWriteToWhatTrustCoversSkipsTheClassifier(t *testing.T) {
 func TestGolden_TrustGatedCard(t *testing.T) {
 	captureGolden(t, "trust-gated-card", "the edit card for a file trust covers", goldenWidths,
 		func(width int) []golden.Panel {
-			var ran []string
-			m := execModel(t, &ran)
-			m.policy.mode = permission.ModeAcceptEdits
-			updated, _ := m.Update(tea.WindowSizeMsg{Width: width, Height: 40})
-			m = updated.(Model)
-			updated, _ = m.Update(toolCallsMsg{calls: []llm.ToolCall{gatedWriteCall()}})
-			m = updated.(Model)
-			m.syncViewport()
-			return []golden.Panel{{
-				Label: "accept-edits · the hooks file, asked",
-				View:  strings.Join(m.confirmPanelLines(), "\n"),
-			}}
+			card := func(accepts *[2]bool) string {
+				var ran []string
+				m := execModel(t, &ran)
+				m.policy.mode = permission.ModeAcceptEdits
+				if accepts != nil {
+					a := *accepts
+					m.start = &StartInfo{Trust: Trust{Granted: true,
+						CardAccepts: func(string) (bool, bool) { return a[0], a[1] },
+						AcceptWrite: func(string, []byte, func()) {}}}
+				}
+				updated, _ := m.Update(tea.WindowSizeMsg{Width: width, Height: 40})
+				m = updated.(Model)
+				updated, _ = m.Update(toolCallsMsg{calls: []llm.ToolCall{gatedWriteCall()}})
+				m = updated.(Model)
+				m.syncViewport()
+				return strings.Join(m.confirmPanelLines(), "\n")
+			}
+			return []golden.Panel{
+				{Label: "accept-edits · the hooks file, and nothing else moved: the yes accepts it", View: card(&[2]bool{true, false})},
+				{Label: "accept-edits · the hooks file, and something else moved: it stays held", View: card(&[2]bool{false, true})},
+				{Label: "accept-edits · the hooks file, and no answer the yes could move", View: card(nil)},
+			}
 		})
+}
+
+// The card's warning says what the yes means, and the yes on this session's
+// own card goes through the answer's acceptance with the bytes it showed.
+func TestApproval_AYesOnATrustGatedCardIsTheAcceptance(t *testing.T) {
+	var ran []string
+	m := execModel(t, &ran)
+	m.policy.mode = permission.ModeAcceptEdits
+	var gotPath string
+	var gotShown []byte
+	m.start = &StartInfo{Trust: Trust{Granted: true,
+		CardAccepts: func(string) (bool, bool) { return true, false },
+		AcceptWrite: func(path string, shown []byte, write func()) { gotPath, gotShown = path, shown }}}
+	updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{gatedWriteCall()}})
+	m = updated.(Model)
+	if card := strings.Join(m.confirmLines(), "\n"); !strings.Contains(card, "your yes trusts this change") {
+		t.Fatalf("the card does not say what the yes means:\n%s", card)
+	}
+	accept := m.trustCardWrite(m.approval.request)
+	if accept == nil {
+		t.Fatal("the card's own yes is not the acceptance")
+	}
+	accept(func() {})
+	if gotPath != gatedWritePath || !strings.Contains(string(gotShown), "post_edit") {
+		t.Errorf("accepted %q with %q", gotPath, gotShown)
+	}
+	// A write the policy let through is no answer about these bytes.
+	m.approval.request.autoRule = "accept-edits mode"
+	if m.trustCardWrite(m.approval.request) != nil {
+		t.Error("a write nobody answered on a card was taken as the acceptance")
+	}
 }

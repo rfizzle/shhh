@@ -29,7 +29,10 @@ func TestTheToolchainReadsHostsAsTheProxyDoes(t *testing.T) {
 		if err := os.WriteFile(path, []byte("hosts = ["+strconv.Quote(h)+"]\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		tc, _, declErr := project.LoadToolchain(project.Trust{Root: root, Granted: true})
+		// The grammar is what is compared, so the bytes are accepted as the
+		// answer covering them would.
+		tc, _, declErr := project.LoadToolchainWith(project.Trust{Root: root, Granted: true},
+			func(string, string, []byte) bool { return true })
 		proxy, proxyErr := ParseHosts([]string{h})
 		if (declErr == nil) != (proxyErr == nil) {
 			t.Errorf("%q: declaration says %v, proxy says %v", h, declErr, proxyErr)

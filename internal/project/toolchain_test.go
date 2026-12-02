@@ -9,7 +9,11 @@ import (
 )
 
 // trusted is a checkout the person has answered for.
-func trusted(root string) Trust { return Trust{Root: root, Granted: true} }
+// trusted is the checkout under root trusted as it stands at the call: the
+// answer records what its files say now.
+func trusted(root string) Trust {
+	return ReadTrust(root, store{root: ReadTrust(root, store{}).DigestNames()})
+}
 
 // A declaration in a checkout nobody has answered for is not read at all —
 // not even to find out it is broken — and the withheld list names it the way

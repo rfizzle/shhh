@@ -174,6 +174,13 @@ type FlakeFunc func(Flake) (before int)
 // the "result" action and /gate result.
 type Runner struct {
 	Workspace string
+	// Accept is asked about the config's bytes each time they are read, before
+	// any of it is parsed or run, and its error refuses the read. It is how a
+	// file that changed since the checkout was trusted is not run in the
+	// session that changed it; nil accepts everything, which is a runner with
+	// no trust answer to hold it to.
+	// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+	Accept func(path string, data []byte) error
 	// Wrap contains each check; nil runs checks bare, reported
 	// honestly in the result.
 	Wrap WrapFunc
@@ -249,6 +256,10 @@ type Runner struct {
 	stop   context.CancelFunc
 	landed chan struct{}
 }
+
+// Config is the workspace's quality config as this runner reads it: fresh
+// each time, through Accept.
+func (r *Runner) Config() (Config, error) { return loadConfig(r.Workspace, r.Accept) }
 
 // SetScrub installs the rewrite a check's captured output goes through
 // before either copy of it is taken: before the evidence hook stores the
@@ -421,7 +432,7 @@ func (r *Runner) execute(ctx context.Context, suiteName string) *Result {
 		return res
 	}
 
-	cfg, err := LoadConfig(r.Workspace)
+	cfg, err := r.Config()
 	if err != nil {
 		if os.IsNotExist(err) {
 			res.Unconfigured = true

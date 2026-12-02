@@ -1344,22 +1344,51 @@ moved: a skill and a hook can be one change, and loading half of it is a
 state nobody wrote.
 
 Accepting is the same act as trusting — `shhh trust`, `[a]` on the doctor's
-row, or `/trust` — and it takes effect from the next session, as trusting
-does. Until then every session says so, naming the files that moved: on the
-start screen (`trust  held · /trust accepts the change`, the files under it),
-in `/status`, in the line before a headless run begins, and on the doctor's
-row with the offer on it. The model is told the same files and that the
-decision is yours, so a model that wrote one of them does not go looking for
-why it did not take. `shhh trust off` withdraws the answer instead.
+row, or `/trust` — and it records the files as they are at that moment, not
+as the session found them. What the session loaded at its start loads from
+the next session, as trusting does. Until then every session says so, naming
+the files that moved: on the start screen (`trust  held · /trust accepts the
+change`, the files under it), in `/status`, in the line before a headless run
+begins, and on the doctor's row with the offer on it. The model is told the
+same files and that the decision is yours, so a model that wrote one of them
+does not go looking for why it did not take. `shhh trust off` withdraws the
+answer instead.
+
+The answer is yours to give, in your own terminal. Every command a session
+runs — the model's, a sub-agent's, a background process, a hook — carries a
+marker in its environment, and a `shhh trust` that finds it records nothing
+and says to run it yourself; a command line that runs `shhh trust`, under any
+name the binary was installed as, is a flagged command besides, so no mode,
+grant, classifier or `--yes` runs it unasked, and a run with nobody to ask
+refuses it. A settings write a session's command makes lands like any write
+and moves nothing, so the checkout is held after it.
+
+Two files are read again while a session runs: the quality suites, at every
+gate run, and the toolchain declaration. Each read is held to the answer as
+it stands: bytes other than the ones you trusted or accepted are refused
+before a line of them runs, so a suite rewritten mid-session by a command, a
+branch switch or a write nobody accepted does not run in the session that
+rewrote it, and the gate says the file is held. Every other covered file —
+the hooks, the server lists, the settings, the wordings, the backlog profile,
+the agent profiles — is read once, as the session starts. A project skill is
+read again when it is activated, and is refused the same way where the
+skills it was read from have moved.
+
+An answer recorded before changes were tracked, or one whose record will not
+read, says nothing about what the files said, so the checkout is held over
+everything it holds until you accept it once; the start screen says `trust
+recorded before changes were tracked`. Nothing a session does at its start
+accepts it for you.
 
 Your own edits move the files too. A change you make through shhh's own
 settings — `shhh config set` in the checkout, or the settings screen writing
 the project file — is not one you have to accept again: where nothing else
-had moved, the record moves past it as it lands. An edit in your editor, a
-pull, or a write you approved on a card is accepted with one `/trust` the
-next session asks for. A checkout that was already held, or where anything
-but the settings had moved, stays held through a settings write: that write
-is not an answer about the other change.
+had moved, the record moves past it as it lands. So is a yes on the session's
+own card for a write to one of the covered files, or on the toolchain draft's
+card ([below](#a-write-to-what-trust-covers-is-always-asked)). An edit in
+your editor or a pull is accepted with one `/trust`. A checkout that was
+already held, or where anything else had moved, stays held through any of
+these: that write is not an answer about the other change.
 
 ### A write to what trust covers is always asked
 
@@ -1370,9 +1399,16 @@ accept-edits and auto, under any grant of edits, and in auto mode without
 asking the classifier, whose yes would not be taken. Plan and read-only mode
 refuse them like any write, and the deny lists answer first. A run with
 nobody to ask refuses one, `--yes` included: it was given before the run,
-about its work. The card says what saying yes costs — `⚠ writes this
-checkout's hooks · next session waits for /trust` — and offers no grant,
-since none would be honoured.
+about its work. The card offers no grant, since none would be honoured, and
+says what saying yes means. Where the write is to one of the covered files
+itself and nothing else the checkout declares has moved, your yes is your
+acceptance of the bytes the card showed — `⚠ writes this checkout's hooks ·
+your yes trusts this change` — and the record moves past them as they land,
+so an approved suite runs in this session. Where something else had moved,
+the write lands and the checkout stays held until `/trust` — `· other files
+moved: stays held`. A file inside a covered directory, an edit across
+files, a sub-agent's request, a served client's answer and a checkout nobody
+trusted accept nothing: `· next session waits for /trust`.
 
 Why it asks and does not refuse: you may mean it — a skill you asked for, a
 suite you are fixing. Why it asks at all, when the change waits for you

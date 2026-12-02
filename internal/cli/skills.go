@@ -6,7 +6,9 @@ package cli
 // included — the place to learn why a skill did not load.
 
 import (
+	"context"
 	"embed"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -14,6 +16,7 @@ import (
 	"github.com/rfizzle/agentcore/skill"
 	"github.com/rfizzle/shhh/internal/cli/report"
 	"github.com/rfizzle/shhh/internal/config"
+	"github.com/rfizzle/shhh/internal/project"
 	"github.com/spf13/cobra"
 )
 
@@ -34,6 +37,32 @@ func loadSkills() *skill.Catalog {
 	}
 	return skill.Load(skillRoots(cwd, config.SkillDirs(), projectTrust().Allows()), builtinSkillFS)
 }
+
+// heldSkills wraps the skill tool so a project skill is not activated once
+// the skills it was read from have moved since the checkout was trusted: its
+// body is read at activation, not at the start, so a skill rewritten
+// mid-session would otherwise reach the model under an answer given about
+// other words. The person's and the built-in skills are unaffected.
+// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+func heldSkills(c *skill.Catalog, next func(context.Context, string, json.RawMessage) (string, error)) func(context.Context, string, json.RawMessage) (string, error) {
+	return func(ctx context.Context, name string, args json.RawMessage) (string, error) {
+		if name == skill.ToolName {
+			var a struct {
+				Name string `json:"name"`
+			}
+			_ = json.Unmarshal(args, &a)
+			if s, ok := c.Find(strings.TrimSpace(a.Name)); ok && s.Scope == skill.ScopeProject &&
+				!skillsUnchanged(projectTrust()) {
+				return "", fmt.Errorf("the skill %s is held: this checkout's skills changed since the user trusted it, and they do not load until the user accepts the change", s.Name)
+			}
+		}
+		return next(ctx, name, args)
+	}
+}
+
+// skillsUnchanged is the question heldSkills asks, a variable so a test that
+// states an answer rather than recording one can state this half too.
+var skillsUnchanged = func(t project.Trust) bool { return t.KindUnchanged(project.KindSkills) }
 
 // skillsListing is the /skills answer and the `shhh skills` output: every
 // skill with its scope and where it was read from, then the diagnostics.

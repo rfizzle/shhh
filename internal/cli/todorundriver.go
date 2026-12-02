@@ -230,7 +230,7 @@ func newTodoDriver(out io.Writer, root string, cfg config.Config, noCommit bool)
 	// and the runner spends no approval on them, so an untrusted checkout
 	// gets no gate at all rather than one that refuses when it is reached.
 	if projectTrust().Allows() {
-		d.gate = &quality.Runner{Workspace: root}
+		d.gate = &quality.Runner{Workspace: root, Accept: trustAccepts(quality.ConfigRelPath)}
 		recordGateFlakes(d.gate, root, func() string { return recordedSession(d.rec) })
 		_, _, d.closeGate = onCloseGate(d.gate)
 		// A generated file is regenerated in the copy it lands through

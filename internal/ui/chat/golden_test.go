@@ -1521,6 +1521,10 @@ func TestGolden_StartScreen(t *testing.T) {
 				i.Trust = Trust{Withheld: []string{"quality suites", "hooks", "settings"},
 					Changed: []string{".shhh/hooks.json", ".shhh/config.toml"}}
 			})},
+			{Label: "a checkout trusted before changes were tracked · held until accepted once", View: build(func(i *StartInfo) {
+				i.Trust = Trust{Withheld: []string{"quality suites"}, Unrecorded: true,
+					Changed: []string{".shhh/quality.json"}}
+			})},
 			{Label: "the checkout brought its own settings and its own wordings", View: build(func(i *StartInfo) {
 				i.Project.ConfigFile = ".shhh/config.toml"
 				i.Wordings = []string{"steer", "todo_standards", "todo_review"}

@@ -34,7 +34,7 @@ func writeDeclaration(t *testing.T, decl string) project.Toolchain {
 	// PATH, under a cache of the test's own.
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(root, "cache"))
 	t.Cleanup(func() { runner.SetPathAfter("") })
-	tc, _, _ := project.LoadToolchain(projectTrust())
+	tc, _, _ := loadToolchain(projectTrust())
 	return tc
 }
 

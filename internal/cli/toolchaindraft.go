@@ -325,10 +325,17 @@ func writeToolchainDraft(root string) func([]byte) (string, error) {
 		if info, err := os.Lstat(path); err == nil && !info.Mode().IsRegular() {
 			return "", fmt.Errorf("%s is not a regular file, and the declaration has to be one", project.ToolchainFile)
 		}
-		if err := config.ReplaceFile(path, string(content), 0o644); err != nil {
+		// The draft card is the person's yes about these bytes, so where
+		// nothing else the checkout declares has moved it accepts them, as a
+		// yes on an edit card does; and the session reads the answer again.
+		if err := acceptOwnWrite(root, path, content, func() error {
+			return config.ReplaceFile(path, string(content), 0o644)
+		}); err != nil {
 			return "", err
 		}
-		toolchainMoves.Add(1)
+		// Forgetting the reading is the move the card's next reading waits
+		// for (toolchainMoves).
+		forgetProjectTrust()
 		return project.ToolchainFile, nil
 	}
 }

@@ -513,7 +513,7 @@ func gateCommands(r *quality.Runner) func() []string {
 		return nil
 	}
 	return func() []string {
-		cfg, err := quality.LoadConfig(r.Workspace)
+		cfg, err := r.Config()
 		if err != nil {
 			return nil
 		}

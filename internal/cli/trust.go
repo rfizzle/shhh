@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -125,6 +126,11 @@ func setProjectTrust(db *storage.DB, t project.Trust, trust bool) (report.Row, e
 	if t.Root == "" {
 		return report.Row{}, errors.New("no project root here, so there is nothing to trust")
 	}
+	// Withdrawing narrows and may come from anywhere; granting is the
+	// person's, never a command a session started.
+	if trust && fromSession() {
+		return report.Row{}, errTrustFromSession
+	}
 	root := shortPath(t.Root)
 	if !trust {
 		had, err := db.DistrustProject(t.Root)
@@ -171,7 +177,7 @@ func trustLine(row report.Row) string {
 // checkout nobody trusted, and leaves the held reading alone.
 func restampProjectTrust() {
 	t := projectTrust()
-	if !t.Granted || !t.Outdated || t.Held() || t.Root == "" || changeTold() {
+	if !t.Granted || !t.Outdated || t.Held() || t.Root == "" || changeTold() || fromSession() {
 		return
 	}
 	trustHeld.mu.Lock()
@@ -187,6 +193,22 @@ func restampProjectTrust() {
 	_, _ = db.RestampProject(t.Root, t.Fingerprint, t.DigestNames())
 }
 
+// sessionCommandEnv marks a command a session started: every command the
+// session runs carries it (openSecrets). Trust is the person's answer, given
+// in their own terminal, so a `shhh trust` that finds it refuses, and a
+// settings write that finds it does not move the record. The safety table's
+// row for `shhh trust` is what holds where the marker was taken off.
+// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+const sessionCommandEnv = "SHHH_SESSION_COMMAND"
+
+// errTrustFromSession is what a trust answer run from inside a session is
+// told.
+var errTrustFromSession = errors.New("trust is answered by you, not by a session: this command was started by a shhh session, so it records nothing — run `shhh trust` in your own terminal, or /trust in the session")
+
+// fromSession reports whether this process was started by a session's
+// command.
+func fromSession() bool { return os.Getenv(sessionCommandEnv) != "" }
+
 // ownSettingsWrite runs write — a write the person made to the checkout's
 // settings through shhh's own config command or screen — and, where the
 // checkout was trusted and nothing it declares had moved, moves the record
@@ -200,15 +222,30 @@ func restampProjectTrust() {
 // dir is the directory the settings file was chosen from; the checkout whose
 // answer moves is the one it belongs to.
 func ownSettingsWrite(dir string, write func() error) error {
+	root := project.Root(dir)
+	return acceptOwnWrite(root, filepath.Join(root, filepath.FromSlash(project.ConfigFile)), nil, write)
+}
+
+// acceptOwnWrite runs write — the person's own write of one covered file at
+// path, by shhh's settings command or screen, or by their yes on the
+// session's card — and moves the record past it where it is the only change:
+// the checkout was trusted with nothing moved before the write, the file is
+// the only path that moved after it, and, where shown is given, the record
+// now holds exactly the digest of shown, the bytes the card showed. Anything
+// else leaves the record where it was, and the next session is held and
+// says so, which is the safe way for each of these to fail. A process a
+// session started (sessionCommandEnv) never moves it.
+// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+func acceptOwnWrite(root, path string, shown []byte, write func() error) error {
+	rel, covered := project.CoveredFile(root, path)
+	if fromSession() || !covered {
+		return write()
+	}
 	db, err := openStore()
 	if err != nil {
-		// No record can move without the store: the write goes ahead, and
-		// the next session is held and says so, which is the safe way for
-		// this to fail.
 		return write()
 	}
 	defer db.Close()
-	root := project.Root(dir)
 	before := project.ReadTrust(root, db)
 	if err := write(); err != nil {
 		return err
@@ -217,11 +254,53 @@ func ownSettingsWrite(dir string, write func() error) error {
 		return nil
 	}
 	after := project.ReadTrust(root, db)
-	if !slices.Equal(after.Changed, []project.Kind{project.KindSettings}) {
+	if !slices.Equal(after.ChangedFiles, []string{rel}) {
+		return nil
+	}
+	if shown != nil && after.PathDigests[rel] != project.ContentDigest(path, shown) {
 		return nil
 	}
 	_, _ = db.RestampProject(after.Root, after.Fingerprint, after.DigestNames())
 	return nil
+}
+
+// cardTrust is the session's half of a yes on its own card for a write to a
+// covered file: whether the yes would accept the change, read as the card is
+// drawn, and the write wrapped so that it does.
+func cardTrust(t *chat.Trust) {
+	abs := func(path string) string {
+		if filepath.IsAbs(path) {
+			return filepath.Clean(path)
+		}
+		wd, _ := os.Getwd()
+		return filepath.Join(wd, path)
+	}
+	t.CardAccepts = func(path string) (accepts, others bool) {
+		root := projectTrust().Root
+		if _, ok := project.CoveredFile(root, abs(path)); !ok {
+			return false, false
+		}
+		db, err := openStore()
+		if err != nil {
+			return false, false
+		}
+		defer db.Close()
+		now := project.ReadTrust(root, db)
+		switch {
+		case now.Allows():
+			return true, false
+		case now.Held():
+			return false, true
+		}
+		return false, false
+	}
+	t.AcceptWrite = func(path string, shown []byte, write func()) {
+		_ = acceptOwnWrite(projectTrust().Root, abs(path), shown, func() error { write(); return nil })
+		// The record may have moved: the session's own reading follows it, so
+		// the suites the reader just accepted run in this session and nothing
+		// else does.
+		forgetProjectTrust()
+	}
 }
 
 // newTrustCmd is `shhh trust [off]`: the answer for a terminal that is not a
@@ -287,6 +366,10 @@ func kindNames(kinds []project.Kind) []string {
 // as covering the tools line that just changed under it.
 func trustManager(db *storage.DB) func(args []string) string {
 	return func(args []string) string {
+		// Recorded about the tree as it is now rather than as the session
+		// started on it: the reply says what the answer covers, and that
+		// is what the files say at the moment it is given.
+		forgetProjectTrust()
 		t := projectTrust()
 		switch {
 		case len(args) == 0:
@@ -339,7 +422,10 @@ func trustTakesEffect(t project.Trust, trust bool) string {
 // list for the start screen and /status, and the answer behind /trust.
 func chatTrust(db *storage.DB) chat.Trust {
 	t := projectTrust()
-	return chat.Trust{Withheld: t.WithheldNames(), Changed: t.ChangedFiles, Granted: t.Allows(), Manage: trustManager(db)}
+	ct := chat.Trust{Withheld: t.WithheldNames(), Changed: t.ChangedFiles, Unrecorded: t.Unrecorded,
+		Granted: t.Allows(), Manage: trustManager(db)}
+	cardTrust(&ct)
+	return ct
 }
 
 // trustStartupNote is the line a session prints before it starts when the
@@ -353,7 +439,7 @@ func chatTrust(db *storage.DB) chat.Trust {
 func trustStartupNote() string {
 	t := projectTrust()
 	if t.Held() {
-		return "trust: " + joinAnd(t.ChangedFiles) + " changed since you trusted this checkout, so nothing it declares is in this session — " +
+		return "trust: " + heldWhy(t) + ", so nothing it declares is in this session — " +
 			"`shhh trust` accepts the change"
 	}
 	if names := t.WithheldNames(); len(names) > 0 {
@@ -369,7 +455,17 @@ func trustStartupNote() string {
 // the decision is the person's (trustPromptBlock).
 // See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
 func heldNotice(t project.Trust) string {
-	return joinAnd(t.ChangedFiles) + " changed since you trusted this checkout, so nothing it declares loads until you accept the change"
+	return heldWhy(t) + ", so nothing it declares loads until you accept the change"
+}
+
+// heldWhy is why a held checkout is held, in the person's words: the files
+// that moved, or — where the answer carried no digests to compare — that it
+// was recorded before changes were tracked.
+func heldWhy(t project.Trust) string {
+	if t.Unrecorded {
+		return "your trust in this checkout was recorded before changes were tracked"
+	}
+	return joinAnd(t.ChangedFiles) + " changed since you trusted this checkout"
 }
 
 // trustPromptBlock tells the model what the checkout declared and this
@@ -399,7 +495,10 @@ func trustPromptBlock(t project.Trust, conversation bool) string {
 	// what a model that wrote one of them needs to hear did not take effect,
 	// and "has not trusted" would be false of a checkout the user did trust.
 	why := "because the user has not trusted the checkout"
-	if t.Held() {
+	switch {
+	case t.Held() && t.Unrecorded:
+		why = "because the user's trust in it was recorded before changes were tracked, and it loads only once the user accepts it again"
+	case t.Held():
 		why = "because " + joinAnd(t.ChangedFiles) + " changed since the user trusted the checkout, and a change loads only once the user accepts it"
 	}
 	var b strings.Builder
@@ -489,14 +588,17 @@ func doctorTrust(t project.Trust, offer bool) doctor.Finding {
 
 // trustApply is the doctor's offer taken: the answer recorded at the
 // digests the row was read at.
-func trustApply(t project.Trust) func() ([]string, error) {
+func trustApply(project.Trust) func() ([]string, error) {
 	return func() ([]string, error) {
 		db, err := openStore()
 		if err != nil {
 			return nil, fmt.Errorf("the local store is unavailable, so trust cannot be recorded: %w", err)
 		}
 		defer db.Close()
-		row, err := setProjectTrust(db, t, true)
+		// The tree as it stands when the offer is taken, not as the row read
+		// it: the answer is recorded about what the files say now.
+		forgetProjectTrust()
+		row, err := setProjectTrust(db, projectTrust(), true)
 		if err != nil {
 			return nil, err
 		}

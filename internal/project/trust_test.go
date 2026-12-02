@@ -83,15 +83,60 @@ func TestAnEditHoldsTheCheckoutUntilItIsAccepted(t *testing.T) {
 	}
 }
 
-// An answer recorded before digests were kept per kind is carried as trusted
-// and unchanged: nothing can say what moved, so nothing is claimed to have,
-// and the reading asks to be stamped.
-func TestAnAnswerWithNoDigestsIsTrustedAndUnchanged(t *testing.T) {
+// An answer with no digests — recorded before they were kept, or damaged —
+// cannot show anything unchanged, so everything the checkout holds is held
+// and nothing asks a session to stamp it. A checkout holding nothing has
+// nothing to hold and is stamped.
+func TestAnAnswerWithNoDigestsIsHeld(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, ".shhh/quality.json", `{"suites":{}}`)
 	tr := ReadTrust(root, store{root: nil})
-	if !tr.Allows() || len(tr.Changed) != 0 || !tr.Outdated {
-		t.Errorf("a one-digest answer = %+v", tr)
+	if tr.Allows() || !tr.Held() || !tr.Unrecorded || tr.Outdated ||
+		!slices.Equal(tr.ChangedFiles, []string{".shhh/quality.json"}) {
+		t.Errorf("a digestless answer = %+v", tr)
+	}
+	empty := t.TempDir()
+	if tr := ReadTrust(empty, store{empty: {}}); !tr.Allows() || !tr.Outdated {
+		t.Errorf("a digestless answer over nothing = %+v", tr)
+	}
+}
+
+// A file read again while a session runs is accepted only as the bytes the
+// answer covers, and never through a link.
+func TestAcceptsReadsTheBytesItWasGiven(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, ".shhh/quality.json", `{"suites":{}}`)
+	tr := ReadTrust(root, store{})
+	tr = ReadTrust(root, store{root: tr.DigestNames()})
+	path := filepath.Join(root, ".shhh", "quality.json")
+	if !tr.Accepts(".shhh/quality.json", path, []byte(`{"suites":{}}`)) {
+		t.Fatal("the trusted bytes were refused")
+	}
+	if tr.Accepts(".shhh/quality.json", path, []byte(`{"suites":{"x":{}}}`)) {
+		t.Error("other bytes were accepted")
+	}
+	link := filepath.Join(root, "q.json")
+	if err := os.Symlink(path, link); err == nil && tr.Accepts(".shhh/quality.json", link, []byte(`{"suites":{}}`)) {
+		t.Error("bytes read through a link were accepted")
+	}
+	if (Trust{}).Accepts(".shhh/quality.json", path, []byte(`{"suites":{}}`)) {
+		t.Error("an untrusted reading accepted bytes")
+	}
+}
+
+// Only a covered file, exactly, is one a card's yes can accept.
+func TestCoveredFileIsExactlyAFileResource(t *testing.T) {
+	for path, want := range map[string]string{
+		"/r/.shhh/config.toml":        ".shhh/config.toml",
+		"/r/.mcp.json":                ".mcp.json",
+		"/r/.shhh/skills/a/SKILL.md":  "",
+		"/r/.shhh/prompts":            "",
+		"/r/sub/.shhh/hooks.json":     "",
+		"/elsewhere/.shhh/hooks.json": "",
+	} {
+		if rel, _ := CoveredFile("/r", path); rel != want {
+			t.Errorf("CoveredFile(%q) = %q, want %q", path, rel, want)
+		}
 	}
 }
 

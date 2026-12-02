@@ -155,9 +155,21 @@ func (c Config) CloseRetries() int {
 // file surfaces as an os.IsNotExist error so callers can distinguish "not set
 // up" from "broken".
 func LoadConfig(workspace string) (Config, error) {
-	data, err := os.ReadFile(filepath.Join(workspace, filepath.FromSlash(ConfigRelPath)))
+	return loadConfig(workspace, nil)
+}
+
+// loadConfig is LoadConfig with accept asked about the bytes before they are
+// parsed: the file is read once and the bytes judged are the bytes used.
+func loadConfig(workspace string, accept func(path string, data []byte) error) (Config, error) {
+	path := filepath.Join(workspace, filepath.FromSlash(ConfigRelPath))
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return Config{}, err
+	}
+	if accept != nil {
+		if err := accept(path, data); err != nil {
+			return Config{}, err
+		}
 	}
 	var cfg Config
 	dec := json.NewDecoder(bytes.NewReader(data))

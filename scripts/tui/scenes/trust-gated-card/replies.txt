@@ -2,4 +2,4 @@
 # The model writes the checkout's hooks file, which does not exist yet, so the
 # write needs no read before it and the card's diff is the whole file.
 tool:write_file:{"path":".shhh/hooks.json","content":"{\n  \"post_edit\": [\"make fmt\"]\n}\n"}
-Left the hooks file alone.
+The hook is in place.

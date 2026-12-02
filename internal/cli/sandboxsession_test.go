@@ -380,7 +380,10 @@ func TestContainerProcessOutputIsRead(t *testing.T) {
 		t.Fatalf("start: %v", err)
 	}
 	untilProcess(t, sup, `{"action":"read","name":"dev"}`, "ready")
-	calls := engineCalls(t, log)
+	// The session's command marker crosses with the session's own pairs
+	// wherever an earlier test in the process opened a session's secrets;
+	// it is not what this test is about.
+	calls := strings.ReplaceAll(engineCalls(t, log), "--env "+sessionCommandEnv+" ", "")
 	want := "exec -i --workdir /workspace shhh-sbx-"
 	helper := helperCall(" --stdin=inherit --hangup=stop -- /bin/sh -c echo ready; sleep 30")
 	if !strings.Contains(calls, want) || !helper.MatchString(calls) {

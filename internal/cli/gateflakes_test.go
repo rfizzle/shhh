@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/rfizzle/shhh/internal/config"
-	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/quality"
 	"github.com/rfizzle/shhh/internal/storage"
 	"github.com/rfizzle/shhh/internal/subagent/worktree"
@@ -48,9 +47,9 @@ func flakyCheckout(t *testing.T) string {
 // told how many came before it, so the third run's line says two.
 func TestGate_EveryRunnerWritesTheLedger(t *testing.T) {
 	root := flakyCheckout(t)
-	withProjectTrust(t, project.Trust{Granted: true})
+	withProjectTrust(t, trustedAsItStands(root))
 
-	session := &quality.Runner{Workspace: root}
+	session := &quality.Runner{Workspace: root, Accept: trustAccepts(quality.ConfigRelPath)}
 	recordGateVerdicts(session, nil)
 
 	d, err := newTodoDriver(&bytes.Buffer{}, root, config.Config{}, false)

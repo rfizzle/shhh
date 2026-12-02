@@ -184,6 +184,12 @@ type approvalRequest struct {
 	// card's warning row reads it (addedSecrets). It out-ranks the mode and
 	// the grants as a hook's ask does, and is empty on a clean edit.
 	secret string
+	// shown is the whole content a single-file write or edit leaves, as the
+	// card's diff showed it, and shownSet whether there is one. A yes on the
+	// card is an answer about exactly these bytes, which is what lets it
+	// accept a change to a file the checkout's trust covers (trust.go).
+	shown    string
+	shownSet bool
 	// mustAsk is a hook in front of this call having asked for it, or having
 	// failed on a call there is somebody to ask about. It out-ranks the batch
 	// approval, the mode and the classifier, all of which answer the question
@@ -394,16 +400,18 @@ func (m Model) buildApprovalRequest(tc llm.ToolCall) (*approvalRequest, error) {
 		}
 		title := mut.Action + " " + mut.Path
 		return &approvalRequest{
-			call:    tc,
-			class:   call,
-			kind:    approvalDiff,
-			title:   title,
-			verb:    mut.Action,
-			path:    mut.Path,
-			hunks:   diff.Compute(mut.OldText, mut.NewText),
-			summary: title,
-			fields:  append(executableField(mut.Executable), patternFields(mut)...),
-			secret:  secret.AddedNote(mut.OldText, mut.NewText),
+			call:     tc,
+			class:    call,
+			kind:     approvalDiff,
+			title:    title,
+			verb:     mut.Action,
+			path:     mut.Path,
+			hunks:    diff.Compute(mut.OldText, mut.NewText),
+			summary:  title,
+			fields:   append(executableField(mut.Executable), patternFields(mut)...),
+			secret:   secret.AddedNote(mut.OldText, mut.NewText),
+			shown:    mut.NewText,
+			shownSet: true,
 		}, nil
 	}
 	p, err := preview(json.RawMessage(tc.Arguments))
@@ -1157,6 +1165,10 @@ func (m Model) executeApprovedTool() (tea.Model, tea.Cmd) {
 	// What a hook in front of this call wanted the model to read leads the
 	// result, where every other notice goes (hooks.go).
 	lead := m.approval.request.hookContext
+	// A yes the reader gave on this card to a write the checkout's trust
+	// covers is their acceptance of what the card showed; nil for any other
+	// call (trust.go).
+	accept := m.trustCardWrite(m.approval.request)
 	// The call runs under the context the screen holds, so a stop reaches it
 	// where it runs rather than only drawing its row
 	// (docs/capabilities/coding-agent.md#a-tool-stops-with-the-turn).
@@ -1171,7 +1183,12 @@ func (m Model) executeApprovedTool() (tea.Model, tea.Cmd) {
 		before := record.before()
 		start := time.Now()
 		if mutating {
-			result = agent.ExecuteWith(ctx, tools.ExecuteMutating, call)
+			write := func() { result = agent.ExecuteWith(ctx, tools.ExecuteMutating, call) }
+			if accept != nil {
+				accept(write)
+			} else {
+				write()
+			}
 			if mutated != nil {
 				result = mutated(call.Name, json.RawMessage(call.Arguments), result)
 			}

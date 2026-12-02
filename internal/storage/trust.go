@@ -26,8 +26,11 @@ func (db *DB) ProjectTrusted(root string) (map[string]string, bool) {
 	}
 	var digests map[string]string
 	// A column that will not parse is read as a row with no digests: the
-	// answer is still on record, and the next session stamps it again.
-	_ = json.Unmarshal([]byte(kinds), &digests)
+	// answer is still on record, and it says nothing about what the files
+	// said, so the checkout is held until the person answers again.
+	if err := json.Unmarshal([]byte(kinds), &digests); err != nil {
+		return nil, true
+	}
 	return digests, true
 }
 

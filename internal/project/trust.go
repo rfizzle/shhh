@@ -123,6 +123,11 @@ type Trust struct {
 	// the change by trusting the checkout again.
 	Changed      []Kind
 	ChangedFiles []string
+	// Unrecorded says the answer carried no digests at all, so the hold is
+	// over everything the checkout holds rather than over what moved: the
+	// answer was recorded before changes were tracked, or its record is
+	// damaged.
+	Unrecorded bool
 	// Outdated says the record lacks digests this reading has and nothing it
 	// held moved: an answer recorded before digests were kept per kind or per
 	// path. The session start writes the current ones. A record whose
@@ -218,9 +223,25 @@ func ReadTrust(root string, store Store) Trust {
 	}
 	t.Granted = true
 	if len(recorded) == 0 {
-		// Recorded before digests were kept per kind: there is nothing to
-		// compare against, so it is carried as unchanged and stamped now.
-		t.Outdated = true
+		// An answer with no digests — recorded before they were kept, or a
+		// record that would not parse — says nothing about what the files
+		// said when it was given, so nothing can be shown to be unchanged.
+		// Everything the checkout holds is held until the person accepts it
+		// once; a checkout that holds nothing has nothing to hold, and its
+		// record is stamped so the next file written is a change.
+		t.Unrecorded = true
+		for _, res := range resources {
+			if !slices.Contains(t.Present, res.Kind) {
+				continue
+			}
+			t.Changed = append(t.Changed, res.Kind)
+			for _, rel := range res.Paths {
+				if t.PathDigests[rel] != absentDigest {
+					t.ChangedFiles = append(t.ChangedFiles, rel)
+				}
+			}
+		}
+		t.Outdated = len(t.Changed) == 0
 		return t
 	}
 	for _, res := range resources {
@@ -271,6 +292,60 @@ func (t Trust) movedPaths(res resource, recorded map[string]string) []string {
 		return held
 	}
 	return res.Paths
+}
+
+// Accepts reports whether data, read just now from path, is the content the
+// answer covers for the resource path rel — so a file a session reads again
+// while it runs (the suites at each gate run, the toolchain declaration) is
+// held to the answer and not only to the reading the session started on. A
+// link or anything else that is not a regular file is never accepted: the
+// answer records a link as the link, so what is read through one was never
+// what anybody answered for.
+// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+func (t Trust) Accepts(rel, path string, data []byte) bool {
+	if !t.Allows() {
+		return false
+	}
+	want, ok := t.PathDigests[rel]
+	return ok && ContentDigest(path, data) == want
+}
+
+// KindUnchanged reports whether every path of kind still reads as the
+// answer covers it: a kind read again while a session runs — a project skill
+// activated mid-session — is held to the answer as a file read again is.
+func (t Trust) KindUnchanged(kind Kind) bool {
+	if !t.Allows() {
+		return false
+	}
+	for _, res := range resources {
+		if res.Kind != kind {
+			continue
+		}
+		for _, rel := range res.Paths {
+			ph := sha256.New()
+			hashPath(ph, filepath.Join(t.Root, filepath.FromSlash(rel)))
+			if hex.EncodeToString(ph.Sum(nil)[:16]) != t.PathDigests[rel] {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// ContentDigest is the per-path digest of a regular file at path whose bytes
+// are data, as the fingerprint would record it, or "" where path is not a
+// regular file. The bytes are the caller's, read once, so the digest is of
+// what was read and not of a second read that could differ.
+func ContentDigest(path string, data []byte) string {
+	info, err := os.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() {
+		return ""
+	}
+	h := sha256.New()
+	fmt.Fprint(h, "file")
+	h.Write(data)
+	fmt.Fprintf(h, "\x00%d", len(data))
+	return hex.EncodeToString(h.Sum(nil)[:16])
 }
 
 // absentDigest is the digest of a path that is not there, which is a state
@@ -427,6 +502,33 @@ func ResourceNames() []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// CoveredFile is path stated from root when it is exactly one of the files
+// the answer covers — a settings file, a server list, the suites — and ok is
+// false for anything else, a file inside a covered directory included: a
+// directory is recorded whole, so a yes about one file in it is not an
+// answer about the rest.
+func CoveredFile(root, path string) (rel string, ok bool) {
+	if root == "" || path == "" {
+		return "", false
+	}
+	if !filepath.IsAbs(path) {
+		return "", false
+	}
+	r, err := filepath.Rel(root, filepath.Clean(path))
+	if err != nil {
+		return "", false
+	}
+	r = filepath.ToSlash(r)
+	for _, res := range resources {
+		for _, p := range res.Paths {
+			if p == r && filepath.Ext(p) != "" {
+				return p, true
+			}
+		}
+	}
+	return "", false
 }
 
 // GatedKind is the kind a file at path would be read as, if it lies at or

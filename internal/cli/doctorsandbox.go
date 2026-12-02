@@ -180,7 +180,7 @@ func probeEngine(_ context.Context, cfg config.Config) doctor.Finding {
 // from. It asks the engine and prepares nothing: a diagnostic looks and does
 // not touch, and a preparation is minutes of installs.
 func probeImage(ctx context.Context, cfg config.Config) doctor.Finding {
-	tc, declared, err := project.LoadToolchain(projectTrust())
+	tc, declared, err := loadToolchain(projectTrust())
 	r := preparedReading{declared: declared && sandbox.NeedsPreparing(tc), broken: err != nil}
 	eng := sandbox.DetectEngine(cfg.Sandbox.ContainerEngine)
 	base := sandboxImageFor(cfg)

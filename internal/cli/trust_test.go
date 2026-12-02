@@ -19,6 +19,21 @@ import (
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
+// trustStore is a recorded answer, keyed the way the real one is.
+type trustStore map[string]map[string]string
+
+func (s trustStore) ProjectTrusted(root string) (map[string]string, bool) {
+	d, ok := s[root]
+	return d, ok
+}
+
+// trustedAsItStands is the checkout under root trusted at its files as they
+// are now, the reading a session would take of a checkout the person had
+// just trusted.
+func trustedAsItStands(root string) project.Trust {
+	return project.ReadTrust(root, trustStore{root: project.ReadTrust(root, nil).DigestNames()})
+}
+
 // withProjectTrust states this process's answer for the length of one test,
 // so a case can be about what the answer does rather than about writing a
 // checkout and a store to imply one.
@@ -27,6 +42,15 @@ func withProjectTrust(t *testing.T, answer project.Trust) {
 	back := projectTrust
 	projectTrust = func() project.Trust { return answer }
 	t.Cleanup(func() { projectTrust = back })
+	// A stated answer with no reading behind it covers whatever the files
+	// say when they are read: the test is about what the answer does, not
+	// about the digests a recorded one would carry.
+	if answer.Allows() && answer.PathDigests == nil {
+		backAccepts, backSkills := coveredAccepts, skillsUnchanged
+		coveredAccepts = func(project.Trust, string, string, []byte) bool { return true }
+		skillsUnchanged = func(project.Trust) bool { return true }
+		t.Cleanup(func() { coveredAccepts, skillsUnchanged = backAccepts, backSkills })
+	}
 }
 
 // A cloned repository names check commands in a file, and the gate tool runs

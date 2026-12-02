@@ -14,6 +14,8 @@
 package safety
 
 import (
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 )
@@ -184,7 +186,28 @@ var rules = []rule{{
 	verb:   []string{"mkfs"},
 	family: true,
 	risk:   "formats a filesystem — all data on target will be lost",
+}, {
+	// The checkout's trust answer is the person's, given in their own
+	// terminal: a session that ran it would be accepting its own changes to
+	// what the next session loads. The verb alone is the condition, `off`
+	// included, and the binary is read under whatever name it was installed
+	// as (lineFindings). A marker in a session's command environment refuses
+	// it too; this row is what still holds when the marker is unset.
+	// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+	name: "shhh trust",
+	verb: []string{"shhh", "trust"},
+	risk: "answers this checkout's trust — only you can, in your own terminal",
 }}
+
+// selfName is the name this binary was installed under, read as `shhh` by
+// the table: a copy renamed or reached by a path is the same program.
+var selfName = func() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	return filepath.Base(exe)
+}()
 
 // patterns are the dangers that are not a verb carrying options: a
 // redirection, a pipe into an interpreter, a fork bomb, a statement in SQL.
@@ -263,6 +286,9 @@ func lineFindings(line string) []Warning {
 		// `/bin/rm -rf /` is an rm, and a table keyed on the verb would
 		// otherwise see a path it has never heard of.
 		words[0] = BaseName(words[0])
+		if selfName != "" && words[0] == selfName {
+			words[0] = "shhh"
+		}
 		for _, r := range rules {
 			if r.matches(words) {
 				out = append(out, Warning{Pattern: r.name, Risk: r.risk, Deletes: r.deletes})

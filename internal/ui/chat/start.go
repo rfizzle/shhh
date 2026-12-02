@@ -521,6 +521,11 @@ func startNotes(info StartInfo) []components.StartNote {
 // (docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it).
 func trustNote(t Trust) (components.StartNote, bool) {
 	switch {
+	case t.held() && t.Unrecorded:
+		return components.StartNote{
+			Label: "trust", Value: "held · /trust accepts",
+			Detail: "trust recorded before changes were tracked",
+		}, true
 	case t.held():
 		return components.StartNote{
 			Label: "trust", Value: "held · /trust accepts the change",

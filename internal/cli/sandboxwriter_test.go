@@ -149,7 +149,7 @@ func TestSandboxWriterGetsItsOwnContainer(t *testing.T) {
 		}
 	}
 	if !helperCall(" --stdin=null --hangup=stop -- /bin/sh -c echo from-the-writer").MatchString(calls) ||
-		!strings.Contains(calls, "exec -i --workdir /workspace "+writer+" ") {
+		!strings.Contains(strings.ReplaceAll(calls, "--env "+sessionCommandEnv+" ", ""), "exec -i --workdir /workspace "+writer+" ") {
 		t.Errorf("the writer's command did not exec through the helper in its own container:\n%s", calls)
 	}
 	if strings.Contains(calls, "rm --force "+writer) {

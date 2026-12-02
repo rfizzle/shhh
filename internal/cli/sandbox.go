@@ -609,7 +609,7 @@ func sandboxSessionReport(c sandbox.Container, spec sandbox.ContainerSpec, profi
 // See docs/capabilities/containment.md#a-sandbox-starts-from-an-image-prepared-from-it.
 func sandboxToolchain(ctx context.Context, c sandbox.Container) chat.Toolchain {
 	t := chat.Toolchain{Moved: toolchainMoved}
-	tc, declared, _ := project.LoadToolchain(projectTrust())
+	tc, declared, _ := loadToolchain(projectTrust())
 	if !declared || len(tc.Check) == 0 {
 		return t
 	}
@@ -657,7 +657,7 @@ func containerMissing(ctx context.Context, c sandbox.Container, check []string) 
 // far from the line that was meant to install them.
 // See docs/capabilities/containment.md#a-sandbox-starts-from-an-image-prepared-from-it.
 func preparedImage(ctx context.Context, eng sandbox.Engine, spec sandbox.ContainerSpec, allowlist []string, store *sandbox.Store) (string, error) {
-	tc, declared, err := project.LoadToolchain(projectTrust())
+	tc, declared, err := loadToolchain(projectTrust())
 	if err != nil {
 		return "", err
 	}

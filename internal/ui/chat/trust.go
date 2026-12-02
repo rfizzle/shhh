@@ -37,6 +37,10 @@ type Trust struct {
 	// session says so until the person accepts the change with /trust.
 	// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
 	Changed []string
+	// Unrecorded says the hold is because the answer was recorded before
+	// changes were tracked, so Changed is everything the checkout holds
+	// rather than what moved.
+	Unrecorded bool
 	// Manage backs the /trust slash command.
 	Manage func(args []string) string
 	// Granted is the answer itself: the checkout was trusted and the answer
@@ -47,6 +51,18 @@ type Trust struct {
 	// and not the list.
 	// See docs/capabilities/approvals-and-safety.md#a-checkout-declares-what-it-runs.
 	Granted bool
+	// CardAccepts is asked, as a card for a write to a covered file is drawn,
+	// whether a yes on it would accept the change: path is one covered file
+	// of the trusted checkout, and nothing else it covers has moved. others
+	// is the second half failing — something else moved, so the yes writes
+	// and the checkout stays held. Nil is a session with no answer to move.
+	CardAccepts func(path string) (accepts, others bool)
+	// AcceptWrite runs write — the write a yes on such a card approved — and
+	// moves the answer past path where CardAccepts still holds and the file
+	// holds exactly shown, the content the card showed. It never moves the
+	// answer for anything else.
+	// See docs/capabilities/approvals-and-safety.md#a-write-to-what-trust-covers-is-always-asked.
+	AcceptWrite func(path string, shown []byte, write func())
 }
 
 // trust is what the checkout was not allowed to put into this session.
@@ -96,7 +112,11 @@ func (m Model) trustStatus() string { return m.trust().status() }
 // draws no start screen, and its checkout was answered for all the same.
 func (t Trust) status() string {
 	if t.held() {
-		return "Held\n" + joinAnd(t.Changed) + " changed since you trusted this checkout, so its " +
+		why := joinAnd(t.Changed) + " changed since you trusted this checkout"
+		if t.Unrecorded {
+			why = "Your trust in this checkout was recorded before changes were tracked"
+		}
+		return "Held\n" + why + ", so its " +
 			joinAnd(t.Withheld) + " are not in this session.\n" +
 			"/trust accepts the change from the next session on; /trust off withdraws the answer."
 	}
@@ -121,12 +141,37 @@ func (m Model) trustGated(req *approvalRequest) string {
 	if !gated {
 		return ""
 	}
+	if req.shownSet && m.trust().CardAccepts != nil {
+		switch accepts, others := m.trust().CardAccepts(req.path); {
+		case accepts:
+			return "writes this checkout's " + string(kind) + " · your yes trusts this change"
+		case others:
+			return "writes this checkout's " + string(kind) + " · other files moved: stays held"
+		}
+	}
 	return trustGatedNote(kind)
 }
 
-// trustGatedNote is that row for a write of one kind.
+// trustGatedNote is that row for a write of one kind whose yes accepts
+// nothing: a child's, a directory's file, an edit across files, or a
+// checkout nobody trusted.
 func trustGatedNote(kind project.Kind) string {
 	return "writes this checkout's " + string(kind) + " · next session waits for /trust"
+}
+
+// trustCardWrite is the wrap a yes on this session's own card puts around a
+// write to a covered file, or nil where the yes accepts nothing. Only this
+// card: a child's routed request, a served client's answer and an unattended
+// run never reach here, and only a write whose whole result the card showed.
+func (m Model) trustCardWrite(req *approvalRequest) func(write func()) {
+	if req == nil || !req.shownSet || req.autoRule != "" || m.trust().AcceptWrite == nil {
+		return nil
+	}
+	if _, gated := permission.TrustGated(baseAction(req)); !gated {
+		return nil
+	}
+	accept, path, shown := m.trust().AcceptWrite, req.path, []byte(req.shown)
+	return func(write func()) { accept(path, shown, write) }
 }
 
 // trustCommand is `/trust`: the answer, and `/trust off` to withdraw it.

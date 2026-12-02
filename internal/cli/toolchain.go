@@ -51,7 +51,7 @@ type toolchainReading struct {
 // Reading it again is cheap (a stat, a small file, a PATH walk), which is why
 // each of the three places that need it asks rather than being handed one.
 func openToolchain() toolchainReading {
-	tc, ok, err := project.LoadToolchain(projectTrust())
+	tc, ok, err := loadToolchain(projectTrust())
 	r := toolchainReading{tc: tc, declared: ok, err: err}
 	if !ok {
 		return r

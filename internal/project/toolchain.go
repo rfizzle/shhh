@@ -58,6 +58,13 @@ const maxToolchainBytes = 64 << 10
 // without the tool the line was for, and the first anyone would hear of it
 // is a check failing inside the container.
 func LoadToolchain(t Trust) (Toolchain, bool, error) {
+	return LoadToolchainWith(t, t.Accepts)
+}
+
+// LoadToolchainWith is LoadToolchain with the question asked of the bytes
+// put by the caller: the trust answer's own (Trust.Accepts), or a caller's
+// stated one.
+func LoadToolchainWith(t Trust, accepts func(rel, path string, data []byte) bool) (Toolchain, bool, error) {
 	if !t.Allows() || t.Root == "" {
 		return Toolchain{}, false, nil
 	}
@@ -81,6 +88,13 @@ func LoadToolchain(t Trust) (Toolchain, bool, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return Toolchain{}, false, fmt.Errorf("%s: %w", ToolchainFile, err)
+	}
+	// The declaration is read again while a session runs, and its install
+	// lines run: the bytes have to be the ones the answer covers, not ones
+	// written since.
+	// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+	if !accepts(ToolchainFile, path, data) {
+		return Toolchain{}, false, fmt.Errorf("%s changed since you trusted this checkout, so it does not load until you accept the change", ToolchainFile)
 	}
 	tc, err := ParseToolchain(data)
 	if err != nil {

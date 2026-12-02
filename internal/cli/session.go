@@ -214,7 +214,11 @@ func (s *chatSession) openSecrets(cmd *cobra.Command, red *evidence.Reducer, pro
 	mask := maskForSession(cfg)
 	v.SetEnvMask(mask != nil)
 	runner.SetEnvMask(mask)
-	runner.SetSessionEnv(v.Environ())
+	// Every command the session runs carries the marker that says so —
+	// the model's, a child's, a background process, a hook — and the
+	// containment carries it in with the session's own pairs. It is what a
+	// `shhh trust` run from inside the session reads to refuse.
+	runner.SetSessionEnv(append(v.Environ(), sessionCommandEnv+"=1"))
 	// The executor chain scrubs what the model reads; these three write the
 	// copies that stay on disk after the turn — the evidence store's full
 	// original, a process's spool on its way there, and the web response

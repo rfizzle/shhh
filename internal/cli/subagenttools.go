@@ -192,7 +192,7 @@ func withSessionTools(session chatSession, red *evidence.Reducer, signature, cro
 	var keepResult func(string) bool
 	if session.skills.Len() > 0 {
 		defs = append(defs, skill.ToolDefinition(session.skills))
-		base = session.skills.WrapExecutor(base)
+		base = heldSkills(session.skills, session.skills.WrapExecutor(base))
 		sysPrompt = prompt.CombineExtra(sysPrompt, skill.PromptBlock(session.skills))
 		keepResult = skill.IsContent
 	}

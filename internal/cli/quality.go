@@ -11,6 +11,7 @@ import (
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/evidence"
 	"github.com/rfizzle/shhh/internal/observe"
+	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/quality"
 	"github.com/rfizzle/shhh/internal/sandbox"
 	"github.com/rfizzle/shhh/internal/scope"
@@ -47,7 +48,7 @@ func openQualityGate(cfg config.Config, red *evidence.Reducer, sc *scope.Scope, 
 		fmt.Fprintf(os.Stderr, "warning: quality gate unavailable: %v\n", err)
 		return nil
 	}
-	r := &quality.Runner{Workspace: ws}
+	r := &quality.Runner{Workspace: ws, Accept: trustAccepts(quality.ConfigRelPath)}
 	// Beside the verdict's hook, which recordGateVerdicts sets once there is
 	// a session to report to: the ledger needs none, so every surface built
 	// on this runner — a served session's among them — counts its flakes
@@ -87,6 +88,37 @@ func openQualityGate(cfg config.Config, red *evidence.Reducer, sc *scope.Scope, 
 		}
 	}
 	return r
+}
+
+// coveredAccepts is the question every live read of a covered file asks:
+// the trust answer's own. It is a variable so a test that states an answer
+// rather than recording one (withProjectTrust) can state this half too.
+var coveredAccepts = func(t project.Trust, rel, path string, data []byte) bool {
+	return t.Accepts(rel, path, data)
+}
+
+// loadToolchain is the checkout's toolchain declaration under the answer t,
+// read through coveredAccepts.
+func loadToolchain(t project.Trust) (project.Toolchain, bool, error) {
+	return project.LoadToolchainWith(t, func(rel, path string, data []byte) bool {
+		return coveredAccepts(t, rel, path, data)
+	})
+}
+
+// trustAccepts holds a covered file a session reads again while it runs — the
+// suites at every gate run, in the checkout or a lane's copy of it — to the
+// trust answer as this process holds it: the content the person trusted, or
+// accepted on a card since. Anything else is refused before a line of it is
+// parsed, so a suite rewritten mid-session by a command, a switch or a write
+// nobody accepted does not run in the session that rewrote it.
+// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+func trustAccepts(rel string) func(path string, data []byte) error {
+	return func(path string, data []byte) error {
+		if coveredAccepts(projectTrust(), rel, path, data) {
+			return nil
+		}
+		return fmt.Errorf("%s is held: it changed since the user trusted this checkout, and it does not run until the user accepts the change", rel)
+	}
 }
 
 // scopeGateToWrites scopes the gate's scoped checks to the files a run wrote
@@ -213,7 +245,7 @@ func onCloseGate(r *quality.Runner) (suite string, retries int, ok bool) {
 	if r == nil {
 		return "", 0, false
 	}
-	cfg, err := quality.LoadConfig(r.Workspace)
+	cfg, err := r.Config()
 	if err != nil || cfg.OnClose == "" {
 		return "", 0, false
 	}

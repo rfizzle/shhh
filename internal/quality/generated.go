@@ -152,7 +152,7 @@ func (r *Runner) Generated(paths []string) []string {
 	if r == nil {
 		return nil
 	}
-	cfg, err := LoadConfig(r.Workspace)
+	cfg, err := r.Config()
 	if err != nil {
 		return nil
 	}
@@ -167,7 +167,7 @@ func (r *Runner) Generated(paths []string) []string {
 // whole capture is in the evidence store where one is wired. Paths no
 // generator claims run nothing.
 func (r *Runner) Regenerate(ctx context.Context, dir string, paths []string) ([]string, error) {
-	cfg, err := LoadConfig(r.Workspace)
+	cfg, err := r.Config()
 	if err != nil {
 		return nil, fmt.Errorf("reading %s: %w", ConfigRelPath, err)
 	}
