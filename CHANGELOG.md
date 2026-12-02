@@ -81,6 +81,10 @@ Releases before v0.23.6 are in the GitHub release notes.
   change can be shown against it. An MCP server list with values written in
   `env` is copied with them; the store stays unreadable to the model, and
   `shhh trust off` deletes the copy.
+- The built-in price table is refreshed (it dated from October) and now knows
+  which models charge more past a context size; a request on such a model is
+  costed at the rate it was billed. Standard prices moved for gpt-5.6 and the
+  Gemini `-latest` aliases.
 
 ### Fixed
 

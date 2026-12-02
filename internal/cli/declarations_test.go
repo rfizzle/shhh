@@ -57,7 +57,9 @@ func TestProfile_StructuredOutputsTrueIsRefused(t *testing.T) {
 // model the table lacks keeps the floor's reasoning and output ceiling, on
 // every flow and the main agent's request alike.
 func TestCapabilities_ADeclarationAloneKeepsTheFloorsReasoning(t *testing.T) {
-	const model = "claude-sonnet-5-5"
+	// A version the family floor covers and no price table lists: the
+	// refreshed snapshot describes every released one.
+	const model = "claude-sonnet-5-9"
 	if _, ok := pricing.Snapshot().Entry(model); ok {
 		t.Fatalf("the snapshot describes %s; the test needs a model it lacks", model)
 	}
