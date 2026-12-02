@@ -6,17 +6,23 @@
 # The golden is start-screen, its held panel.
 #
 # The first sitting after the change says so on the start screen — the trust
-# row reads `held · shhh trust reviews the change` and names the file that moved
+# row reads `held · /trust reviews the change` and names the file that moved
 # under it, and the gate row says the gate is held rather than naming the
 # suite, because nothing the checkout declares loads until the change is
-# accepted. The reader accepts it with /trust in that sitting, and the second
+# accepted. The reader accepts it in the review /trust opens in that sitting, and the second
 # sitting loads the suite and draws no trust row at all. Read 01 against the
 # start-screen artboard: the rule, the facts line and the frame are the
 # artboard's, and the trust row is the one addition.
 setup mkdir -p .shhh
 setup printf '{"suites":{"default":{"checks":[{"name":"test","exe":"./checks/unit.sh"}]}}}\n' > .shhh/quality.json
-snap 01-held "held · shhh trust reviews the change" ".shhh/quality.json changed since you trusted it" "gate     held"
+snap 01-held "held · /trust reviews the change" ".shhh/quality.json changed since you trusted it" "gate     held"
 keys "/trust" Enter
+# /trust opens the review as a pane; accept is two keys, after the settle.
+snap 02-review "trust review" "accept all" ".shhh/quality.json"
+sleep 0.6
+keys a
+snap 02b-confirm "accept 1 file in 1 kind?"
+keys y
 snap 02-accepted "from the next session" "trusted"
 keys C-c
 sleep 0.3

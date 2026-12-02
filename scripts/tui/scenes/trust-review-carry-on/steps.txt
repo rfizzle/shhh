@@ -6,7 +6,7 @@
 # The golden is start-screen, its held panel.
 #
 # What the capture is for: the skip key leaves the review and the session
-# starts held, the trust row saying `held · shhh trust reviews the change`
+# starts held, the trust row saying `held · /trust reviews the change`
 # with the file that moved under it and the gate held; the second sitting,
 # over the same files, opens on the start screen with no review in front of it.
 setup mkdir -p .shhh
@@ -15,14 +15,14 @@ snap 01-review "carry on without" "changed since you trusted it" ".shhh/quality.
 # The review takes no key until it has been drawn and has settled.
 sleep 0.6
 keys s
-snap 02-held "held · shhh trust reviews the change" ".shhh/quality.json changed since you trusted it" "gate     held"
+snap 02-held "held · /trust reviews the change" ".shhh/quality.json changed since you trusted it" "gate     held"
 keys C-c
 sleep 0.3
 keys C-c
 # The second sitting starts a second after the first one's exit (launch), on
 # a cleared screen; wait for its frame rather than for text the first one drew.
 sleep 3
-snap 03-again "held · shhh trust reviews the change" "Some things worth doing first"
+snap 03-again "held · /trust reviews the change" "Some things worth doing first"
 keys C-c
 sleep 0.3
 keys C-c
