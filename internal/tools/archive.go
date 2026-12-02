@@ -222,7 +222,7 @@ func isGzipFile(p string) bool {
 	if !strings.HasSuffix(lower, ".gz") || archiveKindOf(p) != notArchive {
 		return false
 	}
-	f, err := os.Open(p)
+	f, err := openJudged(p)
 	if err != nil {
 		return false
 	}
@@ -243,7 +243,7 @@ func isGzipFile(p string) bool {
 // or an *archiveRatioError when a bound stopped it, nil at the stream's end.
 // The compressed size is returned for the sentence that states a bound.
 func inflateGzip(p string, limit int64) (data []byte, packed int64, err error) {
-	f, err := os.Open(p)
+	f, err := openJudged(p)
 	if err != nil {
 		return nil, 0, fmt.Errorf("cannot read file: %w", err)
 	}
@@ -353,7 +353,7 @@ func scanArchive(p string, visit func(e archiveEntry, r io.Reader) (bool, error)
 	}
 	s := &archiveScan{kind: kind}
 	if kind == archiveZip {
-		f, err := os.Open(p)
+		f, err := openJudged(p)
 		if err != nil {
 			return nil, fmt.Errorf("cannot read archive: %w", err)
 		}
@@ -388,7 +388,7 @@ func scanArchive(p string, visit func(e archiveEntry, r io.Reader) (bool, error)
 		return s, nil
 	}
 
-	f, err := os.Open(p)
+	f, err := openJudged(p)
 	if err != nil {
 		return nil, fmt.Errorf("cannot read archive: %w", err)
 	}

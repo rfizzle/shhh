@@ -146,9 +146,11 @@ func (r *Recorder) executeSqlite(ctx context.Context, raw json.RawMessage) (stri
 	if err := refuseSecret(args.Path); err != nil {
 		return "", err
 	}
-	if err := checkSqliteFile(args.Path); err != nil {
+	judged, err := checkSqliteFile(args.Path)
+	if err != nil {
 		return "", err
 	}
+	defer judged.Close()
 
 	// The time limit sits under the turn's context, so a stop ends a
 	// statement the way the limit does, and is told apart from it below.
@@ -156,7 +158,7 @@ func (r *Recorder) executeSqlite(ctx context.Context, raw json.RawMessage) (stri
 	turn := ctx
 	ctx, cancel := context.WithTimeout(turn, sqliteTimeout)
 	defer cancel()
-	sess, err := openSqlite(ctx, args.Path)
+	sess, err := openSqlite(ctx, args.Path, judged)
 	if err != nil {
 		return "", err
 	}
@@ -321,33 +323,51 @@ func sqliteValue(key string, v any) (any, error) {
 // checkSqliteFile refuses what is not a SQLite database before the engine is
 // asked to open it, so the answer says what the file is rather than what the
 // engine made of it.
-func checkSqliteFile(path string) error {
+//
+// It returns the file as judged, open, and the caller closes it: openSqlite
+// builds the engine's path from the judged file's resolved name and checks,
+// once the engine has opened it, that the name still leads to this file. The
+// engine opens by name, so that window is narrowed to the span between the
+// engine's open and the check, not closed.
+func checkSqliteFile(path string) (*os.File, error) {
 	info, err := os.Stat(path)
 	if err != nil {
-		return fmt.Errorf("cannot read database: %w", err)
+		return nil, fmt.Errorf("cannot read database: %w", err)
 	}
 	if info.IsDir() {
-		return fmt.Errorf("%s is a directory; name the database file in it", path)
+		return nil, fmt.Errorf("%s is a directory; name the database file in it", path)
 	}
 	if err := notRegular(path, info); err != nil {
-		return err
+		return nil, err
+	}
+	f, err := openJudged(path)
+	if err != nil {
+		return nil, fmt.Errorf("cannot read database: %w", err)
+	}
+	if err := refuseOpened(f, path); err != nil {
+		f.Close()
+		return nil, err
 	}
 	if info.Size() == 0 {
-		return nil
-	}
-	f, err := os.Open(path)
-	if err != nil {
-		return fmt.Errorf("cannot read database: %w", err)
-	}
-	defer f.Close()
-	if err := refuseOpened(f); err != nil {
-		return err
+		return f, nil
 	}
 	head := make([]byte, len(sqliteHeader))
 	if _, err := io.ReadFull(f, head); err != nil || !bytes.Equal(head, sqliteHeader) {
-		return fmt.Errorf("%s is not a SQLite database: it does not start with SQLite's file header", path)
+		f.Close()
+		return nil, fmt.Errorf("%s is not a SQLite database: it does not start with SQLite's file header", path)
 	}
-	return nil
+	return f, nil
+}
+
+// sameJudgedFile reports whether name, which the engine has just opened, is
+// still a regular file that is the one judged: not a link, and the same file.
+func sameJudgedFile(name string, judged *os.File) bool {
+	li, err := os.Lstat(name)
+	if err != nil || !li.Mode().IsRegular() {
+		return false
+	}
+	ji, err := judged.Stat()
+	return err == nil && os.SameFile(li, ji)
 }
 
 // sqliteDSN is the URI the file is opened by. The path is escaped so that a
@@ -390,10 +410,17 @@ type sqliteSession struct {
 // read out of the driver's connection because the driver does not export
 // it; where it cannot be read the call is refused rather than run with a
 // limit that does not hold.
-func openSqlite(ctx context.Context, path string) (*sqliteSession, error) {
-	dsn, err := sqliteDSN(path)
+//
+// path is the model's spelling, used only in what the model reads. The engine
+// opens judged's resolved name, and once it has, that name must still be the
+// file judged.
+func openSqlite(ctx context.Context, path string, judged *os.File) (*sqliteSession, error) {
+	dsn, err := sqliteDSN(judged.Name())
 	if err != nil {
 		return nil, err
+	}
+	if judgedSeam != nil {
+		judgedSeam("engine")
 	}
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
@@ -404,6 +431,14 @@ func openSqlite(ctx context.Context, path string) (*sqliteSession, error) {
 	if err != nil {
 		db.Close()
 		return nil, fmt.Errorf("cannot open database: %w", err)
+	}
+	if !sameJudgedFile(judged.Name(), judged) {
+		conn.Close()
+		db.Close()
+		if err := refuseSecret(path); err != nil {
+			return nil, err
+		}
+		return nil, fmt.Errorf("%s changed while it was being opened, so it is not read", path)
 	}
 	var handle uintptr
 	_ = conn.Raw(func(dc any) error {

@@ -118,13 +118,15 @@ func RefuseSecret(path string) error { return refuseSecret(path) }
 
 // refuseOpened is the check made on the file actually opened, which is the
 // one that counts when the name was changed between the check and the open.
-func refuseOpened(f *os.File) error {
+// The sentence names spelled, the model's own spelling, because the file's
+// own name is the resolved path and says where a link points.
+func refuseOpened(f *os.File, spelled string) error {
 	info, err := f.Stat()
 	if err != nil {
-		return secretPathRefusal(f.Name())
+		return secretPathRefusal(spelled)
 	}
 	if r, ok := newSecretGuard().match(info); ok {
-		return r.refusal(f.Name())
+		return r.refusal(spelled)
 	}
 	return nil
 }

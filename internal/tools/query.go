@@ -414,12 +414,12 @@ func queryFile(ctx context.Context, watch *queryMemoryWatch, out *queryOutput, p
 			return fmt.Errorf("%s: cannot tell the format from its extension; pass format (one of %s)", path, strings.Join(queryFormats, ", "))
 		}
 	}
-	f, err := os.Open(path)
+	f, err := openJudged(path)
 	if err != nil {
 		return fmt.Errorf("cannot read file: %w", err)
 	}
 	defer f.Close()
-	if err := refuseOpened(f); err != nil {
+	if err := refuseOpened(f, path); err != nil {
 		return err
 	}
 

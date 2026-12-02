@@ -92,12 +92,12 @@ func executeDocumentSymbol(_ context.Context, raw json.RawMessage) (string, erro
 	if err := notRegular(a.Path, info); err != nil {
 		return "", err
 	}
-	f, err := os.Open(a.Path)
+	f, err := openJudged(a.Path)
 	if err != nil {
 		return "", fmt.Errorf("cannot read file: %w", err)
 	}
 	defer f.Close()
-	if err := refuseOpened(f); err != nil {
+	if err := refuseOpened(f, a.Path); err != nil {
 		return "", err
 	}
 	o, err := scanFile(f, true)

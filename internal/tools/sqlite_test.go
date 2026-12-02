@@ -256,7 +256,12 @@ func TestSqlite_ReadsWhatOnlyLooksLikeAWrite(t *testing.T) {
 func TestSqlite_TheEngineRefusesAWriteOnItsOwn(t *testing.T) {
 	dir := t.TempDir()
 	p := makeSqliteDB(t, dir, "app.db", `CREATE TABLE t (x)`)
-	s, err := openSqlite(context.Background(), p)
+	jf, err := checkSqliteFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer jf.Close()
+	s, err := openSqlite(context.Background(), p, jf)
 	if err != nil {
 		t.Fatal(err)
 	}

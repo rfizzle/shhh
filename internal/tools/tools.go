@@ -671,12 +671,12 @@ func readForModel(path string, tail int) (data []byte, notice string, err error)
 		return nil, "", err
 	}
 
-	f, err := os.Open(path)
+	f, err := openJudged(path)
 	if err != nil {
 		return nil, "", fmt.Errorf("cannot read file: %w", err)
 	}
 	defer f.Close()
-	if err := refuseOpened(f); err != nil {
+	if err := refuseOpened(f, path); err != nil {
 		return nil, "", err
 	}
 

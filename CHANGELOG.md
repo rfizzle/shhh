@@ -74,6 +74,9 @@ Releases before v0.23.6 are in the GitHub release notes.
   wordings) is always asked, in every mode and under every grant, and the
   classifier and `--yes` never answer it. A command a session runs cannot
   record trust.
+- The file readers open the path they checked, without following a link in the
+  last component, so a link swapped into the deny mask after the check is not
+  read; a single file named to `search` is read the same way.
 
 ## v0.23.6 - 2026-10-12
 

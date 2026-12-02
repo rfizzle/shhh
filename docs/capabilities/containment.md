@@ -143,6 +143,15 @@ guarantee. The credential stores a person can grant
 as they are to a command once granted. A path outside the mask, the standard
 library and the module cache among them, is read as it always was.
 
+A reader opens the path it judged, the one the name resolves to, without
+following a link in the last component, so a link swapped in after the check is
+an error and not a read. `sqlite` is the exception that narrows the window and
+does not close it, because the database driver opens by name: the name it is
+given is the resolved one, and the call is refused if that name is no longer
+the file judged once the driver has opened it. A hard link outside the mask to a file inside it is
+not caught, because the file has no name inside the mask to judge, and making
+one takes a process already running as the person, outside containment.
+
 The model is told: "<path> is under the deny mask, which holds credentials and
 keys (~/.ssh, ~/.aws, ~/.config/gh, ~/.netrc, ~/.gnupg and the person's own
 additions) and is never shown to the model, so nothing under it can be read. If

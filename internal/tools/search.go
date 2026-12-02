@@ -322,8 +322,10 @@ func searchNaming(ctx context.Context, raw json.RawMessage, named func(string)) 
 	// Ripgrep reads a .gz as the bytes it is, so a named one is searched
 	// by the walker, and a directory's are searched by the walker after
 	// ripgrep has answered for everything else (ripgrepArgv leaves them
-	// out). Both backends then read one file the same way.
-	if rg, ok := lookupRg(); ok && !isGzipFile(args.Path) {
+	// out). Both backends then read one file the same way. A named file is
+	// the walker's for the same reason: ripgrep follows a link it is handed,
+	// and the walker opens what the guard judged.
+	if rg, ok := lookupRg(); ok && info.IsDir() && !isGzipFile(args.Path) {
 		results, matches, err := searchWithRipgrep(ctx, rg, args)
 		if err == nil {
 			if info.IsDir() {
@@ -704,7 +706,15 @@ func readSearchFile(path string, args searchArgs) (string, error) {
 	if err := notRegular(path, info); err != nil {
 		return "", err
 	}
-	data, err := os.ReadFile(path)
+	f, err := openJudged(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	if err := refuseOpened(f, path); err != nil {
+		return "", err
+	}
+	data, err := io.ReadAll(f)
 	if err != nil {
 		return "", err
 	}
