@@ -119,6 +119,9 @@ func callPaths(rawArgs string) []string {
 // rewritten behind one approval card.
 func refuseCallPaths(raw json.RawMessage) error {
 	for _, p := range callPaths(string(raw)) {
+		// The deny mask too: the preview reads the file, and a near miss
+		// answers with its text or a count of its matches, so a file under
+		// the mask is refused here, ahead of the read and of the scope.
 		if err := refuseSecret(p); err != nil {
 			return err
 		}

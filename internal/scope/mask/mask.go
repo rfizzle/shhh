@@ -12,6 +12,12 @@
 // open (see scope.Classify).
 package mask
 
+import (
+	"os"
+	"path/filepath"
+	"sync"
+)
+
 // Mask is what containment masks and where it keeps its own stores.
 type Mask interface {
 	// DenyPaths is the deny mask that cannot be disabled.
@@ -33,3 +39,59 @@ func Use(m Mask) { current = m }
 
 // Current is the registered mask, or nil when none has been.
 func Current() Mask { return current }
+
+// Fixed is the deny mask that cannot be disabled: stores whose contents no
+// session has honest business reading or writing. It lives in this leaf, and
+// not in the sandbox, because it is read twice: by the sandbox when it masks a
+// contained command, and by the in-process readers, which cannot import the
+// sandbox and would otherwise keep a list of their own to drift from it.
+//
+// What is here rather than in the sandbox's credential list is decided by
+// whether a session could ever have honest business writing to the path.
+// Nothing legitimate writes to the user's keyring, their GPG home, their
+// password store, or the file curl and git read plaintext passwords out of,
+// so those need no way back and get none.
+// See docs/capabilities/containment.md#the-deny-mask-is-not-configurable.
+func Fixed() []string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil
+	}
+	return []string{
+		filepath.Join(home, ".ssh"),
+		filepath.Join(home, ".aws"),
+		filepath.Join(home, ".config", "gh"),
+		// .netrc is the one plaintext store on this list and the one most
+		// likely to be read by accident: curl and git both consult it
+		// without being asked, so a command that merely fetches a URL is
+		// a command that has already opened it.
+		filepath.Join(home, ".netrc"),
+		filepath.Join(home, ".gnupg"),
+		filepath.Join(home, ".password-store"),
+		filepath.Join(home, ".secrets"),
+	}
+}
+
+var (
+	extraMu sync.RWMutex
+	extra   []string
+)
+
+// SetDenyExtra records the person's sandbox.deny_extra, which joins the fixed
+// mask for the readers exactly as it joins it for a contained command. The
+// session sets it wherever it builds the sandbox policy, so the two read one
+// setting; it replaces what was set before.
+func SetDenyExtra(paths []string) {
+	extraMu.Lock()
+	defer extraMu.Unlock()
+	extra = append([]string(nil), paths...)
+}
+
+// Denied is the fixed mask and the person's additions: every path a
+// model-named read is refused under. The grantable credential stores are not
+// here, because a person can grant one.
+func Denied() []string {
+	extraMu.RLock()
+	defer extraMu.RUnlock()
+	return append(Fixed(), extra...)
+}

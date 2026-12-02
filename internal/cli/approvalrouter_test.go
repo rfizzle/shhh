@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/rfizzle/llm"
@@ -105,7 +106,7 @@ func TestApprovalRouter_ScreenAndHeadlessAgreeOnEveryRule(t *testing.T) {
 		{name: "a process start where nothing contains it", call: processStartCall("srv", "go version"), contained: true,
 			rule: "containment", sameWords: true},
 		{name: "an edit behind the deny mask", call: write(filepath.Join(home, ".ssh", "config")),
-			rule: "scope", code: observe.ReasonOutOfScope},
+			rule: "mask"},
 		{name: "a write to a git hook", call: write(filepath.Join(ws, ".git", "hooks", "pre-commit")),
 			rule: permission.DenyReasonGitPath, code: observe.ReasonSafety, sameWords: true},
 		{name: "a command no rule names", call: execCall("go version"), rule: none},
@@ -181,6 +182,18 @@ func TestApprovalRouter_ScreenAndHeadlessAgreeOnEveryRule(t *testing.T) {
 			}
 			if len(ran) != 0 {
 				t.Fatalf("the unattended run ran a refused command: %v", ran)
+			}
+			if c.rule == "mask" {
+				// A path under the deny mask is refused by the tool before
+				// any card or scope check, because the preview reads the
+				// file: neither door files a rule's code, and both tell the
+				// model the same sentence, none of the file's content in it.
+				for door, got := range map[string]string{"screen": sResult, "run": hResult} {
+					if !strings.Contains(got, "deny mask") {
+						t.Fatalf("the %s did not tell the model the mask refused it: %q", door, got)
+					}
+				}
+				return
 			}
 			if c.rule == "containment" {
 				if hDecision != "" || sCode != "" {

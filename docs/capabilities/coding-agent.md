@@ -707,6 +707,21 @@ reason is here and not in the sentence: a model told why a file is
 withheld looks for another way to it, and the sentence names what to do
 instead.
 
+The same readers refuse the sandbox's deny mask, for the same reason and by
+the same check: `~/.ssh`, `~/.aws`, `~/.config/gh`, `~/.netrc`, `~/.gnupg`,
+`~/.password-store`, `~/.secrets` and whatever the person added in
+`sandbox.deny_extra`. They are one list with the sandbox's, so a path hidden
+from a contained command is not readable in-process either, in any mode. The
+model is told, in this one case, "<path> is under the deny mask, which holds
+credentials and keys (~/.ssh, ~/.aws, ~/.config/gh, ~/.netrc, ~/.gnupg and the
+person's own additions) and is never shown to the model, so nothing under it
+can be read. If the task needs a file from there, ask the person to read it
+themselves". The grantable credential stores are not in it, and a path outside
+the mask is read as it always was. The tools that change a file make the same
+check, because an edit's preview and a near miss answer with the file's own
+text or a count of its matches: an edit or a write into the mask is refused
+before anything of the file is read. The reason is in [`containment.md`](containment.md#the-readers-honour-the-deny-mask).
+
 The shell is the other way to the same file, and a path check cannot close
 it, because a command can read anything. What closes it is the scrub: see
 [`chatgpt-plan.md`](chatgpt-plan.md#what-keeps-the-tokens-from-the-model).

@@ -10,6 +10,7 @@ import (
 	"github.com/rfizzle/shhh/internal/memory"
 	"github.com/rfizzle/shhh/internal/prompt"
 	"github.com/rfizzle/shhh/internal/scope"
+	"github.com/rfizzle/shhh/internal/scope/mask"
 	"github.com/rfizzle/shhh/internal/storage"
 	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/spf13/cobra"
@@ -80,6 +81,11 @@ type assemblyOpts struct {
 // See docs/architecture.md#a-session-is-assembled-in-one-place.
 func assembleSession(cmd *cobra.Command, session *chatSession, opts assemblyOpts) (_ *assembly, err error) {
 	a := &assembly{db: opts.db}
+	// The readers refuse the person's deny_extra beside the fixed mask. It is
+	// set here, once per session whatever contains its commands, because a
+	// container session never builds the host sandbox policy that carries it
+	// to the sandbox.
+	mask.SetDenyExtra(ConfigFrom(cmd.Context()).Sandbox.DenyExtra)
 	defer func() {
 		if err != nil {
 			a.close()

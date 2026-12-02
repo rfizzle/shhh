@@ -107,6 +107,35 @@ a policy whose writable path sits inside a masked one is refused rather than
 weakened — so granting a subdirectory of a store makes the whole store
 readable, and the card says so before the grant rather than after it.
 
+## The readers honour the deny mask
+
+The mask hides those paths from a contained command, and a command is not the
+only thing that opens a file: `read_file`, `search`, `glob`, `list_directory`,
+`query`, `sqlite`, the outline, the structural `sd` preview and the language
+server's readers run inside shhh, as the person, and a mask that stopped at
+the command would leave `~/.ssh` one `read_file` away. So they read the same
+mask, from the same place: the fixed list and the person's `sandbox.deny_extra`
+are one list (`internal/scope/mask`), kept where both the sandbox and the
+readers can import it, so neither has a copy to drift from the other.
+
+A path the model names under it, as written or once every symlink and `..` is
+followed, is refused in every mode. Not asked about: a reader runs without a
+decision in every mode, and the mask is the one list nothing subtracts from, so
+a card that let one file through would be the setting that configures it away.
+The person who wants the model to see a file under it reads the file and says
+what is in it. A walk rooted above the mask skips it without a word, and a walk
+rooted at or inside it is refused. The credential stores a person can grant
+(`~/.kube`, `~/.docker` and the rest) are not part of this: they stay readable,
+as they are to a command once granted. A path outside the mask, the standard
+library and the module cache among them, is read as it always was.
+
+The model is told: "<path> is under the deny mask, which holds credentials and
+keys (~/.ssh, ~/.aws, ~/.config/gh, ~/.netrc, ~/.gnupg and the person's own
+additions) and is never shown to the model, so nothing under it can be read. If
+the task needs a file from there, ask the person to read it themselves". The
+reason is in [`coding-agent.md`](coding-agent.md#shhhs-own-files-are-not-the-models-to-read),
+beside the same refusal for shhh's own files.
+
 Shhh's own configuration and state begin masked too, but they are a different
 case: developing shhh is a legitimate reason to change them. Grant either with
 `/add-dir` for this session or `--add-dir` for one launch. A trusted checkout

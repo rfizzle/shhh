@@ -22,6 +22,7 @@ import (
 	"github.com/rfizzle/shhh/internal/runner"
 	"github.com/rfizzle/shhh/internal/sandbox"
 	"github.com/rfizzle/shhh/internal/scope"
+	"github.com/rfizzle/shhh/internal/scope/mask"
 	"github.com/rfizzle/shhh/internal/tools"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 )
@@ -44,6 +45,10 @@ func sandboxPolicy(cfg config.Config, scopeDirs ...string) (sandbox.Policy, erro
 	if err != nil {
 		return sandbox.Policy{}, err
 	}
+	// The in-process readers refuse the same mask a contained command is
+	// given, the person's additions included, so the setting is handed to
+	// the one place both read.
+	mask.SetDenyExtra(cfg.Sandbox.DenyExtra)
 	write := append(append([]string{}, cfg.Sandbox.WriteExtra...), scopeDirs...)
 	return sandbox.Policy{
 		Workspace:  ws,

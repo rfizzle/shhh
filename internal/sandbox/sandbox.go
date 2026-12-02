@@ -20,6 +20,7 @@ import (
 	"syscall"
 
 	"github.com/rfizzle/shhh/internal/config"
+	"github.com/rfizzle/shhh/internal/scope/mask"
 	"github.com/rfizzle/shhh/internal/shell"
 	"github.com/rfizzle/shhh/internal/storage/datadir"
 )
@@ -288,25 +289,10 @@ func DenyPaths() []string { return fixedDenyPaths() }
 // writes to the user's keyring, their GPG home, their password store, or the
 // file curl and git read plaintext passwords out of, so those need no way
 // back and get none: the working scope refuses to hold them at all.
-func fixedDenyPaths() []string {
-	var out []string
-	if home, err := os.UserHomeDir(); err == nil {
-		out = append(out,
-			filepath.Join(home, ".ssh"),
-			filepath.Join(home, ".aws"),
-			filepath.Join(home, ".config", "gh"),
-			// .netrc is the one plaintext store on this list and the one most
-			// likely to be read by accident: curl and git both consult it
-			// without being asked, so a command that merely fetches a URL is
-			// a command that has already opened it.
-			filepath.Join(home, ".netrc"),
-			filepath.Join(home, ".gnupg"),
-			filepath.Join(home, ".password-store"),
-			filepath.Join(home, ".secrets"),
-		)
-	}
-	return out
-}
+//
+// The list itself is internal/scope/mask's Fixed, so the in-process readers
+// refuse the same paths without importing this package.
+func fixedDenyPaths() []string { return mask.Fixed() }
 
 // ShhhPaths are shhh's own configuration and state directories. They begin
 // masked, but are grantable as sensitive working-scope directories when the
