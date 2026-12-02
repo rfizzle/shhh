@@ -157,7 +157,7 @@ func (m *Model) openCallBatch(calls []llm.ToolCall) {
 // callPlace is where in the round the call with this id was asked for, or
 // zero for a call no open round carries — a `/run` of the reader's own, or a
 // call left over from a round that has closed.
-func (m Model) callPlace(id string) int { return m.batch.seq[id] }
+func (s streamState) callPlace(id string) int { return s.batch.seq[id] }
 
 // appendCallRow files the row one of the round's calls left behind at the
 // place the call had in the round.

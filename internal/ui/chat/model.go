@@ -10,7 +10,6 @@ import (
 	"charm.land/bubbles/v2/textarea"
 	tea "charm.land/bubbletea/v2"
 	"github.com/rfizzle/agentcore/agent"
-	"github.com/rfizzle/agentcore/retry"
 	"github.com/rfizzle/llm"
 	llmattachment "github.com/rfizzle/llm/attachment"
 	"github.com/rfizzle/llm/failure"
@@ -818,24 +817,6 @@ type Model struct {
 	viewport viewport
 	input    textarea.Model
 	spinner  spinner.Model
-	// spawnRow is 1 + the transcript index of the current round's first spawn
-	// row, or 0 once the round has none left to convert — the row a second
-	// child of the same round turns into the fan-out block.
-	spawnRow int
-	// batch is the order the current round asked for its calls in, which is
-	// the order their rows are filed in however long a decision holds one of
-	// them up (queue.go).
-	batch callBatch
-	// thinkIdx is 1 + the transcript index of this round's think row, or 0
-	// where the round has not thought yet (think.go). It is the round's row
-	// rather than the block's, so reasoning that arrives in three pieces
-	// around two tool calls still lands on one row.
-	thinkIdx int
-	// composed is how many bytes of tool-call arguments the round in flight
-	// has written. It is a count and not a buffer: what the round asked for
-	// arrives whole on the terminal event, and the half-written JSON on the
-	// way there is worth a number and nothing else (activity.go).
-	composed int
 	// spinFrame counts spinner ticks for the passive surfaces that draw a
 	// frame themselves rather than animating one (the inspector rail's agent
 	// lanes). It is the session's one frame counter: every surface
@@ -849,13 +830,9 @@ type Model struct {
 	// The context window's accounting, its pressure and the compaction that
 	// answers it (contextbook.go).
 	contextBook
-	// streamDirty reports whether a chunk has landed that the transcript has
-	// not been repainted for. It rides the tick above rather than adding a
-	// clock of its own — the session is allowed one, and the streaming render
-	// spends it on
-	// this as well: a repaint per chunk was re-rendering an answer that grows
-	// as it arrives, once per token.
-	streamDirty bool
+	// The stream and the round in flight, a command running, and the wait
+	// before a failed request is asked again (streamstate.go).
+	streamState
 
 	transcript []entry
 	// transcriptRev counts the times a row has been rewritten where it lies
@@ -914,20 +891,12 @@ type Model struct {
 	// (historysearch.go).
 	histSearch *historySearch
 
-	streaming string
-	events    eventStream
-	cancel    context.CancelFunc
 	// state is the current surface: the stage of the session's own turn, or
 	// a transient view borrowing the screen. turnBack parks the turn's stage
 	// while a surface has it, so the turn keeps running underneath (
 	// turn.go).
-	state      state
-	turnBack   state
-	pendingRun string
-	// pendingRunLocal marks a `!!` command (bang.go): it runs like any
-	// /run, and its output stays out of the conversation.
-	pendingRunLocal bool
-	runCancel       context.CancelFunc
+	state    state
+	turnBack state
 	// calls are the calls in flight, if any — a round of auto-run calls, an
 	// approved call or an assistant command — each with the stop that ends
 	// it alone, and the round's own stop that ends them all: a stop reaches
@@ -941,13 +910,9 @@ type Model struct {
 	// holds the keyboard, and its grace window (interruptstate.go).
 	interrupt interruptState
 	// Compact activity feed: verbosity is the surface's rung on the one
-	// density ladder (/ui verbosity, read through density); tailRunFn is the tail-capable command runner, and
-	// runningCommand/runStart/runTail drive the live row while a command runs.
-	verbosity      verbosity
-	runningCommand string
-	runStart       time.Time
-	runTail        *commandTail
-	gatedTools     map[string]GatedPreviewFunc
+	// density ladder (/ui verbosity, read through density).
+	verbosity  verbosity
+	gatedTools map[string]GatedPreviewFunc
 	// What the session has stopped asking about, and the mode that frames it
 	// (policy.go).
 	policy policyState
@@ -1178,15 +1143,6 @@ type Model struct {
 	keyAsk *components.SecretPrompt
 	// plan is the ChatGPT sign-in in flight, or the panel that follows it.
 	plan *planFlow
-	// retry is the bounded wait between a failed request and the next one
-	//; retrySeq fences its timer, so a cancelled or superseded wait
-	// is never advanced by a tick that outlived it.
-	retry *retryWait
-	// backoff is the shared bound and schedule this stall is being retried
-	// on (internal/agent). It outlives each individual wait, which is what
-	// makes the bound a bound.
-	backoff  retry.Backoff
-	retrySeq int
 	// idle is the bookkeeping behind compacting while the person is away
 	// (idlecompact.go): the generation the latest turn close scheduled its
 	// tick in, so a later close supersedes it.

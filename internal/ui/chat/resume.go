@@ -527,8 +527,8 @@ func (m Model) startRetryWait(f *failure.Failure) (tea.Model, tea.Cmd) {
 }
 
 // retryTickCmd schedules the next redraw of the countdown, fenced by seq.
-func (m Model) retryTickCmd() tea.Cmd {
-	seq := m.retrySeq
+func (s streamState) retryTickCmd() tea.Cmd {
+	seq := s.retrySeq
 	return tea.Tick(retryTickInterval, func(time.Time) tea.Msg { return retryTickMsg{seq: seq} })
 }
 
@@ -547,7 +547,7 @@ func (m Model) retryTick(msg retryTickMsg) (tea.Model, tea.Cmd) {
 // actually answered ends the stall, whatever happens next — so does starting,
 // retrying or continuing a turn, each of which is a decision the user made
 // and not the automatic policy the bound exists to limit.
-func (m *Model) clearRetryChain() { m.backoff.Reset() }
+func (s *streamState) clearRetryChain() { s.backoff.Reset() }
 
 // resumeAfterWait asks again with the conversation exactly as the failed
 // request left it. The request that broke never reached the conversation, so

@@ -705,19 +705,19 @@ func (m Model) fetchWaitRow(width int) (string, bool) {
 // its output tail; spinner ticks keep its clock and tail fresh while the
 // command runs. Its glyph is the still `▸`: the frame's status is what
 // animates for the turn (docs/interface/surfaces.md#the-step).
-func (m Model) runningCommandRow(width int) string {
+func (s streamState) runningCommandRow(width int) string {
 	row := components.ActivityRow{
 		Kind:    components.ActivityCommand,
 		State:   components.ActivityRunning,
 		Verb:    "run",
-		Target:  firstLine(m.runningCommand),
+		Target:  firstLine(s.runningCommand),
 		Outcome: components.OutcomeRunning,
 	}
-	if !m.runStart.IsZero() {
-		row.Duration = activityDuration(clock().Sub(m.runStart))
+	if !s.runStart.IsZero() {
+		row.Duration = activityDuration(clock().Sub(s.runStart))
 	}
-	if m.runTail != nil {
-		row.Tail = m.runTail.Line()
+	if s.runTail != nil {
+		row.Tail = s.runTail.Line()
 	}
 	return row.View(width)
 }
