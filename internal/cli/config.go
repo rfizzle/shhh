@@ -255,16 +255,18 @@ func layerProjectConfig(cfg config.Config, dir string) (config.Config, config.Pr
 // that stays in force until the person accepts a change.
 // See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
 func layerAcceptedProjectConfig(cfg config.Config, dir string, last *[]byte) (config.Config, error) {
-	if path := config.ProjectFileAt(dir); path != "" {
-		if data, err := os.ReadFile(path); err == nil && coveredAccepts(projectTrust(), project.ConfigFile, path, data) {
-			*last = data
-		}
-		if *last != nil {
-			over, _, err := config.LayerProjectData(cfg, path, *last)
-			return over, err
-		}
+	if dir == "" {
+		return cfg, nil
 	}
-	return cfg, nil
+	path := config.ProjectPath(dir)
+	if data, err := os.ReadFile(path); err == nil && coveredAccepts(projectTrust(), project.ConfigFile, path, data) {
+		*last = data
+	}
+	if *last == nil {
+		return cfg, nil
+	}
+	over, _, err := config.LayerProjectData(cfg, path, *last)
+	return over, err
 }
 
 // checkConfigValue refuses a key no setting reads and a value that is not

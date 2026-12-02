@@ -141,6 +141,31 @@ func TestHeadlessLoop_ARetakeIgnoresACheckoutFileChangedSinceItWasAccepted(t *te
 	}
 }
 
+// Removing the checkout's file is a change nobody accepted: the next turn
+// keeps the values it last took.
+func TestHeadlessLoop_ARetakeKeepsTheValuesOfADeletedCheckoutFile(t *testing.T) {
+	pointConfigAt(t, "[behavior]\nmax_tool_rounds = 20\n")
+	root := t.TempDir()
+	must(t, os.MkdirAll(filepath.Join(root, ".shhh"), 0o755))
+	file := filepath.Join(root, project.ConfigFile)
+	accepted := []byte("[behavior]\nmax_tool_rounds = 30\n")
+	must(t, os.WriteFile(file, accepted, 0o644))
+	withProjectTrust(t, project.Trust{
+		Root: root, Granted: true,
+		PathDigests: map[string]string{project.ConfigFile: project.ContentDigest(file, accepted)},
+	})
+	a := agent.New(nil, nil)
+	opened := chat.Wiring{MaxToolRounds: 30}
+	chat.ApplyLoop(a, opened)
+	retake := retakeLoop(a, opened, nil, root, 0, false)
+	retake()
+	must(t, os.Remove(file))
+	retake()
+	if got := a.MaxRounds(); got != 30 {
+		t.Errorf("a deleted checkout file moved the next turn to %d rounds, want the first turn's 30", got)
+	}
+}
+
 // A checkout file that was never accepted contributes nothing, from the first
 // retake on.
 func TestHeadlessLoop_ARetakeNeverReadsAnUnacceptedCheckoutFile(t *testing.T) {
