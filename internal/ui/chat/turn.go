@@ -717,7 +717,7 @@ func (m Model) finishCommand(msg cmdDoneMsg) (tea.Model, tea.Cmd) {
 	// the user sees exactly what the model got. /run — the user's own
 	// command — stays unreduced.
 	var allowedBy, approvedBy, amendedFrom, recorded string
-	var afterRedirect bool
+	var afterRedirect, netDeclined bool
 	var allowElapsed time.Duration
 	// The formatted result, made once and read twice. Formatting a
 	// command's result is not free of consequence any more: an output
@@ -749,6 +749,7 @@ func (m Model) finishCommand(msg cmdDoneMsg) (tea.Model, tea.Cmd) {
 		}
 		afterRedirect = m.approval.request.class.AfterRedirect
 		recorded = m.recordCommandWork(msg.work)
+		netDeclined = approvedBy == decidedByYou && m.netNoteDecline(msg.command)
 		m.noteNetRefusal(msg.command, result.RefusedHosts)
 	}
 	m.appendEntry(entry{kind: entryCommand, text: msg.command, toolResult: out,
@@ -804,6 +805,9 @@ func (m Model) finishCommand(msg cmdDoneMsg) (tea.Model, tea.Cmd) {
 		// reads it; the row above shows the output alone.
 		// See docs/capabilities/coding-agent.md#the-built-in-tools-come-before-the-shell.
 		toolResult = m.nudges.Append(m.turnCount, msg.command, toolResult)
+		if netDeclined && len(result.RefusedHosts) > 0 {
+			toolResult += "\n" + netDeclinedResult
+		}
 		m.agent.ResolveApproval(toolResult)
 		m.viewport.SetLines(m.renderHistoryLines())
 		m.viewport.GotoBottom()

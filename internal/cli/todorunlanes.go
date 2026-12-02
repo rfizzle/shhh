@@ -350,7 +350,7 @@ func (d *todoDriver) laneDriver(l *todoLane) *todoDriver {
 	// last. A generator the lane's own copies run (a fan-out's landing) is
 	// contained in the tree it writes, as the checkout's is.
 	if d.gate != nil {
-		c.gate = &quality.Runner{Workspace: c.tree, WrapIn: d.gate.WrapIn, Slot: c.takeCheckSlot, Accept: d.gate.Accept}
+		c.gate = &quality.Runner{Workspace: c.tree, WrapIn: d.gate.WrapIn, Refusals: d.gate.Refusals, Slot: c.takeCheckSlot, Accept: d.gate.Accept}
 		// A flake in the lane's copy is the checkout's flake: the ledger is
 		// keyed on the checkout the copy was made from, never the copy,
 		// which is gone once the lane lands.

@@ -240,8 +240,15 @@ func newTodoDriver(out io.Writer, root string, cfg config.Config, noCommit bool)
 		if avail := sandbox.Detect(); avail.OK {
 			if policy, err := sandboxPolicy(cfg); err == nil {
 				policy.PrivateGoCache = true
+				// A run's stages answer in auto mode throughout, so what a
+				// generator runs is held to the configured hosts for the
+				// whole run, on a network of the driver's own (autonet.go).
+				n := sandbox.NewNet()
+				n.SetGrants(cfg.Web.AllowHosts)
+				n.SetAuto(true)
+				d.gate.Refusals = gateRefusals(n)
 				d.gate.WrapIn = func(dir string, argv []string) ([]string, error) {
-					p := policy
+					p := gateNet(cfg, n, policy)
 					p.Workspace, p.ReadOnlyWorkspace = dir, false
 					return sandbox.WrapArgv(avail, p, argv)
 				}

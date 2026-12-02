@@ -60,7 +60,7 @@ func (d *todoDriver) checkpointPlan() *todoCheckpoint {
 	}
 	cp := &todoCheckpoint{every: d.checkpointEvery, suite: d.checkpointSuite, untrusted: d.gate == nil}
 	if d.gate != nil {
-		cp.runner = &quality.Runner{Workspace: d.root, Wrap: d.gate.Wrap, WrapIn: d.gate.WrapIn, Slot: d.takeCheckSlot, Accept: d.gate.Accept}
+		cp.runner = &quality.Runner{Workspace: d.root, Wrap: d.gate.Wrap, WrapIn: d.gate.WrapIn, Refusals: d.gate.Refusals, Slot: d.takeCheckSlot, Accept: d.gate.Accept}
 		recordGateFlakes(cp.runner, d.root, func() string { return recordedSession(d.rec) })
 	}
 	return cp

@@ -188,6 +188,10 @@ type Runner struct {
 	// not the workspace and writes to it; nil runs generators bare, as a nil
 	// Wrap runs checks. It is built from the same policy as Wrap.
 	WrapIn func(dir string, argv []string) ([]string, error)
+	// Refusals is what containment refused a check's wrapped argv — a host
+	// the network would not reach — as a sentence added under the check's
+	// output, so a red check says why; nil, or "", adds nothing.
+	Refusals func(argv []string) string
 	// Mechanism names the containment mechanism Wrap uses, for the result's
 	// containment line.
 	Mechanism string
@@ -683,6 +687,11 @@ func (r *Runner) spawnCheck(ctx context.Context, dir, suite string, check Check,
 	r.mu.Unlock()
 	if scrub != nil {
 		captured = scrub(captured)
+	}
+	if r.Refusals != nil {
+		if s := r.Refusals(argv); s != "" {
+			captured = strings.TrimRight(captured, "\n") + "\n" + s + "\n"
+		}
 	}
 	if store && r.Evidence != nil && captured != "" {
 		if id, err := r.Evidence(ToolName+":"+suite+":"+check.Name, []byte(captured)); err == nil {

@@ -676,4 +676,6 @@ type policyState struct {
 	// host, which the same line's next run is put to the person about
 	// (autonet.go).
 	netRefused *netRefusal
+	// netDeclined are hosts the person saw refused and ran without granting.
+	netDeclined []string
 }

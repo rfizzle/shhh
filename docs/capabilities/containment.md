@@ -393,15 +393,34 @@ refused even when the program that met the 403 says only "Forbidden". It
 files the refusal under the command that asked, through a token the
 command's proxy variables carry, so a background process's refusal is never
 blamed on the command beside it. The command's result ends with a sentence
-naming the host. When the model runs the same line again, the card is put to
-you even in auto mode: its `refused` row names the host, and `[a]` leads
-with a `network` row that grants it for the session. The grant is a host
-grant like a fetch's. It is the same list, listed by `/permissions grants`,
-taken back by `/permissions revoke` and inherited by children, and it lets a
-fetch to that host through as well as a command. A host the public lists
-warn about is named and offered no grant. To vouch for it, add it to
-`sandbox.allow_hosts`. A flagged command offers no grant of any kind,
-this one included.
+naming the host. The 403 the command meets says only that the host is not
+allowed, never which hosts are, since the model reads it. When the model runs
+the same line again, the card is put to you even in auto mode: its `refused`
+row names the host, and `[a]` leads with one row per refused host, each
+granting that host alone for the session. A command that touched five hosts
+is five decisions, not one key. Each host is drawn whole and in ASCII, with
+an international name in its punycode so a look-alike shows what it is. A
+host too long to draw whole at the terminal's width is not offered, and
+neither is one with a control character or a direction override in it.
+
+The grant is a host grant like a fetch's. It is the same list, listed by
+`/permissions grants`, taken back by `/permissions revoke` and inherited by
+children, and it lets a fetch to that host through as well as a command.
+Some hosts are named and offered no grant:
+- A host the public lists warn about.
+- An address on this machine's side of containment: loopback, private,
+  link-local (where a cloud host's metadata service answers),
+  unique-local, multicast or unspecified, v4 and v6 alike. The proxy dials
+  an address as written, so a grant of one would open the host's own
+  services. The proxy refuses such an address even if it reaches the grant
+  list some other way.
+
+To vouch for one, add it to `sandbox.allow_hosts`. A listed address was
+dialled as written before auto mode held anything, and still is. A flagged
+command offers no grant of any kind, this one included. If you answer `[y]`
+without granting, the run is still refused. The model is told that you saw
+the host and chose not to grant it, so it does not come back for it, and the
+host is not asked about again this session.
 
 Only you can make the grant. The classifier never makes one, a child's
 routed card offers none, and a run with nobody at a keyboard has nobody to
@@ -409,6 +428,17 @@ ask. `shhh -p` with `--mode auto` or `--yes`, a served session in auto mode
 and a child under an auto session all get the same default and reach only
 the hosts configured before they started. Their refusal says nobody there
 can grant another host.
+
+**The quality gate is held too.** A gate's command lines are trust-covered,
+but what they run is not: a test, a Makefile target or a generator the model
+edited runs unasked at the turn's close. So in auto mode a gate check and a
+generator run behind the same proxy. A check refused a host says so under
+its own output, so a red gate is explained rather than mysterious. A
+`shhh todo run` holds its generators to the configured hosts for the whole
+run. The person's own commands stay on the open network by design: a hook,
+a toolchain install approved on its card, and a line typed after `!`. Each
+is something you wrote or answered for, not something the model ran
+unasked.
 
 **The mode is read when a command starts.** A command already running keeps
 the network it started with when you move the session into or out of auto

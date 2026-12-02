@@ -134,11 +134,9 @@ func (p *hostProxy) refusedWords(host string) string {
 	if p.net == nil {
 		return fmt.Sprintf("shhh: %s is not in sandbox.allow_hosts; a contained command reaches only %s", host, strings.Join(p.hosts, ", "))
 	}
-	reach := "no host yet"
-	if all := append(slices.Clone(p.hosts), p.net.Grants()...); len(all) > 0 {
-		reach = "only " + strings.Join(all, ", ")
-	}
-	return fmt.Sprintf("shhh: %s is not on auto mode's host allowlist; this command reaches %s, and the person can grant it for the session", host, reach)
+	// The body is read by the model, so it says the host is not allowed and
+	// nothing about what is: the list is the person's, not a menu.
+	return fmt.Sprintf("shhh: %s is not allowed by auto mode's host allowlist", host)
 }
 
 func (p *hostProxy) serve(ln net.Listener) {

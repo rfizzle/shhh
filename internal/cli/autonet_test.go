@@ -28,6 +28,47 @@ func TestWithAutoNetYieldsToAProfileThePersonSet(t *testing.T) {
 	}
 }
 
+// A gate check runs code the model may have written, so in auto mode it is
+// held to the allowlist like any command, under a token of its own whose
+// refusals the check's output names; out of auto mode it keeps the network.
+func TestTheGateIsHeldInAutoMode(t *testing.T) {
+	avail := sandbox.Availability{OK: true, Mechanism: "bwrap"}
+	n := sandbox.NewNet()
+	p := gateNet(config.Config{}, n, sandbox.Policy{Profile: sandbox.ProfileWorkspace})
+	if p.Net != n || p.NetToken == "" || n.Auto() {
+		t.Fatalf("a check carries the session's network and a token: %+v", p)
+	}
+	if !sandbox.AutoListed(avail, p) {
+		t.Fatal("the network can hold the check")
+	}
+	n.SetAuto(true)
+	if !p.Net.Auto() {
+		t.Fatal("in auto mode the check is held to the list")
+	}
+	if got := gateRefusals(n)([]string{"--setenv", "HTTPS_PROXY", "http://" + p.NetToken + "@127.0.0.1:3128"}); got != "" {
+		t.Fatalf("nothing refused, nothing said: %q", got)
+	}
+	if q := gateNet(config.Config{Sandbox: config.SandboxConfig{Profile: "workspace"}}, n, sandbox.Policy{}); q.Net != nil {
+		t.Fatal("a profile the person set wins for the gate too")
+	}
+}
+
+func TestTokenOf(t *testing.T) {
+	for _, tc := range []struct {
+		argv []string
+		want string
+	}{
+		{[]string{"bwrap", "--setenv", "HTTPS_PROXY", "http://tok@127.0.0.1:3128", "--", "go"}, "tok"},
+		{[]string{"env", "HTTPS_PROXY=http://tok@127.0.0.1:45678", "go"}, "tok"},
+		{[]string{"env", "HTTPS_PROXY=http://127.0.0.1:45678", "go"}, ""},
+		{[]string{"go", "test"}, ""},
+	} {
+		if got := sandbox.TokenOf(tc.argv); got != tc.want {
+			t.Errorf("TokenOf(%v) = %q, want %q", tc.argv, got, tc.want)
+		}
+	}
+}
+
 func TestAutoNetSaid(t *testing.T) {
 	if got := autoNetSaid(chat.Containment{}, true); got != "" {
 		t.Errorf("no network to hold, nothing said: %q", got)

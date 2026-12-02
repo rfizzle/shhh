@@ -4,10 +4,14 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
+	"net"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
+
+	"golang.org/x/net/idna"
 
 	"github.com/rfizzle/shhh/internal/tools"
 )
@@ -112,10 +116,27 @@ func (n *Net) Grants() []string {
 	return slices.Clone(n.grants)
 }
 
+// granted reports a host the session granted. An address literal on this
+// machine's side of containment is never one, whatever the list says: the
+// proxy dials an address as written, and a card's one key must not open the
+// host's own services or a cloud metadata endpoint.
 func (n *Net) granted(host string) bool {
+	if !Grantable(host) {
+		return false
+	}
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	return slices.Contains(n.grants, normalHost(host))
+}
+
+// Grantable reports whether a refused host may be offered for a grant: any
+// name, and any address literal that is not loopback, private, link-local,
+// unique-local, multicast or unspecified (v4, v6 and v4-mapped v6 alike).
+// Such an address stays reachable only by writing it in sandbox.allow_hosts,
+// which is how it was reachable before auto mode held anything.
+func Grantable(host string) bool {
+	ip := net.ParseIP(normalHost(host))
+	return ip == nil || (localAddress(ip) == "" && !ip.IsMulticast())
 }
 
 // maxRefusalRecords bounds the commands whose refusals are remembered: a
@@ -206,6 +227,45 @@ func AutoNetworkWords(avail Availability, p Policy) string {
 	return "host allowlist — " + HostCount(len(hosts)) + " — " + strings.Join(hosts, ", ")
 }
 
+// ShownHost is a refused host as a card may draw it: its ASCII form, an IDN
+// in punycode so a look-alike shows what it is, and ok false for anything
+// that is not then a plain host name or address — a control character, a
+// bidirectional override, a name punycode refuses. A host that is not ok is
+// drawn quoted and never offered a grant: the grant would be of a host the
+// person could not read.
+func ShownHost(host string) (shown string, ok bool) {
+	if ip := net.ParseIP(normalHost(host)); ip != nil {
+		return ip.String(), true
+	}
+	ascii, err := idna.Lookup.ToASCII(normalHost(host))
+	if err != nil || ascii == "" || !validHost(ascii) {
+		return strconv.QuoteToASCII(host), false
+	}
+	// A name that arrived in Unicode is shown as its punycode and not
+	// offered: the proxy compares the name as it was sent, so a grant of the
+	// form the card can show would not be the host that was refused.
+	return ascii, ascii == normalHost(host)
+}
+
+// TokenOf is the refusal token a wrapped argv carries in its proxy variable,
+// or "" where it carries none: for a caller that holds only the argv it
+// spawned, as the quality gate does.
+func TokenOf(argv []string) string {
+	for i, a := range argv {
+		v, ok := strings.CutPrefix(a, "HTTPS_PROXY=")
+		if !ok && a == "HTTPS_PROXY" && i > 0 && argv[i-1] == "--setenv" && i+1 < len(argv) {
+			v, ok = argv[i+1], true
+		}
+		if !ok {
+			continue
+		}
+		if user, _, found := strings.Cut(strings.TrimPrefix(v, "http://"), "@"); found {
+			return user
+		}
+	}
+	return ""
+}
+
 // proxyToken reads the command token from a request's Proxy-Authorization:
 // Basic, with the token as the user and no password. Anything else is no
 // token, and the refusal is then said to the command alone.
@@ -252,6 +312,10 @@ func RefusalSentence(hosts []string, canGrant bool) string {
 		return ""
 	}
 	which := strings.Join(hosts, ", ")
+	if canGrant && !slices.ContainsFunc(hosts, Grantable) {
+		return "shhh: the network refused " + which + ": in auto mode a command reaches only the hosts the person allowed, and an address on this machine's side cannot be granted from the card. " +
+			"Say which address you needed; do not try to reach it another way."
+	}
 	if canGrant {
 		return "shhh: the network refused " + which + ": in auto mode a command reaches only the hosts the person allowed. " +
 			"Run the same command once more and the person is asked whether to grant it for this session; " +

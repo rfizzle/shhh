@@ -53,11 +53,44 @@
 ├────────────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ [y] run it once · [n] deny                                             the list below has the keyboard │
 │ ┄ allow without asking                                                                                 │
-│ ❯ network          proxy.golang.org                                                until you revoke it │
-│   this turn only   go mod download …                                              until this turn ends │
-│   this session     go mod download …                                               until you revoke it │
-│   this exact line  go mod download                                                 until you revoke it │
+│ ❯ proxy.golang.org  network                                                        until you revoke it │
+│   this turn only    go mod download …                                             until this turn ends │
+│   this session      go mod download …                                              until you revoke it │
+│   this exact line   go mod download                                                until you revoke it │
 │ [↑↓/jk] choose · [enter] grant it, and run · [esc] keeps waiting — nothing is granted                  │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+· auto · [a] on two refused hosts: one row each, each whole
+──── DECISION 1/1 ────────────────────────────────────────────────────────────────────────────────────────
+╭─ Approve command ─────────────────────────────────────────────────────────────────────────── ⚠ medium ─╮
+│ $ go mod download                                                                                      │
+│ ⚠ medium · shhh can't tell what it changes                                                             │
+│                                                                                                        │
+│ touches   unknown                                                                                      │
+│ … 4 more lines · [shift+↓]                                                                             │
+├────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ [y] run it once · [n] deny                                             the list below has the keyboard │
+│ ┄ allow without asking                                                                                 │
+│ ❯ proxy.golang.org  network                                                        until you revoke it │
+│   sum.golang.org    network                                                        until you revoke it │
+│   this turn only    go mod download …                                             until this turn ends │
+│   this session      go mod download …                                              until you revoke it │
+│   this exact line   go mod download                                                until you revoke it │
+│ [↑↓/jk] choose · [enter] grant it, and run · [esc] keeps waiting — nothing is granted                  │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+· auto · a refused local address: named, and no grant offered
+╭─ Approve command ─────────────────────────────────────────────────────────────────────────── ⚠ medium ─╮
+│ $ go mod download                                                                                      │
+│ ⚠ medium · shhh can't tell what it changes                                                             │
+│                                                                                                        │
+│ touches   unknown                                                                                      │
+│ undo      unknown                                                                                      │
+│ network   allowlist · none — auto mode: every host is refused and named until you grant one            │
+│ refused   169.254.169.254 · no grant here                                                              │
+│ sandbox   bwrap · workspace                                                                            │
+├────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ [ctrl+space/ctrl+y] answer it · other keys type into the draft                                         │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ── ansi ────────────────────────────────────────────────────
@@ -104,9 +137,42 @@
 ␛[38;5;214m├────────────────────────────────────────────────────────────────────────────────────────────────────────┤␛[m
 ␛[38;5;214m│␛[m ␛[38;5;248m[y] run it once␛[m␛[38;5;245m · ␛[m␛[38;5;248m[n] deny␛[m                                             ␛[38;5;245mthe list below has the keyboard␛[m ␛[38;5;214m│␛[m
 ␛[38;5;214m│␛[m ␛[38;5;245m┄ allow without asking␛[m                                                                                 ␛[38;5;214m│␛[m
-␛[38;5;214m│␛[m ␛[94m❯␛[m ␛[1;97;48;5;61mnetwork          proxy.golang.org                                                until you revoke it␛[m ␛[38;5;214m│␛[m
-␛[38;5;214m│␛[m   ␛[38;5;252mthis turn only␛[m   ␛[38;5;245mgo mod download …␛[m                                              ␛[38;5;252muntil this turn ends␛[m ␛[38;5;214m│␛[m
-␛[38;5;214m│␛[m   ␛[38;5;252mthis session␛[m     ␛[38;5;245mgo mod download …␛[m                                               ␛[38;5;252muntil you revoke it␛[m ␛[38;5;214m│␛[m
-␛[38;5;214m│␛[m   ␛[38;5;252mthis exact line␛[m  ␛[38;5;245mgo mod download␛[m                                                 ␛[38;5;252muntil you revoke it␛[m ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[94m❯␛[m ␛[1;97;48;5;61mproxy.golang.org  network                                                        until you revoke it␛[m ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m   ␛[38;5;252mthis turn only␛[m    ␛[38;5;245mgo mod download …␛[m                                             ␛[38;5;252muntil this turn ends␛[m ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m   ␛[38;5;252mthis session␛[m      ␛[38;5;245mgo mod download …␛[m                                              ␛[38;5;252muntil you revoke it␛[m ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m   ␛[38;5;252mthis exact line␛[m   ␛[38;5;245mgo mod download␛[m                                                ␛[38;5;252muntil you revoke it␛[m ␛[38;5;214m│␛[m
 ␛[38;5;214m│␛[m ␛[38;5;103m[↑↓/jk]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m grant it, and run␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m keeps waiting — nothing is granted␛[m                  ␛[38;5;214m│␛[m
+␛[38;5;214m╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯␛[m
+
+· auto · [a] on two refused hosts: one row each, each whole
+␛[38;5;245m────␛[m ␛[1;94mDECISION 1/1␛[m ␛[38;5;245m────────────────────────────────────────────────────────────────────────────────────────␛[m
+␛[38;5;214m╭─ ␛[m␛[1;97mApprove command ␛[m␛[38;5;245m───────────────────────────────────────────────────────────────────────────␛[m␛[38;5;214m ⚠ medium ─╮␛[m
+␛[38;5;214m│␛[m ␛[38;5;214m$␛[m ␛[97mgo mod download␛[m                                                                                      ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;214m⚠ medium␛[m␛[38;5;245m · shhh can't tell what it changes␛[m                                                             ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m                                                                                                        ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;246mtouches   ␛[m␛[91munknown␛[m                                                                                      ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;245m… 4 more lines · [shift+↓]␛[m                                                                             ␛[38;5;214m│␛[m
+␛[38;5;214m├────────────────────────────────────────────────────────────────────────────────────────────────────────┤␛[m
+␛[38;5;214m│␛[m ␛[38;5;248m[y] run it once␛[m␛[38;5;245m · ␛[m␛[38;5;248m[n] deny␛[m                                             ␛[38;5;245mthe list below has the keyboard␛[m ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;245m┄ allow without asking␛[m                                                                                 ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[94m❯␛[m ␛[1;97;48;5;61mproxy.golang.org  network                                                        until you revoke it␛[m ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m   ␛[38;5;252msum.golang.org␛[m    ␛[38;5;245mnetwork␛[m                                                        ␛[38;5;252muntil you revoke it␛[m ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m   ␛[38;5;252mthis turn only␛[m    ␛[38;5;245mgo mod download …␛[m                                             ␛[38;5;252muntil this turn ends␛[m ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m   ␛[38;5;252mthis session␛[m      ␛[38;5;245mgo mod download …␛[m                                              ␛[38;5;252muntil you revoke it␛[m ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m   ␛[38;5;252mthis exact line␛[m   ␛[38;5;245mgo mod download␛[m                                                ␛[38;5;252muntil you revoke it␛[m ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;103m[↑↓/jk]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m grant it, and run␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m keeps waiting — nothing is granted␛[m                  ␛[38;5;214m│␛[m
+␛[38;5;214m╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯␛[m
+
+· auto · a refused local address: named, and no grant offered
+␛[38;5;214m╭─ ␛[m␛[1;97mApprove command ␛[m␛[38;5;245m───────────────────────────────────────────────────────────────────────────␛[m␛[38;5;214m ⚠ medium ─╮␛[m
+␛[38;5;214m│␛[m ␛[38;5;214m$␛[m ␛[97mgo mod download␛[m                                                                                      ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;214m⚠ medium␛[m␛[38;5;245m · shhh can't tell what it changes␛[m                                                             ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m                                                                                                        ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;246mtouches   ␛[m␛[91munknown␛[m                                                                                      ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;246mundo      ␛[m␛[91munknown␛[m                                                                                      ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;246mnetwork   ␛[m␛[38;5;252mallowlist · none␛[m␛[38;5;248m — auto mode: every host is refused and named until you grant one␛[m            ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;246mrefused   ␛[m␛[91m169.254.169.254 · no grant here␛[m                                                              ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;246msandbox   ␛[m␛[38;5;246mbwrap · workspace␛[m                                                                            ␛[38;5;214m│␛[m
+␛[38;5;214m├────────────────────────────────────────────────────────────────────────────────────────────────────────┤␛[m
+␛[38;5;214m│␛[m ␛[38;5;103m[ctrl+space/ctrl+y]␛[m␛[38;5;252m answer it␛[m␛[38;5;245m · other keys type into the draft␛[m                                         ␛[38;5;214m│␛[m
 ␛[38;5;214m╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯␛[m

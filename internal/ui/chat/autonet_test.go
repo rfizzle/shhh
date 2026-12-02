@@ -10,6 +10,7 @@ import (
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/shhh/internal/permission"
 	"github.com/rfizzle/shhh/internal/sandbox"
+	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/tools"
 	"github.com/rfizzle/shhh/internal/ui/golden"
 )
@@ -116,7 +117,7 @@ func TestAutoNet_ARefusedHostIsGrantedFromTheCard(t *testing.T) {
 		t.Fatalf("the card must name the refused host:\n%s", card)
 	}
 	offers, options := m.grantOffers(m.approval.request)
-	if len(offers) == 0 || !slices.Equal(offers[0].netHosts, []string{"proxy.golang.org"}) || options[0].Label != "network" {
+	if len(offers) == 0 || offers[0].netHost != "proxy.golang.org" || options[0].Label != "proxy.golang.org" {
 		t.Fatalf("the network grant must lead the list: %+v", options)
 	}
 	next, cmd := m.takeGrant(offers[0])
@@ -154,16 +155,79 @@ func TestAutoNet_OnlyTheRefusedLineIsAsked(t *testing.T) {
 	}
 }
 
-// A host the public lists warn about is named and never offered the grant.
-func TestAutoNet_AWarnedHostIsNotOffered(t *testing.T) {
-	m, _, _ := netModel(t, 110)
-	m.policy.netRefused = &netRefusal{command: netCommand, warned: []string{"bad.example"}}
+// Each refused host is a row of its own, granted on its own, drawn whole:
+// a host too long for the width is not offered, and no local address is.
+func TestAutoNet_EachHostIsItsOwnGrant(t *testing.T) {
+	m, _, _ := netModel(t, 60)
+	long := strings.Repeat("a", 40) + ".example.com"
+	m.noteNetRefusal(netCommand, []string{"proxy.golang.org", "sum.golang.org", long, "169.254.169.254", "::ffff:127.0.0.1"})
 	req := &approvalRequest{kind: approvalExec, command: netCommand}
-	if m.netAsk(req) {
-		t.Fatal("a warned host is not a grant to ask for")
+	offers, options := m.netGrantOffers(req)
+	if len(offers) != 2 || offers[0].netHost != "proxy.golang.org" || offers[1].netHost != "sum.golang.org" {
+		t.Fatalf("one row per host that fits, none for a local address: %+v", offers)
 	}
-	if f, ok := m.refusedField(netCommand); !ok || !strings.Contains(f.Detail, "no grant is offered") {
-		t.Fatalf("the row says why there is no grant: %+v", f)
+	for _, o := range options {
+		if o.Label != "proxy.golang.org" && o.Label != "sum.golang.org" {
+			t.Fatalf("the host is the row's label: %+v", o)
+		}
+	}
+	if !slices.Contains(m.policy.netRefused.withheld, "169.254.169.254") || !strings.Contains(m.policy.netRefused.why, "local address") {
+		t.Fatalf("a local address is named and withheld: %+v", m.policy.netRefused)
+	}
+	m.approval.request, m.pendingRun = req, netCommand
+	next, _ := m.takeGrant(offers[0])
+	if got := next.(Model).policy.hosts; !slices.Equal(got, []string{"proxy.golang.org"}) {
+		t.Fatalf("one row grants one host: %v", got)
+	}
+}
+
+// Only local addresses refused: named, and nothing to ask about.
+func TestAutoNet_ALocalAddressIsNotOffered(t *testing.T) {
+	m, _, _ := netModel(t, 110)
+	m.noteNetRefusal(netCommand, []string{"127.0.0.1", "fd00::1"})
+	if m.netAsk(&approvalRequest{kind: approvalExec, command: netCommand}) {
+		t.Fatal("a local address is not a grant to ask for")
+	}
+	if f, ok := m.refusedField(netCommand, m.wiring.Workspace); !ok || !strings.Contains(f.Value, "127.0.0.1") || !strings.Contains(f.Detail, "not grantable from the card") {
+		t.Fatalf("the row names it and says why: %+v", f)
+	}
+}
+
+// A yes on the retry card without a grant is the person's answer: the model
+// is told not to come back for the host, and it is not asked about again.
+func TestAutoNet_AYesWithoutAGrantIsAnAnswer(t *testing.T) {
+	m, _, _ := netModel(t, 110)
+	m = refusedOnce(t, m)
+	m, _ = callCommand(t, m, "call_2")
+	next, cmd := m.approvePending("")
+	m = next.(Model)
+	updated, _ := m.Update(driveCmdDone(t, cmd))
+	m = updated.(Model)
+	var got string
+	for _, msg := range m.Messages() {
+		if msg.Role == llm.RoleTool && msg.ToolCallID == "call_2" {
+			got = msg.Content
+		}
+	}
+	if !strings.Contains(got, "chose not to grant it: do not run this command again for it") {
+		t.Fatalf("the model is told the person declined: %q", got)
+	}
+	if m.netAsk(&approvalRequest{kind: approvalExec, command: netCommand}) {
+		t.Fatal("a host the person declined is not asked about again")
+	}
+}
+
+// A child's routed card for the same line offers no network grant: nobody
+// can widen the session's network from it.
+func TestAutoNet_AChildsCardOffersNoNetworkGrant(t *testing.T) {
+	m, _, _ := netModel(t, 110)
+	m = refusedOnce(t, m)
+	card := m.childAskCard(&subagent.Ask{Agent: "writer-1", Kind: subagent.AskCommand, Command: netCommand, Title: netCommand})
+	if strings.Contains(card.AlwaysHint, "network") {
+		t.Fatalf("a child's card offered a network grant: %q", card.AlwaysHint)
+	}
+	if _, ok := m.refusedField(netCommand, t.TempDir()); ok {
+		t.Fatal("a child's workspace carries no refused row")
 	}
 }
 
@@ -221,10 +285,27 @@ func TestGolden_AutoNetCard(t *testing.T) {
 			retry.syncViewport()
 			opened, _ := retry.openGrantChoice()
 			grants := opened.(Model)
+
+			two, _, _ := netModel(t, width)
+			two = refusedOnce(t, two)
+			two.noteNetRefusal(netCommand, []string{"proxy.golang.org", "sum.golang.org"})
+			two, _ = callCommand(t, two, "call_2")
+			two.syncViewport()
+			openedTwo, _ := two.openGrantChoice()
+
+			local, _, _ := netModel(t, width)
+			local = refusedOnce(t, local)
+			local.noteNetRefusal(netCommand, []string{"169.254.169.254"})
+			local.approval.blast = local.commandRadius(netCommand, cardContainment{assistant: true, mechanism: "bwrap"})
+			local.pendingRun, local.state = netCommand, stateConfirmRun
+			local.approval.request = &approvalRequest{kind: approvalExec, command: netCommand}
+			local.syncViewport()
 			return []golden.Panel{
 				{Label: "auto · a command asked about: the network is the allowlist", View: strings.Join(first.confirmPanelLines(), "\n")},
 				{Label: "auto · the refused line again: the host is named", View: strings.Join(retry.confirmPanelLines(), "\n")},
 				{Label: "auto · [a]: the network grant leads the list", View: strings.Join(grants.confirmPanelLines(), "\n")},
+				{Label: "auto · [a] on two refused hosts: one row each, each whole", View: strings.Join(openedTwo.(Model).confirmPanelLines(), "\n")},
+				{Label: "auto · a refused local address: named, and no grant offered", View: strings.Join(local.confirmPanelLines(), "\n")},
 			}
 		})
 }

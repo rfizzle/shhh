@@ -30,6 +30,26 @@ func withAutoNet(cfg config.Config, p sandbox.Policy) sandbox.Policy {
 	return p
 }
 
+// gateNet is p for one gate check or generator: auto mode's network over n,
+// with a token of its own. The gate's command lines are trust-covered, but
+// what they run — a test, a Makefile target — is code the model may have
+// written, so the check is held where the session's commands are.
+func gateNet(cfg config.Config, n *sandbox.Net, p sandbox.Policy) sandbox.Policy {
+	if p = withAutoNet(cfg, p); p.Net != nil {
+		p.Net = n
+		p.NetToken = n.Begin()
+	}
+	return p
+}
+
+// gateRefusals names on a check's output the hosts n refused it. Nobody is
+// at a card for a check, so the sentence is the unattended one.
+func gateRefusals(n *sandbox.Net) func([]string) string {
+	return func(argv []string) string {
+		return sandbox.RefusalSentence(n.Refused(sandbox.TokenOf(argv)), false)
+	}
+}
+
 // autoNetSaid is what the command environment block is told of auto mode's
 // network: "always" for a run in auto mode throughout, "auto" for a session
 // whose mode can move, and empty where the default does not hold the

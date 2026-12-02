@@ -64,9 +64,9 @@ type grantOffer struct {
 	// every such way is a key learned once
 	// (docs/interface/surfaces.md#the-approval-card).
 	queue bool
-	// netHosts is the network row: the hosts a command's last run was
-	// refused, granted for the session (autonet.go).
-	netHosts []string
+	// netHost is a network row: one host a command's last run was refused,
+	// granted for the session (autonet.go).
+	netHost string
 }
 
 // reason is the code the record files this grant under. The length leads: a
@@ -121,10 +121,7 @@ func (m Model) grantOffers(req *approvalRequest) ([]grantOffer, []components.Sel
 	case req.kind == approvalExec:
 		prefix := permission.GrantPrefix(req.command)
 		if prefix == "" {
-			if net, row, ok := m.netGrantOffer(req); ok {
-				return []grantOffer{net}, []components.SelectOption{row}
-			}
-			return nil, nil
+			return m.netGrantOffers(req)
 		}
 		// The prefix wears the ellipsis and the exact line does not, which is
 		// the whole difference between the two widths said in one character:
@@ -183,9 +180,9 @@ func (m Model) grantOffers(req *approvalRequest) ([]grantOffer, []components.Sel
 	}
 	// The host a command's last run was refused leads the list: it is what
 	// the card was put to the reader about, so it is where the pointer starts.
-	if net, row, ok := m.netGrantOffer(req); ok {
-		offers = append([]grantOffer{net}, offers...)
-		options = append([]components.SelectOption{row}, options...)
+	if net, rows := m.netGrantOffers(req); len(net) > 0 {
+		offers = append(net, offers...)
+		options = append(rows, options...)
 	}
 	return offers, options
 }
@@ -284,8 +281,8 @@ func (m Model) takeGrant(o grantOffer) (tea.Model, tea.Cmd) {
 // transcript keeps, or "" where there was nothing to grant.
 func (m *Model) recordGrant(req *approvalRequest, o grantOffer) string {
 	switch {
-	case len(o.netHosts) > 0:
-		return m.grantNet(o.netHosts)
+	case o.netHost != "":
+		return m.grantNet(o.netHost)
 	case req.kind == approvalExec:
 		if what := m.grantCommand(req.command, o); what != "" {
 			if o.exact {

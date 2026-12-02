@@ -136,8 +136,7 @@ func (m Model) commandRadiusIn(in radiusIn, command string, reach scopeReach, co
 		var field components.CardField
 		field, b.uncontained = m.containmentField(contain.mechanism)
 		b.fields = append(b.fields, m.networkField(contain.mechanism))
-		// The session's own card alone: a child's routed card grants nothing.
-		if f, ok := m.refusedField(command); ok && in.workspace == m.wiring.Workspace {
+		if f, ok := m.refusedField(command, in.workspace); ok {
 			b.fields = append(b.fields, f)
 		}
 		if field.Label != "" {

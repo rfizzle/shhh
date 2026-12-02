@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -145,7 +146,7 @@ func autoExchange(t *testing.T, n *Net, request string) (answer string, dialled 
 func TestAutoProxyRefusesNamesAndReadsGrants(t *testing.T) {
 	n := NewNet()
 	answer, dialled := autoExchange(t, n, "CONNECT registry.npmjs.org:443 HTTP/1.1\r\n"+basicToken("t1")+"\r\n")
-	if !strings.HasPrefix(answer, "HTTP/1.1 403") || !strings.Contains(answer, "registry.npmjs.org is not on auto mode's host allowlist; this command reaches no host yet, and the person can grant it for the session") {
+	if !strings.HasPrefix(answer, "HTTP/1.1 403") || !strings.Contains(answer, "shhh: registry.npmjs.org is not allowed by auto mode's host allowlist\n") {
 		t.Fatalf("a host nobody allowed is refused by name: %q", answer)
 	}
 	if len(dialled) != 0 {
@@ -168,6 +169,60 @@ func TestAutoProxyRefusesNamesAndReadsGrants(t *testing.T) {
 	answer, dialled = autoExchange(t, n, "CONNECT registry.npmjs.org:443 HTTP/1.1\r\n"+basicToken("t3")+"\r\n")
 	if !strings.HasPrefix(answer, "HTTP/1.1 200") || len(dialled) != 1 {
 		t.Fatalf("a granted host is carried on the next request: %q, dialled %v", answer, dialled)
+	}
+
+	// A local address literal is not reached on a grant: the proxy dials an
+	// address as written, and a grant must not open the host's own side.
+	n.SetGrants([]string{"169.254.169.254", "127.0.0.1"})
+	for _, req := range []string{"CONNECT 169.254.169.254:80 HTTP/1.1\r\n\r\n", "CONNECT 127.0.0.1:5432 HTTP/1.1\r\n\r\n"} {
+		if answer, dialled = autoExchange(t, n, req); !strings.HasPrefix(answer, "HTTP/1.1 403") || len(dialled) != 0 {
+			t.Errorf("%q: a granted local address must still be refused: %q, dialled %v", req, answer, dialled)
+		}
+	}
+}
+
+// A host is drawn in a form the reader can read, and only a host drawn as
+// itself is offered.
+func TestShownHost(t *testing.T) {
+	// A right-to-left override, built from its code point so the source
+	// carries no invisible character.
+	rlo := "evil" + string(rune(0x202e)) + "com.example"
+	for _, tc := range []struct {
+		host, shown string
+		ok          bool
+	}{
+		{"Proxy.Golang.org.", "proxy.golang.org", true},
+		{"203.0.113.7", "203.0.113.7", true},
+		{"[2001:db8::1]", "2001:db8::1", true},
+		{"p" + string(rune(0x0430)) + "ypal.com", "xn--pypal-4ve.com", false}, // a Cyrillic a
+		{rlo, strconv.QuoteToASCII(rlo), false},
+		{"bad\x1bhost", strconv.QuoteToASCII("bad\x1bhost"), false},
+	} {
+		shown, ok := ShownHost(tc.host)
+		if shown != tc.shown || ok != tc.ok {
+			t.Errorf("ShownHost(%q) = %q, %v; want %q, %v", tc.host, shown, ok, tc.shown, tc.ok)
+		}
+	}
+}
+
+// The address classes a card never offers, in every spelling.
+func TestGrantable(t *testing.T) {
+	for _, h := range []string{
+		"127.0.0.1", "::1", "[::1]", "::ffff:127.0.0.1", // loopback, v4-mapped
+		"10.1.2.3", "172.16.0.1", "192.168.1.20", "::ffff:10.0.0.1", // private
+		"169.254.169.254", "fe80::1", // link-local
+		"fd00::1",              // unique-local
+		"224.0.0.1", "ff02::1", // multicast
+		"0.0.0.0", "::", // unspecified
+	} {
+		if Grantable(h) {
+			t.Errorf("%s must never be offered a grant", h)
+		}
+	}
+	for _, h := range []string{"proxy.golang.org", "203.0.113.7", "2001:db8::1"} {
+		if !Grantable(h) {
+			t.Errorf("%s may be offered a grant", h)
+		}
 	}
 }
 
@@ -214,6 +269,10 @@ func TestRefusalSentence(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Errorf("the sentence lacks %q: %s", want, got)
 		}
+	}
+	got = RefusalSentence([]string{"169.254.169.254"}, true)
+	if !strings.Contains(got, "cannot be granted from the card") || strings.Contains(got, "Run the same command") {
+		t.Errorf("a local address is not promised a grant: %s", got)
 	}
 	got = RefusalSentence([]string{"proxy.golang.org"}, false)
 	if !strings.Contains(got, "nobody here can grant another") || strings.Contains(got, "Run the same command") {
