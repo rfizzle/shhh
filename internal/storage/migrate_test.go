@@ -41,6 +41,7 @@ var releasedMigrations = []string{
 	"bdfab591d9cf9023", // 56: chat_sessions.account_owed
 	"fe297b7127eeec64", // 57: agent_sessions.classifier_cost
 	"0bb810e232d6890e", // 58: project_trust_files, project_trust_declined
+	"207e3cf5a9976e38", // 59: requests.est_cost
 }
 
 func migrationDigest(m string) string {

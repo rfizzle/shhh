@@ -735,6 +735,14 @@ var migrations = []string{
 		fingerprint TEXT NOT NULL,
 		declined_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 	);`,
+
+	// What a request was billed. A model can charge more for a request whose
+	// prompt is long, and only the session that made the requests knows which
+	// ones were, so the figure is written with the tokens rather than worked
+	// out from their totals afterwards. NULL is a row recorded before this
+	// column, or one the pricing table had no price for: it is never read as
+	// free, and a row from before is not re-costed when it is read back.
+	`ALTER TABLE requests ADD COLUMN est_cost REAL;`,
 }
 
 const (

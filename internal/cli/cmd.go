@@ -495,6 +495,7 @@ func (r *oneShotRun) act(result ui.GenerateResult, metrics *storage.StreamMetric
 			// paid to get this command.
 			TokensIn:  ledgerTokens(r.ledger.Total().In),
 			TokensOut: ledgerTokens(r.ledger.Total().Out),
+			Cost:      billedCost(r.ledger.Total()),
 			Success:   metrics.Success,
 		})
 	}
@@ -519,7 +520,7 @@ func (r *oneShotRun) act(result ui.GenerateResult, metrics *storage.StreamMetric
 	// understating the interaction.
 	if db != nil && requestID != 0 {
 		total := r.ledger.Total()
-		_ = db.UpdateRequestTokens(requestID, ledgerTokens(total.In), ledgerTokens(total.Out))
+		_ = db.UpdateRequestTokens(requestID, ledgerTokens(total.In), ledgerTokens(total.Out), billedCost(total))
 	}
 
 	return nil

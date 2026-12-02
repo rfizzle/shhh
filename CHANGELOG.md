@@ -96,6 +96,10 @@ Releases before v0.23.6 are in the GitHub release notes.
   request by request, so a run past a model's long-context threshold is no
   longer reported at the standard rate; a run with no billed cost is shown as
   unpriced, and the baseline's recorded costs are not re-costed.
+- `shhh metrics` now sums the cost each one-shot was billed, request by
+  request at the tier it fell in, instead of re-pricing token totals at the
+  standard rate; requests recorded before this are still costed at standard
+  rates and the report says how many.
 - Opening a card by click no longer jumps the transcript to its end when you
   were scrolled to the bottom: the row you pressed stays where it was, and the
   pane scrolls only as far as the opened body needs. Coming back from a call's

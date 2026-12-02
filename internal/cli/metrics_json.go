@@ -34,6 +34,9 @@ type metricsModelDoc struct {
 	TokensIn    *int64   `json:"tokens_in,omitempty"`
 	TokensOut   *int64   `json:"tokens_out,omitempty"`
 	Cost        *float64 `json:"est_cost,omitempty"`
+	// StandardRateRequests is how many of the requests in est_cost were
+	// recorded before per-request pricing and costed at standard rates.
+	StandardRateRequests int `json:"standard_rate_requests,omitempty"`
 }
 
 type metricsDayDoc struct {
@@ -58,8 +61,8 @@ func metricsJSON(data metricsData) metricsDoc {
 			AvgTotalMs: m.AvgDuration, P95TotalMs: m.P95Duration,
 			TokensIn: m.TotalTokensIn, TokensOut: m.TotalTokensOut,
 		}
-		if cost, priced := metricsCost(data.Prices, m.Model, m.TotalTokensIn, m.TotalTokensOut); priced {
-			entry.Cost = &cost
+		if cost, priced, standard := metricsBilled(data.Prices, m.Model, m.Count, m.TotalTokensIn, m.TotalTokensOut, m.Billed); priced {
+			entry.Cost, entry.StandardRateRequests = &cost, standard
 		}
 		doc.Models = append(doc.Models, entry)
 	}

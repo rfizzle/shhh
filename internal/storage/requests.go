@@ -12,7 +12,10 @@ type RequestRecord struct {
 	Duration  *time.Duration
 	TokensIn  *int64
 	TokensOut *int64
-	Success   bool
+	// Cost is what the session billed the request, summed over every request
+	// the interaction made. Nil is a model nothing could price.
+	Cost    *float64
+	Success bool
 }
 
 func (db *DB) RecordRequest(r RequestRecord) (int64, error) {
@@ -30,10 +33,10 @@ func (db *DB) RecordRequest(r RequestRecord) (int64, error) {
 		success = 1
 	}
 	res, err := db.sql.Exec(
-		`INSERT INTO requests (provider, model, prompt, command, action, ttft_ms, duration_ms, tokens_in, tokens_out, success)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO requests (provider, model, prompt, command, action, ttft_ms, duration_ms, tokens_in, tokens_out, est_cost, success)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		r.Provider, r.Model, r.Prompt, r.Command, r.Action,
-		ttftMs, durationMs, r.TokensIn, r.TokensOut, success,
+		ttftMs, durationMs, r.TokensIn, r.TokensOut, r.Cost, success,
 	)
 	if err != nil {
 		return 0, err
@@ -41,14 +44,15 @@ func (db *DB) RecordRequest(r RequestRecord) (int64, error) {
 	return res.LastInsertId()
 }
 
-// UpdateRequestTokens revises a recorded request's token totals. A one-shot
+// UpdateRequestTokens revises a recorded request's token totals and what they
+// were billed. A one-shot
 // can spend after its row is written — the description generated for a saved
 // snippet is a request like any other — and a row that stopped counting when
 // it was inserted understates what the interaction cost.
-func (db *DB) UpdateRequestTokens(requestID int64, tokensIn, tokensOut *int64) error {
+func (db *DB) UpdateRequestTokens(requestID int64, tokensIn, tokensOut *int64, cost *float64) error {
 	_, err := db.sql.Exec(
-		`UPDATE requests SET tokens_in = ?, tokens_out = ? WHERE id = ?`,
-		tokensIn, tokensOut, requestID)
+		`UPDATE requests SET tokens_in = ?, tokens_out = ?, est_cost = ? WHERE id = ?`,
+		tokensIn, tokensOut, cost, requestID)
 	return err
 }
 
@@ -99,7 +103,27 @@ func (db *DB) RateRequest(id int64, up bool) error {
 	return err
 }
 
+// Billed is what the rows of a group that carry a billed cost add up to. Rows
+// recorded before the cost was kept have none: a reader holds them apart, by
+// the tokens the group has beyond CostedIn and CostedOut, rather than
+// mistaking their absence for a price.
+type Billed struct {
+	Cost      float64
+	Costed    int
+	CostedIn  int64
+	CostedOut int64
+}
+
+// billedColumns is the select list that fills a Billed, over a table with
+// est_cost, tokens_in and tokens_out.
+const billedColumns = `COALESCE(SUM(est_cost), 0), COUNT(est_cost),
+	COALESCE(SUM(CASE WHEN est_cost IS NOT NULL THEN tokens_in END), 0),
+	COALESCE(SUM(CASE WHEN est_cost IS NOT NULL THEN tokens_out END), 0)`
+
+func (b *Billed) fields() []any { return []any{&b.Cost, &b.Costed, &b.CostedIn, &b.CostedOut} }
+
 type ProviderMetrics struct {
+	Billed
 	Provider        string
 	Model           string
 	Count           int
@@ -121,16 +145,16 @@ type ProviderMetrics struct {
 // which is what `shhh metrics` reads without a --window.
 func (db *DB) MetricsSummary(since time.Time) ([]ProviderMetrics, error) {
 	return queryRows(db, scanFields(func(m *ProviderMetrics) []any {
-		return []any{
+		return append([]any{
 			&m.Provider, &m.Model, &m.Count, &m.SuccessRate,
 			&m.AvgTTFT, &m.P95TTFT, &m.AvgDuration, &m.P95Duration,
 			&m.TotalTokensIn, &m.TotalTokensOut,
 			&m.ExecCount, &m.ExecSuccessRate,
 			&m.RatedCount, &m.RatingRate,
-		}
+		}, m.fields()...)
 	}), `
 		WITH ranked AS (
-			SELECT provider, model, success, ttft_ms, duration_ms, tokens_in, tokens_out, exit_code, rating,
+			SELECT provider, model, success, ttft_ms, duration_ms, tokens_in, tokens_out, est_cost, exit_code, rating,
 			       PERCENT_RANK() OVER (PARTITION BY provider, model ORDER BY ttft_ms) AS ttft_rank,
 			       PERCENT_RANK() OVER (PARTITION BY provider, model ORDER BY duration_ms) AS dur_rank
 			FROM requests WHERE created_at >= ?
@@ -148,7 +172,8 @@ func (db *DB) MetricsSummary(since time.Time) ([]ProviderMetrics, error) {
 			COUNT(exit_code) as exec_count,
 			AVG(CASE WHEN exit_code IS NOT NULL THEN CAST(CASE WHEN exit_code = 0 THEN 1 ELSE 0 END AS REAL) END) as exec_success_rate,
 			COUNT(rating) as rated_count,
-			AVG(CAST(rating AS REAL)) as rating_rate
+			AVG(CAST(rating AS REAL)) as rating_rate,
+			`+billedColumns+`
 		FROM ranked
 		GROUP BY provider, model
 		ORDER BY count DESC`, observeCutoff(since))
@@ -182,6 +207,7 @@ func (db *DB) MetricsTokensByDay(since time.Time) ([]MetricsDayTokens, error) {
 // action because a request that never answered is not a category of what was
 // done with it — it is the cost of nothing having been done at all.
 type MetricsActionUsage struct {
+	Billed
 	Provider  string
 	Model     string
 	Action    string
@@ -201,14 +227,15 @@ func (db *DB) MetricsByAction(since time.Time) ([]MetricsActionUsage, error) {
 			u       MetricsActionUsage
 			success int
 		)
-		if err := r.Scan(&u.Provider, &u.Model, &u.Action, &success,
-			&u.Count, &u.TokensIn, &u.TokensOut); err != nil {
+		if err := r.Scan(append([]any{&u.Provider, &u.Model, &u.Action, &success,
+			&u.Count, &u.TokensIn, &u.TokensOut}, u.fields()...)...); err != nil {
 			return u, err
 		}
 		u.Success = success != 0
 		return u, nil
 	}, `SELECT provider, model, action, success, COUNT(*),
-		        COALESCE(SUM(tokens_in), 0), COALESCE(SUM(tokens_out), 0)
+		        COALESCE(SUM(tokens_in), 0), COALESCE(SUM(tokens_out), 0),
+		        `+billedColumns+`
 		 FROM requests WHERE created_at >= ?
 		 GROUP BY provider, model, action, success ORDER BY COUNT(*) DESC`, observeCutoff(since))
 }

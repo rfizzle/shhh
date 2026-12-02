@@ -152,7 +152,7 @@ func newMetricsScreen(data metricsData) components.MetricsScreen {
 		count  int
 	)
 	for _, m := range data.Summary {
-		cost, priced := metricsCost(data.Prices, m.Model, m.TotalTokensIn, m.TotalTokensOut)
+		cost, priced, _ := metricsBilled(data.Prices, m.Model, m.Count, m.TotalTokensIn, m.TotalTokensOut, m.Billed)
 		if priced {
 			total += cost
 		}
@@ -176,6 +176,9 @@ func newMetricsScreen(data metricsData) components.MetricsScreen {
 	}
 	if total > 0 {
 		screen.Spend = metricsSpend(total, true)
+	}
+	if n := metricsStandard(data); n > 0 {
+		screen.Subject += " · " + metricsStandardNote(n)
 	}
 	blocks := []components.MetricsBlock{metricsSpendBlock(data, names)}
 	for _, ratio := range metricsRatios {
@@ -261,7 +264,7 @@ func metricsSpendBlock(data metricsData, names map[string]string) components.Met
 		if shares[category] == nil {
 			shares[category] = &share{}
 		}
-		cost, ok := metricsCost(data.Prices, a.Model, &a.TokensIn, &a.TokensOut)
+		cost, ok, _ := metricsBilled(data.Prices, a.Model, a.Count, &a.TokensIn, &a.TokensOut, a.Billed)
 		priced = priced || ok
 		shares[category].cost += cost
 		shares[category].tokens += a.TokensIn + a.TokensOut
@@ -442,6 +445,40 @@ func metricsCost(prices *pricing.Table, model string, tokensIn, tokensOut *int64
 	return in + out, true
 }
 
+// metricsBilled is what a group of count requests cost. The rows that carry a
+// billed cost are summed as they were billed, request by request at the tier
+// each fell in. The rows recorded before that was kept are priced from their
+// tokens at the standard rate, which is how they were always costed; standard
+// says how many, so the report can say so beside the figure.
+func metricsBilled(prices *pricing.Table, model string, count int, tokensIn, tokensOut *int64, b storage.Billed) (cost float64, priced bool, standard int) {
+	cost, priced = b.Cost, b.Costed > 0
+	if tokensIn == nil || tokensOut == nil || count <= b.Costed {
+		return cost, priced, 0
+	}
+	in, out := *tokensIn-b.CostedIn, *tokensOut-b.CostedOut
+	if flat, ok := metricsCost(prices, model, &in, &out); ok {
+		return cost + flat, true, count - b.Costed
+	}
+	return cost, priced, 0
+}
+
+// metricsStandard counts the requests the report priced at the standard rate.
+func metricsStandard(data metricsData) int {
+	total := 0
+	for _, m := range data.Summary {
+		_, _, n := metricsBilled(data.Prices, m.Model, m.Count, m.TotalTokensIn, m.TotalTokensOut, m.Billed)
+		total += n
+	}
+	return total
+}
+
+// metricsStandardNote is the mark on a figure that includes rows nobody billed
+// per request, in words rather than colour.
+func metricsStandardNote(n int) string {
+	return fmt.Sprintf("%s costed at standard rates: recorded before per-request pricing",
+		countOf(n, "request", "requests"))
+}
+
 // metricsSpend is the money column: two decimals where there is a cent to
 // show, and `<$0.01` rather than `$0.00` for a spend too small to round to
 // one — a zero there would read as free.
@@ -519,6 +556,9 @@ func metricsReport(data metricsData) report.Report {
 	if rows := metricsActionRows(data.Actions); len(rows) > 0 {
 		r.Sections = append(r.Sections, report.Section{Header: "BY ACTION", Rows: rows})
 	}
+	if n := metricsStandard(data); n > 0 {
+		r.Notes = append(r.Notes, report.Note{State: report.Skip, Text: metricsStandardNote(n)})
+	}
 	return r
 }
 
@@ -556,7 +596,7 @@ func metricsFigures(m storage.ProviderMetrics, prices *pricing.Table) []report.P
 	add("first token", metricsPair(m.AvgTTFT, m.P95TTFT))
 	add("total", metricsPair(m.AvgDuration, m.P95Duration))
 	add("tokens", metricsTokenPair(m.TotalTokensIn, m.TotalTokensOut))
-	if cost, priced := metricsCost(prices, m.Model, m.TotalTokensIn, m.TotalTokensOut); priced {
+	if cost, priced, _ := metricsBilled(prices, m.Model, m.Count, m.TotalTokensIn, m.TotalTokensOut, m.Billed); priced {
 		add("cost", metricsSpend(cost, true))
 	}
 	return pairs

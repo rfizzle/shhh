@@ -430,6 +430,17 @@ A profile that declares no price at all keeps the built-in step. Spend
 already recorded is never re-costed: a change to a declaration prices the
 requests made after it.
 
+`shhh metrics` reports what a one-shot was billed: the cost its session
+charged each request, at the rate card that request's own prompt fell in, is
+written beside its tokens and summed. A total of tokens cannot know which
+request was long, so the figure is never re-worked from the totals. A
+request recorded before the cost was kept has no bill to sum, so it is priced
+from its tokens at the standard rates, as it always was, and the report says
+so under the table (`N requests costed at standard rates: recorded before
+per-request pricing`; the same count is `standard_rate_requests` on the model
+in `--json`). That mark is the one place a figure is an estimate, it cannot
+turn up for a request made after the change, and past spend is not re-costed.
+
 An endpoint can answer for itself, and about the context window it does. A
 runtime that serves the weights is asked what length it loaded them at, in
 the same request the model picker already makes of it, and that answer
