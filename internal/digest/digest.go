@@ -110,23 +110,42 @@ func Arg(tool, rawArgs string) string {
 			return target
 		}
 	}
-	if tool == "read_file" {
+	if target, ok := toolArgTarget(tool, args); ok {
+		return target
+	}
+	if target := actionToolTarget(tool, args); target != "" {
+		return target
+	}
+	for _, key := range argKeys {
+		if v, ok := args[key].(string); ok && v != "" {
+			return FirstLine(v)
+		}
+	}
+	return FormatArgs(rawArgs)
+}
+
+// toolArgTarget is the subject of a call to a tool whose arguments have a
+// shape of their own. It reports false where the tool is not one of them, or
+// where the arguments that name its subject are absent, and the caller falls
+// back to the flat form.
+func toolArgTarget(tool string, args map[string]any) (string, bool) {
+	switch tool {
+	case "read_file":
 		if p, _ := args["path"].(string); p != "" {
 			start, okS := args["start_line"].(float64)
 			end, okE := args["end_line"].(float64)
 			tail, okT := args["tail_lines"].(float64)
 			switch {
 			case okT:
-				return p + ":last " + strconv.Itoa(int(tail))
+				return p + ":last " + strconv.Itoa(int(tail)), true
 			case okS && okE:
-				return p + ":" + strconv.Itoa(int(start)) + "–" + strconv.Itoa(int(end))
+				return p + ":" + strconv.Itoa(int(start)) + "–" + strconv.Itoa(int(end)), true
 			case okS:
-				return p + ":" + strconv.Itoa(int(start)) + "–"
+				return p + ":" + strconv.Itoa(int(start)) + "–", true
 			}
-			return p
+			return p, true
 		}
-	}
-	if tool == "git" {
+	case "git":
 		// The command a person would have typed, which is the subject here:
 		// `git status`, `git diff HEAD`, `git log internal/agent`. The verb
 		// alone read as a bare enum word in a column of file paths — `status`
@@ -137,35 +156,32 @@ func Arg(tool, rawArgs string) string {
 		if verb, _ := args["verb"].(string); verb != "" {
 			subject := "git " + verb
 			if ref, _ := args["ref"].(string); ref != "" {
-				return subject + " " + ref
+				return subject + " " + ref, true
 			}
 			if paths, ok := args["paths"].([]any); ok && len(paths) > 0 {
 				if p, _ := paths[0].(string); p != "" {
-					return subject + " " + p
+					return subject + " " + p, true
 				}
 			}
-			return subject
+			return subject, true
 		}
-	}
-	if tool == "git_write" {
+	case "git_write":
 		// The row's verb column already carries the write verb (GitVerb), so
 		// the target is what the verb was pointed at and never repeats it: a
 		// commit's subject, a branch's name, the first file a staging named.
-		return gitWriteTarget(args)
-	}
-	if tool == "agent_steer" {
+		return gitWriteTarget(args), true
+	case "agent_steer":
 		// The row is who was redirected and what they were told, in that
 		// order: the name alone would make every steer of a fan-out look
 		// alike, and the message is the point of the call. Bounded to its
 		// first line, marked when there was more; the row clips the rest.
 		if name, _ := args["name"].(string); name != "" {
 			if msg, _ := args["message"].(string); msg != "" {
-				return name + " " + FirstLine(msg)
+				return name + " " + FirstLine(msg), true
 			}
-			return name
+			return name, true
 		}
-	}
-	if tool == "agent_report" {
+	case "agent_report":
 		// A wait on a set is about every agent it names, so the row lists
 		// them joined — `writer-1, writer-2, reviewer-1` — and the row clips
 		// a long set as it clips any long target.
@@ -181,18 +197,10 @@ func Arg(tool, rawArgs string) string {
 			}
 		}
 		if len(names) > 0 {
-			return strings.Join(names, ", ")
+			return strings.Join(names, ", "), true
 		}
 	}
-	if target := actionToolTarget(tool, args); target != "" {
-		return target
-	}
-	for _, key := range argKeys {
-		if v, ok := args[key].(string); ok && v != "" {
-			return FirstLine(v)
-		}
-	}
-	return FormatArgs(rawArgs)
+	return "", false
 }
 
 // GateSubject is what a quality-gate row is about before the suite's own name

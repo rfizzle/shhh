@@ -45,10 +45,6 @@ linters:
       - linters: [gocognit, nestif]
         path: _test\.go$
       # Cognitive complexity over 50, one rule per function.
-      # The digest of a tool argument: every known tool's shape handled in one function.
-      - linters: [gocognit]
-        path: ^internal/digest/digest\.go$
-        text: 'func `Arg`'
       # Report block validation: every block kind checked in one switch.
       - linters: [gocognit]
         path: ^internal/reports/block\.go$
