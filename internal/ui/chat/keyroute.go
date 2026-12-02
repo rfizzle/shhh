@@ -174,25 +174,15 @@ func (m Model) updateKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd, bool) {
 	// Every other mode. Which of them the state is in, whether it answers
 	// the quit chord itself and what it does with the key are all the
 	// register's answer now, so a mode added to it is routed without a
-	// rung of its own here (overlay.go).
+	// rung of its own here (overlay.go). The agent manager and a child
+	// agent's routed approval are rows of it too, standing over the state
+	// rather than in it (keyHolder).
 	//
 	// A draining retry countdown is one of them: it owns the keyboard the
 	// way the confirm prompt does — nothing is streaming, the input is
 	// not live, and the wait offers two keys that both end it.
-	if o := overlayFor(m.state); o != nil && o.place != placeFloating {
+	if o := m.keyHolder(); o != nil {
 		return answered(m.routeOverlay(o, msg))
-	}
-	// The agent manager and a child agent's routed approval cover
-	// whatever mode the state is in, so they are found on the session
-	// rather than in it (coverOverlay). Both take over the bottom panel
-	// and defer to the parent's own prompts above; like every other
-	// decision that arrives unbidden the child's ask is inert until the
-	// handover gives it the keyboard, which is why the ask is only
-	// reached while the keyboard is held.
-	if m.agentList != nil || m.interrupt.held {
-		if o := m.coverOverlay(); o != nil {
-			return answered(m.routeOverlay(o, msg))
-		}
 	}
 	// The backlog chord (todostate.go). It is read here, where the draft's
 	// own chords are, and ahead of them only in the source: the register

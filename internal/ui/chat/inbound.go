@@ -210,7 +210,7 @@ func (m *Model) openHeldLine() tea.Cmd {
 	if len(m.inbound.held) == 0 || m.state == stateInboundHold {
 		return nil
 	}
-	if m.state.isSurface() || m.interruptShowing() || m.coverOverlay() != nil ||
+	if m.state.isSurface() || m.interruptShowing() || m.overRow(overPanel) != nil ||
 		m.attachedTo != "" || strings.TrimSpace(m.input.Value()) != "" {
 		return nil
 	}

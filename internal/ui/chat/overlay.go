@@ -198,7 +198,25 @@ type mode struct {
 	// nothing else — one pointer each, with no return state or confirm of
 	// its own beside it.
 	holds bool
+	// over places the mode over whatever state is below it, found on the
+	// session rather than in the state: the agent manager and a child's routed
+	// ask cover the panel (overPanel), the memory prompt replaces the approval
+	// card's body (overCard). Unset is a mode the state names.
+	over overKind
 }
+
+// overKind is the one thing a row declares to stand over the state: what of the
+// state it takes. The zero value is a mode the state names, which is every row
+// of the table.
+type overKind int
+
+const (
+	_ overKind = iota
+	// overPanel covers the bottom panel, whatever the state was showing there.
+	overPanel
+	// overCard replaces the body of the card the state is showing.
+	overCard
+)
 
 // heldScreens is the state of every screen a register row holds, keyed by
 // that row's state (mode.holds). It exists so a screen joining the register
@@ -719,10 +737,12 @@ func buildOverlays(screens []screenSpec) map[state]*mode {
 // whatever mode the state is in — a child's ask and the agent manager cover
 // the panel, the memory prompt replaces the approval card's body — so each
 // used to be a hand-written check in the five places a state constant is
-// read. They are rows like the rest now; what differs is only how they are
-// found, which is coverOverlay rather than the state.
+// read. They are rows like the rest now, and each says it stands over the
+// state (mode.over); what differs is only how they are found, which is
+// overRows rather than the state.
 func agentListMode() *mode {
 	return &mode{
+		over:    overPanel,
 		place:   placePanel,
 		lines:   panelRows((Model).agentListLines),
 		keys:    (Model).updateAgentList,
@@ -734,6 +754,7 @@ func agentListMode() *mode {
 
 func memoryAskMode() *mode {
 	return &mode{
+		over:  overCard,
 		place: placePanel,
 		lines: panelRows((Model).memoryAskLines),
 		keys:  (Model).updateMemoryAsk,
@@ -745,6 +766,7 @@ func memoryAskMode() *mode {
 // draws it and the keys answer it.
 func childAskMode(ask *subagent.Ask) *mode {
 	return &mode{
+		over:  overPanel,
 		place: placePanel,
 		lines: panelRows(func(m Model) []string { return m.childAskPanelLines(ask) }),
 		keys: func(m Model, key tea.KeyPressMsg) (tea.Model, tea.Cmd) {
@@ -800,7 +822,7 @@ func overlays() map[state]*mode {
 
 // doorRows are the rows a command or a rail door can be declared on: the
 // register's, the agent manager's — a row the state cannot name
-// (coverOverlay) — and one per tab of the reading, since one state is opened
+// (overRows) — and one per tab of the reading, since one state is opened
 // by all of those.
 func doorRows(table map[state]*mode) []*mode {
 	rows := append([]*mode{agentListMode()}, readingTabRows()...)
@@ -816,24 +838,59 @@ func overlayFor(s state) *mode {
 	return overlays()[s]
 }
 
-// coverOverlay is the mode covering whatever the state is showing: the agent
-// manager, a child's routed ask, or nothing. Both are found on the model
-// rather than in the state because both can be up over any of it — children
-// only exist while the parent's turn is in flight, which is exactly when the
-// state is busy saying something else.
-func (m Model) coverOverlay() *mode {
+// overRows are the rows that stand over the state (mode.over), in the order
+// they take a key: the agent manager, a child's routed ask, the memory prompt.
+// They are found on the model rather than in the state because each can be up
+// over any of it — children only exist while the parent's turn is in flight,
+// which is exactly when the state is busy saying something else. Only the rows
+// that are up are returned.
+func (m Model) overRows() []*mode {
+	var rows []*mode
 	if m.agentList != nil {
-		return agentListMode()
+		rows = append(rows, agentListMode())
 	}
 	if ask := m.activeChildAsk(); ask != nil {
-		return childAskMode(ask)
+		rows = append(rows, childAskMode(ask))
+	}
+	if m.memoryAsk != nil {
+		rows = append(rows, memoryAskMode())
+	}
+	return rows
+}
+
+// overRow is the row of one kind that is up over the state, or nil. The
+// panel's kind is the agent manager or a child's routed ask, which cover
+// whatever the state is showing; the card's is the memory prompt, which
+// replaces the approval card's body, so it is resolved where the card's keys
+// and rows are and nowhere else.
+func (m Model) overRow(kind overKind) *mode {
+	for _, o := range m.overRows() {
+		if o.over == kind {
+			return o
+		}
 	}
 	return nil
 }
 
-// panelCovered reports that a cover overlay owns the panel's rows whatever
-// the state under it was showing. It is a question of its own rather than
-// "coverOverlay returned something" because the frame holds a cover back from
+// keyHolder is the row the key goes to once the decision card has had its
+// say: the state's own row, or failing that the manager or a child's ask,
+// which take over the bottom panel and defer to the parent's own prompts. Like
+// every decision that arrives unbidden the child's ask is inert until the
+// handover gives it the keyboard, which is why it is only reached while the
+// keyboard is held.
+func (m Model) keyHolder() *mode {
+	if o := overlayFor(m.state); o != nil && o.place != placeFloating {
+		return o
+	}
+	if m.agentList != nil || m.interrupt.held {
+		return m.overRow(overPanel)
+	}
+	return nil
+}
+
+// panelCovered reports that a row over the state owns the panel's rows
+// whatever the state under it was showing. It is a question of its own rather
+// than "overRow returned something" because the frame holds a cover back from
 // drawing without handing the rows to what is under it: a manager the frame
 // is covering still takes the panel away from the completion menu below.
 func (m Model) panelCovered() bool {
@@ -841,16 +898,6 @@ func (m Model) panelCovered() bool {
 		return true
 	}
 	return m.activeChildAsk() != nil && !m.decisionUngated()
-}
-
-// askOverlay is the memory prompt when one is open. It replaces the approval
-// card's body rather than covering the panel, so it is resolved where the
-// card's keys and rows are and nowhere else.
-func (m Model) askOverlay() overlay {
-	if m.memoryAsk != nil {
-		return memoryAskMode()
-	}
-	return nil
 }
 
 // routeOverlay hands a key to a mode and carries out what the mode asked

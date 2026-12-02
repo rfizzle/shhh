@@ -63,7 +63,7 @@ func (m Model) updateConfirmRun(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	// A memory proposal confirms through its own prompt, not the card. It is
 	// a row of the register like every other mode (overlay.go) rather than
 	// the hand check it was in each of the five places a state is read.
-	if o := m.askOverlay(); o != nil {
+	if o := m.overRow(overCard); o != nil {
 		next, act := o.Update(m, msg)
 		return next, act.run
 	}

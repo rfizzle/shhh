@@ -1772,7 +1772,7 @@ func (m Model) confirmLines() []string {
 	width := m.contentWidth()
 	// The queue strip sits above whichever surface is asking.
 	strip := m.approval.strip.View(width)
-	if o := m.askOverlay(); o != nil {
+	if o := m.overRow(overCard); o != nil {
 		return append(strip, o.Lines(m, width, 0)...)
 	}
 	if l := m.approval.list; l != nil {
@@ -1863,14 +1863,14 @@ func (m Model) resolvePanel() panelBody {
 		testHookRenderPanel()
 	}
 	// The agent manager and a routed child ask cover whatever surface the
-	// state was showing (coverOverlay, overlay.go), so they are rendered here
+	// state was showing (overRow, overlay.go), so they are rendered here
 	// once and both the row count and the draw read the same rows. Neither
 	// can cover the prompt frame — the frame yields the panel to them — so a
 	// frame that is showing renders neither.
 	showingFrame := m.frameShowing()
 	var cover []string
 	if !showingFrame {
-		if c := m.coverOverlay(); c != nil {
+		if c := m.overRow(overPanel); c != nil {
 			cover = c.Lines(m, m.contentWidth(), 0)
 		}
 	}

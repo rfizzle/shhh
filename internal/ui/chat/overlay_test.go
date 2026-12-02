@@ -320,3 +320,31 @@ func TestOverlayPaneScreensKeepTheirRows(t *testing.T) {
 		t.Errorf("the steps tab's PLAN door is %v", also)
 	}
 }
+
+// The rows that stand over the state declare it, and the session finds each by
+// the kind of the state it takes: the manager covers the panel and the memory
+// prompt replaces the card's body, so neither is found as the other.
+func TestOverRows_EachIsFoundByWhatItTakes(t *testing.T) {
+	var m Model
+	if m.overRow(overPanel) != nil || m.overRow(overCard) != nil || m.keyHolder() != nil {
+		t.Fatal("a session with nothing over its state found a row")
+	}
+	m.agentList = &components.AgentList{}
+	if o := m.overRow(overPanel); o == nil || o.over != overPanel || o.command != "/agents" {
+		t.Errorf("the agent manager was not the row over the panel: %+v", o)
+	}
+	if m.overRow(overCard) != nil {
+		t.Error("the agent manager was found as a card's body")
+	}
+	if o := m.keyHolder(); o == nil || o.command != "/agents" {
+		t.Errorf("an open manager did not hold the key: %+v", o)
+	}
+	m.agentList = nil
+	m.memoryAsk = &components.NoteSelect{}
+	if o := m.overRow(overCard); o == nil || o.over != overCard {
+		t.Errorf("the memory prompt was not the row over the card: %+v", o)
+	}
+	if m.overRow(overPanel) != nil {
+		t.Error("the memory prompt was found as a panel cover")
+	}
+}
