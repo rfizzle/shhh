@@ -702,35 +702,7 @@ func todoVerb(root string, args []string) (string, error) {
 		if title == "" {
 			return "", usage
 		}
-		// An item typed at the command line takes every field's default,
-		// which is what the profile is for: nothing here decides what a
-		// new item is called or how big it is.
-		profile := todoProfile()
-		it := todo.Item{
-			Slug:    todo.Slugify(title),
-			Title:   title,
-			Fields:  map[string]string{},
-			Created: time.Now().Format("2006-01-02"),
-			Body:    todoTemplate,
-			Profile: profile,
-		}
-		for _, f := range profile.Fields {
-			if f.Orders() {
-				it.Priority = todo.Priority(f.Default)
-				continue
-			}
-			if f.Default != "" {
-				it.Fields[f.Name] = f.Default
-			}
-		}
-		path, err := todo.Create(profile, root, it)
-		if err != nil {
-			return "", err
-		}
-		return report.Report{Sections: []report.Section{{Rows: []report.Row{
-			report.Done("added", it.Slug+" · "+doctor.JoinDetail(todoFieldDetail(it), string(it.Priority))),
-			{State: report.Run, Subject: "fill in the criteria", Detail: "/todo edit " + it.Slug, Body: []string{path}},
-		}}}}.String(), nil
+		return todoAdd(root, title)
 	case "block":
 		if slug == "" {
 			return "", usage
@@ -771,23 +743,7 @@ func todoVerb(root string, args []string) (string, error) {
 		if slug == "" {
 			return "", usage
 		}
-		if err := todoHeld(root, slug); err != nil {
-			return "", err
-		}
-		to, err := todo.Archive(root, slug, "")
-		if err != nil {
-			return "", err
-		}
-		rows := []report.Row{report.Done("archived", slug+" → "+to)}
-		// Archiving by hand is one of the two ways a sprint's last
-		// slug is accounted for, so the close is checked here as well
-		// as at the end of a run.
-		if closed, err := todo.CloseSprintIfDone(todoProfile(), root, liveSprintSpend(root)); err != nil {
-			rows = append(rows, report.Row{State: report.Warn, Subject: "the sprint could not be closed", Detail: err.Error()})
-		} else if closed != "" {
-			rows = append(rows, report.Done("sprint closed", closed))
-		}
-		return report.Report{Sections: []report.Section{{Rows: rows}}}.String(), nil
+		return todoDone(root, slug)
 	case "sprint":
 		return todoSprintManage(root, s, args[1:])
 	case "drop":
@@ -803,6 +759,60 @@ func todoVerb(root string, args []string) (string, error) {
 		return report.Report{Sections: []report.Section{{Rows: []report.Row{report.Done("dropped", slug+" · the file is deleted")}}}}.String(), nil
 	}
 	return "", usage
+}
+
+// todoAdd files a new item typed at the command line.
+func todoAdd(root, title string) (string, error) {
+	// An item typed at the command line takes every field's default,
+	// which is what the profile is for: nothing here decides what a
+	// new item is called or how big it is.
+	profile := todoProfile()
+	it := todo.Item{
+		Slug:    todo.Slugify(title),
+		Title:   title,
+		Fields:  map[string]string{},
+		Created: time.Now().Format("2006-01-02"),
+		Body:    todoTemplate,
+		Profile: profile,
+	}
+	for _, f := range profile.Fields {
+		if f.Orders() {
+			it.Priority = todo.Priority(f.Default)
+			continue
+		}
+		if f.Default != "" {
+			it.Fields[f.Name] = f.Default
+		}
+	}
+	path, err := todo.Create(profile, root, it)
+	if err != nil {
+		return "", err
+	}
+	return report.Report{Sections: []report.Section{{Rows: []report.Row{
+		report.Done("added", it.Slug+" · "+doctor.JoinDetail(todoFieldDetail(it), string(it.Priority))),
+		{State: report.Run, Subject: "fill in the criteria", Detail: "/todo edit " + it.Slug, Body: []string{path}},
+	}}}}.String(), nil
+}
+
+// todoDone archives an item by hand.
+func todoDone(root, slug string) (string, error) {
+	if err := todoHeld(root, slug); err != nil {
+		return "", err
+	}
+	to, err := todo.Archive(root, slug, "")
+	if err != nil {
+		return "", err
+	}
+	rows := []report.Row{report.Done("archived", slug+" → "+to)}
+	// Archiving by hand is one of the two ways a sprint's last
+	// slug is accounted for, so the close is checked here as well
+	// as at the end of a run.
+	if closed, err := todo.CloseSprintIfDone(todoProfile(), root, liveSprintSpend(root)); err != nil {
+		rows = append(rows, report.Row{State: report.Warn, Subject: "the sprint could not be closed", Detail: err.Error()})
+	} else if closed != "" {
+		rows = append(rows, report.Done("sprint closed", closed))
+	}
+	return report.Report{Sections: []report.Section{{Rows: rows}}}.String(), nil
 }
 
 // todoHeld refuses a verb that would change an item a run has in flight.

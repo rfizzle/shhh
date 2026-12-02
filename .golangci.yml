@@ -45,10 +45,6 @@ linters:
       - linters: [gocognit, nestif]
         path: _test\.go$
       # Cognitive complexity over 50, one rule per function.
-      # The /todo subcommands: every verb carried out in one switch.
-      - linters: [gocognit]
-        path: ^internal/cli/todo\.go$
-        text: 'func `todoVerb`'
       # The digest of a tool argument: every known tool's shape handled in one function.
       - linters: [gocognit]
         path: ^internal/digest/digest\.go$
