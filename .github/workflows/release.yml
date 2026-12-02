@@ -123,6 +123,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          # The Scoop bucket's token (.goreleaser.yml, scoops). Absent, the
+          # manifest is built and not published.
+          SCOOP_BUCKET_TOKEN: ${{ secrets.SCOOP_BUCKET_TOKEN }}
           SHHH_SANDBOX_IMAGE: ${{ needs.image.outputs.ref }}
           # The darwin binaries' signing identity and notary credentials
           # (.goreleaser.yml, notarize). Absent, the release still builds,
