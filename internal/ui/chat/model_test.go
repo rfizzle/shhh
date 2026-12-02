@@ -1282,6 +1282,10 @@ func TestNewSession_TakesEveryHeldScreenWithIt(t *testing.T) {
 	}
 	for _, s := range held {
 		name := overlays()[s].command
+		if s == stateReading {
+			// The reading has a command per tab; any of them puts it up.
+			name = readingTabs()[tabTurns].command
+		}
 		c, ok := commands()[name]
 		if !ok || c.open == nil {
 			t.Fatalf("state %d holds a screen and no command opens it", s)
@@ -1338,7 +1342,7 @@ func TestHeldScreensAreEachModelsOwn(t *testing.T) {
 	steps := &components.StepsScreen{}
 	a := heldScreens(nil).with(stateSteps, steps)
 	b := a.without(stateSteps)
-	c := a.with(stateTurns, &components.TurnsScreen{})
+	c := a.with(stateReading, &readingScreen{held: map[readingTab]any{tabTurns: &components.TurnsScreen{}}})
 	if a.steps() != steps || a.turns() != nil {
 		t.Fatalf("the original moved under its copies: %v", a)
 	}

@@ -694,6 +694,22 @@ var Sources = SourcesKeys{
 	Back: bind("esc", "back", "esc"),
 }
 
+// TabsKeys are the reading screen's own: the one key that moves between its
+// tabs, the screens the session's reading commands open. Every other key on it
+// is the tab's, so the reading spends nothing a tab already answers. It is
+// `tab`, the keystroke a tab strip has in the vocabulary, and shift+tab walks
+// the strip the other way. They are two bindings rather than a pair because
+// the model picker already reads that pair the other way round (Select.Flow).
+type TabsKeys struct {
+	Next Binding
+	Prev Binding
+}
+
+var Tabs = TabsKeys{
+	Next: bind("tab", "the next tab", "tab"),
+	Prev: bind("shift+tab", "the tab before", "shift+tab"),
+}
+
 // NotesKeys are the notes screen's own — the session's shared notebook. It
 // is a takeover in the chat like the sources screen, so its way out goes
 // back to the prompt rather than quitting.

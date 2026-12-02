@@ -135,9 +135,9 @@ func TestTurns_APausedTurnKeepsItsFigures(t *testing.T) {
 func TestTurnsScreen_EnterOpensTheTurnsReviewAndComesBack(t *testing.T) {
 	m := turnsModel(t)
 	m.changes.Add(1, changeset.Record{Path: "loop.go", AfterExists: true, After: "const limit = 50\n"})
-	opened, _ := m.openTurns()
+	opened, _ := m.openReadingTab(tabTurns)
 	m = opened.(Model)
-	if m.state != stateTurns || !m.inspectorHidden() {
+	if !onTab(m, tabTurns) || !m.inspectorHidden() {
 		t.Fatalf("/turns should take the screen over the rail, got state %d", m.state)
 	}
 	for _, k := range []tea.KeyPressMsg{{Code: tea.KeyDown}, {Code: tea.KeyDown}, {Code: tea.KeyEnter}} {
@@ -148,22 +148,22 @@ func TestTurnsScreen_EnterOpensTheTurnsReviewAndComesBack(t *testing.T) {
 		t.Fatalf("enter on turn 1 should review it, got state %d, turn %d", m.state, m.reviewTurnN)
 	}
 	back, _ := m.closeReview()
-	if m = back.(Model); m.state != stateTurns || m.screens.turns() == nil {
+	if m = back.(Model); !onTab(m, tabTurns) || m.screens.turns() == nil {
 		t.Fatalf("leaving the review should come back to the turns, got state %d", m.state)
 	}
 	gone, _ := m.updateTurns(tea.KeyPressMsg{Code: tea.KeyEscape})
-	if m = gone.(Model); m.state == stateTurns || m.screens.turns() != nil {
+	if m = gone.(Model); m.state == stateReading || m.screens.turns() != nil {
 		t.Fatalf("esc should leave the screen, got state %d", m.state)
 	}
 }
 
 // Enter on a turn that changed nothing does nothing: the offer is grey.
 func TestTurnsScreen_EnterOnATurnThatWroteNothingStays(t *testing.T) {
-	opened, _ := turnsModel(t).openTurns()
+	opened, _ := turnsModel(t).openReadingTab(tabTurns)
 	m := opened.(Model)
 	next, _ := m.updateTurns(tea.KeyPressMsg{Code: tea.KeyDown})
 	next, _ = next.(Model).updateTurns(tea.KeyPressMsg{Code: tea.KeyEnter})
-	if m = next.(Model); m.state != stateTurns {
+	if m = next.(Model); !onTab(m, tabTurns) {
 		t.Fatalf("enter on a turn with nothing to review left the screen, state %d", m.state)
 	}
 }
@@ -172,8 +172,8 @@ func TestTurnsScreen_EnterOnATurnThatWroteNothingStays(t *testing.T) {
 func TestTurnsScreen_NoTurnsSaysSo(t *testing.T) {
 	m := inspectorModel(t, 160, 50)
 	m.transcript, m.turnCount = nil, 0
-	next, _ := m.openTurns()
-	if m = next.(Model); m.state == stateTurns {
+	next, _ := m.openReadingTab(tabTurns)
+	if m = next.(Model); m.state == stateReading {
 		t.Fatal("/turns opened over a session with no turns")
 	}
 }

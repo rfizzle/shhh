@@ -486,6 +486,7 @@ func movable() []namedGroup {
 		{"preview", reflect.ValueOf(&Preview).Elem()},
 		{"screen", reflect.ValueOf(&Screen).Elem()},
 		{"sources", reflect.ValueOf(&Sources).Elem()},
+		{"tabs", reflect.ValueOf(&Tabs).Elem()},
 		{"notes", reflect.ValueOf(&Notes).Elem()},
 		{"backlog", reflect.ValueOf(&Backlog).Elem()},
 		{"sprint", reflect.ValueOf(&Sprint).Elem()},

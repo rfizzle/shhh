@@ -1,0 +1,288 @@
+package chat
+
+// The reading screen (docs/interface/surfaces.md#the-reading-screen): the
+// screens that only read the session, as the tabs of one takeover. Each used
+// to be a state, a register row and a door of its own, and going from one to
+// the next was an esc and a command; now each command is a deep link that
+// opens the one screen on its tab, and a key moves along the strip.
+//
+// A tab keeps what was its own: its body, its keys, its [enter] and where
+// that comes back to. What the reading adds is the strip over the tab, the
+// key that walks it, and the one esc that leaves from any tab. A tab is built
+// the first time it is put in front during an opening, the way each screen
+// was built once per opening, and is kept until the reading closes.
+
+import (
+	"fmt"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/rfizzle/shhh/internal/ui/components"
+	"github.com/rfizzle/shhh/internal/ui/keys"
+)
+
+// readingTab is one tab, in the order the strip draws them.
+type readingTab int
+
+const (
+	tabTurns readingTab = iota
+	readingTabCount
+)
+
+// readingTabSpec is one tab of the reading: what it is called, whether this
+// session has it, how it is built and drawn, how it answers a key, and the
+// rail block that opens the reading on it.
+type readingTabSpec struct {
+	// label names the tab on the strip and on the line left where the draft
+	// was.
+	label string
+	// offered reports that the session has the tab at all; nil is every
+	// session.
+	offered func(Model) bool
+	// build is the tab's screen as the session stands, or the sentence saying
+	// why there is nothing to read.
+	build func(Model) (any, string)
+	// draw renders the tab's screen into the rows under the strip.
+	draw func(m Model, width, height int) []string
+	// keys answers a key on the tab in front; the tab's own esc closes the
+	// whole reading.
+	keys func(m Model, msg tea.KeyPressMsg) (tea.Model, tea.Cmd)
+	// command is the command whose job is opening the reading on this tab,
+	// and the one a click on door runs.
+	command string
+	// door is the rail block whose heading and fold marker open the reading
+	// on this tab, and doorAlso the blocks that share that door; "" is none.
+	door     string
+	doorAlso []string
+}
+
+// readingTabs is the reading's table, indexed by tab. It is a function and
+// not a variable for the reason the screens' table is: the rows name the
+// session's own methods.
+func readingTabs() [readingTabCount]readingTabSpec {
+	return [readingTabCount]readingTabSpec{
+		tabTurns: {label: "turns", command: "/turns", door: components.RailTurn,
+			build: Model.turnsTab, draw: sizedTab[components.TurnsScreen](tabTurns), keys: Model.updateTurns},
+	}
+}
+
+// readingScreen is the reading while it is up: the tabs its strip offers, the
+// one in front, and each tab built this opening — its screen, or the sentence
+// a tab with nothing to read says in its place.
+type readingScreen struct {
+	tabs   []readingTab
+	at     readingTab
+	held   map[readingTab]any
+	notice map[readingTab]string
+}
+
+func (h heldScreens) reading() *readingScreen {
+	return heldAs[readingScreen](h, stateReading)
+}
+
+// heldTab is the screen a tab of the reading holds, or nil while the reading
+// is down or the tab is unbuilt.
+func heldTab[T any](h heldScreens, t readingTab) *T {
+	r := h.reading()
+	if r == nil {
+		return nil
+	}
+	v, _ := r.held[t].(*T)
+	return v
+}
+
+// openReadingTab is a reading command: the reading on its tab, or the line
+// saying there is nothing there to read.
+func (m Model) openReadingTab(t readingTab) (tea.Model, tea.Cmd) {
+	screen, notice := readingTabs()[t].build(m)
+	if notice != "" {
+		return m.systemNotice(notice)
+	}
+	return m.openReadingOn(t, screen)
+}
+
+// openReading is a reading command's open in the command table: the deep
+// link to its tab.
+func openReading(t readingTab) func(Model, []string) (tea.Model, tea.Cmd) {
+	return func(m Model, _ []string) (tea.Model, tea.Cmd) { return m.openReadingTab(t) }
+}
+
+// openReadingOn puts the reading up with screen in front on tab t, or puts it
+// in front of the reading already up — the way one tab's [enter] opens
+// another's row.
+func (m Model) openReadingOn(t readingTab, screen any) (tea.Model, tea.Cmd) {
+	r := m.screens.reading()
+	if r == nil {
+		r = &readingScreen{held: map[readingTab]any{}, notice: map[readingTab]string{}}
+		specs := readingTabs()
+		for tab := range readingTabCount {
+			if offered := specs[tab].offered; tab == t || offered == nil || offered(m) {
+				r.tabs = append(r.tabs, tab)
+			}
+		}
+		m.screens = m.screens.with(stateReading, r)
+	}
+	if h, ok := screen.(interface{ SetHost([]components.KeyOffer) }); ok {
+		h.SetHost(readingHostKeys())
+	}
+	r.held[t], r.at = screen, t
+	delete(r.notice, t)
+	if m.state != stateReading {
+		m.enterSurface(stateReading)
+	}
+	return m, nil
+}
+
+// readingHostKeys are the reading's own keys, which a tab's register lists
+// under its own: the strip's two.
+func readingHostKeys() []components.KeyOffer {
+	return []components.KeyOffer{components.Offer(keys.Tabs.Next), components.Offer(keys.Tabs.Prev)}
+}
+
+// stepReadingTab puts the next tab along the strip in front, building it the
+// first time it is.
+func (m Model) stepReadingTab(step int) (tea.Model, tea.Cmd) {
+	r := m.screens.reading()
+	i := 0
+	for j, t := range r.tabs {
+		if t == r.at {
+			i = j
+		}
+	}
+	next := r.tabs[(i+step+len(r.tabs))%len(r.tabs)]
+	_, built := r.held[next]
+	if _, said := r.notice[next]; !built && !said {
+		screen, notice := readingTabs()[next].build(m)
+		if notice != "" {
+			r.notice[next] = notice
+			r.at = next
+			return m, nil
+		}
+		return m.openReadingOn(next, screen)
+	}
+	r.at = next
+	return m, nil
+}
+
+// updateReading routes a key: the strip's keys move it, and every other key
+// is the tab's own. A tab with nothing to read answers only its way out.
+func (m Model) updateReading(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	r := m.screens.reading()
+	if r == nil {
+		return m.closeReading()
+	}
+	switch {
+	case keys.Match(msg, keys.Tabs.Next):
+		return m.stepReadingTab(1)
+	case keys.Match(msg, keys.Tabs.Prev):
+		return m.stepReadingTab(-1)
+	}
+	if _, built := r.held[r.at]; !built {
+		if keys.Match(msg, keys.Screen.Quit) {
+			return m.closeReading()
+		}
+		return m, nil
+	}
+	return readingTabs()[r.at].keys(m, msg)
+}
+
+// closeReading hands the screen back to the turn from whichever tab is in
+// front, the way each tab's esc does and the way the rail cell that opened it
+// does.
+func (m Model) closeReading() (tea.Model, tea.Cmd) {
+	m.screens = m.screens.without(stateReading)
+	m.leaveSurface()
+	m.syncViewport()
+	return m, nil
+}
+
+// readingShowing is a door's showing: the tab's screen while the reading has
+// it in front.
+func readingShowing(t readingTab) func(Model) any {
+	return func(m Model) any {
+		r := m.screens.reading()
+		if m.state != stateReading || r == nil || r.at != t || r.held[t] == nil {
+			return nil
+		}
+		return r.held[t]
+	}
+}
+
+// readingDoorRows are the reading's rail doors as register rows of their own,
+// one per tab with a door, for the tables derived from the register: a door
+// opens the reading on its tab, and the cell that opened it closes the
+// reading.
+func readingDoorRows() []*mode {
+	var rows []*mode
+	for t, spec := range readingTabs() {
+		if spec.door == "" {
+			continue
+		}
+		tab := readingTab(t)
+		rows = append(rows, &mode{
+			command:  spec.command,
+			door:     &surfaceDoor{spec.door, railDoor{func(m Model) (tea.Model, tea.Cmd) { return m.openReadingTab(tab) }, readingShowing(tab), Model.closeReading}},
+			doorAlso: spec.doorAlso,
+		})
+	}
+	return rows
+}
+
+// readingLines draws the strip and, under it, the tab in front.
+func (m Model) readingLines(width, height int) []string {
+	r := m.screens.reading()
+	if r == nil {
+		return nil
+	}
+	lines := []string{m.readingStrip(r).View(width)}
+	if notice, ok := r.notice[r.at]; ok {
+		return append(lines, "", sty.SystemMsg.Render(components.Clip(notice, width)))
+	}
+	return append(lines, readingTabs()[r.at].draw(m, width, max(height-1, 1))...)
+}
+
+// readingStrip is the question card's tab strip over the reading's tabs, its
+// tail saying where the reader stands in words.
+func (m Model) readingStrip(r *readingScreen) components.TabStrip {
+	var s components.TabStrip
+	for i, t := range r.tabs {
+		s.Tabs = append(s.Tabs, components.Tab{Label: m.readingTabName(t)})
+		if t == r.at {
+			s.At = i
+		}
+	}
+	s.Tail = fmt.Sprintf("%d of %d", s.At+1, len(r.tabs))
+	return s
+}
+
+// readingTabName is a tab's name as the reading states it.
+func (m Model) readingTabName(t readingTab) string {
+	return readingTabs()[t].label
+}
+
+// renderReadingHint is the one line the reading leaves where the draft box
+// was: the tab in front, and the key to the next.
+func (m Model) renderReadingHint() []hintSeg {
+	name := ""
+	if r := m.screens.reading(); r != nil {
+		name = m.readingTabName(r.at)
+	}
+	return paneHint(name, seg(keys.Tabs.Next))
+}
+
+// sizedTab is sizedPane for a tab: it sizes the tab's held screen to the
+// rows under the strip on every paint.
+func sizedTab[T any, P interface {
+	*T
+	SetSize(width, height int)
+	View(width int) string
+}](t readingTab) func(m Model, width, height int) []string {
+	return func(m Model, width, height int) []string {
+		held := P(heldTab[T](m.screens, t))
+		if held == nil {
+			return nil
+		}
+		held.SetSize(width, height)
+		return strings.Split(held.View(width), "\n")
+	}
+}

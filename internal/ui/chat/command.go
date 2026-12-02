@@ -898,7 +898,7 @@ default [level]   show or persist the level new sessions start on (provider.reas
 			slash: &slashCommand{desc: "every turn the session has run, as its close row reads it, each one's review a key away",
 				help: `every turn the session has run on one screen, newest first: how it ended, its steps, tools, time and spend, what it changed, its commit and its checks' verdict — the figures its close row drew, beside the close itself — with the turn in flight on top. [enter] opens a turn's review where it changed files. A turn from an ended sitting shows its files and says its figures were not kept. It reads and changes nothing`},
 			bare: true,
-			open: bareOpen(Model.openTurns)},
+			open: openReading(tabTurns)},
 		// Every alert the session has had, as the rail reads it. It reads
 		// and changes nothing, so it is not idleOnly: mid-turn is when
 		// somebody asks what has been failing and what fixed it (alerts.go).

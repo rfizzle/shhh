@@ -95,12 +95,21 @@ func chatScreens() []screenSpec {
 			draw: sizedPane(heldScreens.steps), row: stepsScreenRow()},
 		{state: stateReadings, command: "/readings", surface: keys.NoSurface, place: placePane, held: true,
 			draw: sizedPane(heldScreens.readings), row: readingsScreenRow()},
-		{state: stateTurns, command: "/turns", surface: keys.NoSurface, place: placePane, held: true,
-			draw: sizedPane(heldScreens.turns), row: turnsScreenRow()},
 		{state: stateAlerts, command: "/alerts", surface: keys.NoSurface, place: placePane, held: true,
 			draw: sizedPane(heldScreens.alerts), row: alertsScreenRow()},
 		{state: stateSpend, command: "/stats", surface: keys.NoSurface, place: placePane, held: true,
 			draw: sizedPane(heldScreens.spend), row: spendScreenRow()},
+		// The reading: the screens that only read the session, as the tabs
+		// of one takeover, each command a deep link to its tab
+		// (readingscreen.go). It answers the quit chord itself, so a tab that
+		// never answered it keeps not answering it.
+		{state: stateReading, surface: keys.OnReadingScreen, place: placePane, held: true,
+			draw: (Model).readingLines,
+			row: mode{
+				ownsQuit: true,
+				hint:     (Model).renderReadingHint,
+				keys:     (Model).updateReading,
+			}},
 		// The rail in full: the door on the rail's foot line, drawn over the
 		// rail as it reads at each paint (rail.go).
 		{state: stateRail, command: "/rail", surface: keys.NoSurface, place: placePane, held: true,
@@ -251,14 +260,6 @@ func readingsScreenRow() mode {
 		hint: (Model).renderReadingsHint,
 		keys: (Model).updateReadings,
 		door: &surfaceDoor{components.RailSummary, railDoor{Model.openReadings, readingsShowing, Model.closeReadingsScreen}},
-	}
-}
-
-func turnsScreenRow() mode {
-	return mode{
-		hint: (Model).renderTurnsHint,
-		keys: (Model).updateTurns,
-		door: &surfaceDoor{components.RailTurn, railDoor{Model.openTurns, turnsShowing, Model.closeTurnsScreen}},
 	}
 }
 

@@ -40,8 +40,15 @@ type listScreen[T any] struct {
 	// keys says the register is open: the footer is every key the screen has,
 	// and the header's first key offers to hide it.
 	keys bool
+	// host are the keys the surface holding the screen answers around it —
+	// the reading screen's tab keys — listed with the screen's own while the
+	// register is open, so `?` answers for everything the keyboard does there.
+	host []KeyOffer
 	listFilter
 }
+
+// SetHost hands the screen the keys its host answers around it.
+func (l *listScreen[T]) SetHost(offers []KeyOffer) { l.host = offers }
 
 // listFilter is the part of a list screen that filters, or draws its rows in
 // an order of its own.
@@ -126,7 +133,21 @@ func (l *listScreen[T]) listRows(items []T, empty string, width, budget int) []s
 // footer is the key row and the field that annotates it, or the whole
 // register while it is open.
 func (l *listScreen[T]) footer(offers, register []KeyOffer, field string) keyFooter {
-	return keyFooter{offers: offers, register: register, showing: l.keys, field: field, inert: l.list.Filtering}
+	return keyFooter{offers: offers, register: withHostKeys(register, l.host), showing: l.keys, field: field, inert: l.list.Filtering}
+}
+
+// withHostKeys is a screen's register with its host's keys placed before the
+// way out, which stays the register's last row the way it is the key row's
+// last segment.
+func withHostKeys(register, host []KeyOffer) []KeyOffer {
+	if len(host) == 0 {
+		return register
+	}
+	at := len(register)
+	for at > 0 && register[at-1].Safe {
+		at--
+	}
+	return slices.Concat(register[:at], host, register[at:])
 }
 
 // offersBeside is a key row that gives way for the field beside it: the

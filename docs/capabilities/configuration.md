@@ -1053,6 +1053,8 @@ rules above are what refuse a move, not a list of keys held back from it.
 | `sources.open` | `enter` | open | yes |
 | `sources.list` | `?` | keys | yes |
 | `sources.back` | `esc` | back | yes |
+| `tabs.next` | `tab` | the next tab | yes |
+| `tabs.prev` | `shift+tab` | the tab before | yes |
 | `notes.move` | `up`, `down`, `k`, `j` | move | yes |
 | `notes.read` | `enter` | open | yes |
 | `notes.drop` | `d` | delete | yes |

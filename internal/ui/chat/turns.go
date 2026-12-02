@@ -25,35 +25,33 @@ import (
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
-// openTurns puts the screen up. It is built once per opening, like the
-// readings screen: what it draws is the session as it stood when the reader
-// asked, and a list that grew a row under them mid-read would move the
-// pointer off the turn they were on.
-func (m Model) openTurns() (tea.Model, tea.Cmd) {
+// turnsTab builds the reading's turns tab. It is built once per opening: what
+// it draws is the session as it stood when the reader asked, and a list that
+// grew a row under them mid-read would move the pointer off the turn they
+// were on.
+func (m Model) turnsTab() (any, string) {
 	screen := m.turnsScreenData()
 	if len(screen.Turns) == 0 {
-		return m.systemNotice("the session has run no turns yet")
+		return nil, "the session has run no turns yet"
 	}
-	m.screens = m.screens.with(stateTurns, &screen)
-	m.enterSurface(stateTurns)
-	return m, nil
+	return &screen, ""
 }
 
-// openTurnsOn is openTurns with turn n under the pointer: the door another
-// screen that lists turns opens a turn through (stats.go). A turn the screen
-// does not list leaves the pointer on the newest.
+// openTurnsOn puts the turns tab in front with turn n under the pointer: the
+// door another tab that lists turns opens a turn through (stats.go). A turn
+// the tab does not list leaves the pointer on the newest.
 func (m Model) openTurnsOn(n int64) (tea.Model, tea.Cmd) {
-	next, cmd := m.openTurns()
-	if nm, ok := next.(Model); ok {
-		if screen := nm.screens.turns(); screen != nil {
-			for i, t := range screen.Turns {
-				if t.N == n {
-					screen.Focus = i
-				}
-			}
+	built, notice := m.turnsTab()
+	if notice != "" {
+		return m.systemNotice(notice)
+	}
+	screen := built.(*components.TurnsScreen)
+	for i, t := range screen.Turns {
+		if t.N == n {
+			screen.Focus = i
 		}
 	}
-	return next, cmd
+	return m.openReadingOn(tabTurns, screen)
 }
 
 // updateTurns routes keys while the screen is up. `[enter]` on a turn with a
@@ -63,36 +61,21 @@ func (m Model) openTurnsOn(n int64) (tea.Model, tea.Cmd) {
 func (m Model) updateTurns(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	screen := m.screens.turns()
 	if screen == nil {
-		return m.closeTurnsScreen()
+		return m.closeReading()
 	}
 	done, result := screen.Update(msg)
 	if !done {
 		return m, nil
 	}
 	if result.Review == 0 {
-		return m.closeTurnsScreen()
+		return m.closeReading()
 	}
 	next, cmd := m.openReview(result.Review)
 	if nm, ok := next.(Model); ok && nm.state == stateReview {
-		nm.reviewReturn = stateTurns
+		nm.reviewReturn = stateReading
 		return nm, cmd
 	}
 	return next, cmd
-}
-
-// closeTurnsScreen hands the screen back to the turn, the way its own esc
-// does and the way the rail cell that opened it does.
-func (m Model) closeTurnsScreen() (tea.Model, tea.Cmd) {
-	m.screens = m.screens.without(stateTurns)
-	m.leaveSurface()
-	m.syncViewport()
-	return m, nil
-}
-
-// renderTurnsHint is the one line the screen leaves where the draft box was:
-// the way out and nothing else, the way the readings screen's does.
-func (m Model) renderTurnsHint() []hintSeg {
-	return paneHint("turns")
 }
 
 // turnsScreenData builds the screen, newest first, over every number the

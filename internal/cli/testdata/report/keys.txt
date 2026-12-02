@@ -279,6 +279,11 @@
   · list  ? · keys  [shipped]
   · back  esc · back  [shipped]
 
+  TABS
+
+  · next  tab · the next tab  [shipped]
+  · prev  shift+tab · the tab before  [shipped]
+
   NOTES
 
   · move  up down k j · move  [shipped]
@@ -343,4 +348,4 @@
 
   · skip  s · carry on without  [shipped]
 
-  241 keys · 1 moved
+  243 keys · 1 moved

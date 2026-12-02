@@ -258,12 +258,8 @@ func railDoorList() string {
 // click runs another form. A further block sharing a row's door is left out,
 // as it is never on the rail beside the door it shares.
 func railDoorCommands() map[string]string {
-	rows := []*mode{agentListMode()}
-	for _, o := range overlays() {
-		rows = append(rows, o)
-	}
 	commands := map[string]string{}
-	for _, o := range rows {
+	for _, o := range doorRows(overlays()) {
 		if o.door != nil {
 			commands[o.door.block] = cmp.Or(o.doorCommand, o.command)
 		}

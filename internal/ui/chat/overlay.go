@@ -274,7 +274,7 @@ func (h heldScreens) readings() *components.ReadingsScreen {
 }
 
 func (h heldScreens) turns() *components.TurnsScreen {
-	return heldAs[components.TurnsScreen](h, stateTurns)
+	return heldTab[components.TurnsScreen](h, tabTurns)
 }
 
 func (h heldScreens) alerts() *components.AlertsScreen {
@@ -786,13 +786,7 @@ func overlays() map[state]*mode {
 		overlayTable = buildOverlays(chatScreens())
 		registerDoors = map[string]railDoor{}
 		registerDoorNames = map[string]bool{}
-		// The agent manager is a row the state cannot name (coverOverlay),
-		// and the only such row with a door.
-		rows := []*mode{agentListMode()}
-		for _, o := range overlayTable {
-			rows = append(rows, o)
-		}
-		for _, o := range rows {
+		for _, o := range doorRows(overlayTable) {
 			if d := o.door; d != nil {
 				for _, block := range append([]string{d.block}, o.doorAlso...) {
 					registerDoors[block] = d.railDoor
@@ -802,6 +796,17 @@ func overlays() map[state]*mode {
 		}
 	})
 	return overlayTable
+}
+
+// doorRows are the rows a rail door can be declared on: the register's, the
+// agent manager's — a row the state cannot name (coverOverlay) — and one per
+// tab of the reading with a door, since one state opens all of those.
+func doorRows(table map[state]*mode) []*mode {
+	rows := append([]*mode{agentListMode()}, readingDoorRows()...)
+	for _, o := range table {
+		rows = append(rows, o)
+	}
+	return rows
 }
 
 // overlayFor is the row for a state, or nil when the state is the session's

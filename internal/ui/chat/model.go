@@ -239,11 +239,6 @@ const (
 	// has taken of its own run. A takeover like the steps screen: full width,
 	// the rail hidden, esc returns, and it changes nothing (readings.go).
 	stateReadings
-	// stateTurns: the turns screen is up — every turn the session has run,
-	// as its close row reads it. A takeover like the readings screen: full
-	// width, the rail hidden, esc returns, and its [enter] opens a turn's
-	// review, whose own esc comes back here (turns.go).
-	stateTurns
 	// stateQueue: the keyboard is in what is queued for the turn — every
 	// message typed while it runs and not yet sent, with the pointer on
 	// one to pull back into the draft or cancel (msgqueue.go). It borrows the
@@ -308,6 +303,11 @@ const (
 	// key from its stop (manager.go). A takeover like the tools screen; the
 	// turn goes on underneath it.
 	stateManager
+	// stateReading: the reading screen is up — the screens that only read
+	// the session, as the tabs of one takeover, the one in front under the
+	// strip (readingscreen.go). Full width, the rail hidden, esc returns
+	// from any tab, and it changes nothing.
+	stateReading
 )
 
 // minPanelHeight is the fewest rows the bottom panel takes: what a surface

@@ -175,6 +175,7 @@ func TestEveryDeclaredBindingIsOnASurface(t *testing.T) {
 		{"Reading", Reading.All()},
 		{"Find", Find.All()},
 		{"Context", Context.All()},
+		{"Tabs", []Binding{Tabs.Next, Tabs.Prev}},
 		{"Backlog", Backlog.All()},
 		{"Sprint", Sprint.All()},
 		{"Row", []Binding{Row.Withdraw, Row.Retry, Row.Continue, Row.Resume,

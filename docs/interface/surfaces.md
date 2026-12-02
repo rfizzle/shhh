@@ -3821,6 +3821,22 @@ in the same binary. A diagonal texture was tried in that run and taken out
 again — it collapsed to the flat rule under a two-grey palette, which is the
 proof that it carried nothing, and it was a material no artboard draws.
 
+### The reading screen
+
+The screens that only read the session are the tabs of one takeover: `/turns`.
+Each command stays, and is a deep link: it opens the reading with its own tab
+in front. Over the tab is the question card's tab strip
+([the question card](#the-question-card)) — every tab this session has, the one
+in front marked, and where that is in words — and `[tab]` moves along it,
+`[shift+tab]` back. Each tab keeps its own body, its own keys, its `[enter]` and
+where that comes back to; a tab is built the first time it is put in front
+during an opening, and kept until the reading closes. A tab with nothing to
+read says so in a line under the strip. `[esc]` leaves from any tab in one
+press and changes nothing, and the rail stays hidden while the reading is up.
+`[?]` opens the tab's register in its foot with the reading's two keys under
+its own. The line left where the draft was names the tab in front and offers
+the next.
+
 ### The settings screen
 
 The keyboard is seven keys. `↑↓` (and `jk`) move; `[enter]` opens the row

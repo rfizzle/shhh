@@ -262,8 +262,8 @@ func TestSpendScreen_EnterOpensTheTurnOnTheTurnsScreen(t *testing.T) {
 	next, _ = m.updateStats(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = next.(Model)
 	turns := m.screens.turns()
-	if m.state != stateTurns || turns == nil || m.screens.spend() != nil {
-		t.Fatalf("enter on a turn opens the turns screen in place of this one, state %d", m.state)
+	if !onTab(m, tabTurns) || turns == nil {
+		t.Fatalf("enter on a turn puts the turns tab in front, state %d", m.state)
 	}
 	if got := turns.Turns[turns.Focus].N; got != 1 {
 		t.Fatalf("the turns screen should open on turn 1, got turn %d", got)

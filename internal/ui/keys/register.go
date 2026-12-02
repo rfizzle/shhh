@@ -101,6 +101,7 @@ const (
 	OnStagedPaste
 	OnContext
 	OnSources
+	OnReadingScreen
 	OnNotes
 	OnBacklog
 	OnSprintPlan
@@ -254,6 +255,16 @@ func register() [surfaceCount]Surface {
 			Position: Takeover,
 			Reached:  "/sources",
 			Bindings: Sources.All(),
+		},
+		OnReadingScreen: {
+			// The screens the session's reading commands open, as tabs of one
+			// takeover. Its own keys are the strip's and the way out; what the
+			// tab in front answers is that tab's, listed beside these by `?`.
+			Name:     "the reading screen",
+			Section:  "docs/interface/surfaces.md#the-reading-screen",
+			Position: Takeover,
+			Reached:  "/turns",
+			Bindings: []Binding{Tabs.Next, Tabs.Prev, Screen.List, Screen.Quit},
 		},
 		OnNotes: {
 			// The session's shared notebook, as a screen: the notes on the

@@ -129,13 +129,6 @@ func readingsShowing(m Model) any {
 	return m.screens.readings()
 }
 
-func turnsShowing(m Model) any {
-	if m.state != stateTurns || m.screens.turns() == nil {
-		return nil
-	}
-	return m.screens.turns()
-}
-
 func alertsShowing(m Model) any {
 	if m.state != stateAlerts || m.screens.alerts() == nil {
 		return nil

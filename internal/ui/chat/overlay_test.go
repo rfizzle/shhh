@@ -63,7 +63,7 @@ func TestOverlayPlacements(t *testing.T) {
 		stateSources:    placePane,
 		stateSteps:      placePane,
 		stateReadings:   placePane,
-		stateTurns:      placePane,
+		stateReading:    placePane,
 		stateAlerts:     placePane,
 		stateTools:      placePane,
 		stateSpend:      placePane,
@@ -173,9 +173,9 @@ func TestOverlayAddingAModeIsOneRow(t *testing.T) {
 // by that one row, on the menu once and with a paragraph in /help; a pane
 // surface stands over the rail, and every rail door is a row's.
 func TestRegisterDeclaresEachSurfaceOnce(t *testing.T) {
-	rows := map[string]*mode{"the agent manager": agentListMode()}
-	for s, o := range overlays() {
-		rows[fmt.Sprintf("state %d", s)] = o
+	rows := map[string]*mode{}
+	for i, o := range doorRows(overlays()) {
+		rows[fmt.Sprintf("row %d", i)] = o
 	}
 	listed := map[string]int{}
 	for _, c := range slashCommands() {
@@ -286,7 +286,6 @@ func TestOverlayPaneScreensKeepTheirRows(t *testing.T) {
 		{stateSources, "/sources", ""},
 		{stateSteps, "/steps", components.RailSteps},
 		{stateReadings, "/readings", components.RailSummary},
-		{stateTurns, "/turns", components.RailTurn},
 		{stateAlerts, "/alerts", components.RailAlerts},
 		{stateSpend, "/stats", components.RailSpend},
 		{stateFlakes, "/gate", ""},
@@ -329,6 +328,9 @@ func TestOverlayPaneScreensKeepTheirRows(t *testing.T) {
 	}
 	if o := overlayFor(stateContext); !o.ownsQuit || o.answer == nil {
 		t.Error("the context screen no longer answers its own keys and the quit chord")
+	}
+	if o := overlayFor(stateReading); o == nil || o.place != placePane || !o.holds || !o.hidesRail || o.command != "" || o.door != nil {
+		t.Error("the reading is one pane row whose commands and doors are its tabs'")
 	}
 	if o := overlayFor(stateSteps); len(o.doorAlso) != 1 || o.doorAlso[0] != components.RailPlan {
 		t.Errorf("the steps screen's PLAN door is %v", o.doorAlso)
