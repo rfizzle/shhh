@@ -11,7 +11,7 @@
 
 ── layout ──────────────────────────────────────────────────
 · the turns tab
-❯ turns  · alerts  · spend  1 of 3
+· readings  ❯ turns  · alerts  · spend  2 of 4
 /turns · 1 turn · 0 tools                                                                          $0.51 spent
 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -22,7 +22,7 @@
 [↑↓/jk] move · [enter] review turn 1 · [?] keys · [esc] back               each turn as its close row reads it
 
 · the alerts tab
-· turns  ❯ alerts  · spend  2 of 3
+· readings  · turns  ❯ alerts  · spend  3 of 4
 /alerts
 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -31,7 +31,7 @@ nothing this session ran has come back broken           │ no alert selected
 [↑↓/jk] move · [?] keys · [esc] back
 
 · the spend tab
-· turns  · alerts  ❯ spend  3 of 3
+· readings  · turns  · alerts  ❯ spend  4 of 4
 /stats · 1 model                                                                                   $0.51 spent
 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -45,6 +45,19 @@ by model                                                │
 
 [enter] open the turn · [?] keys · [esc] back           the session's bill, as the rail's SPEND block reads it
 
+· the readings tab
+❯ readings  · turns  · alerts  · spend  1 of 4
+/readings · 1 reading
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+❯ ✓ r 3 · on target                       turn 0 │ r 3 · on target                                      turn 0
+                                                 │ 
+                                                 │    ≡ summary round 3            ✓ on target · 1 line
+                                                 │     Reading the loop.
+                                                 │     ✓ on target
+
+[↑↓/jk] move · [?] keys · [esc] back                               a reader's account of the run, newest first
+
 · the line it leaves where the draft was
 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51                                                                       
@@ -52,7 +65,7 @@ turns · [tab] the next tab
 
 ── ansi ────────────────────────────────────────────────────
 · the turns tab
-␛[1;97;48;5;61m❯ turns␛[m  ␛[38;5;245m· alerts␛[m  ␛[38;5;245m· spend␛[m␛[38;5;245m  1 of 3␛[m
+␛[38;5;245m· readings␛[m  ␛[1;97;48;5;61m❯ turns␛[m  ␛[38;5;245m· alerts␛[m  ␛[38;5;245m· spend␛[m␛[38;5;245m  2 of 4␛[m
 ␛[1;97m/turns␛[m␛[38;5;245m · 1 turn␛[m␛[38;5;245m · 0 tools␛[m                                                                          ␛[38;5;245m$0.51 spent␛[m
 ␛[38;5;245m──────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m
 
@@ -63,7 +76,7 @@ turns · [tab] the next tab
 ␛[38;5;103m[↑↓/jk]␛[m␛[38;5;245m move␛[m␛[38;5;245m · ␛[m␛[38;5;248m[enter]␛[m␛[38;5;245m review turn 1␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;245m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m               ␛[38;5;245meach turn as its close row reads it␛[m
 
 · the alerts tab
-␛[38;5;245m· turns␛[m  ␛[1;97;48;5;61m❯ alerts␛[m  ␛[38;5;245m· spend␛[m␛[38;5;245m  2 of 3␛[m
+␛[38;5;245m· readings␛[m  ␛[38;5;245m· turns␛[m  ␛[1;97;48;5;61m❯ alerts␛[m  ␛[38;5;245m· spend␛[m␛[38;5;245m  3 of 4␛[m
 ␛[1;97m/alerts␛[m
 ␛[38;5;245m──────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m
 
@@ -72,7 +85,7 @@ turns · [tab] the next tab
 ␛[38;5;103m[↑↓/jk]␛[m␛[38;5;245m move␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;245m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m
 
 · the spend tab
-␛[38;5;245m· turns␛[m  ␛[38;5;245m· alerts␛[m  ␛[1;97;48;5;61m❯ spend␛[m␛[38;5;245m  3 of 3␛[m
+␛[38;5;245m· readings␛[m  ␛[38;5;245m· turns␛[m  ␛[38;5;245m· alerts␛[m  ␛[1;97;48;5;61m❯ spend␛[m␛[38;5;245m  4 of 4␛[m
 ␛[1;97m/stats␛[m␛[38;5;245m · 1 model␛[m                                                                                   ␛[38;5;245m$0.51 spent␛[m
 ␛[38;5;245m──────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m
 
@@ -85,6 +98,19 @@ turns · [tab] the next tab
                                                        ␛[38;5;245m │ ␛[m  ␛[38;5;246mmain         ␛[m␛[38;5;252m$0.51 · ↑41.2k ↓9.8k␛[m
 
 ␛[38;5;248m[enter]␛[m␛[38;5;245m open the turn␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;245m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m           ␛[38;5;245mthe session's bill, as the rail's SPEND block reads it␛[m
+
+· the readings tab
+␛[1;97;48;5;61m❯ readings␛[m  ␛[38;5;245m· turns␛[m  ␛[38;5;245m· alerts␛[m  ␛[38;5;245m· spend␛[m␛[38;5;245m  1 of 4␛[m
+␛[1;97m/readings␛[m␛[38;5;245m · 1 reading␛[m
+␛[38;5;245m──────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m
+
+␛[94m❯␛[m ␛[1;97;48;5;61m✓ r 3 · on target                       turn 0␛[m␛[38;5;245m │ ␛[m␛[1;97mr 3 · on target␛[m                                      ␛[38;5;245mturn 0␛[m
+                                                ␛[38;5;245m │ ␛[m
+                                                ␛[38;5;245m │ ␛[m   ␛[38;5;245m≡␛[m ␛[38;5;252msummary␛[m ␛[38;5;252mround 3␛[m            ␛[38;5;245m✓ on target␛[m␛[38;5;245m · ␛[m␛[38;5;248m1 line␛[m
+                                                ␛[38;5;245m │ ␛[m    ␛[38;5;248mReading the loop.␛[m
+                                                ␛[38;5;245m │ ␛[m    ␛[38;5;248m✓ on target␛[m
+
+␛[38;5;103m[↑↓/jk]␛[m␛[38;5;245m move␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;245m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m                               ␛[38;5;245ma reader's account of the run, newest first␛[m
 
 · the line it leaves where the draft was
 ␛[38;5;245m──────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m

@@ -235,10 +235,6 @@ const (
 	// the sources screen: full width, the rail hidden, esc returns, and it
 	// changes nothing (worksteps.go).
 	stateSteps
-	// stateReadings: the readings screen is up — every reading the session
-	// has taken of its own run. A takeover like the steps screen: full width,
-	// the rail hidden, esc returns, and it changes nothing (readings.go).
-	stateReadings
 	// stateQueue: the keyboard is in what is queued for the turn — every
 	// message typed while it runs and not yet sent, with the pointer on
 	// one to pull back into the draft or cancel (msgqueue.go). It borrows the

@@ -75,6 +75,11 @@ func TestReading_TheTabKeyWalksTheStripAndEscLeavesFromAnyTab(t *testing.T) {
 	}
 	m = readingPress(t, m, shiftTabKey)
 	want := r.tabs[len(r.tabs)-1]
+	for i, tab := range r.tabs {
+		if tab == tabTurns && i > 0 {
+			want = r.tabs[i-1]
+		}
+	}
 	if !onTab(m, want) {
 		t.Fatalf("shift+tab did not walk the strip back, on %d", m.screens.reading().at)
 	}

@@ -93,8 +93,6 @@ func chatScreens() []screenSpec {
 			draw: sizedPane(heldScreens.sources), row: sourcesScreenRow()},
 		{state: stateSteps, command: "/steps", surface: keys.NoSurface, place: placePane, held: true,
 			draw: sizedPane(heldScreens.steps), row: stepsScreenRow()},
-		{state: stateReadings, command: "/readings", surface: keys.NoSurface, place: placePane, held: true,
-			draw: sizedPane(heldScreens.readings), row: readingsScreenRow()},
 		// The reading: the screens that only read the session, as the tabs
 		// of one takeover, each command a deep link to its tab
 		// (readingscreen.go). It answers the quit chord itself, so a tab that
@@ -248,14 +246,6 @@ func stepsScreenRow() mode {
 		// PLAN stands where STEPS would while an approved plan is being
 		// executed, and the screen is then the plan's (worksteps.go).
 		doorAlso: []string{components.RailPlan},
-	}
-}
-
-func readingsScreenRow() mode {
-	return mode{
-		hint: (Model).renderReadingsHint,
-		keys: (Model).updateReadings,
-		door: &surfaceDoor{components.RailSummary, railDoor{Model.openReadings, readingsShowing, Model.closeReadingsScreen}},
 	}
 }
 

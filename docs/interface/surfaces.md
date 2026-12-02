@@ -3823,7 +3823,7 @@ proof that it carried nothing, and it was a material no artboard draws.
 
 ### The reading screen
 
-The screens that only read the session are the tabs of one takeover: `/turns`, `/alerts` and `/stats`.
+The screens that only read the session are the tabs of one takeover: `/readings`, `/turns`, `/alerts` and `/stats`.
 Each command stays, and is a deep link: it opens the reading with its own tab
 in front. Over the tab is the question card's tab strip
 ([the question card](#the-question-card)) — every tab this session has, the one

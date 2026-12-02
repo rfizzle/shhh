@@ -890,7 +890,7 @@ default [level]   show or persist the level new sessions start on (provider.reas
 			slash: &slashCommand{desc: "every reading the session has taken of its own run, each whole",
 				help: `every reading the session has taken of its own run on one screen, newest first: the round, the verdict, the whole reading with its reason and the instruction it was judged against, and whether it steered the turn and whether that steer was taken back. Quiet readings are kept here too. It reads and changes nothing`},
 			bare: true,
-			open: bareOpen(Model.openReadings)},
+			open: openReading(tabReadings)},
 		// Every turn the session has run, as its close row reads it. It
 		// reads and changes nothing, so it is not idleOnly: mid-turn is when
 		// somebody asks what the turns before this one cost (turns.go).

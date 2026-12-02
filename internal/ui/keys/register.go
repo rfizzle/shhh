@@ -263,7 +263,7 @@ func register() [surfaceCount]Surface {
 			Name:     "the reading screen",
 			Section:  "docs/interface/surfaces.md#the-reading-screen",
 			Position: Takeover,
-			Reached:  "/turns, /alerts or /stats",
+			Reached:  "/readings, /turns, /alerts or /stats",
 			Bindings: []Binding{Tabs.Next, Tabs.Prev, Screen.List, Screen.Quit},
 		},
 		OnNotes: {

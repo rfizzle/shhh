@@ -14,46 +14,29 @@ import (
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
-// openReadings puts the screen up. It is built once per opening, like the
-// steps screen: what it draws is the history as it stood when the reader
-// asked, and a list that grew under them mid-read would move the pointer off
-// the reading they were on.
-func (m Model) openReadings() (tea.Model, tea.Cmd) {
+// readingsTab builds the reading's readings tab. It is built once per
+// opening, like the steps tab: what it draws is the history as it stood when
+// the reader asked, and a list that grew under them mid-read would move the
+// pointer off the reading they were on.
+func (m Model) readingsTab() (any, string) {
 	switch {
 	case !m.summaryEnabled():
 		text, _ := m.summaryStatus()
-		return m.systemNotice(text)
+		return nil, text
 	case len(m.summary.readings) == 0:
-		return m.systemNotice("the session has taken no readings yet")
+		return nil, "the session has taken no readings yet"
 	}
 	screen := m.readingsScreenData()
-	m.screens = m.screens.with(stateReadings, &screen)
-	m.enterSurface(stateReadings)
-	return m, nil
+	return &screen, ""
 }
 
-// updateReadings routes keys while the screen is up.
+// updateReadings routes keys while the tab is in front.
 func (m Model) updateReadings(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	screen := m.screens.readings()
 	if screen == nil || screen.Update(msg) {
-		return m.closeReadingsScreen()
+		return m.closeReading()
 	}
 	return m, nil
-}
-
-// closeReadingsScreen hands the screen back to the turn, the way its own esc
-// does and the way the rail cell that opened it does.
-func (m Model) closeReadingsScreen() (tea.Model, tea.Cmd) {
-	m.screens = m.screens.without(stateReadings)
-	m.leaveSurface()
-	m.syncViewport()
-	return m, nil
-}
-
-// renderReadingsHint is the one line the screen leaves where the draft box
-// was: the way out and nothing else, the way the steps screen's does.
-func (m Model) renderReadingsHint() []hintSeg {
-	return paneHint("readings")
 }
 
 // readingsScreenData builds the screen from the session's history, newest

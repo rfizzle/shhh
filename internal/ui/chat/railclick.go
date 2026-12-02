@@ -122,13 +122,6 @@ func stepsShowing(m Model) any {
 	return m.screens.steps()
 }
 
-func readingsShowing(m Model) any {
-	if m.state != stateReadings || m.screens.readings() == nil {
-		return nil
-	}
-	return m.screens.readings()
-}
-
 func backlogShowing(m Model) any {
 	if m.state != stateBacklog || m.screens.backlog() == nil {
 		return nil

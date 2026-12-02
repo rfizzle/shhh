@@ -25,7 +25,8 @@ import (
 type readingTab int
 
 const (
-	tabTurns readingTab = iota
+	tabReadings readingTab = iota
+	tabTurns
 	tabAlerts
 	tabSpend
 	readingTabCount
@@ -63,6 +64,8 @@ type readingTabSpec struct {
 // session's own methods.
 func readingTabs() [readingTabCount]readingTabSpec {
 	return [readingTabCount]readingTabSpec{
+		tabReadings: {label: "readings", command: "/readings", door: components.RailSummary,
+			build: Model.readingsTab, draw: sizedTab[components.ReadingsScreen](tabReadings), keys: Model.updateReadings},
 		tabTurns: {label: "turns", command: "/turns", door: components.RailTurn,
 			build: Model.turnsTab, draw: sizedTab[components.TurnsScreen](tabTurns), keys: Model.updateTurns},
 		tabAlerts: {label: "alerts", command: "/alerts", door: components.RailAlerts,

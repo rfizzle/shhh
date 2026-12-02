@@ -90,7 +90,7 @@ func TestReadings_TheCommandOpensTheReadingWhole(t *testing.T) {
 		Reason: "docs were not asked for", Round: 9})
 	next, _ := m.runCommand("/readings", "/readings")
 	opened := next.(Model)
-	if opened.state != stateReadings || opened.screens.readings() == nil {
+	if !onTab(opened, tabReadings) || opened.screens.readings() == nil {
 		t.Fatalf("/readings should open the screen, got state %d", opened.state)
 	}
 	view := stripANSI(opened.screens.readings().View(130))
@@ -104,7 +104,7 @@ func TestReadings_TheCommandOpensTheReadingWhole(t *testing.T) {
 		t.Errorf("the newest reading should come first:\n%s", view)
 	}
 	closed, _ := opened.updateReadings(escK)
-	if got := closed.(Model); got.state == stateReadings || got.screens.readings() != nil {
+	if got := closed.(Model); got.state == stateReading || got.screens.readings() != nil {
 		t.Fatalf("the way out should close the screen, got state %d", got.state)
 	}
 }
@@ -113,7 +113,7 @@ func TestReadings_TheCommandOpensTheReadingWhole(t *testing.T) {
 func TestReadings_NoReadingsSaysSo(t *testing.T) {
 	m := summaryModel(t, &readingProvider{text: "Reading."})
 	next, _ := m.runCommand("/readings", "/readings")
-	if got := next.(Model); got.state == stateReadings {
+	if got := next.(Model); got.state == stateReading {
 		t.Fatal("a session with no readings should not open an empty screen")
 	}
 }

@@ -270,7 +270,7 @@ func (h heldScreens) steps() *components.StepsScreen {
 }
 
 func (h heldScreens) readings() *components.ReadingsScreen {
-	return heldAs[components.ReadingsScreen](h, stateReadings)
+	return heldTab[components.ReadingsScreen](h, tabReadings)
 }
 
 func (h heldScreens) turns() *components.TurnsScreen {
