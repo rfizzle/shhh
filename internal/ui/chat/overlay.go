@@ -262,7 +262,7 @@ func (h heldScreens) contextScreen() *components.ContextScreen {
 }
 
 func (h heldScreens) sources() *components.SourcesScreen {
-	return heldAs[components.SourcesScreen](h, stateSources)
+	return heldTab[components.SourcesScreen](h, tabSources)
 }
 
 func (h heldScreens) steps() *components.StepsScreen {
@@ -798,11 +798,12 @@ func overlays() map[state]*mode {
 	return overlayTable
 }
 
-// doorRows are the rows a rail door can be declared on: the register's, the
-// agent manager's — a row the state cannot name (coverOverlay) — and one per
-// tab of the reading with a door, since one state opens all of those.
+// doorRows are the rows a command or a rail door can be declared on: the
+// register's, the agent manager's — a row the state cannot name
+// (coverOverlay) — and one per tab of the reading, since one state is opened
+// by all of those.
 func doorRows(table map[state]*mode) []*mode {
-	rows := append([]*mode{agentListMode()}, readingDoorRows()...)
+	rows := append([]*mode{agentListMode()}, readingTabRows()...)
 	for _, o := range table {
 		rows = append(rows, o)
 	}

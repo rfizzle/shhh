@@ -25,7 +25,8 @@ import (
 type readingTab int
 
 const (
-	tabSteps readingTab = iota
+	tabSources readingTab = iota
+	tabSteps
 	tabReadings
 	tabTurns
 	tabAlerts
@@ -65,6 +66,9 @@ type readingTabSpec struct {
 // session's own methods.
 func readingTabs() [readingTabCount]readingTabSpec {
 	return [readingTabCount]readingTabSpec{
+		tabSources: {label: "sources", command: "/sources",
+			offered: func(m Model) bool { return m.wiring.Sources != nil },
+			build:   Model.sourcesTab, draw: sizedTab[components.SourcesScreen](tabSources), keys: Model.updateSources},
 		// PLAN stands where STEPS would while an approved plan is being
 		// executed, and the tab is then the plan's (worksteps.go).
 		tabSteps: {label: "steps", command: "/steps", door: components.RailSteps, doorAlso: []string{components.RailPlan},
@@ -223,22 +227,20 @@ func readingShowing(t readingTab) func(Model) any {
 	}
 }
 
-// readingDoorRows are the reading's rail doors as register rows of their own,
-// one per tab with a door, for the tables derived from the register: a door
-// opens the reading on its tab, and the cell that opened it closes the
-// reading.
-func readingDoorRows() []*mode {
+// readingTabRows are the reading's tabs as register rows of their own, for
+// the tables derived from the register: each names its command, and a tab
+// with a door opens the reading on itself from the rail, the cell that
+// opened it closing the reading.
+func readingTabRows() []*mode {
 	var rows []*mode
 	for t, spec := range readingTabs() {
-		if spec.door == "" {
-			continue
-		}
 		tab := readingTab(t)
-		rows = append(rows, &mode{
-			command:  spec.command,
-			door:     &surfaceDoor{spec.door, railDoor{func(m Model) (tea.Model, tea.Cmd) { return m.openReadingTab(tab) }, readingShowing(tab), Model.closeReading}},
-			doorAlso: spec.doorAlso,
-		})
+		row := &mode{command: spec.command}
+		if spec.door != "" {
+			row.door = &surfaceDoor{spec.door, railDoor{func(m Model) (tea.Model, tea.Cmd) { return m.openReadingTab(tab) }, readingShowing(tab), Model.closeReading}}
+			row.doorAlso = spec.doorAlso
+		}
+		rows = append(rows, row)
 	}
 	return rows
 }

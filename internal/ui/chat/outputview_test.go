@@ -132,7 +132,7 @@ func TestOutputFull_RowlessViewIsToldSo(t *testing.T) {
 	if v := updated.(Model).fullOutput; v == nil || v.Rowless {
 		t.Fatal("a row's full screen should know it has a row to close")
 	}
-	updated, _ = m.openOutputFull(&components.OutputView{Title: "page"}, noOutputEntry, stateSources)
+	updated, _ = m.openOutputFull(&components.OutputView{Title: "page"}, noOutputEntry, stateReading)
 	if v := updated.(Model).fullOutput; v == nil || !v.Rowless {
 		t.Fatal("a view opened from no row should be told so")
 	}

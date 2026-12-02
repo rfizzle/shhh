@@ -954,7 +954,7 @@ default [level]   show or persist the level new sessions start on (provider.reas
 				enabled: func(m *Model) bool { return m.wiring.Sources != nil },
 				help:    `what this session read: every fetch and every search, its own and its children's, grouped by host — with the whole page under [enter] where the fetch kept one`},
 			bare: true,
-			open: bareOpen(Model.openSources)},
+			open: openReading(tabSources)},
 		// The install writes only into shhh's own directory and never
 		// into the conversation, so it is not idle-only: a turn running
 		// is when the model finds the tool missing.

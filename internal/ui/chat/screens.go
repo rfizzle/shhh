@@ -89,8 +89,6 @@ func chatScreens() []screenSpec {
 		// screen's accessor and what is its own; sizedPane supplies the draw.
 		{state: stateContext, command: "/context", surface: keys.OnContext, place: placePane, held: true,
 			draw: sizedPane(heldScreens.contextScreen), row: contextScreenRow()},
-		{state: stateSources, command: "/sources", surface: keys.OnSources, place: placePane, held: true,
-			draw: sizedPane(heldScreens.sources), row: sourcesScreenRow()},
 		// The reading: the screens that only read the session, as the tabs
 		// of one takeover, each command a deep link to its tab
 		// (readingscreen.go). It answers the quit chord itself, so a tab that
@@ -226,13 +224,6 @@ func contextScreenRow() mode {
 		hint:     (Model).renderContextHint,
 		answer:   (*Model).answerContext,
 		door:     &surfaceDoor{components.RailContext, railDoor{Model.openContext, contextShowing, Model.closeContextScreen}},
-	}
-}
-
-func sourcesScreenRow() mode {
-	return mode{
-		hint: (Model).renderSourcesHint,
-		keys: (Model).updateSources,
 	}
 }
 

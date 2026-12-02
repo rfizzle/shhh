@@ -180,11 +180,6 @@ const (
 	// tree leaves — its verdicts as a diff of single lines, checked ones
 	// written on enter and nothing written on esc (todogroom.go).
 	stateTodoGroom
-	// stateSources: the sources screen is up — the ledger of what this
-	// session read, grouped by host, with the row the pointer is on beside
-	// it. A takeover like the context surface: full width, the rail hidden,
-	// esc returns, and it changes nothing.
-	stateSources
 	// stateSafety: the safety reading is up — the session's whole boundary,
 	// each section in its owning command's words. A takeover like the
 	// sources screen: full width, the rail hidden, esc returns, and it

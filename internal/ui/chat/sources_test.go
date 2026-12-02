@@ -42,7 +42,7 @@ func sourcesModel(t *testing.T, width int) Model {
 
 func TestSources_TheScreenListsWhatTheSessionRead(t *testing.T) {
 	m := sendText(t, sourcesModel(t, 100), "/sources")
-	if m.state != stateSources || m.screens.sources() == nil {
+	if !onTab(m, tabSources) || m.screens.sources() == nil {
 		t.Fatalf("/sources left the session in state %v", m.state)
 	}
 	if len(m.screens.sources().Rows) != 4 {
@@ -97,7 +97,7 @@ func TestSources_EnterOpensThePageThatWasKept(t *testing.T) {
 	// Esc comes back to the list rather than to the prompt: looking at one
 	// entry is not leaving the list.
 	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
-	if got := updated.(Model).state; got != stateSources {
+	if got := updated.(Model).state; got != stateReading {
 		t.Errorf("esc from the page went to state %v, not back to the list", got)
 	}
 }
@@ -108,7 +108,7 @@ func TestSources_EnterOnAPageThatWasNotKeptDoesNothing(t *testing.T) {
 	m := sendText(t, sourcesModel(t, 100), "/sources")
 	m.screens.sources().Focus = 3
 	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	if got := updated.(Model).state; got != stateSources {
+	if got := updated.(Model).state; got != stateReading {
 		t.Errorf("enter on a row with no entry went to state %v", got)
 	}
 }
@@ -116,7 +116,7 @@ func TestSources_EnterOnAPageThatWasNotKeptDoesNothing(t *testing.T) {
 func TestSources_EscLeavesTheScreen(t *testing.T) {
 	m := sendText(t, sourcesModel(t, 100), "/sources")
 	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
-	if got := updated.(Model).state; got == stateSources {
+	if got := updated.(Model).state; got == stateReading {
 		t.Error("esc did not leave the sources screen")
 	}
 }
@@ -127,7 +127,7 @@ func TestSources_ASessionWithNoWebToolsSaysSo(t *testing.T) {
 	m := New([]llm.Message{{Role: llm.RoleSystem, Content: "sys"}}, mockStream, Wiring{})
 	updated, _ := m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	m = sendText(t, updated.(Model), "/sources")
-	if m.state == stateSources {
+	if m.state == stateReading {
 		t.Fatal("a session with no ledger opened the screen anyway")
 	}
 	if !strings.Contains(strings.Join(m.renderHistoryLines(), "\n"), "no web tools") {

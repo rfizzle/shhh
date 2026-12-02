@@ -11,7 +11,7 @@
 
 ── layout ──────────────────────────────────────────────────
 · the turns tab
-· steps  · readings  ❯ turns  · alerts  · spend  3 of 5
+· sources  · steps  · readings  ❯ turns  · alerts  · spend
 /turns · 1 turn · 0 tools                        $0.51 spent
 ────────────────────────────────────────────────────────────
 
@@ -24,7 +24,7 @@ turn 1                                                  done
 [enter] review turn 1 · [?] keys · [esc] back
 
 · the alerts tab
-· steps  · readings  · turns  ❯ alerts  · spend  4 of 5
+· sources  · steps  · readings  · turns  ❯ alerts  · spend
 /alerts
 ────────────────────────────────────────────────────────────
 
@@ -35,7 +35,7 @@ no alert selected
 [↑↓/jk] move · [?] keys · [esc] back
 
 · the spend tab
-· steps  · readings  · turns  · alerts  ❯ spend  5 of 5
+· sources  · steps  · readings  · turns  · alerts  ❯ spend
 /stats · 1 model                                 $0.51 spent
 ────────────────────────────────────────────────────────────
 
@@ -53,8 +53,19 @@ session total                                 the whole bill
 
 [enter] open the turn · [?] keys · [esc] back
 
+· the sources tab
+❯ sources  · steps  · readings  · turns  · alerts  · spend
+/sources · 0 pages · 0 hosts
+────────────────────────────────────────────────────────────
+
+nothing has been read in this session
+────────────────────────────────────────────────────────────
+no source selected
+
+[↑↓/jk] move · [?] keys · [esc] back
+
 · the steps tab
-❯ steps  · readings  · turns  · alerts  · spend  1 of 5
+· sources  ❯ steps  · readings  · turns  · alerts  · spend
 /steps · 0 of 2
 ────────────────────────────────────────────────────────────
 
@@ -68,7 +79,7 @@ session total                                 the whole bill
 [?] keys · [esc] back       the agent's own list, not a plan
 
 · the readings tab
-· steps  ❯ readings  · turns  · alerts  · spend  2 of 5
+· sources  · steps  ❯ readings  · turns  · alerts  · spend
 /readings · 1 reading
 ────────────────────────────────────────────────────────────
 
@@ -89,7 +100,7 @@ turns · [tab] the next tab
 
 ── ansi ────────────────────────────────────────────────────
 · the turns tab
-␛[38;5;244m· steps␛[m  ␛[38;5;244m· readings␛[m  ␛[1;38;5;254;48;5;237m❯ turns␛[m  ␛[38;5;244m· alerts␛[m  ␛[38;5;244m· spend␛[m␛[38;5;244m  3 of 5␛[m
+␛[38;5;244m· sources␛[m  ␛[38;5;244m· steps␛[m  ␛[38;5;244m· readings␛[m  ␛[1;38;5;254;48;5;237m❯ turns␛[m  ␛[38;5;244m· alerts␛[m  ␛[38;5;244m· spend␛[m
 ␛[1;38;5;254m/turns␛[m␛[38;5;244m · 1 turn␛[m␛[38;5;244m · 0 tools␛[m                        ␛[38;5;244m$0.51 spent␛[m
 ␛[38;5;244m────────────────────────────────────────────────────────────␛[m
 
@@ -102,7 +113,7 @@ turns · [tab] the next tab
 ␛[38;5;244m[enter]␛[m␛[38;5;244m review turn 1␛[m␛[38;5;244m · ␛[m␛[38;5;254m[?]␛[m␛[38;5;244m keys␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m
 
 · the alerts tab
-␛[38;5;244m· steps␛[m  ␛[38;5;244m· readings␛[m  ␛[38;5;244m· turns␛[m  ␛[1;38;5;254;48;5;237m❯ alerts␛[m  ␛[38;5;244m· spend␛[m␛[38;5;244m  4 of 5␛[m
+␛[38;5;244m· sources␛[m  ␛[38;5;244m· steps␛[m  ␛[38;5;244m· readings␛[m  ␛[38;5;244m· turns␛[m  ␛[1;38;5;254;48;5;237m❯ alerts␛[m  ␛[38;5;244m· spend␛[m
 ␛[1;38;5;254m/alerts␛[m
 ␛[38;5;244m────────────────────────────────────────────────────────────␛[m
 
@@ -113,7 +124,7 @@ turns · [tab] the next tab
 ␛[38;5;254m[↑↓/jk]␛[m␛[38;5;244m move␛[m␛[38;5;244m · ␛[m␛[38;5;254m[?]␛[m␛[38;5;244m keys␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m
 
 · the spend tab
-␛[38;5;244m· steps␛[m  ␛[38;5;244m· readings␛[m  ␛[38;5;244m· turns␛[m  ␛[38;5;244m· alerts␛[m  ␛[1;38;5;254;48;5;237m❯ spend␛[m␛[38;5;244m  5 of 5␛[m
+␛[38;5;244m· sources␛[m  ␛[38;5;244m· steps␛[m  ␛[38;5;244m· readings␛[m  ␛[38;5;244m· turns␛[m  ␛[38;5;244m· alerts␛[m  ␛[1;38;5;254;48;5;237m❯ spend␛[m
 ␛[1;38;5;254m/stats␛[m␛[38;5;244m · 1 model␛[m                                 ␛[38;5;244m$0.51 spent␛[m
 ␛[38;5;244m────────────────────────────────────────────────────────────␛[m
 
@@ -131,8 +142,19 @@ turns · [tab] the next tab
 
 ␛[38;5;244m[enter]␛[m␛[38;5;244m open the turn␛[m␛[38;5;244m · ␛[m␛[38;5;254m[?]␛[m␛[38;5;244m keys␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m
 
+· the sources tab
+␛[1;38;5;254;48;5;237m❯ sources␛[m  ␛[38;5;244m· steps␛[m  ␛[38;5;244m· readings␛[m  ␛[38;5;244m· turns␛[m  ␛[38;5;244m· alerts␛[m  ␛[38;5;244m· spend␛[m
+␛[1;38;5;254m/sources␛[m␛[38;5;244m · 0 pages · 0 hosts␛[m
+␛[38;5;244m────────────────────────────────────────────────────────────␛[m
+
+␛[38;5;244mnothing has been read in this session␛[m
+␛[38;5;244m────────────────────────────────────────────────────────────␛[m
+␛[38;5;244mno source selected␛[m
+
+␛[38;5;254m[↑↓/jk]␛[m␛[38;5;244m move␛[m␛[38;5;244m · ␛[m␛[38;5;254m[?]␛[m␛[38;5;244m keys␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m
+
 · the steps tab
-␛[1;38;5;254;48;5;237m❯ steps␛[m  ␛[38;5;244m· readings␛[m  ␛[38;5;244m· turns␛[m  ␛[38;5;244m· alerts␛[m  ␛[38;5;244m· spend␛[m␛[38;5;244m  1 of 5␛[m
+␛[38;5;244m· sources␛[m  ␛[1;38;5;254;48;5;237m❯ steps␛[m  ␛[38;5;244m· readings␛[m  ␛[38;5;244m· turns␛[m  ␛[38;5;244m· alerts␛[m  ␛[38;5;244m· spend␛[m
 ␛[1;38;5;254m/steps␛[m␛[38;5;244m · 0 of 2␛[m
 ␛[38;5;244m────────────────────────────────────────────────────────────␛[m
 
@@ -146,7 +168,7 @@ turns · [tab] the next tab
 ␛[38;5;254m[?]␛[m␛[38;5;244m keys␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m       ␛[38;5;244mthe agent's own list, not a plan␛[m
 
 · the readings tab
-␛[38;5;244m· steps␛[m  ␛[1;38;5;254;48;5;237m❯ readings␛[m  ␛[38;5;244m· turns␛[m  ␛[38;5;244m· alerts␛[m  ␛[38;5;244m· spend␛[m␛[38;5;244m  2 of 5␛[m
+␛[38;5;244m· sources␛[m  ␛[38;5;244m· steps␛[m  ␛[1;38;5;254;48;5;237m❯ readings␛[m  ␛[38;5;244m· turns␛[m  ␛[38;5;244m· alerts␛[m  ␛[38;5;244m· spend␛[m
 ␛[1;38;5;254m/readings␛[m␛[38;5;244m · 1 reading␛[m
 ␛[38;5;244m────────────────────────────────────────────────────────────␛[m
 

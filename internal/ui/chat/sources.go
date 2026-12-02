@@ -50,28 +50,26 @@ func (m *Model) bindSources() {
 	m.wiring.Sources.SetTurn(m.turnCount)
 }
 
-// openSources puts the screen up. It is built once per opening, like the
-// context surface: what it lists is what the session had read when the
-// reader asked, and a screen that grew a row under them mid-read would be
+// sourcesTab builds the reading's sources tab. It is built once per opening,
+// like the context tab: what it lists is what the session had read when the
+// reader asked, and a tab that grew a row under them mid-read would be
 // answering a question they had stopped asking.
-func (m Model) openSources() (tea.Model, tea.Cmd) {
+func (m Model) sourcesTab() (any, string) {
 	if m.wiring.Sources == nil {
-		return m.systemNotice("this session has no web tools, so nothing has been read")
+		return nil, "this session has no web tools, so nothing has been read"
 	}
 	screen := m.sourcesScreenData()
-	m.screens = m.screens.with(stateSources, &screen)
-	m.enterSurface(stateSources)
-	return m, nil
+	return &screen, ""
 }
 
-// updateSources routes keys while the screen is up. `[enter]` on a row whose
-// page was kept opens that page in the full-screen viewer, which comes back
-// here rather than to the prompt: the reader is walking a list, and a look at
-// one entry is not leaving it.
+// updateSources routes keys while the tab is in front. `[enter]` on a row
+// whose page was kept opens that page in the full-screen viewer, which comes
+// back here rather than to the prompt: the reader is walking a list, and a
+// look at one entry is not leaving it.
 func (m Model) updateSources(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	screen := m.screens.sources()
 	if screen == nil {
-		return m.closeSources()
+		return m.closeReading()
 	}
 	screen.Notice = ""
 	done, result := screen.Update(msg)
@@ -81,7 +79,7 @@ func (m Model) updateSources(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	if result.Open {
 		return m.openSourcePage(result)
 	}
-	return m.closeSources()
+	return m.closeReading()
 }
 
 // openSourcePage takes the stored page full screen. An entry the store no
@@ -100,15 +98,7 @@ func (m Model) openSourcePage(result components.SourcesResult) (tea.Model, tea.C
 	return m.openOutputFull(&components.OutputView{
 		Title: title,
 		Lines: strings.Split(text, "\n"),
-	}, noOutputEntry, stateSources)
-}
-
-// closeSources hands the screen back to the turn.
-func (m Model) closeSources() (tea.Model, tea.Cmd) {
-	m.screens = m.screens.without(stateSources)
-	m.leaveSurface()
-	m.syncViewport()
-	return m, nil
+	}, noOutputEntry, stateReading)
 }
 
 // sourcesLines renders the screen, one row per line.
@@ -118,13 +108,6 @@ func (m Model) sourcesLines() []string {
 		return nil
 	}
 	return strings.Split(screen.View(m.contentWidth()), "\n")
-}
-
-// renderSourcesHint is the one line the screen leaves where the draft box
-// was. The screen holds the keyboard, so the panel states the way out and
-// nothing else, the way the context surface's does.
-func (m Model) renderSourcesHint() []hintSeg {
-	return paneHint("sources")
 }
 
 // sourceRow is the screen's row with an id, or nil.
