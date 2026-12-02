@@ -11,6 +11,8 @@
 /THIRD_PARTY_LICENSES
 /docs/design/
 /docker/sandbox/bin
+# Harbor imports the benchmark adapter, which leaves bytecode beside it.
+/bench/terminal-bench/__pycache__
 
 # A local workspace joins this module to ../llm while a change spans both.
 /go.work

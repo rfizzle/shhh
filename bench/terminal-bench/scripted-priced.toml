@@ -1,0 +1,14 @@
+# A profile for the zero-cost cap check: the scripted model inside the task
+# container, served on loopback, at a price high enough that the first
+# request alone passes a 500-cent cap. A run through it shows the cap
+# stopping the second request. No request leaves the container.
+[[provider]]
+name        = "scripted-gateway"
+api         = "openai-chat"
+base_url    = "http://127.0.0.1:18471/v1"
+api_key_env = "SHHH_BENCH_SCRIPTED_KEY"
+
+  [[provider.models]]
+  id             = "scripted-priced"
+  context_window = 200000
+  cost           = { input = 1000.0, output = 1000.0 }

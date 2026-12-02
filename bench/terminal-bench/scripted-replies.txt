@@ -1,0 +1,9 @@
+[session]
+Look at the task's working directory
++tool:execute_command:{"command":"pwd && ls -la"}
+tool:write_file:{"path":"shhh-bench-probe.txt","content":"written by the scripted model\n"}
+tool:read_file:{"path":"shhh-bench-probe.txt"}
+tool:execute_command:{"command":"rm -rf /tmp/shhh-bench-probe-dir && mkdir /tmp/shhh-bench-probe-dir && echo made"}
+Done: listed the directory, wrote and read a probe file, and ran a command that deletes before it creates.
+[reading]
+on track

@@ -8,6 +8,10 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Added
 
+- `bench/terminal-bench/` runs Terminal-Bench 2.1 against shhh through
+  Harbor: it builds the linux binaries from your checkout, runs `shhh code
+  -p` in each task's container under a per-task spend cap, and writes one
+  row per task with the verdict, rounds, tokens and cost.
 - A session in a checkout you have not trusted, or one whose files changed
   since you did, opens on a review of every file it declares and what each
   would run; accepting loads them in that session, carrying on without is
