@@ -65,10 +65,6 @@ linters:
       - linters: [gocognit]
         path: ^internal/ui/chat/card\.go$
         text: 'func `\(Model\)\.stepCardFor`'
-      # A click on a row: every clickable row and its offers answered in one function.
-      - linters: [gocognit]
-        path: ^internal/ui/chat/click\.go$
-        text: 'func `\(Model\)\.clickRow`'
       # Nesting over 10, one rule per function.
       # activityRowDetail: the command row's detail is built in one nested branch.
       - linters: [nestif]
