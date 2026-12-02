@@ -61,7 +61,6 @@ func TestOverlayPlacements(t *testing.T) {
 		stateReview:     placePane,
 		stateContext:    placePane,
 		stateSources:    placePane,
-		stateSteps:      placePane,
 		stateReading:    placePane,
 		stateTools:      placePane,
 		stateFlakes:     placePane,
@@ -260,7 +259,7 @@ func TestRegisterDerivedTablesOpenFromAZeroModel(t *testing.T) {
 	if strings.TrimSpace(commandHelp(declaredSlash("/steps"))) == "" {
 		t.Fatal("/help has no paragraph for a surface's command before a paint")
 	}
-	m.state = stateSteps
+	m.state = stateReading
 	if !m.inspectorHidden() {
 		t.Fatal("the rail should stand hidden under a pane surface before a paint")
 	}
@@ -281,7 +280,6 @@ func TestOverlayPaneScreensKeepTheirRows(t *testing.T) {
 	}{
 		{stateContext, "/context", components.RailContext},
 		{stateSources, "/sources", ""},
-		{stateSteps, "/steps", components.RailSteps},
 		{stateFlakes, "/gate", ""},
 		{stateProposals, "/patterns", ""},
 		{stateNotes, "/notes", ""},
@@ -294,8 +292,8 @@ func TestOverlayPaneScreensKeepTheirRows(t *testing.T) {
 		{stateEditor, "/edit", ""},
 	}
 	overlays()
-	if len(overlayTable) != 49 {
-		t.Errorf("the register has %d rows, want 49", len(overlayTable))
+	if len(overlayTable) != 48 {
+		t.Errorf("the register has %d rows, want 48", len(overlayTable))
 	}
 	for _, w := range want {
 		o := overlayFor(w.s)
@@ -326,7 +324,7 @@ func TestOverlayPaneScreensKeepTheirRows(t *testing.T) {
 	if o := overlayFor(stateReading); o == nil || o.place != placePane || !o.holds || !o.hidesRail || o.command != "" || o.door != nil {
 		t.Error("the reading is one pane row whose commands and doors are its tabs'")
 	}
-	if o := overlayFor(stateSteps); len(o.doorAlso) != 1 || o.doorAlso[0] != components.RailPlan {
-		t.Errorf("the steps screen's PLAN door is %v", o.doorAlso)
+	if also := readingTabs()[tabSteps].doorAlso; len(also) != 1 || also[0] != components.RailPlan {
+		t.Errorf("the steps tab's PLAN door is %v", also)
 	}
 }

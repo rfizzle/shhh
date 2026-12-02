@@ -261,7 +261,7 @@ func TestPlanScreen_ChecklistAndDrift(t *testing.T) {
 	next, _ := m.runCommand("/plan", "/plan")
 	got := next.(Model)
 	screen := got.screens.steps()
-	if got.state != stateSteps || screen == nil || !screen.Plan {
+	if !onTab(got, tabSteps) || screen == nil || !screen.Plan {
 		t.Fatalf("bare /plan should open the steps screen over the plan, got state %d", got.state)
 	}
 	if len(got.transcript) != len(m.transcript) {
@@ -437,7 +437,7 @@ func TestPlanScreen_OpensWhileTheTurnRuns(t *testing.T) {
 	}
 	updated, _ := m.runCommand("/plan", "/plan")
 	after := updated.(Model)
-	if after.state != stateSteps || after.screens.steps() == nil || !after.screens.steps().Plan {
+	if !onTab(after, tabSteps) || after.screens.steps() == nil || !after.screens.steps().Plan {
 		t.Fatalf("/plan mid-turn should open the plan's checklist, got state %d", after.state)
 	}
 	if after.turnState() != stateStreaming {

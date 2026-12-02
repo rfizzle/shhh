@@ -415,7 +415,7 @@ func buildCommands() []*command {
 				if len(parts) != 1 || m.planRun == nil {
 					return m, nil, false
 				}
-				next, cmd := m.openSteps()
+				next, cmd := m.openReadingTab(tabSteps)
 				return next, cmd, true
 			},
 			answer: slashPlan},
@@ -916,7 +916,7 @@ default [level]   show or persist the level new sessions start on (provider.reas
 				enabled: func(m *Model) bool { return m.codingSurfaces() },
 				help:    `the session's own working list on one screen: every step it declared, the paths each said it would touch, which it has marked done and the one it is on — and beside each, the calls the transcript titled for it, or not started where there are none. It reads and changes nothing`},
 			bare: true,
-			open: bareOpen(Model.openSteps)},
+			open: openReading(tabSteps)},
 		// The whole settings file, where /ui is the handful of its keys a
 		// session flips often enough to have a word for. Not idleOnly: the
 		// settings a person wants to change mid-session are the ones the

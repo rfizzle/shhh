@@ -133,17 +133,17 @@ func storedChatSteps(m *Model, slot string) plan.Checklist {
 // revised list is the declaration the agent is working to, and the one it
 // replaced is not kept.
 
-// openSteps puts the screen up. It is built once per opening, like the
-// sources screen: what it draws is the list and the transcript as they stood
-// when the reader asked, and a screen that moved under them mid-read would be
+// stepsTab builds the reading's steps tab. It is built once per opening, like
+// the sources tab: what it draws is the list and the transcript as they stood
+// when the reader asked, and a tab that moved under them mid-read would be
 // answering a question they had stopped asking.
 //
 // Which list it draws is the same question that decides which of the rail's
 // two blocks is up: while an approved plan is being executed the plan is the
-// checklist (inspectorSteps, inspectorPlan), so the screen is the plan's —
+// checklist (inspectorSteps, inspectorPlan), so the tab is the plan's —
 // whether it was opened by /steps, by bare /plan, or by either block's
-// heading.
-func (m Model) openSteps() (tea.Model, tea.Cmd) {
+// heading — and is named for it.
+func (m Model) stepsTab() (any, string) {
 	// A conversation keeps no list, and the command is not offered there
 	// (complete.go), so the refusal left is this one.
 	var screen components.StepsScreen
@@ -151,42 +151,20 @@ func (m Model) openSteps() (tea.Model, tea.Cmd) {
 	case m.planRun != nil:
 		screen = m.planStepsScreenData()
 	case len(m.workSteps.Steps) == 0:
-		return m.systemNotice("the session has declared no working steps")
+		return nil, "the session has declared no working steps"
 	default:
 		screen = m.stepsScreenData()
 	}
-	m.screens = m.screens.with(stateSteps, &screen)
-	m.enterSurface(stateSteps)
-	return m, nil
+	return &screen, ""
 }
 
-// updateSteps routes keys while the screen is up.
+// updateSteps routes keys while the tab is in front.
 func (m Model) updateSteps(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	screen := m.screens.steps()
 	if screen == nil || screen.Update(msg) {
-		return m.closeStepsScreen()
+		return m.closeReading()
 	}
 	return m, nil
-}
-
-// closeStepsScreen hands the screen back to the turn, the way its own esc
-// does and the way the rail cell that opened it does.
-func (m Model) closeStepsScreen() (tea.Model, tea.Cmd) {
-	m.screens = m.screens.without(stateSteps)
-	m.leaveSurface()
-	m.syncViewport()
-	return m, nil
-}
-
-// renderStepsHint is the one line the screen leaves where the draft box was:
-// the way out and nothing else, the way the sources screen's does, under the
-// name of the list it is showing.
-func (m Model) renderStepsHint() []hintSeg {
-	name := "steps"
-	if s := m.screens.steps(); s != nil && s.Plan {
-		name = "plan"
-	}
-	return paneHint(name)
 }
 
 // stepsScreenData builds the screen from the session's checklist and its own

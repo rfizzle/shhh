@@ -230,11 +230,6 @@ const (
 	// the pane (keylist.go). It borrows the screen, and the same key or esc
 	// goes back to the surface it was opened over.
 	stateKeyList
-	// stateSteps: the steps screen is up — the session's own working list,
-	// each step beside what the transcript recorded for it. A takeover like
-	// the sources screen: full width, the rail hidden, esc returns, and it
-	// changes nothing (worksteps.go).
-	stateSteps
 	// stateQueue: the keyboard is in what is queued for the turn — every
 	// message typed while it runs and not yet sent, with the pointer on
 	// one to pull back into the draft or cancel (msgqueue.go). It borrows the

@@ -115,13 +115,6 @@ func agentListShowing(m Model) any {
 	return m.agentList
 }
 
-func stepsShowing(m Model) any {
-	if m.state != stateSteps || m.screens.steps() == nil {
-		return nil
-	}
-	return m.screens.steps()
-}
-
 func backlogShowing(m Model) any {
 	if m.state != stateBacklog || m.screens.backlog() == nil {
 		return nil

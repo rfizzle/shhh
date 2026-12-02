@@ -266,7 +266,7 @@ func (h heldScreens) sources() *components.SourcesScreen {
 }
 
 func (h heldScreens) steps() *components.StepsScreen {
-	return heldAs[components.StepsScreen](h, stateSteps)
+	return heldTab[components.StepsScreen](h, tabSteps)
 }
 
 func (h heldScreens) readings() *components.ReadingsScreen {

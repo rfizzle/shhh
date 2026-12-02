@@ -1324,11 +1324,11 @@ func TestNewSession_KeepsTheScreenInFrontOfTheReader(t *testing.T) {
 	m := heldScreensModel(t)
 	next, _ := m.openTodoScreen()
 	m = next.(Model)
-	next, _ = m.openSteps()
+	next, _ = m.openReadingTab(tabSteps)
 	m = next.(Model)
 
 	m.startNewSession()
-	if m.state != stateSteps || m.screens.steps() == nil {
+	if !onTab(m, tabSteps) || m.screens.steps() == nil {
 		t.Fatalf("the screen on show should survive the boundary, state=%d", m.state)
 	}
 	if m.screens.backlog() != nil || len(m.screens) != 1 {
@@ -1339,14 +1339,14 @@ func TestNewSession_KeepsTheScreenInFrontOfTheReader(t *testing.T) {
 // A Model is a value and every copy of one shares a map, so the held screens
 // are written copy-on-write: what one copy opens or closes is its own.
 func TestHeldScreensAreEachModelsOwn(t *testing.T) {
-	steps := &components.StepsScreen{}
-	a := heldScreens(nil).with(stateSteps, steps)
-	b := a.without(stateSteps)
+	backlog := &components.BacklogScreen{}
+	a := heldScreens(nil).with(stateBacklog, backlog)
+	b := a.without(stateBacklog)
 	c := a.with(stateReading, &readingScreen{held: map[readingTab]any{tabTurns: &components.TurnsScreen{}}})
-	if a.steps() != steps || a.turns() != nil {
+	if a.backlog() != backlog || a.turns() != nil {
 		t.Fatalf("the original moved under its copies: %v", a)
 	}
-	if b.steps() != nil || c.steps() != steps || c.turns() == nil {
+	if b.backlog() != nil || c.backlog() != backlog || c.turns() == nil {
 		t.Fatalf("a copy did not get its own change: without=%v with=%v", b, c)
 	}
 }

@@ -25,7 +25,8 @@ import (
 type readingTab int
 
 const (
-	tabReadings readingTab = iota
+	tabSteps readingTab = iota
+	tabReadings
 	tabTurns
 	tabAlerts
 	tabSpend
@@ -64,6 +65,11 @@ type readingTabSpec struct {
 // session's own methods.
 func readingTabs() [readingTabCount]readingTabSpec {
 	return [readingTabCount]readingTabSpec{
+		// PLAN stands where STEPS would while an approved plan is being
+		// executed, and the tab is then the plan's (worksteps.go).
+		tabSteps: {label: "steps", command: "/steps", door: components.RailSteps, doorAlso: []string{components.RailPlan},
+			offered: func(m Model) bool { return m.codingSurfaces() },
+			build:   Model.stepsTab, draw: sizedTab[components.StepsScreen](tabSteps), keys: Model.updateSteps},
 		tabReadings: {label: "readings", command: "/readings", door: components.RailSummary,
 			build: Model.readingsTab, draw: sizedTab[components.ReadingsScreen](tabReadings), keys: Model.updateReadings},
 		tabTurns: {label: "turns", command: "/turns", door: components.RailTurn,
@@ -264,8 +270,12 @@ func (m Model) readingStrip(r *readingScreen) components.TabStrip {
 	return s
 }
 
-// readingTabName is a tab's name as the reading states it.
+// readingTabName is a tab's name as the reading states it: the steps tab is
+// the plan's while it holds the approved plan.
 func (m Model) readingTabName(t readingTab) string {
+	if s := m.screens.steps(); t == tabSteps && s != nil && s.Plan {
+		return "plan"
+	}
 	return readingTabs()[t].label
 }
 

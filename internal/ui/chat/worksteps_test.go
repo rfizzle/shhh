@@ -162,7 +162,7 @@ func TestStepsScreen_JoinsTheListToTheRunsByTitle(t *testing.T) {
 	m := stepsListModel(t)
 	opened, _ := m.runCommand("/steps", "/steps")
 	got := opened.(Model)
-	if got.state != stateSteps || got.screens.steps() == nil {
+	if !onTab(got, tabSteps) || got.screens.steps() == nil {
 		t.Fatalf("/steps should open the screen, got state %d", got.state)
 	}
 	s := got.screens.steps()
@@ -186,7 +186,7 @@ func TestStepsScreen_JoinsTheListToTheRunsByTitle(t *testing.T) {
 		t.Fatal("the screen should stand over the rail")
 	}
 	next, _ := got.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
-	if left := next.(Model); left.state == stateSteps || left.screens.steps() != nil {
+	if left := next.(Model); left.state == stateReading || left.screens.steps() != nil {
 		t.Fatalf("esc should leave the screen, got state %d", left.state)
 	}
 }
@@ -207,7 +207,7 @@ func TestStepsScreen_NoListSaysWhy(t *testing.T) {
 			tc.set(&m)
 			next, _ := m.runCommand("/steps", "/steps")
 			got := next.(Model)
-			if got.state == stateSteps {
+			if got.state == stateReading {
 				t.Fatal("the screen opened over nothing")
 			}
 			last := got.transcript[len(got.transcript)-1]
@@ -227,13 +227,13 @@ func TestStepsScreen_AnApprovedPlanIsTheList(t *testing.T) {
 	next, _ := m.runCommand("/steps", "/steps")
 	got := next.(Model)
 	screen := got.screens.steps()
-	if got.state != stateSteps || screen == nil || !screen.Plan {
+	if !onTab(got, tabSteps) || screen == nil || !screen.Plan {
 		t.Fatalf("/steps with a plan running should open the plan's checklist, got state %d", got.state)
 	}
 	if len(screen.Steps) != len(m.planRun.doc.Steps) || screen.Steps[0].Title != "Locate the round accounting" {
 		t.Fatalf("the screen should list the plan's steps, got %+v", screen.Steps)
 	}
-	if hint := stripANSI(joinSegs(got.renderStepsHint())); hint != "plan" {
+	if hint := stripANSI(joinSegs(got.renderReadingHint())); !strings.HasPrefix(hint, "plan ·") {
 		t.Fatalf("the hint should name the plan, got %q", hint)
 	}
 }
