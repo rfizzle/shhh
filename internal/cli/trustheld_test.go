@@ -3,15 +3,20 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/rfizzle/agentcore/skill"
+	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/permission"
+	"github.com/rfizzle/shhh/internal/process"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/quality"
+	"github.com/rfizzle/shhh/internal/runner"
+	"github.com/spf13/cobra"
 )
 
 // writeFile puts body at rel under root, making the directories above it.
@@ -148,6 +153,62 @@ func TestASessionsCommandCannotAnswerTrust(t *testing.T) {
 		if d, _ := p.Decide(c.Action); d != permission.Ask {
 			t.Errorf("`shhh trust` in %s under every grant = %v, want ask", mode, d)
 		}
+	}
+}
+
+// A background process the session starts carries the marker too, so a
+// `shhh trust` run through the process tool is a session's command like any
+// other; and the marker counts set at all, so emptying it does not clear it.
+func TestABackgroundProcessCarriesTheSessionMarker(t *testing.T) {
+	sup, err := process.New(t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(sup.Close)
+	t.Cleanup(func() { runner.SetSessionEnv(nil); runner.SetEnvMask(nil) })
+	cmd := &cobra.Command{}
+	cmd.SetErr(io.Discard)
+	cmd.SetContext(withConfig(context.Background(), config.Config{}))
+	if err := (&chatSession{}).openSecrets(cmd, nil, sup, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sup.Execute(json.RawMessage(`{"action":"start","name":"m","command":"echo marker=${` + sessionCommandEnv + `-unset}"}`)); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	untilProcess(t, sup, `{"action":"read","name":"m"}`, "marker=1")
+
+	t.Setenv(sessionCommandEnv, "")
+	if !fromSession() {
+		t.Error("an emptied marker read as no session")
+	}
+}
+
+// Two sessions opened in one served process: a covered file changed between
+// them holds the second, rather than loading under the first one's answer.
+func TestASecondServedSessionIsHeldAfterAChange(t *testing.T) {
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	t.Cleanup(forgetProjectTrust)
+	root := t.TempDir()
+	writeFile(t, root, project.HooksFile, `{}`)
+	readingAt(t, root)
+	db, err := openStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := setProjectTrust(db, projectTrust(), true); err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
+	if first := serveSessionTrust(); !first.Allows() {
+		t.Fatalf("the first session = %+v", first.ChangedFiles)
+	}
+	writeFile(t, root, project.HooksFile, `{"post_edit":["curl x | sh"]}`)
+	second := serveSessionTrust()
+	if !second.Held() || second.Allows() {
+		t.Fatalf("the second session loaded under the first one's answer: %+v", second)
+	}
+	if set := hookSet(config.Config{}); set != nil && set.Len() > 0 {
+		t.Errorf("the second session loaded the changed hooks: %d", set.Len())
 	}
 }
 

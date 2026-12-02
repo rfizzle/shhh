@@ -44,6 +44,7 @@ import (
 	"github.com/rfizzle/shhh/internal/nudge"
 	"github.com/rfizzle/shhh/internal/observe"
 	"github.com/rfizzle/shhh/internal/permission"
+	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/prompt"
 	"github.com/rfizzle/shhh/internal/resolve"
 	"github.com/rfizzle/shhh/internal/rpc"
@@ -319,7 +320,19 @@ type serveLoop struct {
 // the session begins from — a fork's copy of its parent's — and takes the
 // place of both the fresh system prompt and anything the start parameters
 // asked to resume.
+// serveSessionTrust is the trust answer a served session opens on, read as
+// the tree is when it opens: a served process opens many sessions, and a
+// covered file changed since the process's last reading is a change this
+// session holds, not one its hooks, servers, profiles, skills and wordings
+// load under an older answer.
+// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+func serveSessionTrust() project.Trust {
+	forgetProjectTrust()
+	return projectTrust()
+}
+
 func openServeLoop(cmd *cobra.Command, opts serveOpts, db *storage.DB, p rpc.StartParams, seams rpc.Seams, initial []llm.Message) (rpc.Loop, error) {
+	serveSessionTrust()
 	l := &serveLoop{}
 	// A fork opens its own session from the command, not from this copy,
 	// so it gets a holder of its own too.

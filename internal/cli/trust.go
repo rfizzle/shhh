@@ -207,7 +207,11 @@ var errTrustFromSession = errors.New("trust is answered by you, not by a session
 
 // fromSession reports whether this process was started by a session's
 // command.
-func fromSession() bool { return os.Getenv(sessionCommandEnv) != "" }
+// Set at all is enough: a command that emptied it was still started by one.
+func fromSession() bool {
+	_, set := os.LookupEnv(sessionCommandEnv)
+	return set
+}
 
 // ownSettingsWrite runs write — a write the person made to the checkout's
 // settings through shhh's own config command or screen — and, where the

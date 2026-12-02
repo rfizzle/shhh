@@ -226,7 +226,8 @@ func (s *chatSession) openSecrets(cmd *cobra.Command, red *evidence.Reducer, pro
 	// wrap around any of them sees the text only once it is already written.
 	red.SetScrub(v.Scrub)
 	if procSup != nil {
-		procSup.SetEnv(v.Environ())
+		// A background process is a command the session started too.
+		procSup.SetEnv(append(v.Environ(), sessionCommandEnv+"=1"))
 		procSup.SetScrub(v.Scrub)
 	}
 	scrubWebCache(s.web, v.Scrub)

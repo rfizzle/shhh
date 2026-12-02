@@ -36,6 +36,11 @@ Releases before v0.23.6 are in the GitHub release notes.
 - The README puts install and use before the feature tour.
 - A baseline row records which version of its case it measured, and a baseline
   refresh that could not measure a case is refused.
+- A trusted checkout whose covered files changed since you trusted it is held:
+  nothing it declares loads until `/trust` or `shhh trust` accepts the change,
+  and the start screen names the files. Your own settings writes and your yes
+  on an edit card for one of those files count as accepting it. A checkout
+  trusted by an older version asks once.
 
 ### Fixed
 
@@ -64,6 +69,11 @@ Releases before v0.23.6 are in the GitHub release notes.
   rotated token is kept when a write fails.
 - Dependencies moved past reachable advisories: golang.org/x/net, x/crypto,
   x/sys, x/mod and gorilla/websocket.
+- A model write to a file that trust covers (the checkout's settings, hooks,
+  MCP server list, quality suites, toolchain, skills, agent profiles or
+  wordings) is always asked, in every mode and under every grant, and the
+  classifier and `--yes` never answer it. A command a session runs cannot
+  record trust.
 
 ## v0.23.6 - 2026-10-12
 

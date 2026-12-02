@@ -1363,6 +1363,14 @@ grant, classifier or `--yes` runs it unasked, and a run with nobody to ask
 refuses it. A settings write a session's command makes lands like any write
 and moves nothing, so the checkout is held after it.
 
+What the hold does not cover is a command that runs uncontained — on a host
+with no sandbox mechanism, or one you approved to run outside it. That
+command runs as you and can do anything you can, a script that clears the
+marker and answers trust included, as it could edit your own settings; where
+a sandbox exists, a contained command cannot reach shhh's own store at all.
+An MCP server started over stdio carries no marker either: its definition is
+itself content the answer covers.
+
 Two files are read again while a session runs: the quality suites, at every
 gate run, and the toolchain declaration. Each read is held to the answer as
 it stands: bytes other than the ones you trusted or accepted are refused
