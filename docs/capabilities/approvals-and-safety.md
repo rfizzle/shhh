@@ -1405,6 +1405,21 @@ your editor or a pull is accepted with one `/trust`. A checkout that was
 already held, or where anything else had moved, stays held through any of
 these: that write is not an answer about the other change.
 
+To show a change against what you accepted, shhh keeps a copy of each
+covered file as it stood when you trusted the checkout, in its own local
+store (`shhh.db`, in shhh's data directory) and nowhere in the checkout. The
+copy is written in the same step as the answer, so the two cannot disagree,
+and your own save or a yes on a card moves the copy of that one file only, to
+the bytes you accepted. It is bounded: a file over 256 KiB, or one that would
+take a checkout past 2 MiB, keeps its digest and no content, never a part of
+it, and no more than 4,096 files are listed. A link is listed and never
+followed. The copy is a copy of whatever the file holds, so an MCP server
+list with values written inline in `env` is copied whole, values included.
+That is the one reason it is treated as shhh's own data: the store is refused
+to the model's file and database tools, masked from a contained command, and
+left out of every export, report and share. `shhh trust off` deletes the copy
+with the answer.
+
 ### A write to what trust covers is always asked
 
 The model's writes to those same files — by the write tool, the edit tool or

@@ -149,7 +149,7 @@ func setProjectTrust(db *storage.DB, t project.Trust, trust bool) (report.Row, e
 		row.Detail = trustKinds(t)
 		return row, nil
 	}
-	if err := db.TrustProject(t.Root, t.Fingerprint, t.DigestNames()); err != nil {
+	if err := db.TrustProject(t.Root, t.Fingerprint, t.DigestNames(), coveredCopy(t)); err != nil {
 		return report.Row{}, err
 	}
 	forgetProjectTrust()
@@ -194,7 +194,7 @@ func restampProjectTrust() {
 	defer db.Close()
 	// A re-stamp that fails costs the next session the same notice again,
 	// which is the safe way for it to fail.
-	_, _ = db.RestampProject(t.Root, t.Fingerprint, t.DigestNames())
+	_, _ = db.RestampProject(t.Root, t.Fingerprint, t.DigestNames(), coveredCopy(t))
 }
 
 // sessionCommandEnv marks a command a session started: every command the
@@ -249,7 +249,7 @@ func acceptOwnWrite(root, path string, shown []byte, write func() error) error {
 	if !covered {
 		return write()
 	}
-	return acceptOwnChange(root, rel, path, shown, write)
+	return acceptOwnChange(root, rel, path, shown, write, ownFileCopy(rel, path, shown))
 }
 
 // ownProfileWrite is acceptOwnWrite for a save into the checkout's agent
@@ -266,6 +266,24 @@ func ownProfileWrite(root string, write func() (string, error)) error {
 	before := dirDigests(dir)
 	var written map[string]string
 	var wrote string
+	// The copy is of the one file saved: the bytes read now, which must be the
+	// ones the directory's digests were taken of.
+	keep := func(project.Trust) (storage.TrustedFile, bool) {
+		rel, err := filepath.Rel(dir, wrote)
+		if err != nil {
+			return storage.TrustedFile{}, false
+		}
+		data, err := os.ReadFile(wrote)
+		if err != nil {
+			return storage.TrustedFile{}, false
+		}
+		sum := sha256.Sum256(data)
+		if hex.EncodeToString(sum[:]) != written[filepath.ToSlash(rel)] {
+			return storage.TrustedFile{}, false
+		}
+		file := filepath.ToSlash(filepath.Join(".shhh", "agents", rel))
+		return keptBytes(file, project.ContentDigest(wrote, data), data), true
+	}
 	return acceptOwnChange(root, ".shhh/agents", dir, nil, func() error {
 		path, err := write()
 		if err != nil {
@@ -274,7 +292,7 @@ func ownProfileWrite(root string, write func() (string, error)) error {
 		wrote = path
 		written = dirDigests(dir)
 		return nil
-	}, func() bool {
+	}, keep, func() bool {
 		rel, err := filepath.Rel(dir, wrote)
 		if err != nil || !maps.Equal(written, dirDigests(dir)) {
 			return false
@@ -314,7 +332,7 @@ func dirDigests(dir string) map[string]string {
 // acceptOwnChange is the rule acceptOwnWrite states, for the covered path rel.
 // Where confirm is given it must also say yes, after the record was read and
 // before it is stamped.
-func acceptOwnChange(root, rel, path string, shown []byte, write func() error, confirm ...func() bool) error {
+func acceptOwnChange(root, rel, path string, shown []byte, write func() error, keep func(project.Trust) (storage.TrustedFile, bool), confirm ...func() bool) error {
 	if fromSession() {
 		return write()
 	}
@@ -342,7 +360,13 @@ func acceptOwnChange(root, rel, path string, shown []byte, write func() error, c
 			return nil
 		}
 	}
-	_, _ = db.RestampProject(after.Root, after.Fingerprint, after.DigestNames())
+	// Only that one file's copy moves, and only to the bytes whose digest the
+	// record now holds; where those cannot be had the record stays.
+	file, ok := keep(after)
+	if !ok {
+		return nil
+	}
+	_, _ = db.RestampProjectFile(after.Root, after.Fingerprint, after.DigestNames(), file)
 	return nil
 }
 

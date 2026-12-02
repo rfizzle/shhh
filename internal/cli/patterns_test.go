@@ -254,6 +254,11 @@ func TestAnAcceptedAllowlistProposalDoesNotHoldTheNextSession(t *testing.T) {
 	if tr := readTrustAt(t, root); !tr.Allows() {
 		t.Fatalf("accepting a proposal held the checkout: %v", tr.ChangedFiles)
 	}
+	written, err := os.ReadFile(settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantKept(t, root, ".shhh/config.toml", string(written))
 
 	// What is written is not what the card showed (the card for this key
 	// showed another line): the record stays and the checkout is held.

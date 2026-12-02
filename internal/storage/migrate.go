@@ -709,6 +709,32 @@ var migrations = []string{
 	// What the session's classifier spent, from the ledger's classifier
 	// origin, so a report can price a verdict by the backend that reached it.
 	`ALTER TABLE agent_sessions ADD COLUMN classifier_cost REAL NOT NULL DEFAULT 0;`,
+
+	// What trust accepted, kept: a copy of each covered file as the person
+	// accepted it, beside the digest, so a change can be shown against what
+	// was agreed to and not only counted
+	// (docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it).
+	// Content is NULL where none was kept (a link, a file past the caps), and
+	// the row still says the file was there. Each row carries the fingerprint
+	// of the record it was written with, and counts only while the record
+	// still has it: a build that does not know the table can move the record. The decline row is the person's
+	// "carry on without" for one fingerprint. Both tables are new and nothing
+	// existing is altered, so a build that predates them opens this store,
+	// ignores them and keeps working for everything it knew: a store is only
+	// ever moved forward, and an older build is not made to understand it.
+	`CREATE TABLE IF NOT EXISTS project_trust_files (
+		root        TEXT NOT NULL,
+		path        TEXT NOT NULL,
+		fingerprint TEXT NOT NULL,
+		digest      TEXT NOT NULL,
+		content     BLOB,
+		PRIMARY KEY (root, path)
+	);
+	CREATE TABLE IF NOT EXISTS project_trust_declined (
+		root        TEXT NOT NULL PRIMARY KEY,
+		fingerprint TEXT NOT NULL,
+		declined_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+	);`,
 }
 
 const (

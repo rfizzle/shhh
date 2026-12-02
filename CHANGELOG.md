@@ -47,6 +47,11 @@ Releases before v0.23.6 are in the GitHub release notes.
   and the start screen names the files. Your own settings writes and your yes
   on an edit card for one of those files count as accepting it. A checkout
   trusted by an older version asks once.
+- Trusting a checkout now keeps a copy of each file it covers, as you accepted
+  it, in shhh's local store (256 KiB a file, 2 MiB a checkout), so a later
+  change can be shown against it. An MCP server list with values written in
+  `env` is copied with them; the store stays unreadable to the model, and
+  `shhh trust off` deletes the copy.
 
 ### Fixed
 
