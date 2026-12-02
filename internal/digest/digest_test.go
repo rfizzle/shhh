@@ -71,6 +71,12 @@ func TestArg_PicksTheOneWorthShowing(t *testing.T) {
 		{"a long instruction is bounded to its first line", "agent_steer",
 			`{"name":"writer-1","message":"read the exporter instead\nnot the importer"}`,
 			"writer-1 read the exporter instead …"},
+		{"a steer with no instruction is the agent alone", "agent_steer", `{"name":"writer-1"}`, "writer-1"},
+		// A write names what the verb was pointed at, and a write that
+		// pointed at nothing has no subject rather than the flat form.
+		{"a commit is its subject line", "git_write", `{"verb":"commit","message":"fix: a\n\nbody"}`, "fix: a …"},
+		{"a staging names its first file and the rest", "git_write", `{"verb":"add","paths":["a.go","b.go","c.go"]}`, "a.go +2"},
+		{"a write that named nothing has no subject", "git_write", `{"verb":"push"}`, ""},
 		// A wait on a set is about every agent it names.
 		{"a wait on a set names every agent", "agent_report",
 			`{"name":"writer-1","names":["writer-2","writer-1","reviewer-1"]}`,
