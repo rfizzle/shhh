@@ -111,6 +111,9 @@ Releases before v0.23.6 are in the GitHub release notes.
   unless you set `sandbox.profile`. A refused host is named, and the card for
   the same command's next run offers to grant it for the session. Manual and
   accept-edits keep the open network.
+- `edit_file`, `write_file` and the language-server tools open the path they
+  checked too, so a link swapped into the deny mask after the check is not
+  written through or read.
 
 ## v0.23.6 - 2026-10-12
 

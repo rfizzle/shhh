@@ -10,6 +10,7 @@ package tools
 // See docs/capabilities/coding-agent.md#the-built-in-tools-come-before-the-shell.
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"regexp"
@@ -210,7 +211,7 @@ func (r *Recorder) planPaths(args editFileArgs) ([]plannedFile, error) {
 	plans := make([]plannedFile, 0, len(args.Paths))
 	total := 0
 	for _, p := range args.Paths {
-		content, err := os.ReadFile(p)
+		content, err := readJudged(p)
 		if err != nil {
 			return nil, fmt.Errorf("cannot read %s: %w; nothing was written", p, err)
 		}
@@ -248,7 +249,7 @@ func (r *Recorder) planPaths(args editFileArgs) ([]plannedFile, error) {
 // wrote nothing. The failed file's content is unknown after a failed write
 // (it may be truncated), so its record is dropped and the model is told to
 // read it.
-func (r *Recorder) editPaths(args editFileArgs) (string, error) {
+func (r *Recorder) editPaths(ctx context.Context, args editFileArgs) (string, error) {
 	plans, err := r.planPaths(args)
 	if err != nil {
 		return "", err
@@ -258,7 +259,7 @@ func (r *Recorder) editPaths(args editFileArgs) (string, error) {
 		if len(p.repls) == 0 {
 			continue
 		}
-		if err := os.WriteFile(p.path, []byte(p.after), newFileMode); err != nil {
+		if _, err := writeJudged(ctx, p.path, []byte(p.after), false); err != nil {
 			r.forget(p.path)
 			var left []string
 			for _, q := range plans[i+1:] {

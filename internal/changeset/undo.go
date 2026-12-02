@@ -19,6 +19,7 @@ package changeset
 // undoable.
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 )
@@ -234,6 +235,16 @@ func (f UndoFile) restore() (Record, error) {
 			return Record{}, err
 		}
 		return rev, nil
+	}
+	// A file the turn wrote is not written back through a link that has
+	// taken its name since: a forced restore would put the old content into
+	// wherever the link now leads. An ordinary link the person owns, which
+	// the file still matches the turn through, is restored as it always was;
+	// the person's own saves, which nothing guarded, are too.
+	if f.Drifted && r.Origin != ByPerson {
+		if fi, err := os.Lstat(r.Path); err == nil && fi.Mode()&os.ModeSymlink != 0 {
+			return Record{}, fmt.Errorf("%s became a link since the turn wrote it, so it was not restored", r.Path)
+		}
 	}
 	if dir := filepath.Dir(r.Path); dir != "" && dir != "." {
 		if err := os.MkdirAll(dir, 0o755); err != nil {

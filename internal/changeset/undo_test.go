@@ -124,6 +124,35 @@ func TestUndo_DriftIsListedAndSkipped(t *testing.T) {
 
 // Force is the deliberate second answer: it takes the drifted file back too,
 // and records what it discarded so that is itself recoverable.
+// A forced undo does not write the old content through a link that took the
+// file's name after the turn wrote it.
+func TestUndo_ForceDoesNotWriteThroughALinkSwappedIn(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("links need privileges on windows")
+	}
+	dir := t.TempDir()
+	turn := turnOf(t, wrote(t, dir, "a.go", "one\n", "one\ntwo\n"))
+	path := filepath.Join(dir, "a.go")
+	secret := filepath.Join(t.TempDir(), "secret")
+	if err := os.WriteFile(secret, []byte("SECRET\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(secret, path); err != nil {
+		t.Fatal(err)
+	}
+
+	out := PlanUndo(turn, nil).Apply(true)
+	if len(out.Failed) != 1 || !strings.Contains(out.Failed[0].Err.Error(), path) {
+		t.Fatalf("the restore through a link should fail naming the path, got %+v", out)
+	}
+	if got, _ := read(t, secret); got != "SECRET\n" {
+		t.Fatalf("the link's target was written: %q", got)
+	}
+}
+
 func TestUndo_ForceOverwritesDrift(t *testing.T) {
 	dir := t.TempDir()
 	turn := turnOf(t, wrote(t, dir, "a.go", "one\n", "one\ntwo\n"))

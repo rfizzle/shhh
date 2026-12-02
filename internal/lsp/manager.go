@@ -3,7 +3,6 @@ package lsp
 import (
 	"context"
 	"fmt"
-	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -741,7 +740,7 @@ func (m *Manager) resolvePosition(path string, line int, symbol string) (Positio
 	if err := tools.RefuseSecret(path); err != nil {
 		return Position{}, err
 	}
-	data, err := os.ReadFile(path)
+	data, err := readJudged(path)
 	if err != nil {
 		return Position{}, fmt.Errorf("cannot read file: %w", err)
 	}

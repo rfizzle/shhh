@@ -145,7 +145,9 @@ library and the module cache among them, is read as it always was.
 
 A reader opens the path it judged, the one the name resolves to, without
 following a link in the last component, so a link swapped in after the check is
-an error and not a read. `sqlite` is the exception that narrows the window and
+an error and not a read; `edit_file`, `write_file` and the language server's
+readers do the same, and a write to a name that does not exist yet creates it
+exclusively, so a link planted there is not written through. `sqlite` is the exception that narrows the window and
 does not close it, because the database driver opens by name: the name it is
 given is the resolved one, and the call is refused if that name is no longer
 the file judged once the driver has opened it. A hard link outside the mask to a file inside it is

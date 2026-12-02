@@ -397,6 +397,11 @@ func childExecutors(base agent.ToolExecutor, red *evidence.Reducer, ts *lsp.Tool
 	// the child's base chain.
 	gatedExec = agent.ToolExecutor(func(ctx context.Context, name string, args json.RawMessage) (string, error) {
 		if tools.IsMutating(name) {
+			// The child's gate and this dispatch are apart, with no verdict
+			// handed across, so the covered paths are read as the call
+			// arrives: the write still refuses a file that only came to be
+			// covered after this point.
+			ctx = tools.WithTrustAsked(ctx, tools.TrustAskedPaths(name, string(args)))
 			return tools.ExecuteMutating(ctx, name, args)
 		}
 		return base(ctx, name, args)

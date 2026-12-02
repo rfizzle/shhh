@@ -18,6 +18,18 @@ import (
 	"github.com/rfizzle/shhh/internal/tools"
 )
 
+// readJudged reads the file the secret guard judged, not the spelling it was
+// given, so a link re-pointed after the check is a refusal and not text from
+// the file it now leads to.
+func readJudged(path string) ([]byte, error) {
+	f, err := tools.OpenJudged(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return io.ReadAll(f)
+}
+
 // transport is a started server process's stdio plus lifecycle hooks; tests
 // substitute an in-process fake speaking the same framing.
 type transport struct {
@@ -255,7 +267,7 @@ func (s *server) syncFile(path string) (since int64, err error) {
 	if err := tools.RefuseSecret(path); err != nil {
 		return 0, err
 	}
-	data, err := os.ReadFile(path)
+	data, err := readJudged(path)
 	if err != nil {
 		return 0, err
 	}

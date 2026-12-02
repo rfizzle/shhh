@@ -617,6 +617,9 @@ func (r headlessApproval) approveWrite(ctx context.Context, tc llm.ToolCall, cal
 	// work, and the classifier may not accept a change to what the next
 	// session runs. A run with nobody to ask refuses it.
 	// See docs/capabilities/approvals-and-safety.md#a-write-to-what-trust-covers-is-always-asked.
+	// What the answer below is about is what the write is held to
+	// (tools.WithTrustAsked).
+	asked := tools.TrustAskedPaths(tc.Name, tc.Arguments)
 	if _, gated := permission.TrustGated(edit); gated && (!r.opts.yes || !r.perCall) {
 		r.refuse(tc, "", observe.ReasonSafety)
 		return permission.TrustGatedResult
@@ -637,7 +640,7 @@ func (r headlessApproval) approveWrite(ctx context.Context, tc llm.ToolCall, cal
 		}
 	}
 	r.noteTook(observe.DecisionAllow, reason, took)
-	result := agent.ExecuteWith(ctx, r.un.seen.ExecuteMutating, tc)
+	result := agent.ExecuteWith(tools.WithTrustAsked(ctx, asked), r.un.seen.ExecuteMutating, tc)
 	if r.mutationHook != nil {
 		result = r.mutationHook(tc.Name, json.RawMessage(tc.Arguments), result)
 	}

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -199,7 +200,7 @@ func (r *Recorder) PreviewMutation(name string, raw json.RawMessage) (Mutation, 
 		if err != nil {
 			return Mutation{}, err
 		}
-		old, existed, err := readIfExists(args.Path)
+		old, existed, err := readJudgedIfExists(args.Path)
 		if err != nil {
 			return Mutation{}, err
 		}
@@ -223,7 +224,7 @@ func (r *Recorder) PreviewMutation(name string, raw json.RawMessage) (Mutation, 
 			}
 			return m, nil
 		}
-		content, err := os.ReadFile(args.Path)
+		content, err := readJudged(args.Path)
 		if err != nil {
 			return Mutation{}, fmt.Errorf("cannot read file: %w", err)
 		}
@@ -305,11 +306,11 @@ func parseWriteFileArgs(raw json.RawMessage, byPerson bool) (writeFileArgs, erro
 	return args, nil
 }
 
-func (r *Recorder) executeWriteFile(_ context.Context, raw json.RawMessage) (string, error) {
+func (r *Recorder) executeWriteFile(ctx context.Context, raw json.RawMessage) (string, error) {
 	if err := refuseCallPaths(raw); err != nil {
 		return "", err
 	}
-	return r.writeFile(raw, false)
+	return r.writeFile(ctx, raw, false)
 }
 
 // WriteByPerson is the write tool's write for a file the person saves
@@ -319,15 +320,21 @@ func (r *Recorder) executeWriteFile(_ context.Context, raw json.RawMessage) (str
 // .git/hooks/pre-commit and saves it has meant to, as they mean a command
 // typed after `!`. No model-facing path reaches it.
 func (r *Recorder) WriteByPerson(raw json.RawMessage) (string, error) {
-	return r.writeFile(raw, true)
+	return r.writeFile(context.Background(), raw, true)
 }
 
-func (r *Recorder) writeFile(raw json.RawMessage, byPerson bool) (string, error) {
+func (r *Recorder) writeFile(ctx context.Context, raw json.RawMessage, byPerson bool) (string, error) {
 	args, err := parseWriteFileArgs(raw, byPerson)
 	if err != nil {
 		return "", err
 	}
-	old, existed, err := readIfExists(args.Path)
+	// The model's write reads and writes the file the guard judged; the
+	// person's own save, which no guard applies to, takes the spelling.
+	read := readIfExists
+	if !byPerson {
+		read = readJudgedIfExists
+	}
+	old, existed, err := read(args.Path)
 	if err != nil {
 		return "", err
 	}
@@ -336,20 +343,24 @@ func (r *Recorder) writeFile(raw json.RawMessage, byPerson bool) (string, error)
 	if err := r.checkSeen(args.Path, []byte(old), existed, true); err != nil {
 		return "", err
 	}
-	if dir := filepath.Dir(args.Path); dir != "." {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return "", fmt.Errorf("cannot create parent directories: %w", err)
-		}
+	var chmodErr error
+	if byPerson {
+		chmodErr, err = writeByName(args.Path, args.Content, args.Executable)
+	} else {
+		chmodErr, err = writeJudged(ctx, args.Path, []byte(args.Content), args.Executable)
 	}
-	if err := os.WriteFile(args.Path, []byte(args.Content), newFileMode); err != nil {
-		r.forget(args.Path)
-		return "", fmt.Errorf("cannot write file: %w", err)
+	if err != nil {
+		var refused judgedError
+		if !errors.As(err, &refused) {
+			r.forget(args.Path)
+		}
+		return "", writeFailure(err)
 	}
 	exec := ""
 	if args.Executable {
-		if err := addExecuteBits(args.Path); err != nil {
+		if chmodErr != nil {
 			r.forget(args.Path)
-			return "", fmt.Errorf("wrote the file but cannot make it executable: %w", err)
+			return "", fmt.Errorf("wrote the file but cannot make it executable: %w", chmodErr)
 		}
 		exec = ", executable"
 	}
@@ -358,6 +369,23 @@ func (r *Recorder) writeFile(raw json.RawMessage, byPerson bool) (string, error)
 		return fmt.Sprintf("Overwrote %s: wrote %d bytes (%d lines), was %d bytes%s", args.Path, len(args.Content), countLines(args.Content), len(old), exec), nil
 	}
 	return fmt.Sprintf("Created %s: wrote %d bytes (%d lines)%s", args.Path, len(args.Content), countLines(args.Content), exec), nil
+}
+
+// writeByName is the person's own save: the spelling is written as it
+// stands, with no guard, as it always has been.
+func writeByName(path, content string, executable bool) (chmodErr, err error) {
+	if dir := filepath.Dir(path); dir != "." {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return nil, judgedError{fmt.Errorf("cannot create parent directories: %w", err)}
+		}
+	}
+	if err := os.WriteFile(path, []byte(content), newFileMode); err != nil {
+		return nil, err
+	}
+	if executable {
+		return addExecuteBits(path), nil
+	}
+	return nil, nil
 }
 
 // addExecuteBits adds an execute bit wherever the file already has a read
@@ -506,7 +534,7 @@ func parseEditFileArgs(raw json.RawMessage) (editFileArgs, error) {
 	return args, nil
 }
 
-func (r *Recorder) executeEditFile(_ context.Context, raw json.RawMessage) (string, error) {
+func (r *Recorder) executeEditFile(ctx context.Context, raw json.RawMessage) (string, error) {
 	if err := refuseCallPaths(raw); err != nil {
 		return "", err
 	}
@@ -515,9 +543,9 @@ func (r *Recorder) executeEditFile(_ context.Context, raw json.RawMessage) (stri
 		return "", err
 	}
 	if len(args.Paths) > 0 {
-		return r.editPaths(args)
+		return r.editPaths(ctx, args)
 	}
-	content, err := os.ReadFile(args.Path)
+	content, err := readJudged(args.Path)
 	if err != nil {
 		return "", fmt.Errorf("cannot read file: %w", err)
 	}
@@ -526,11 +554,11 @@ func (r *Recorder) executeEditFile(_ context.Context, raw json.RawMessage) (stri
 		return "", err
 	}
 	count := len(repls)
-	if err := os.WriteFile(args.Path, []byte(updated), newFileMode); err != nil {
+	if _, err := writeJudged(ctx, args.Path, []byte(updated), false); err != nil {
 		// The file is now of unknown content, so nothing may be claimed about
 		// it until something reads it again.
 		r.forget(args.Path)
-		return "", fmt.Errorf("cannot write file: %w", err)
+		return "", writeFailure(err)
 	}
 	if args.Append != "" {
 		r.noteAppended(args.Path, content, []byte(updated))
@@ -879,7 +907,16 @@ func snippet(s string) string {
 // readIfExists returns the file's content, or existed=false for a missing
 // file; any other read failure is an error.
 func readIfExists(path string) (content string, existed bool, err error) {
-	data, err := os.ReadFile(path)
+	return readIfExistsWith(path, os.ReadFile)
+}
+
+// readJudgedIfExists is readIfExists on the file the guard judged.
+func readJudgedIfExists(path string) (content string, existed bool, err error) {
+	return readIfExistsWith(path, readJudged)
+}
+
+func readIfExistsWith(path string, read func(string) ([]byte, error)) (content string, existed bool, err error) {
+	data, err := read(path)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return "", false, nil

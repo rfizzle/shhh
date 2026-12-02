@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -198,6 +199,9 @@ type approvalRequest struct {
 	// hookContext is what a hook in front of this call wanted the model to
 	// read. It leads the result, where every other notice goes.
 	hookContext string
+	// trustAsked is the paths of the call the checkout's trust covers, read
+	// when the card was built, which the write is held to.
+	trustAsked []string
 	// dryCommand is the harmless form of an exec card's command, for the
 	// commands that have one, and dryRunning whether it is running right now
 	// (run.go). Both ride the request rather than the model because they are
@@ -327,6 +331,16 @@ func (m Model) requiresApproval(tc llm.ToolCall) bool {
 // the call is — its tier, the command it runs — is the classifier's; which
 // card shows it is this session's.
 func (m Model) buildApprovalRequest(tc llm.ToolCall) (*approvalRequest, error) {
+	req, err := m.buildRequest(tc)
+	if req != nil {
+		// What the card is asked about, as it reads now: the write refuses a
+		// covered file the card did not name (tools.WithTrustAsked).
+		req.trustAsked = tools.TrustAskedPaths(tc.Name, tc.Arguments)
+	}
+	return req, err
+}
+
+func (m Model) buildRequest(tc llm.ToolCall) (*approvalRequest, error) {
 	call, callErr := permission.ClassifyCall(tc.Name, json.RawMessage(tc.Arguments), m.holds())
 	if tc.Name == tools.ExecCommandName {
 		if callErr != nil {
@@ -1176,6 +1190,7 @@ func (m Model) executeApprovedTool() (tea.Model, tea.Cmd) {
 	// The call runs under the context the screen holds, so a stop reaches it
 	// where it runs rather than only drawing its row
 	// (docs/capabilities/coding-agent.md#a-tool-stops-with-the-turn).
+	trustAsked := m.approval.request.trustAsked
 	m.endToolRound()
 	ctx, cancel := context.WithCancel(context.Background())
 	m.calls = &callTable{}
@@ -1187,7 +1202,9 @@ func (m Model) executeApprovedTool() (tea.Model, tea.Cmd) {
 		before := record.before()
 		start := time.Now()
 		if mutating {
-			write := func() { result = agent.ExecuteWith(ctx, tools.ExecuteMutating, call) }
+			write := func() {
+				result = agent.ExecuteWith(tools.WithTrustAsked(ctx, trustAsked), tools.ExecuteMutating, call)
+			}
 			if accept != nil {
 				accept(write)
 			} else {
@@ -1264,7 +1281,7 @@ type fileState struct {
 func (c changeRecording) before() []fileState {
 	states := make([]fileState, len(c.paths))
 	for i, p := range c.paths {
-		states[i] = readFileState(p)
+		states[i] = readFileState(p, c.origin == changeset.ByPerson)
 		states[i].track = c.tracker.Track(p)
 	}
 	return states
@@ -1290,7 +1307,7 @@ func (c changeRecording) after(before []fileState) []int64 {
 
 // record files one path's change in the turn.
 func (c changeRecording) record(path string, before fileState) []int64 {
-	now := readFileState(path)
+	now := readFileState(path, c.origin == changeset.ByPerson)
 	return c.store.Add(c.turn, changeset.Record{
 		Path:         path,
 		Before:       before.text,
@@ -1313,13 +1330,29 @@ func (c changeRecording) record(path string, before fileState) []int64 {
 // readFileState reads a file, reporting a missing one as absent rather than
 // as an error: a write that creates a file has no before-content, and that is
 // the fact the record needs.
-func readFileState(path string) fileState {
-	data, err := os.ReadFile(path)
+//
+// A change the model made is read through the file the guard judged, the same
+// open its write used, so a link re-pointed into the deny mask puts none of
+// the masked file's bytes in the record. The person's own save is read by its
+// name, as it is written.
+func readFileState(path string, byPerson bool) fileState {
+	var f *os.File
+	var err error
+	if byPerson {
+		f, err = os.Open(path)
+	} else {
+		f, err = tools.OpenJudged(path)
+	}
+	if err != nil {
+		return fileState{}
+	}
+	defer f.Close()
+	data, err := io.ReadAll(f)
 	if err != nil {
 		return fileState{}
 	}
 	st := fileState{text: string(data), exists: true}
-	if fi, err := os.Stat(path); err == nil {
+	if fi, err := f.Stat(); err == nil {
 		// Permission bits only. Ownership and times are not the session's to
 		// give back: no edit here ever changed them.
 		st.mode = fi.Mode().Perm()
