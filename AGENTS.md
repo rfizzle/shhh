@@ -16,8 +16,9 @@ serious harm may be called out separately as a windfall; don't fold it in.
 
 ## Documentation
 
-`.agents/skills/documentation/SKILL.md` is the working guide;
-`sound-patterns` settles style (default to what the Go stdlib does, measure).
+`project-docs` is the standard (the document set, comments, the same-commit
+rule); `documentation` is shhh's delta; `sound-patterns` settles style
+(default to what the Go stdlib does, measure).
 
 - **Each document answers one question.** `docs/product.md` is what shhh is,
   `docs/architecture.md` the big shapes and why, `docs/capabilities/` what it
@@ -38,12 +39,10 @@ serious harm may be called out separately as a windfall; don't fold it in.
 
 ### Where the model reads it
 
-The model learns about a tool only from its definition's schema and
-description, its `prompt.Toolbox` line, or a system-prompt paragraph. **The
-base prompt names no tool**: the toolset depends on the machine, and a model
-promised a tool it lacks tries to use it. The line says what to do; the reason
-is prose in `docs/capabilities/`, cited from the comment beside it
+**The base prompt names no tool**: a model promised a tool the machine lacks
+tries to use it
 ([`docs/capabilities/coding-agent.md#the-agent-knows-what-this-machine-has`](docs/capabilities/coding-agent.md#the-agent-knows-what-this-machine-has)).
+The rest is in the `documentation` skill.
 
 ## Commands
 
@@ -56,6 +55,11 @@ is prose in `docs/capabilities/`, cited from the comment beside it
 | CI pipeline | `make ci` (the gate plus `cross` and `tui-check`) |
 | Everything CI runs that this host can run, on CI's Go | `make prepush` |
 | Install the opt-in pre-push hook | `make hooks` |
+
+Agents run the quality gate; the orchestrator runs `make prepush` at every
+checkpoint and before a push. The hook `make hooks` installs runs it; it is
+opt-in and `git push --no-verify` skips it.
+
 | CI's job in its own image (needs docker or podman) | `make ci-container` |
 | Update goldens (rewrites every golden in those packages, deletes orphans) | `go test ./internal/ui ./internal/ui/components ./internal/ui/chat -update-golden` |
 | Capture one new golden | `go test ./internal/ui/<pkg> -update-golden -run '<TestName>$'` |
@@ -80,26 +84,10 @@ is prose in `docs/capabilities/`, cited from the comment beside it
   or remove a case with `-update-golden`; never hand-write one. Anything the
   screen draws reads the held `clock()`, never `time.Now`.
 
-### Before a push
-
-Agents run the quality gate. The orchestrator (or the sprint's checkpoint)
-runs `make prepush` at every checkpoint and before a push: it runs every CI
-check this host can run under `GOTOOLCHAIN` set to go.mod's version, prints
-the tiers it skipped because the host lacks them, and fails only on a check
-that ran. It includes `govulncheck ./...` (pinned in the Makefile; skipped by
-name where the tool is absent), which fails on an advisory the binary reaches.
-Two tiers only CI runs: the macOS seatbelt containment job and the
-docker sandbox-session job. `make hooks` installs a pre-push hook that runs
-`make prepush`; it is opt-in, and `git push --no-verify` skips it.
-
 ### Driving the binary
 
-A golden proves the render, `internal/ui/chat/program_test.go` the route, and
-a driven scene (`scripts/tui/`, tmux plus `fakeprovider.py`) the terminal.
 **A change to a surface is accepted with both a golden and a driven capture**,
-and the capture has to be read. Compare its `.txt` with the golden's layout
-block, never the `.ansi`. Wait on text only the surface draws. Guide:
-`.agents/skills/tui-drive/SKILL.md`.
+and the capture has to be read. The procedure is the `tui-drive` skill.
 
 ## Version control
 
@@ -149,22 +137,15 @@ internal/
   rpc/             the JSON-RPC surface behind `shhh serve`
 ```
 
-The provider plumbing is moving to `github.com/rfizzle/llm`, a sibling module
-at `../llm`. While a change spans both, an untracked `go.work` at the checkout
-or worktree root (`go 1.26.9`, `use .`, `use` the absolute path of `llm`)
-joins them; an absolute path, because a worktree under `.claude/worktrees/`
-sits at a different depth. Never commit it. An item that changes `llm` commits
-and tags it there; the person pushes `llm` and its tag before pushing shhh.
-The generic agent packages are moving the same way to
-`github.com/rfizzle/agentcore`, a sibling module at `../agentcore`, under
-the same `go.work`, tag and push rules. The move is done: the loop is
-`agentcore/agent` (Headless drives it unattended), the repeat detector
-`agentcore/repeat`, the summarizer `agentcore/reading`, the backoff
-`agentcore/retry`, the spend ledger `agentcore/meter`, the vault and the
-scrub `agentcore/secret`, and the skill catalog `agentcore/skill`. What
-shhh fills in are the seams each package exposes (`SetLogger`,
-`SetResultParts`, `SetElidedWording`, `Boundary`, `Digest`, `Shapes`, the
-built-ins' `fs.FS`), wired where each surface is assembled.
+The provider plumbing is `github.com/rfizzle/llm`, and the generic agent
+packages are `github.com/rfizzle/agentcore`. The loop is `agentcore/agent`
+(Headless drives it unattended), the repeat detector `agentcore/repeat`, the
+summarizer `agentcore/reading`, the backoff `agentcore/retry`, the spend
+ledger `agentcore/meter`, the vault and the scrub `agentcore/secret`, and the
+skill catalog `agentcore/skill`. What shhh fills in are the seams each package
+exposes (`SetLogger`, `SetResultParts`, `SetElidedWording`, `Boundary`,
+`Digest`, `Shapes`, the built-ins' `fs.FS`), wired where each surface is
+assembled.
 
 ## Invariants
 
@@ -199,3 +180,6 @@ built-ins' `fs.FS`), wired where each surface is assembled.
   beside the definition, in its package's `Describers`, and a package's
   first tool joins `sources` in `internal/receipt/build.go`. The screen
   names no tool.
+- **A build that cannot find a symbol `llm` or `agentcore` has gained** wants
+  an untracked `go.work` joining the sibling checkouts. Never commit it; the
+  setup is in `.agents/skills/testing/SKILL.md`.
