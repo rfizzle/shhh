@@ -21,6 +21,7 @@ var ownLetters = map[string]string{
 	"shhh snippets":               "c d e",
 	"the saved-chat browser":      "d e",
 	"a rename row":                "",
+	"the trust review":            "a s",
 }
 
 // One block, read by every program: the shared acts have one binding apiece,

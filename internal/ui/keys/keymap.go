@@ -493,6 +493,7 @@ func movable() []namedGroup {
 		{"query", reflect.ValueOf(&Query).Elem()},
 		{"oneshot", reflect.ValueOf(&OneShot).Elem()},
 		{"setup", reflect.ValueOf(&Setup).Elem()},
+		{"trustreview", reflect.ValueOf(&TrustReview).Elem()},
 	}
 }
 

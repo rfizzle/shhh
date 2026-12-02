@@ -339,4 +339,8 @@
   · local     o · a local model  [shipped]
   · chat_gpt  t · continue with ChatGPT  [shipped]
 
-  240 keys · 1 moved
+  TRUSTREVIEW
+
+  · skip  s · carry on without  [shipped]
+
+  241 keys · 1 moved

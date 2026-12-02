@@ -836,6 +836,16 @@ func Programs() []Surface {
 			},
 		},
 		{
+			// What a checkout would load, shown before any of it does. It
+			// answers three ways and no more: accept, carry on without, and
+			// esc, which leaves having remembered nothing.
+			Name:     "the trust review",
+			Section:  "docs/interface/surfaces.md#the-trust-review",
+			Position: Takeover,
+			Reached:  "a checkout trust holds or has not answered for",
+			Bindings: TrustReview.All(),
+		},
+		{
 			// The rename row both of those open, which is a row of its own
 			// for the reason a selector being typed into is: a line being
 			// typed into keeps every letter as text, so none of the screen's

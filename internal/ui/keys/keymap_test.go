@@ -300,6 +300,7 @@ func TestEveryDeclaredGroupIsReachable(t *testing.T) {
 		"PreviewKeys", "PasteKeys", "ScreenKeys", "OneShotKeys", "SetupKeys",
 		"PlanKeys", "QueryKeys",
 		"SourcesKeys", "NotesKeys", "BacklogKeys", "SprintKeys", "CommitKeys", "RewindKeys",
+		"TrustReviewKeys",
 	} {
 		if !named[want] {
 			t.Errorf("%s is declared and no keymap file can reach it", want)

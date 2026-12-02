@@ -1565,6 +1565,32 @@ var Screen = ScreenKeys{
 	Skip:   bind("s", "skip", "s"),
 }
 
+// TrustReviewKeys are the trust review's own: the screen that shows what a
+// checkout would load before anything of it does
+// (docs/interface/surfaces.md#the-trust-review). It moves, opens and leaves
+// on the Screen block's keys and accepts on its Apply, so the one act it adds
+// is the answer that is neither: the session starts without what the
+// checkout declares, and the review does not ask again about the same files.
+type TrustReviewKeys struct {
+	Skip Binding
+}
+
+// All is the review's keys in the order it offers them. Moving, opening and
+// paging are the Screen block's and decide nothing; the accept is the
+// Screen block's apply and is never enter, so walking the rows cannot
+// accept, and it only asks: the question it puts in the foot is the inline
+// confirm, answered on that surface's keys, as the doctor's apply is.
+func (k TrustReviewKeys) All() []Binding {
+	return []Binding{
+		Screen.Move, Output.PageUp, Output.PageDown, Screen.Take,
+		Screen.Apply, k.Skip, Screen.Quit,
+	}
+}
+
+var TrustReview = TrustReviewKeys{
+	Skip: bind("s", "carry on without", "s"),
+}
+
 // OneShotKeys are the action bar's: the row under a generated command,
 // which is the one surface in the product where a bare letter is live beside
 // no input at all. It has seven keys and spends no letter of its own: y, e,

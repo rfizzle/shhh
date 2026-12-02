@@ -171,6 +171,13 @@ func loadConfig(workspace string, accept func(path string, data []byte) error) (
 			return Config{}, err
 		}
 	}
+	return Parse(data)
+}
+
+// Parse decodes and validates a quality config from bytes the caller has
+// already read, so a surface that shows the file parses the bytes it showed
+// rather than a second read that could differ.
+func Parse(data []byte) (Config, error) {
 	var cfg Config
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()

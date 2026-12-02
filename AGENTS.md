@@ -61,7 +61,7 @@ checkpoint and before a push. The hook `make hooks` installs runs it; it is
 opt-in and `git push --no-verify` skips it.
 
 | CI's job in its own image (needs docker or podman) | `make ci-container` |
-| Update goldens (rewrites every golden in those packages, deletes orphans) | `go test ./internal/ui ./internal/ui/components ./internal/ui/chat -update-golden` |
+| Update goldens (rewrites every golden in those packages, deletes orphans) | `go test ./internal/ui ./internal/ui/components ./internal/ui/chat ./internal/ui/trustreview -update-golden` |
 | Capture one new golden | `go test ./internal/ui/<pkg> -update-golden -run '<TestName>$'` |
 | Capture a TUI scene | `make tui-shot SCENE=<name> COLS=110 ROWS=40` |
 | Eval suite (costs real requests) | `make eval` |

@@ -3380,6 +3380,66 @@ exists. A monochrome terminal gets neither. The face states nothing the line
 under it does not, which makes it decoration, and decoration is the first
 thing a palette with two greys to spend gives up.
 
+### The trust review
+
+The trust review is what a checkout would load, shown before any of it does
+([approvals-and-safety.md](../capabilities/approvals-and-safety.md#a-checkout-declares-what-it-runs)).
+It is a takeover, and it is answered three ways and no more: accept all,
+carry on without, and esc. Esc leaves and remembers nothing, so the review
+asks again; carry on without starts the same way and is not asked again about
+the same files. Moving, opening a file and paging decide nothing, and the
+accept is never enter, so walking the rows cannot accept them. The accept
+only asks: the foot becomes the inline confirm, counting the files and kinds
+it would accept, and any key but its yes takes the question down. Neither
+the accept nor carry on without is taken until the screen has been drawn and
+a moment has passed, so a prompt typed as shhh starts answers nothing.
+
+It lists every file trust covers that is new, changed or removed, under its
+kind, and the mark is a word: colour helps find it and never carries it. The
+kinds come in a fixed order, what runs a command first — hooks, MCP servers,
+quality suites, the toolchain — then settings, agent profiles, skills,
+wordings and the backlog profile, so a checkout cannot put a harmless file
+above a hook by how it names them. Within a kind, a file that starts a
+program comes first, and each of its first entries says what it runs behind
+the activity table's own mark: `$` for a program, `⇄` for a server reached.
+Each kind's heading counts its files, and the line under the list always says
+how many files and kinds are below the window and above it. A kind with more
+files than the list holds says how many it did not list. A directory past the
+bound trust's own walk stops at says so on its kind and under the list:
+what lies past it is neither listed nor held, and an accept of it is an
+accept of files nobody was shown.
+
+What trust records is not always all that loads, and the rows say where it is
+not, behind the risk mark. A link is recorded as the link, but whatever reads
+it follows it, so a link says that what it points at loads and is not covered.
+A command that is a file in the checkout says that the file's content is not
+covered. An agent profile names the prompt file it reads when it loads, which
+is not reviewed. A settings file the loader would refuse whole says, above
+its keys, that nothing in it loads.
+
+A file opened shows everything it declares, then the change since it was
+accepted where a copy was kept, or what would load where none was. It is
+paged and says which lines are showing and how many are below; a long line is
+wrapped behind a mark rather than cut, and a file past what the review reads
+says how much it left. A file that will not parse says so, with the reason,
+and still counts. The change is found in the bytes and each line is cleaned
+only as it is drawn, so a line that changed only in what is drawn as a mark
+still shows as changed and says so. A path that is not a regular file is
+listed and never opened.
+
+Everything drawn from the checkout is somebody else's writing, so none of it
+reaches the terminal raw and none of it is dropped: the escape that starts a
+terminal sequence is written as `␛`, with the rest of the sequence left as
+inert text; any other control character, a bidirectional override or
+isolate, and a zero-width character are written as their code point, such as
+`<U+202E>`; a line break inside a one-row field is `↵`; and a tab is spaces.
+A line too long to keep whole is cut with the count of what was cut. A
+server's env and headers are shown by name, and a setting whose value is a
+credential says it is set; the file holding them is not shown itself. A
+command line is shown as written but for the three places a credential sits
+in one: a password in an address, the values of an address's query, and the
+value of a flag named for a key, a token, a secret or a password.
+
 ### The supporting screens
 
 Configuration, history, snippets, metrics, doctor and rating are each re-cut

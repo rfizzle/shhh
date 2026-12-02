@@ -1092,6 +1092,7 @@ rules above are what refuse a move, not a list of keys held back from it.
 | `setup.paste` | `p` | paste a key | yes |
 | `setup.local` | `o` | a local model | yes |
 | `setup.chat_gpt` | `t` | continue with ChatGPT | yes |
+| `trustreview.skip` | `s` | carry on without | yes |
 
 <!-- END generated keymap reference -->
 
