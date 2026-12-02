@@ -112,85 +112,110 @@ func (d Document) Validate() error {
 func (b Block) validate() error {
 	switch b.Type {
 	case BlockStats:
-		if len(b.Stats) == 0 {
-			return fmt.Errorf("stats requires at least one {label, value}")
-		}
-		for _, s := range b.Stats {
-			if strings.TrimSpace(s.Label) == "" || strings.TrimSpace(s.Value) == "" {
-				return fmt.Errorf("every stat needs a label and a value")
-			}
-		}
+		return b.validateStats()
 	case BlockTable:
-		if len(b.Columns) == 0 || len(b.Rows) == 0 {
-			return fmt.Errorf("table requires columns and rows")
-		}
-		if len(b.Rows) > MaxTableRows {
-			return fmt.Errorf("%d rows is more than the %d a table holds", len(b.Rows), MaxTableRows)
-		}
-		for i, row := range b.Rows {
-			if len(row) != len(b.Columns) {
-				return fmt.Errorf("row %d has %d cells for %d columns", i+1, len(row), len(b.Columns))
-			}
-		}
+		return b.validateTable()
 	case BlockBarChart, BlockLineChart:
-		if len(b.Series) == 0 {
-			return fmt.Errorf("a chart requires at least one series")
-		}
-		if len(b.Series) > MaxSeries {
-			return fmt.Errorf("%d series is more than the %d a chart holds; fold the rest into \"other\"", len(b.Series), MaxSeries)
-		}
-		for i, s := range b.Series {
-			if len(s.Values) == 0 {
-				return fmt.Errorf("series %d has no values", i+1)
-			}
-			if len(s.Values) > MaxPoints {
-				return fmt.Errorf("series %d has %d points, more than the %d a chart holds", i+1, len(s.Values), MaxPoints)
-			}
-			if len(b.XLabels) > 0 && len(s.Values) != len(b.XLabels) {
-				return fmt.Errorf("series %d has %d values for %d x_labels", i+1, len(s.Values), len(b.XLabels))
-			}
-		}
+		return b.validateChart()
 	case BlockDiff:
 		if strings.TrimSpace(b.Diff) == "" {
 			return fmt.Errorf("diff requires unified diff text")
 		}
 	case BlockTree:
-		if len(b.Tree) == 0 {
-			return fmt.Errorf("tree requires at least one item")
-		}
-		if len(b.Tree) > MaxTreeItems {
-			return fmt.Errorf("%d items is more than the %d a tree holds", len(b.Tree), MaxTreeItems)
-		}
-		for i, item := range b.Tree {
-			if strings.TrimSpace(item.Label) == "" {
-				return fmt.Errorf("tree item %d has no label", i+1)
-			}
-			if item.Depth < 0 || item.Depth > 12 {
-				return fmt.Errorf("tree item %d depth %d is outside 0–12", i+1, item.Depth)
-			}
-		}
+		return b.validateTree()
 	case BlockProse:
 		if strings.TrimSpace(b.Text) == "" {
 			return fmt.Errorf("prose requires text")
 		}
 	case BlockSources:
-		if len(b.Sources) == 0 {
-			return fmt.Errorf("sources requires at least one {url}")
-		}
-		if len(b.Sources) > MaxSources {
-			return fmt.Errorf("%d sources is more than the %d a page lists", len(b.Sources), MaxSources)
-		}
-		for i, src := range b.Sources {
-			if strings.TrimSpace(src.URL) == "" {
-				return fmt.Errorf("source %d has no url", i+1)
-			}
-		}
+		return b.validateSources()
 	case BlockFreehand:
 		if strings.TrimSpace(b.HTML) == "" {
 			return fmt.Errorf("freehand requires html")
 		}
 	default:
 		return fmt.Errorf("unknown type %q (valid: stats, table, bar_chart, line_chart, diff, tree, prose, sources, freehand)", b.Type)
+	}
+	return nil
+}
+
+func (b Block) validateStats() error {
+	if len(b.Stats) == 0 {
+		return fmt.Errorf("stats requires at least one {label, value}")
+	}
+	for _, s := range b.Stats {
+		if strings.TrimSpace(s.Label) == "" || strings.TrimSpace(s.Value) == "" {
+			return fmt.Errorf("every stat needs a label and a value")
+		}
+	}
+	return nil
+}
+
+func (b Block) validateTable() error {
+	if len(b.Columns) == 0 || len(b.Rows) == 0 {
+		return fmt.Errorf("table requires columns and rows")
+	}
+	if len(b.Rows) > MaxTableRows {
+		return fmt.Errorf("%d rows is more than the %d a table holds", len(b.Rows), MaxTableRows)
+	}
+	for i, row := range b.Rows {
+		if len(row) != len(b.Columns) {
+			return fmt.Errorf("row %d has %d cells for %d columns", i+1, len(row), len(b.Columns))
+		}
+	}
+	return nil
+}
+
+func (b Block) validateChart() error {
+	if len(b.Series) == 0 {
+		return fmt.Errorf("a chart requires at least one series")
+	}
+	if len(b.Series) > MaxSeries {
+		return fmt.Errorf("%d series is more than the %d a chart holds; fold the rest into \"other\"", len(b.Series), MaxSeries)
+	}
+	for i, s := range b.Series {
+		if len(s.Values) == 0 {
+			return fmt.Errorf("series %d has no values", i+1)
+		}
+		if len(s.Values) > MaxPoints {
+			return fmt.Errorf("series %d has %d points, more than the %d a chart holds", i+1, len(s.Values), MaxPoints)
+		}
+		if len(b.XLabels) > 0 && len(s.Values) != len(b.XLabels) {
+			return fmt.Errorf("series %d has %d values for %d x_labels", i+1, len(s.Values), len(b.XLabels))
+		}
+	}
+	return nil
+}
+
+func (b Block) validateTree() error {
+	if len(b.Tree) == 0 {
+		return fmt.Errorf("tree requires at least one item")
+	}
+	if len(b.Tree) > MaxTreeItems {
+		return fmt.Errorf("%d items is more than the %d a tree holds", len(b.Tree), MaxTreeItems)
+	}
+	for i, item := range b.Tree {
+		if strings.TrimSpace(item.Label) == "" {
+			return fmt.Errorf("tree item %d has no label", i+1)
+		}
+		if item.Depth < 0 || item.Depth > 12 {
+			return fmt.Errorf("tree item %d depth %d is outside 0–12", i+1, item.Depth)
+		}
+	}
+	return nil
+}
+
+func (b Block) validateSources() error {
+	if len(b.Sources) == 0 {
+		return fmt.Errorf("sources requires at least one {url}")
+	}
+	if len(b.Sources) > MaxSources {
+		return fmt.Errorf("%d sources is more than the %d a page lists", len(b.Sources), MaxSources)
+	}
+	for i, src := range b.Sources {
+		if strings.TrimSpace(src.URL) == "" {
+			return fmt.Errorf("source %d has no url", i+1)
+		}
 	}
 	return nil
 }
