@@ -335,11 +335,11 @@ func checkpointAge(cp checkpoint) string {
 // cutAt is the checkpoint a rewind to turn n cuts the conversation at: the
 // start of turn n+1, which is the first turn the rewind takes back. False
 // where turn n is the latest, and nothing comes after it to take back.
-func (m Model) cutAt(n int) (checkpoint, bool) {
-	if n < 0 || n >= len(m.checkpoints) {
+func (s sessionState) cutAt(n int) (checkpoint, bool) {
+	if n < 0 || n >= len(s.checkpoints) {
 		return checkpoint{}, false
 	}
-	return m.checkpoints[n], true
+	return s.checkpoints[n], true
 }
 
 // turnPoint names the moment a rewind to turn n returns to: the end of that
@@ -352,8 +352,8 @@ func turnPoint(n int) string {
 }
 
 // rewindUsage is the refusal for a turn number the session does not have.
-func (m Model) rewindUsage() string {
-	return fmt.Sprintf("usage: /rewind [0-%d]", len(m.checkpoints))
+func (s sessionState) rewindUsage() string {
+	return fmt.Sprintf("usage: /rewind [0-%d]", len(s.checkpoints))
 }
 
 // rewindToTurn asks what a rewind to the end of turn n (turn 0 being the

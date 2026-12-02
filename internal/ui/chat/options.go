@@ -91,11 +91,11 @@ func New(initialMessages []llm.Message, stream StreamFunc, w Wiring) Model {
 		pasteColumns: attachment.DefaultPasteColumns,
 		// Every session records what it changes; the wiring may swap in a
 		// store with a different bound, or one persisted into the local store.
-		changes:     changeset.New(changeset.DefaultMaxBytes),
-		sessionName: newSessionName(),
-		searchMemo:  &searchMemo{},
-		alertMemo:   &alertMemo{},
-		runningTurn: runningTurn{nudges: &nudge.Turn{}},
+		changes:      changeset.New(changeset.DefaultMaxBytes),
+		sessionState: sessionState{sessionName: newSessionName()},
+		searchMemo:   &searchMemo{},
+		alertMemo:    &alertMemo{},
+		runningTurn:  runningTurn{nudges: &nudge.Turn{}},
 	}
 	// The stream is reached through the backend, which today is the loop
 	// above in this process (backend.go).

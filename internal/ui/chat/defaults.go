@@ -128,9 +128,9 @@ func (m Model) defaultFallback(which string) string {
 // and naming a key for it would send the reader to a file that did not
 // decide it.
 // See docs/capabilities/configuration.md#each-surface-can-have-a-model-of-its-own.
-func (m Model) modelChosenBy() string {
-	if m.defaults.StartedBy == "" || m.modelName != m.defaults.Started {
+func (s sessionState) modelChosenBy() string {
+	if s.defaults.StartedBy == "" || s.modelName != s.defaults.Started {
 		return ""
 	}
-	return " (chosen by " + m.defaults.StartedBy + ")"
+	return " (chosen by " + s.defaults.StartedBy + ")"
 }

@@ -142,11 +142,11 @@ func (m *Model) setReasoningDefault(rest []string) string {
 // reasoningSegment is what the cockpit shows: the level, named, or ""
 // when nothing is being asked for. Off is not drawn — a rail states what the
 // session is doing, and a session doing nothing extra has nothing to say.
-func (m Model) reasoningSegment() string {
-	if !m.effort.On() {
+func (s sessionState) reasoningSegment() string {
+	if !s.effort.On() {
 		return ""
 	}
-	return "think " + m.effort.String()
+	return "think " + s.effort.String()
 }
 
 // reasoningArgs are the levels /reasoning offers, plus the sub-command that

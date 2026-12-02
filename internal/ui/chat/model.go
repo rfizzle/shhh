@@ -13,7 +13,6 @@ import (
 	"github.com/rfizzle/agentcore/retry"
 	"github.com/rfizzle/llm"
 	llmattachment "github.com/rfizzle/llm/attachment"
-	"github.com/rfizzle/llm/effort"
 	"github.com/rfizzle/llm/failure"
 	"github.com/rfizzle/shhh/internal/ask"
 	"github.com/rfizzle/shhh/internal/attachment"
@@ -968,8 +967,10 @@ type Model struct {
 	// The turn: its number, clock, spend and outcome, what it is serving,
 	// and the hold, pause and gate that belong to it (runningturn.go).
 	runningTurn
-	// defaults are the persisted model defaults /model default writes.
-	defaults Defaults
+	// The session's identity and what its slot keeps: its name, model,
+	// effort, checkpoints and the account and steps saved with it
+	// (sessionstate.go).
+	sessionState
 	// lastDenial is the most recent auto-mode denial, shown by /permissions why.
 	lastDenial string
 	// denialNotice names a call a rule matched and refused, on the notice
@@ -1022,21 +1023,6 @@ type Model struct {
 	// mcp is the session's MCP servers: which tools are theirs, which run
 	// as reads, and the /mcp listing.
 	mcp MCP
-	// compactSummary is the slot's standing account: the last summary a
-	// compaction produced or the last account a reading revised
-	// (account.go), whichever came later, carried so every save can put it
-	// on the slot for the next opening (reopen.go). Empty is a conversation
-	// that has had neither.
-	compactSummary string
-	// workSteps is the session's own working checklist, as its last steps
-	// call left it (noteStepsCall, worksteps.go), and saved with the slot
-	// beside compactSummary. It is not the approved plan and never becomes it.
-	workSteps plan.Checklist
-	// workStepsAge is how many tool rounds have begun since workSteps was
-	// last set, counted here across turns because the loop's own round
-	// count starts over with each one (worksteps.go). It is not saved:
-	// a reopened list counts from the opening.
-	workStepsAge int
 	// timing is what the session times for the record: where the turn's
 	// time goes, and the first frame drawn (observe.go).
 	timing timing
@@ -1048,13 +1034,6 @@ type Model struct {
 	// empty draft is not the same thing as an idle one, and a reader between
 	// two words has an empty draft for as long as the backspace held.
 	lastKeypress time.Time
-	// Session branching and rewind: checkpoints mark each user turn's
-	// start; sessionName is the storage slot rewind branches hang off (set by
-	// /save, /load, and branch switches); gitSnapshot records the workspace
-	// git state per checkpoint when wired. The picker the gesture opens is
-	// the selector family's (rewind.go).
-	checkpoints []checkpoint
-	sessionName string
 	// Rich diff rendering: fullDiff is the viewer showing full
 	// screen, diffReturn where esc goes back to.
 	fullDiff   *components.DiffView
@@ -1101,12 +1080,6 @@ type Model struct {
 	// half (rewind.go). A pointer, nil while the card is down, because it is
 	// one surface's state and nothing else on the model reads it.
 	rewindScope *rewindScope
-	// rewoundTo is the turn the session stands at after a rewind, which is
-	// what the frame's top rail says in place of `idle` until the next turn
-	// makes it true by default. Nil once a turn has been taken, and for a
-	// session that has not rewound; a pointer because turn 0, the start of
-	// the session, is a place a rewind can leave it (rewind.go).
-	rewoundTo *int
 	// commit is the commit surface's own state: the card and its message
 	// while they are up, and — once a commit has landed — the sha and the
 	// reader's own uncommitted paths, which the rail's CHANGES block goes on
@@ -1179,51 +1152,30 @@ type Model struct {
 	// (appearance.paste_lines / appearance.paste_columns). They hold the
 	// defaults rather than zero, so a session wired without thresholds
 	// still stages a log.
-	pasteLines    int
-	pasteColumns  int
-	atBottom      bool
-	quitting      bool
-	initialPrompt string
+	pasteLines   int
+	pasteColumns int
+	atBottom     bool
+	quitting     bool
 
 	// TotalTokensIn and TotalTokensOut are the main agent's own spend — its
 	// turns and nothing else. The session's spend, which includes the
 	// classifier, the summary and every sub-agent, is the ledger's.
 	TotalTokensIn  int64
 	TotalTokensOut int64
-	modelName      string
-	updateNotice   string
-	keysNotice     string
-	// Reasoning effort (reasoning.go): the level this session is on and the
-	// persisted default. The hook that carries a change to the next request,
-	// and whatever outranks the default, are the wiring's.
-	effort        effort.Level
-	effortDefault string
 	// The start screen, the persona interview and the scaffold offer
 	// (firstcontact.go).
 	firstContact
-
-	// notesSeen is the highest note number the reader has had on the notes
-	// screen: what a turn closes by calling unread is what a delegate wrote
-	// past it (notes.go).
-	//
-	// The mark is the session's and is not written to the slot, so a resume
-	// starts at zero and the notebook it brings back is unread until the
-	// screen is opened. That is the reading rather than a gap: "unread" is a
-	// promise that the reader has had these notes in front of them, and the
-	// only surface that can make it is the one this session drew.
-	notesSeen int64
 	// patterns is /patterns: the proposals made from what repeats, the
 	// reading out for one, and its card (patterns.go).
 	patterns patternsState
 	// handoff is /handoff: the writing in flight, the draft on its card, and
 	// the handoff this sitting kept (handoff.go).
 	handoff handoffState
-	// Recovery from a provider failure: the provider the session resolved
-	// to, and the masked key prompt [k] opens. The two hooks a failure row's
-	// keys need are the wiring's; a hook left nil is a key the row does not
-	// offer, which is why they are checked rather than assumed.
-	providerName string
-	keyAsk       *components.SecretPrompt
+	// Recovery from a provider failure: the masked key prompt [k] opens
+	// (the provider it is for is sessionState's). The two hooks a failure
+	// row's keys need are the wiring's; a hook left nil is a key the row does
+	// not offer, which is why they are checked rather than assumed.
+	keyAsk *components.SecretPrompt
 	// plan is the ChatGPT sign-in in flight, or the panel that follows it.
 	plan *planFlow
 	// retry is the bounded wait between a failed request and the next one

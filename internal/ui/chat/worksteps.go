@@ -56,8 +56,8 @@ func (m *Model) noteStepsCall(call llm.ToolCall) bool {
 // always counted from the moment the list on screen became the one it is.
 // A steps call that names the list it replaces exactly still starts it over:
 // the agent has said the list holds, which is what the age asks.
-func (m *Model) setWorkSteps(l plan.Checklist) {
-	m.workSteps, m.workStepsAge = l, 0
+func (s *sessionState) setWorkSteps(l plan.Checklist) {
+	s.workSteps, s.workStepsAge = l, 0
 }
 
 // noteToolRound counts a tool round beginning toward the list's age. It is
@@ -67,7 +67,7 @@ func (m *Model) setWorkSteps(l plan.Checklist) {
 // about its list. At a round boundary, which is where the check-in reads it,
 // every round counted has finished.
 // See docs/capabilities/coding-agent.md#the-session-keeps-its-own-working-steps.
-func (m *Model) noteToolRound() { m.workStepsAge++ }
+func (s *sessionState) noteToolRound() { s.workStepsAge++ }
 
 // inspectorSteps is the STEPS block: how far the session is through its own
 // list, the step it is on, and how long the list has stood unchanged. It is
