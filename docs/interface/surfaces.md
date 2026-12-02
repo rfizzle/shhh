@@ -3588,7 +3588,7 @@ ledger's) and the command's name, `standing` or `superseded`, the last
 run's outcome and the runs behind it, and the turn it broke in — `since turn
 3` where it has gone on breaking. Beside the one under the pointer is its
 account: the last run, the runs and the turns they took, the turn it first
-broke in, and what answered it — `make check came back clean` or `quality
+broke in, and what answered it — `the check target came back clean` or `quality
 gate default passed`, with the turn it did — or `not yet`. `[enter]` shows
 each run under that: its turn, how it ended, how long it took and the command
 line that ran, and at the far end the evidence id its output was kept under

@@ -717,8 +717,8 @@ is the command it escalates.
 
 The other half of the same failure is a chain. Each command in a line is read
 separately, because the dangerous one is rarely the first, and a pattern
-anchored to the start of a line sees `make clean` in `make clean && rm -rf /`
-and nothing else. A command is also read where it is being carried rather
+anchored to the start of a line sees only the project's `clean` target in
+`clean && rm -rf /`, and nothing else. A command is also read where it is being carried rather
 than typed: what an interpreter was handed (`sh -c "rm -rf /"`), what a
 search was told to run over what it found (`find . -exec rm -rf {} \;`), and
 what sits behind an escalation and that escalation's own options. `sudo -E`

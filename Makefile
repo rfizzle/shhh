@@ -63,9 +63,6 @@ endif
 # The shared skills (project-docs, sound-patterns, go-conformance-suite) are
 # copies from this sibling repository, recorded in .agents/skills/shared.sum.
 SKILLS_SOURCE ?= ../skills
-# The reference checker (scripts/docscheck) lists problems the document set
-# still has; while they stand it reports without failing. Set to 1 to fail.
-DOCSCHECK_STRICT ?=
 
 .PHONY: vulncheck prepush prepush-skips prepush-go hooks ci-container all build fmt fmt-check vet lint test test-contract test-integration docs docs-check skills-sync skills-check cross ci eval eval-baseline host-lists host-lists-check third-party-licenses tui-shot tui-check tui-longpath design golden-summary help
 
@@ -169,10 +166,7 @@ docs-check: ## Verify every docs/ citation resolves and every generated section 
 	@echo "${MAGENTA}Checking the generated documentation sections...${RESET}"
 	@$(HERMETIC_ENV) $(GOTEST) -mod=readonly -count=1 -run "TestReference|TestDocs_RefusedKeys" ./internal/config ./internal/ui/keys ./internal/project
 	@echo "${MAGENTA}Checking the document set against the project-docs standard...${RESET}"
-	@$(HERMETIC_ENV) $(GOCMD) run ./scripts/docscheck || { \
-		if [ -n "$(DOCSCHECK_STRICT)" ]; then exit 1; fi; \
-		echo "docscheck is advisory until DOCSCHECK_STRICT=1 is the default; its problems are listed above"; \
-	}
+	@$(HERMETIC_ENV) $(GOCMD) run ./scripts/docscheck
 
 skills-sync: ## Refresh the shared skills from $(SKILLS_SOURCE); add new ones with SKILLS="a b" (local only)
 	@$(SKILLS_SOURCE)/scripts/sync -C . $(SKILLS)

@@ -486,9 +486,6 @@ func TestDirs_SitBesideEachConfigFile(t *testing.T) {
 	}
 }
 
-// --- the Responses dialect
-// --------------------------------------------------
-
 func TestNew_ResponsesDialect(t *testing.T) {
 	var got map[string]any
 	srv := profileTestHTTP.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

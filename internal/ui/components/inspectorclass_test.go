@@ -403,7 +403,7 @@ func TestInspectorRail_PromotionUncollapsesInPlace(t *testing.T) {
 		t.Fatalf("the blocks reordered: %s became %s", a, b)
 	}
 
-	// The two S-1057 blocks rise the same way: a call past the long-call
+	// The two alert-driven blocks rise the same way: a call past the long-call
 	// bound, and a process that died since the turn began.
 	base := InspectorRail{
 		Alerts: InspectorAlerts{{Label: "go test", Note: OutcomeExit(1), Turn: 3}},

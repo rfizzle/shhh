@@ -93,7 +93,7 @@ def comment_start(line):
     return -1
 
 REF=re.compile(r"§\d+[a-z]?")
-STORY=re.compile(r"\b[SEBT]-\d{3}\b")
+STORY=re.compile(r"\b[SEBT]-\d{3,4}\b")
 CHDIR=re.compile(r"\b(?:os|t)\.Chdir\(")
 for f in pathlib.Path(".").rglob("*.go"):
     if not visible(f) or vendored(f): continue

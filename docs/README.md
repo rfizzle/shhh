@@ -12,7 +12,7 @@ given fact belongs, and how code refers back to it.
 | [`product.md`](product.md) | What is shhh, and who is it for? | the product's purpose changes |
 | [`architecture.md`](architecture.md) | What are the big shapes, and why those? | a structural decision is taken or reversed |
 | [`capabilities/`](capabilities/) | What can it do, and why does that exist? | a capability is added, or its rationale shifts |
-| [`interface/`](interface/) | What must every surface obey? | an invariant changes |
+| [`interface/`](interface/) | What rules does every surface obey, and what is each surface for? | an invariant changes |
 | [`interface/departures.md`](interface/departures.md) | What did the binary decide to do differently from its design, and what is still open? | a divergence is recorded, or its closing condition is met |
 | [`agents/`](agents/) | Which agent profiles ship as examples, and how is one written? | a profile is added, or the profile format changes |
 | [`readme/`](readme/) | Which recordings does the project README show? | the README's pictures are re-recorded |
@@ -63,7 +63,9 @@ product or was never a real decision.
 
 The `documentation` skill in
 [`.agents/skills/documentation/`](../.agents/skills/documentation/SKILL.md)
-turns these rules into working guidance, with worked examples.
+is shhh's delta on the shared standard; the rules in full, with worked
+examples, live in the
+[`project-docs`](../.agents/skills/project-docs/SKILL.md) skill.
 
 `make docs-check` enforces rules 3 and 4: it verifies every citation in the
 tree resolves to a real file and heading, and lists documents nothing cites.
@@ -71,8 +73,8 @@ It runs as part of `make ci`.
 
 ## What does not belong here
 
-- **Story and epic numbers** (`S-142`, `E-018`), and anything else that points
-  at a planning tool. They record when work happened, not why the software is
+- **Story and epic numbers** (a letter, a hyphen and a few digits), and
+  anything else that points at a planning tool. They record when work happened, not why the software is
   this way, and the planning that holds them is not part of this repository —
   so a reference to one is a reference a reader cannot follow.
 - **Roadmaps, phases and open questions.** Planning artefacts age faster than
