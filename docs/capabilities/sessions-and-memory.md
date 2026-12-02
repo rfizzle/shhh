@@ -206,6 +206,16 @@ shape a person reads as "it is done", and the round it is owed would never be
 asked for. A slot with no mark is every conversation written before there was
 one, and it opens exactly the way it always opened.
 
+### A restart in place is a resume
+
+After you accept a checkout's change from inside a session, one key offers to
+restart the session on the same conversation, so what the checkout declares
+loads without a quit and a `--continue` typed by hand
+([approvals-and-safety.md](approvals-and-safety.md#the-review-in-a-session)).
+It is a quit followed by a resume in one process, and it keeps and drops what
+those two do: the conversation and a held turn come back, and the session's
+own memory of grants, modes and settings taken for it alone does not.
+
 ### A message the session wrote stays the session's
 
 A conversation holds sentences nobody typed. They are in the reader's role

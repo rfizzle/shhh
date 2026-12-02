@@ -1504,6 +1504,42 @@ which, and how to pick the conversation up again in a new session,
 decline for these exact files, as at the start, and esc closes the pane and
 remembers nothing. The model is told nothing of any of this.
 
+After an accept the pane stays up one more step and offers one key, `R`, that
+restarts the session in place on the same conversation, so everything the
+checkout declares loads without your quitting and resuming by hand. The key
+is offered only when it could lose nothing: the draft is empty and holds no
+attachment, no turn is running, no card is waiting, no child agent is working,
+no message is queued, and the conversation has a store to be saved in. Where
+one of those is not so, the line says to finish or clear it first and offers
+nothing; the key is checked again when it is pressed, because the session
+goes on while the pane is up. The restart is that key press and nothing else:
+a paste, a click, a command, the model, a queued message or a line another
+session sends cannot take it, and a key still held down from the accept does
+not either: the offer has a key of its own, never the one that confirmed the
+accept, and it waits a moment before it answers. Esc leaves the
+offer and the conversation as it is.
+
+A restart ends the session exactly as a quit does, then starts a new one on
+the saved conversation exactly as `--continue` opens it. It is one pass
+and never a loop: the new session starts with nothing left to review, and it
+offers a restart again only after another accept in it. Servers and language
+servers are shut down and started again from the files as they now stand,
+commands still running in the background are stopped as a quit stops them,
+and the session's lock and store handles are released before the new one
+opens them. If the new session cannot start — a setting in the files you just
+accepted is wrong, say — you get the error, the conversation is already saved,
+and the line names the command that opens it.
+
+What survives is what a resume keeps: the conversation, a turn that was held
+(it comes back held), its title and account, the files the session still owns
+and the rounds you granted a held turn. What does not is everything the
+session held in memory: settings taken for this session alone, a mode you
+cycled to (the new session starts in the mode a resume gives), every grant for
+a command, an edit, a role, a host or a turn, and secrets added after the
+start. The new session is built from the
+command line you started with and the files as accepted, never from the old
+session. Nothing the model reads changes.
+
 ### A write to what trust covers is always asked
 
 The model's writes to those same files — by the write tool, the edit tool or

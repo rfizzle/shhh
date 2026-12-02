@@ -1,0 +1,37 @@
+# program test: TestProgram_TrustRestartLeavesOnTheKey
+#
+# An accept in a session can restart it in place on the same conversation
+# (docs/capabilities/approvals-and-safety.md#the-review-in-a-session).
+# The goldens are trust-review-restart.
+#
+# What the capture is for: a held session has one turn in it; /trust opens
+# the review, the accept key asks and the yes answers, and with the draft
+# empty and nothing running the closing line offers one key to restart. The
+# key leaves the session, the same process opens it again on the saved
+# conversation, and the restarted session has the suite loaded (the gate row
+# names `default`, and there is no trust row) with the turn still in the
+# transcript.
+setup mkdir -p .shhh
+setup printf '{"suites":{"default":{"checks":[{"name":"test","exe":"./checks/unit.sh"}]}}}\n' > .shhh/quality.json
+snap 01-held "held · /trust reviews the change" "gate     held"
+keys "where is the retry backoff" Enter
+snap 02-turn "the retry backoff is in client.go"
+keys "/trust" Enter
+snap 03-review "trust review" ".shhh/quality.json" "accept all"
+# The review takes no answer until it has been drawn and has settled.
+sleep 0.6
+keys a
+snap 04-confirm "accept 1 file in 1 kind?"
+keys y
+snap 05-offer "[R] restart now" "Or restart this session now" "processes stop as they do on a quit."
+# The offer has a key of its own, never the yes that accepted, so a yes held
+# down through the confirm restarts nothing.
+sleep 0.6
+keys y
+keys R
+snap 06-restarted "resumed master" "the retry backoff is in client.go"
+keys "/gate result" Enter
+snap 07-gate "gate"
+keys C-c
+sleep 0.3
+keys C-c

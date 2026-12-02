@@ -145,6 +145,14 @@ var (
 	ErrNotRun = errors.New("the review did not run, so nothing was recorded")
 )
 
+// Restart is what a session returns when it ended on the person's restart key
+// after an accept: it carries the slot the conversation was saved in ("" when
+// there was nothing to save). It is a return value and never a command or a
+// setting, so only a session that took the key can produce one.
+type Restart struct{ Slot string }
+
+func (Restart) Error() string { return "the session was restarted on the person's key" }
+
 // NotAtRoot is ErrNotAtRoot naming the root.
 func NotAtRoot(root string) error {
 	return fmt.Errorf("%w, %s: start shhh there to see what it declares, or run `shhh trust --yes` there to accept it as it stands", ErrNotAtRoot, root)

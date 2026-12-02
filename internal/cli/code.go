@@ -85,29 +85,32 @@ func newCodeCmd() *cobra.Command {
 			if cmd.Flags().Changed("resume") && strings.TrimSpace(resumeChat) == "" {
 				return fmt.Errorf("--resume needs a chat to open: pass --resume=<name>, or --resume on its own to pick one")
 			}
-			session := chatSession{
-				title:          "shhh code",
-				kind:           "code",
-				buildPrompt:    prompt.BuildAgent,
-				toolDefs:       tools.DefinitionsFull(),
-				flags:          &flags,
-				continueLast:   continueLast,
-				resumePick:     resumeChat == resumeFromPicker,
-				resumeName:     resumeNamed(resumeChat),
-				web:            openWebTools(ConfigFrom(cmd.Context())),
-				lsp:            openSessionLSP(cmd.Context()),
-				structural:     structural.Detect(),
-				gate:           true,
-				processes:      true,
-				maxRounds:      popts.maxRounds,
-				maxRoundsSet:   popts.maxRoundsSet,
-				addDirs:        addDirs,
-				skills:         loadSkills(),
-				secretFlags:    secretFlags,
-				mcp:            true,
-				requireSandbox: requireSandbox,
-				sandbox:        popts.sandbox,
+			newSession := func() chatSession {
+				return chatSession{
+					title:          "shhh code",
+					kind:           "code",
+					buildPrompt:    prompt.BuildAgent,
+					toolDefs:       tools.DefinitionsFull(),
+					flags:          &flags,
+					continueLast:   continueLast,
+					resumePick:     resumeChat == resumeFromPicker,
+					resumeName:     resumeNamed(resumeChat),
+					web:            openWebTools(ConfigFrom(cmd.Context())),
+					lsp:            openSessionLSP(cmd.Context()),
+					structural:     structural.Detect(),
+					gate:           true,
+					processes:      true,
+					maxRounds:      popts.maxRounds,
+					maxRoundsSet:   popts.maxRoundsSet,
+					addDirs:        addDirs,
+					skills:         loadSkills(),
+					secretFlags:    secretFlags,
+					mcp:            true,
+					requireSandbox: requireSandbox,
+					sandbox:        popts.sandbox,
+				}
 			}
+			session := newSession()
 			if headless {
 				// Sub-agent orchestration where this run was given an answer
 				// to the spawn card. Spawning is a gated call like any
@@ -132,7 +135,11 @@ func newCodeCmd() *cobra.Command {
 			// exactly: a question needs somebody to answer it, and this is
 			// the only branch that has one.
 			session.ask = true
-			return runChatSession(cmd, args, session)
+			return runChatPasses(cmd, args, session, func() chatSession {
+				next := newSession()
+				next.agents, next.memory, next.ask = true, true, true
+				return next
+			})
 		},
 	}
 

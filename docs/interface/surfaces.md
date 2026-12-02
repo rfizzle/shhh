@@ -3418,6 +3418,9 @@ The pane leaves a one-word hint where the draft was, takes key presses only,
 and closes on the answer with one line in the transcript: an accept says what
 takes the accepted files at once and what waits for the next session, and
 names the command that picks the conversation up; carry on without says it was remembered; esc says nothing.
+After an accept the pane stays for one more step, which offers `R` to restart
+the session on the same conversation where the draft is empty and nothing
+runs, and where it is not says to finish or clear it first and closes.
 The start screen's trust row names `/trust` as the way in.
 Only key presses reach it: a key typed before it was drawn, a paste and a
 mouse event are dropped, and the interrupt leaves it as esc does. A review

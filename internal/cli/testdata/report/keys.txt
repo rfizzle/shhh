@@ -346,6 +346,7 @@
 
   TRUSTREVIEW
 
-  · skip  s · carry on without  [shipped]
+  · skip     s · carry on without  [shipped]
+  · restart  R · restart now  [shipped]
 
-  243 keys · 1 moved
+  244 keys · 1 moved

@@ -1,0 +1,30 @@
+# program test: TestProgram_TrustRestartLeavesOnTheKey
+#
+# The restart where the conversation holds no turn yet: nothing was saved,
+# so the second pass opens fresh and draws the start screen, which is where
+# the checkout's gate row is read
+# (docs/capabilities/approvals-and-safety.md#the-review-in-a-session).
+#
+# What the capture is for: the session starts held, the accept is answered
+# in /trust and the restart key taken on the offer; the start screen that
+# comes back names the suite (`gate     default`) and carries no trust row,
+# because the accept is in force in this session.
+setup mkdir -p .shhh
+setup printf '{"suites":{"default":{"checks":[{"name":"test","exe":"./checks/unit.sh"}]}}}\n' > .shhh/quality.json
+snap 01-held "held · /trust reviews the change" "gate     held"
+keys "/trust" Enter
+snap 02-review "trust review" ".shhh/quality.json" "accept all"
+# The review takes no answer until it has been drawn and has settled.
+sleep 0.6
+keys a
+snap 03-confirm "accept 1 file in 1 kind?"
+keys y
+snap 04-offer "[R] restart now" "Or restart this session now"
+# The offer has a key of its own, never the yes that accepted.
+sleep 0.6
+keys y
+keys R
+snap 05-restarted "Some things worth doing first" "gate     default"
+keys C-c
+sleep 0.3
+keys C-c

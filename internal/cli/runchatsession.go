@@ -23,6 +23,7 @@ import (
 	"github.com/rfizzle/shhh/internal/attachment"
 	"github.com/rfizzle/shhh/internal/changeset"
 	"github.com/rfizzle/shhh/internal/cli/report"
+	"github.com/rfizzle/shhh/internal/cli/trustgate"
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/hook"
 	"github.com/rfizzle/shhh/internal/observe"
@@ -1109,8 +1110,20 @@ func (b *screenBuild) run(model chat.Model, programOpts []tea.ProgramOption) err
 	// and how to reopen it. The resume command is this command — `shhh chat` and
 	// `shhh code` read the same autosave slot but not the same toolset, so the
 	// one that comes back is the one that was running.
+	// A session that ended on the restart key says so by its return, and its
+	// banner would only be read over by the screen that opens next.
+	var restart error
 	if m, ok := final.(chat.Model); ok {
-		printExitBanner(m.ExitBanner(b.resume))
+		if m.Restarting() {
+			// A conversation with no turn saved nothing and gave its slot
+			// back, so there is nothing to reopen: the pass starts fresh.
+			restart = trustgate.Restart{}
+			if banner := m.ExitBanner(b.resume); banner.Turns > 0 {
+				restart = trustgate.Restart{Slot: banner.Session}
+			}
+		} else {
+			printExitBanner(m.ExitBanner(b.resume))
+		}
 	}
 	// The values the settings screen took for this session alone end with
 	// it, and the next session starts on the files' — said once, by name.
@@ -1126,7 +1139,7 @@ func (b *screenBuild) run(model chat.Model, programOpts []tea.ProgramOption) err
 	for _, note := range b.hooks.Stop(b.cmd.Context(), hook.Pos{}, "").Notes {
 		_ = report.Fprintln(os.Stderr, report.Row{State: report.Warn, Subject: "hooks: " + note})
 	}
-	return nil
+	return restart
 }
 
 // printSuspendNote writes the line a suspended session leaves on the shell's

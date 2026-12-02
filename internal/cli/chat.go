@@ -92,7 +92,9 @@ func newChatCmd() *cobra.Command {
 				session.agents, session.memory = false, false
 				return runPrintSession(cmd, args, session, popts)
 			}
-			return runChatSession(cmd, args, session)
+			return runChatPasses(cmd, args, session, func() chatSession {
+				return conversationSession(cmd, &flags, continueLast, resumeChat == resumeFromPicker, addDirs, secretFlags)
+			})
 		},
 	}
 

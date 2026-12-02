@@ -46,9 +46,9 @@ func trustPaneModel(t *testing.T, width int, answered *[]trustreview.Answer) Mod
 	m.start = &StartInfo{Trust: Trust{
 		Manage: func([]string) string { return "managed" },
 		ReviewPane: func() TrustReview {
-			return TrustReview{Screen: trustreview.New(r), Answer: func(a trustreview.Answer) string {
+			return TrustReview{Screen: trustreview.New(r), Answer: func(a trustreview.Answer) (string, bool) {
 				*answered = append(*answered, a)
-				return "answer " + map[trustreview.Answer]string{trustreview.Accept: "accept", trustreview.Skip: "skip"}[a]
+				return "answer " + map[trustreview.Answer]string{trustreview.Accept: "accept", trustreview.Skip: "skip"}[a], a == trustreview.Accept
 			}}
 		},
 	}}

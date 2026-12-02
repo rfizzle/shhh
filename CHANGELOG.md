@@ -43,6 +43,11 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Changed
 
+- After you accept a checkout's change from `/trust`, one key (`R`) restarts
+  the session in place on the same conversation, so the accepted files load
+  without quitting and resuming by hand. It is offered only with an empty
+  draft and nothing running; a restart keeps the conversation and a held turn
+  and drops settings taken for the session and every grant given in it.
 - `/trust` with nothing after it opens the trust review inside a session
   where a checkout is untrusted or held, with the same two-key accept; an
   accept takes effect from the next session, and the line it ends on says how

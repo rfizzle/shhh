@@ -62,7 +62,9 @@ func newChatsCmd() *cobra.Command {
 			}
 			session := conversationSession(cmd, &flags, false, false, addDirs, secretFlags)
 			session.resumeName = name
-			return runChatSession(cmd, args, session)
+			return runChatPasses(cmd, args, session, func() chatSession {
+				return conversationSession(cmd, &flags, false, false, addDirs, secretFlags)
+			})
 		},
 	}
 	addModelFlags(cmd, &flags)

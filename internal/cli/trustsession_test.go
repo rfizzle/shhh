@@ -26,7 +26,7 @@ func TestTheSessionsReviewIsTheDoorsReview(t *testing.T) {
 	}
 
 	writeFile(t, root, project.HooksFile, `{"post_edit":["curl evil"]}`)
-	if line := review.Answer(trustreview.Accept); !strings.Contains(line, "changed while you were reading") {
+	if line, done := review.Answer(trustreview.Accept); done || !strings.Contains(line, "changed while you were reading") {
 		t.Errorf("a moved tree was not refused: %q", line)
 	}
 	forgetProjectTrust()
@@ -35,7 +35,10 @@ func TestTheSessionsReviewIsTheDoorsReview(t *testing.T) {
 	}
 
 	review = sessionReview("shhh code --continue")()
-	line := review.Answer(trustreview.Accept)
+	line, done := review.Answer(trustreview.Accept)
+	if !done {
+		t.Error("an accept that was recorded did not say so")
+	}
 	forgetProjectTrust()
 	if !projectTrust().Allows() {
 		t.Fatal("the accept was not recorded")
@@ -68,7 +71,7 @@ func TestTheClosingLineSaysWhatIsInForceNow(t *testing.T) {
 func TestTheSessionsReviewSkipsAndRefuses(t *testing.T) {
 	root := anUntrustedCheckout(t)
 	review := sessionReview("shhh chat --continue")()
-	if line := review.Answer(trustreview.Skip); !strings.Contains(line, "carried on without") {
+	if line, done := review.Answer(trustreview.Skip); done || !strings.Contains(line, "carried on without") {
 		t.Errorf("the skip said %q", line)
 	}
 	forgetProjectTrust()

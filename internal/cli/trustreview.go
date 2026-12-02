@@ -6,6 +6,7 @@ package cli
 // See docs/capabilities/approvals-and-safety.md#the-review-before-the-session.
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -14,6 +15,7 @@ import (
 
 	"github.com/rfizzle/shhh/internal/cli/report"
 	"github.com/rfizzle/shhh/internal/cli/trustgate"
+	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/logs"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/ui/chat"
@@ -29,6 +31,7 @@ var (
 	buildReading   = trustreview.Build
 	runReview      = runReviewProgram
 	reviewTerminal = func() bool { return isTerminal(os.Stdin) && isTerminal(os.Stdout) }
+	runPass        = runChatSession
 	reviewSaid     components.StartNote
 )
 
@@ -55,15 +58,9 @@ func reviewTrust(cmd *cobra.Command, session *chatSession) error {
 	if !done {
 		return nil
 	}
-	cfg, err := settleConfig(cmd)
+	cfg, err := settleAccepted(cmd)
 	if err != nil {
 		return err
-	}
-	// The retention windows were spent when the store was first opened,
-	// before the review; the log level and the collector are read again.
-	_ = logs.SetLevel(cfg.Logs.Level)
-	if cfg.Otel.Endpoint != "" {
-		setObserveExport(cfg.Otel.Endpoint)
 	}
 	session.skills = loadSkills()
 	session.web = openWebTools(cfg)
@@ -72,6 +69,53 @@ func reviewTrust(cmd *cobra.Command, session *chatSession) error {
 		session.lsp = openSessionLSP(cmd.Context())
 	}
 	return nil
+}
+
+// settleAccepted settles configuration under an answer just recorded. The
+// retention windows were spent when the store was first opened, before the
+// answer; the log level and the collector are read again.
+func settleAccepted(cmd *cobra.Command) (config.Config, error) {
+	cfg, err := settleConfig(cmd)
+	if err != nil {
+		return cfg, err
+	}
+	_ = logs.SetLevel(cfg.Logs.Level)
+	if cfg.Otel.Endpoint != "" {
+		setObserveExport(cfg.Otel.Endpoint)
+	}
+	return cfg, nil
+}
+
+// runChatPasses is a conversation session and, where its screen ended on the
+// restart key, the same conversation opened again in a new pass once the
+// first has been closed whole, as a quit closes it: its store handles, its
+// servers, its commands and its lock are gone before the second assembles.
+// Each pass is built from the command's flags afresh (build), so nothing the
+// first held is handed on; the second settles configuration under the answer
+// the person gave, opens the slot as a resume would and is given no first
+// message. A pass that cannot start is the person's error and a normal exit,
+// with the conversation on disk and the command that reopens it said.
+// Only a key press in a pass asks for another, so the loop cannot go round
+// by itself.
+// See docs/capabilities/sessions-and-memory.md#a-restart-in-place-is-a-resume.
+func runChatPasses(cmd *cobra.Command, args []string, session chatSession, build func() chatSession) error {
+	kind := session.kind
+	err := runPass(cmd, args, session)
+	for {
+		var again trustgate.Restart
+		if !errors.As(err, &again) {
+			return err
+		}
+		reviewSaid = components.StartNote{}
+		if _, err = settleAccepted(cmd); err == nil {
+			session = build()
+			session.continueLast, session.resumePick, session.resumeName = false, false, again.Slot
+			err = runPass(cmd, nil, session)
+		}
+		if err != nil && !errors.As(err, &again) {
+			fmt.Fprintln(os.Stderr, "restart: the session did not start again; the conversation is saved, and `shhh "+kind+" --continue` opens it")
+		}
+	}
 }
 
 // reviewAt is the review of t through this process's store and screen
@@ -129,15 +173,15 @@ func sessionReview(resume string) func() chat.TrustReview {
 		if err != nil {
 			return chat.TrustReview{Say: err.Error()}
 		}
-		return chat.TrustReview{Screen: screen, Answer: func(a trustreview.Answer) string {
+		return chat.TrustReview{Screen: screen, Answer: func(a trustreview.Answer) (string, bool) {
 			done, err := answer(a)
 			switch {
 			case err != nil:
-				return err.Error()
+				return err.Error(), false
 			case done:
-				return reviewClosing(row, t, resume)
+				return reviewClosing(row, t, resume), true
 			}
-			return "carried on without: nothing this checkout declares loads, and the review stays out of the start until its files change; /trust opens it again"
+			return "carried on without: nothing this checkout declares loads, and the review stays out of the start until its files change; /trust opens it again", false
 		}}
 	}
 }

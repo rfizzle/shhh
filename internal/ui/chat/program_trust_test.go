@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/charmbracelet/x/exp/teatest/v2"
+
 	"github.com/rfizzle/shhh/internal/ui/trustreview"
 )
 
@@ -18,9 +20,9 @@ func TestProgram_TrustOpensTheReviewAndAnswersIt(t *testing.T) {
 	m, _ := scriptedSession(programTurn{text: "nobody asked the model"})
 	r := paneReading(t)
 	m.start = &StartInfo{Trust: Trust{ReviewPane: func() TrustReview {
-		return TrustReview{Screen: trustreview.New(r), Answer: func(a trustreview.Answer) string {
+		return TrustReview{Screen: trustreview.New(r), Answer: func(a trustreview.Answer) (string, bool) {
 			got = append(got, a)
-			return "trusted · it loads from the next session"
+			return "trusted · it loads from the next session", true
 		}}
 	}}}
 	tm := runProgramAt(t, m, 110, 40)
@@ -40,5 +42,35 @@ func TestProgram_TrustOpensTheReviewAndAnswersIt(t *testing.T) {
 	frameHas(t, finalFrame(t, tm), "it loads from the next session")
 	if len(got) != 1 || got[0] != trustreview.Accept {
 		t.Fatalf("the host was asked %v", got)
+	}
+}
+
+// An accept in an idle session offers the restart, and its key ends the
+// program on the request the host reads: the session leaves on the key alone,
+// through the same quit a person's quit takes.
+func TestProgram_TrustRestartLeavesOnTheKey(t *testing.T) {
+	m, _ := scriptedSessionWith(Wiring{DB: declineStore(t)}, programTurn{text: "nobody asked the model"})
+	r := paneReading(t)
+	m.start = &StartInfo{Trust: Trust{ReviewPane: func() TrustReview {
+		return TrustReview{Screen: trustreview.New(r), Answer: func(trustreview.Answer) (string, bool) {
+			return "trusted · it loads from the next session", true
+		}}
+	}}}
+	tm := runProgramAt(t, m, 110, 40)
+
+	send(tm, "/trust")
+	waitForAll(t, tm, "trust review · ~/src/webapp")
+	time.Sleep(400 * time.Millisecond)
+	programPress(t, tm, "a")
+	waitForAll(t, tm, "accept 2 files in 2 kinds?")
+	programPress(t, tm, "y")
+	waitForAll(t, tm, "[R] restart now")
+	time.Sleep(400 * time.Millisecond)
+	programPress(t, tm, "y")
+	programPress(t, tm, "R")
+	tm.WaitFinished(t, teatest.WithFinalTimeout(factBound))
+
+	if final := tm.FinalModel(t).(watched).Model; !final.Restarting() {
+		t.Fatal("the program ended without the restart request")
 	}
 }

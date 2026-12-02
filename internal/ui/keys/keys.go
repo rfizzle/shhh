@@ -1589,6 +1589,11 @@ var Screen = ScreenKeys{
 // checkout declares, and the review does not ask again about the same files.
 type TrustReviewKeys struct {
 	Skip Binding
+	// Restart is the one key the review offers once an accept in a session
+	// is recorded: it restarts the session in place. It is never y, the key
+	// that confirmed the accept, so a key held down through the confirm
+	// cannot take it.
+	Restart Binding
 }
 
 // All is the review's keys in the order it offers them. Moving, opening and
@@ -1599,12 +1604,13 @@ type TrustReviewKeys struct {
 func (k TrustReviewKeys) All() []Binding {
 	return []Binding{
 		Screen.Move, Output.PageUp, Output.PageDown, Screen.Take,
-		Screen.Apply, k.Skip, Screen.Quit,
+		Screen.Apply, k.Skip, k.Restart, Screen.Quit,
 	}
 }
 
 var TrustReview = TrustReviewKeys{
-	Skip: bind("s", "carry on without", "s"),
+	Skip:    bind("s", "carry on without", "s"),
+	Restart: bind("R", "restart now", "R"),
 }
 
 // OneShotKeys are the action bar's: the row under a generated command,
