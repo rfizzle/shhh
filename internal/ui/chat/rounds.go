@@ -115,8 +115,8 @@ func (m Model) pauseAtRoundLimit() (tea.Model, tea.Cmd) {
 // pausedAtRoundLimit reports whether the current turn's last word was the
 // pause. It is what keeps the round counter on the rail after the turn has
 // handed the keyboard back, and what tells the close block it is not needed.
-func (m Model) pausedAtRoundLimit() bool {
-	return m.roundPause != nil && !m.roundPause.spent && m.roundPause.turn == m.turnCount
+func (t runningTurn) pausedAtRoundLimit() bool {
+	return t.roundPause != nil && !t.roundPause.spent && t.roundPause.turn == t.turnCount
 }
 
 // checksStale reports whether the turn's last edit landed after the last time

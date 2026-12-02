@@ -136,10 +136,10 @@ type interveneRow struct {
 // approval card is not working and has not ended either, and an offer that
 // blinked out under every card and back afterwards would be one nobody could
 // rely on being there.
-func (m Model) withdrawableSteer(e entry) bool {
+func (t runningTurn) withdrawableSteer(e entry) bool {
 	return e.intervened != nil && !e.intervened.withdrawn &&
 		e.intervened.iv.Kind == agent.InterveneSteer &&
-		e.turn == m.turnCount && m.turnOpen
+		e.turn == t.turnCount && t.turnOpen
 }
 
 // expireSteerOffers says the transcript has to be drawn again because a

@@ -95,7 +95,7 @@ func New(initialMessages []llm.Message, stream StreamFunc, w Wiring) Model {
 		sessionName: newSessionName(),
 		searchMemo:  &searchMemo{},
 		alertMemo:   &alertMemo{},
-		nudges:      &nudge.Turn{},
+		runningTurn: runningTurn{nudges: &nudge.Turn{}},
 	}
 	// The stream is reached through the backend, which today is the loop
 	// above in this process (backend.go).

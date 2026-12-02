@@ -22,7 +22,6 @@ import (
 	"github.com/rfizzle/shhh/internal/digest"
 	"github.com/rfizzle/shhh/internal/hook"
 	"github.com/rfizzle/shhh/internal/logs"
-	"github.com/rfizzle/shhh/internal/nudge"
 	"github.com/rfizzle/shhh/internal/permission"
 	"github.com/rfizzle/shhh/internal/plan"
 	"github.com/rfizzle/shhh/internal/project"
@@ -969,14 +968,9 @@ type Model struct {
 	account accountState
 	// The next step offered in the empty draft and its writer — suggest.go.
 	suggest suggestState
-	// summaryTarget is the instruction the current turn is serving, captured
-	// when the turn starts and never re-derived from the conversation. It is
-	// what a reading judges drift against, and anchoring it here — rather
-	// than reading the tail of a conversation that may itself have drifted —
-	// is what makes auto-steering answerable. Only the reader moves it: a
-	// steer they type into the running turn is added to it
-	// (agent.ExtendTarget), because the anchor is a rule about the run.
-	summaryTarget string
+	// The turn: its number, clock, spend and outcome, what it is serving,
+	// and the hold, pause and gate that belong to it (runningturn.go).
+	runningTurn
 	// defaults are the persisted model defaults /model default writes.
 	defaults Defaults
 	// lastDenial is the most recent auto-mode denial, shown by /permissions why.
@@ -1019,14 +1013,6 @@ type Model struct {
 	// containment wraps assistant commands in OS-level process containment
 	// when a mechanism is available.
 	containment Containment
-	// nudges is which built-in tools this turn's shell reads have already
-	// been pointed at, so an assistant command a reader answers carries the
-	// line naming it once per turn and not at every call (turn.go).
-	nudges *nudge.Turn
-	// closeGate is the run a turn makes as it closes: whether this session
-	// honours the workspace's on_close suite, and where the current turn's
-	// run has got to (gate.go).
-	closeGate closeGateRun
 	// todo is the project's backlog on this session: what the host wired,
 	// the store as last read, the run in progress, and the cards and the
 	// readings that work on it (todostate.go).
@@ -1036,12 +1022,6 @@ type Model struct {
 	// promoted, so m.question and m.memoryAsk read as they always did, and a
 	// cancel drops them with the card in one call (decision.go).
 	decision
-	// questionsAsked is how many questions this turn has put on the screen,
-	// against the budget one turn has (question.go). It is the turn's and
-	// resets when a turn opens rather than when one closes, so a question
-	// still outstanding when the next turn begins is charged to the turn that
-	// asked it and never to the turn that inherits it (notes.go).
-	questionsAsked int
 	// mcp is the session's MCP servers: which tools are theirs, which run
 	// as reads, and the /mcp listing.
 	mcp MCP
@@ -1072,12 +1052,7 @@ type Model struct {
 	// time the summary lands, and a record left standing would be the next
 	// compaction's figures. Nil whenever no compaction is running, which is
 	// nearly always.
-	compactRun *compactStart
-	turnCount  int64
-	// runFrom is the first turn of the run now going: the turn its sentence
-	// opened, before any steer moved turnCount on. The run's one close folds
-	// every changeset turn from here (close.go).
-	runFrom       int64
+	compactRun    *compactStart
 	toolDefTokens int64
 	// toolDefs are the tool definitions the context surface itemises the
 	// tool category into, and toolDefTokens their total. They start as the
@@ -1236,22 +1211,6 @@ type Model struct {
 	// classifier, the summary and every sub-agent, is the ledger's.
 	TotalTokensIn  int64
 	TotalTokensOut int64
-	// Current-turn accounting for the inspector rail's THIS TURN and SPEND
-	// blocks: when the turn started, when it finished (zero while it
-	// runs), and what it has spent.
-	turnStarted time.Time
-	turnEnded   time.Time
-	// turnOpen marks a turn the user started and that has not yet closed, so
-	// the close rows are appended once, for a real turn; turnOutcome
-	// is how it ended.
-	turnOpen    bool
-	turnOutcome components.TurnState
-	// taken is what the settings screen had the session take while a turn
-	// was running, held for the next turn's start (takeStaged). Nil is
-	// nothing waiting.
-	taken         *heldTake
-	turnTokensIn  int64
-	turnTokensOut int64
 	// contextTokens is what the provider last reported the request carrying,
 	// and contextReportedAt how long the message list was when that report
 	// arrived. The report describes those messages and nothing else, so the
@@ -1355,16 +1314,6 @@ type Model struct {
 	// they last left it, by label. It outlives the screen because the screen
 	// is rebuilt from the accounting on every opening.
 	contextOpen map[string]bool
-	// The round-limit pause: the offer standing on the last turn to stop at
-	// its ceiling. It expires with the turn — resetRounds spends the offer,
-	// and the loop gives the configured ceiling back (agent.ResetRounds).
-	roundPause *roundPause
-	// The hold: the turn parked at a round boundary, and whether one has
-	// been asked for and not yet reached (hold.go). Like the pause above
-	// them both belong to the turn — a turn the session has moved past
-	// cannot be let go of, and dropHold is what says so.
-	hold      *turnHold
-	holdAsked bool
 	// framed is the frame being painted, and is non-nil for exactly the
 	// length of one paint (layout.go). Everything a paint measures — the
 	// column split, the bottom panel, the live tail — is drawn from it as

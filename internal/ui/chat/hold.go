@@ -55,8 +55,8 @@ type turnHold struct {
 // heldAtBoundary reports whether the session's own turn is parked. It is the
 // question every other file asks — the chip, the rail's counter, the close
 // that must not happen, the input that queues rather than starts a turn.
-func (m Model) heldAtBoundary() bool {
-	return m.hold != nil && m.hold.turn == m.turnCount
+func (t runningTurn) heldAtBoundary() bool {
+	return t.hold != nil && t.hold.turn == t.turnCount
 }
 
 // turnInFlight reports whether the session has a turn that is not over: the
@@ -187,9 +187,9 @@ func (m Model) holdChip() string {
 // says the turn is parked; this says where it was parked, which is the fact
 // the mark carries and the screen has nowhere else to put — the Agent's round
 // counter belongs to this process and starts at nothing.
-func (m Model) heldNotice() string {
+func (t runningTurn) heldNotice() string {
 	return fmt.Sprintf("this conversation was held mid-turn after %s — %s lets it go on",
-		plural(m.hold.rounds, "round"), keys.Bracket(keys.Draft.Pause))
+		plural(t.hold.rounds, "round"), keys.Bracket(keys.Draft.Pause))
 }
 
 // holdMarker is what the autosave writes beside the conversation, or nil when
