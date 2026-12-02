@@ -248,6 +248,25 @@ func layerProjectConfig(cfg config.Config, dir string) (config.Config, config.Pr
 	return config.LayerProject(cfg, path)
 }
 
+// layerAcceptedProjectConfig is the retake's read of the checkout's settings
+// file: the same layering, but only over content the trust answer accepts. The
+// bytes checked are the bytes parsed. A file changed since it was accepted
+// contributes nothing new: last holds the content this session last took, and
+// that stays in force until the person accepts a change.
+// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+func layerAcceptedProjectConfig(cfg config.Config, dir string, last *[]byte) (config.Config, error) {
+	if path := config.ProjectFileAt(dir); path != "" {
+		if data, err := os.ReadFile(path); err == nil && coveredAccepts(projectTrust(), project.ConfigFile, path, data) {
+			*last = data
+		}
+		if *last != nil {
+			over, _, err := config.LayerProjectData(cfg, path, *last)
+			return over, err
+		}
+	}
+	return cfg, nil
+}
+
 // checkConfigValue refuses a key no setting reads and a value that is not
 // one of the words its key takes. The shapes — a number, a boolean, a list —
 // are the config package's to parse; a word is checked here because what a

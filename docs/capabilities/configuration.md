@@ -1211,7 +1211,9 @@ no flag and no environment variable for it.
 The fourth column is when a running session takes a new value. `next turn`
 is a key the session reads where a turn begins or a call is made, so the
 settings screen in a session takes it as it is staged, and a served session
-reads the loop's keys from the file again at each turn's start; `next
+reads the loop's keys from the file again at each turn's start (a
+checkout's own file only as far as you accepted it: a change since waits for
+you, and the turn keeps the content it last took); `next
 session` is a key wired when the session opens — a provider built, a sandbox
 wrapped, a server started — which only a session started after the write
 runs on.

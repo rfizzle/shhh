@@ -197,12 +197,23 @@ func (e *ProjectKeyError) Error() string {
 // `silent_mode = false` over a global true — is honoured. Reading zero as
 // unset would make "off" the one answer a project could not give.
 func LayerProject(cfg Config, path string) (Config, Project, error) {
-	var over Config
-	meta, err := toml.DecodeFile(path, &over)
+	data, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return cfg, Project{}, nil
 		}
+		return cfg, Project{}, err
+	}
+	return LayerProjectData(cfg, path, data)
+}
+
+// LayerProjectData is LayerProject over bytes the caller already read from
+// path, so a caller that checked those bytes against something parses the
+// bytes it checked and not a second read of the file.
+func LayerProjectData(cfg Config, path string, data []byte) (Config, Project, error) {
+	var over Config
+	meta, err := toml.Decode(string(data), &over)
+	if err != nil {
 		return cfg, Project{}, err
 	}
 	if err := unknownKeys(path, UpdateProject, meta.Undecoded()); err != nil {

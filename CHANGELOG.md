@@ -62,6 +62,9 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Security
 
+- A served session no longer takes a checkout's settings file again at a turn
+  once it changed since you trusted it: the turn keeps the content you
+  accepted, and your own settings file still takes effect.
 - The file tools and the language-server tools refuse a model-named path into
   shhh's own credential and configuration files, including through a hard link
   and through the write tools.

@@ -2,11 +2,13 @@ package cli
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/rfizzle/agentcore/agent"
 	"github.com/rfizzle/shhh/internal/config"
+	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 )
 
@@ -88,6 +90,72 @@ func TestHeadlessLoop_ALiveKeyLandsAtTheNextBoundary(t *testing.T) {
 	retakeLoop(flagged, opened, nil, "", 12, true)()
 	if got := flagged.MaxRounds(); got != 12 {
 		t.Errorf("a --max-rounds session runs on %d rounds after the boundary, want its own 12", got)
+	}
+}
+
+// A served session takes the checkout's settings again at each turn, and only
+// the content the person accepted: a checkout file changed since contributes
+// nothing to the retake, so the second turn runs on the first turn's values,
+// while the person's own file changing between turns still reaches it.
+func TestHeadlessLoop_ARetakeIgnoresACheckoutFileChangedSinceItWasAccepted(t *testing.T) {
+	user := pointConfigAt(t, "[behavior]\nmax_tool_rounds = 20\ncheck_in_interval_rounds = 4\n")
+	root := t.TempDir()
+	must(t, os.MkdirAll(filepath.Join(root, ".shhh"), 0o755))
+	file := filepath.Join(root, project.ConfigFile)
+	accepted := []byte("[behavior]\nmax_tool_rounds = 30\n")
+	must(t, os.WriteFile(file, accepted, 0o644))
+	withProjectTrust(t, project.Trust{
+		Root: root, Granted: true,
+		PathDigests: map[string]string{project.ConfigFile: project.ContentDigest(file, accepted)},
+	})
+
+	a := agent.New(nil, nil)
+	opened := chat.Wiring{MaxToolRounds: 30}
+	chat.ApplyLoop(a, opened)
+	retake := retakeLoop(a, opened, nil, root, 0, false)
+
+	retake()
+	if got := a.MaxRounds(); got != 30 {
+		t.Fatalf("the accepted checkout file gives %d rounds, want its 30", got)
+	}
+
+	must(t, os.WriteFile(file, []byte("[behavior]\nmax_tool_rounds = 99\n"), 0o644))
+	must(t, os.WriteFile(user, []byte("[behavior]\ncheck_in_interval_rounds = 9\n"), 0o644))
+	retake()
+	if got := a.MaxRounds(); got != 30 {
+		t.Errorf("a checkout file changed since it was accepted moved the next turn to %d rounds, want the first turn's 30", got)
+	}
+	if got := a.Steering().CheckInInterval; got != 9 {
+		t.Errorf("the person's own file written between turns gives %d, want the written 9", got)
+	}
+
+	// Accepting what the file says now takes it again.
+	changed := []byte("[behavior]\nmax_tool_rounds = 99\n")
+	withProjectTrust(t, project.Trust{
+		Root: root, Granted: true,
+		PathDigests: map[string]string{project.ConfigFile: project.ContentDigest(file, changed)},
+	})
+	retake()
+	if got := a.MaxRounds(); got != 99 {
+		t.Errorf("an accepted change gives %d rounds, want 99", got)
+	}
+}
+
+// A checkout file that was never accepted contributes nothing, from the first
+// retake on.
+func TestHeadlessLoop_ARetakeNeverReadsAnUnacceptedCheckoutFile(t *testing.T) {
+	pointConfigAt(t, "[behavior]\nmax_tool_rounds = 20\n")
+	root := t.TempDir()
+	must(t, os.MkdirAll(filepath.Join(root, ".shhh"), 0o755))
+	must(t, os.WriteFile(filepath.Join(root, project.ConfigFile), []byte("[behavior]\nmax_tool_rounds = 99\n"), 0o644))
+	withProjectTrust(t, project.Trust{Root: root, Granted: true, PathDigests: map[string]string{project.ConfigFile: "stale"}})
+
+	a := agent.New(nil, nil)
+	opened := chat.Wiring{MaxToolRounds: 20}
+	chat.ApplyLoop(a, opened)
+	retakeLoop(a, opened, nil, root, 0, false)()
+	if got := a.MaxRounds(); got != 20 {
+		t.Errorf("a file nobody accepted gives %d rounds, want the user's 20", got)
 	}
 }
 

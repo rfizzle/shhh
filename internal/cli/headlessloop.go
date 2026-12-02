@@ -63,8 +63,17 @@ var loopKeys = []string{
 // with, which outranks the file's round cap here as it did at the open. A
 // file that does not read leaves the session as it was.
 func retakeLoop(a *agent.Agent, opened chat.Wiring, env *sessionEnv, dir string, flag int, set bool) func() {
+	// The checkout's file is taken only as accepted: what the session opened
+	// on is the content held here, and a change nobody accepted waits.
+	var last []byte
+	if _, err := layerAcceptedProjectConfig(config.Config{}, dir, &last); err != nil {
+		last = nil
+	}
 	return func() {
-		cfg, _, err := loadLayeredConfig(dir)
+		cfg, err := config.Load()
+		if err == nil {
+			cfg, err = layerAcceptedProjectConfig(withThemeFile(cfg), dir, &last)
+		}
 		if err != nil {
 			return
 		}
