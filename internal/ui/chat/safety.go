@@ -351,8 +351,8 @@ func (m Model) safetyTools() components.SafetySection {
 
 // hasToolThat reports whether the session registered a tool the question
 // answers yes for.
-func (m Model) hasToolThat(is func(name string) bool) bool {
-	for _, d := range m.toolDefs {
+func (c contextBook) hasToolThat(is func(name string) bool) bool {
+	for _, d := range c.toolDefs {
 		if is(d.Name) {
 			return true
 		}
@@ -361,8 +361,8 @@ func (m Model) hasToolThat(is func(name string) bool) bool {
 }
 
 // hasTool reports whether the session registered a tool by that name.
-func (m Model) hasTool(name string) bool {
-	for _, d := range m.toolDefs {
+func (c contextBook) hasTool(name string) bool {
+	for _, d := range c.toolDefs {
 		if d.Name == name {
 			return true
 		}

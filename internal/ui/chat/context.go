@@ -404,11 +404,11 @@ func (m Model) startCompactFor(idle bool) (tea.Model, tea.Cmd) {
 // compaction hook is told: the session folding before the cache expires, the
 // round tail recovering its window, or somebody asking — /compact, the
 // pressure card, the failure row's key.
-func (m Model) compactTrigger() string {
-	if m.compactRun != nil && m.compactRun.idle {
+func (c contextBook) compactTrigger() string {
+	if c.compactRun != nil && c.compactRun.idle {
 		return hook.TriggerIdle
 	}
-	if m.compactResume {
+	if c.compactResume {
 		return hook.TriggerAuto
 	}
 	return hook.TriggerManual

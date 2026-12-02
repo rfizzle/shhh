@@ -46,11 +46,11 @@ type ToolTokens struct {
 }
 
 // setToolDefinitions records the tool definitions and their estimated total.
-func (m *Model) setToolDefinitions(defs []ToolTokens) {
-	m.toolDefs = defs
-	m.toolDefTokens = 0
+func (c *contextBook) setToolDefinitions(defs []ToolTokens) {
+	c.toolDefs = defs
+	c.toolDefTokens = 0
 	for _, d := range defs {
-		m.toolDefTokens += d.Tokens
+		c.toolDefTokens += d.Tokens
 	}
 }
 
@@ -268,15 +268,15 @@ func (m Model) carryOpen(groups []components.ContextGroup) []components.ContextG
 // toolDefGroup itemises the tool definitions by tool. scaled is the category
 // total the accounting reports, which is the estimate rescaled when the
 // provider reported a size; the rows are scaled with it so they sum to it.
-func (m Model) toolDefGroup(scaled int64) (components.ContextGroup, bool) {
-	if len(m.toolDefs) == 0 {
+func (c contextBook) toolDefGroup(scaled int64) (components.ContextGroup, bool) {
+	if len(c.toolDefs) == 0 {
 		return components.ContextGroup{}, false
 	}
-	rows := make([]contextRow, 0, len(m.toolDefs))
-	for _, d := range m.toolDefs {
+	rows := make([]contextRow, 0, len(c.toolDefs))
+	for _, d := range c.toolDefs {
 		rows = append(rows, contextRow{name: d.Name, tokens: d.Tokens})
 	}
-	return contextGroupFrom("tool definitions", "tool", rows, m.toolDefTokens, scaled), true
+	return contextGroupFrom("tool definitions", "tool", rows, c.toolDefTokens, scaled), true
 }
 
 // toolResultGroup itemises what tool output is occupying the window, by the

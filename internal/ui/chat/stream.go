@@ -112,9 +112,9 @@ func (m Model) requestStream() tea.Cmd {
 
 // toolNames is the registered toolset by name, which the mode paragraph names
 // a reader from only where the session holds it.
-func (m Model) toolNames() []string {
-	names := make([]string, 0, len(m.toolDefs))
-	for _, d := range m.toolDefs {
+func (c contextBook) toolNames() []string {
+	names := make([]string, 0, len(c.toolDefs))
+	for _, d := range c.toolDefs {
 		names = append(names, d.Name)
 	}
 	return names

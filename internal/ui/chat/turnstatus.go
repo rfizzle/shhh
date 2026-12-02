@@ -250,8 +250,8 @@ func (m *Model) easeCounts() {
 // source is what moves it (spin.go) — and because it goes false on the frame
 // the last count lands, the chain it keeps alive ends there rather than
 // running on over an idle session.
-func (m Model) countsEasing() bool {
-	return m.sessionUp.Easing() || m.sessionDown.Easing()
+func (c contextBook) countsEasing() bool {
+	return c.sessionUp.Easing() || c.sessionDown.Easing()
 }
 
 // countsLive reports whether the counters are carrying a turn in flight
