@@ -3460,21 +3460,15 @@ under that the account the session kept of where it left off
 renaming and deleting the picker inside a session already offers
 (../capabilities/sessions-and-memory.md#housekeeping).
 
-Twenty surfaces take the whole terminal this way — those seven, the reading
-of what is in the session's context, the ledger of what the session read
-(`/sources`, [what was read](../capabilities/chat.md#what-was-read)), the
-session's own working list (`/steps`, below), the readings it has taken of its
-own run (`/readings`, below), the turns it has run (`/turns`, below), every
-alert it has had (`/alerts`, below), every check that has flaked in the
-checkout (`/gate flakes`, [a flake is counted where it
-happened](../capabilities/testing.md#a-flake-is-counted-where-it-happened)),
-its bill (`/stats`, below), what it left running (`/ps`, [the process
-manager](#the-process-manager)), its rail in full (`/rail`, [the inspector
-rail](#the-inspector-rail)), where its tools came from (`/mcp`, below), the session's shared notebook
-(`/notes`, below), the reading of the session's boundary (`/safety`, [the
-safety reading](#the-safety-reading)) and the drafting flow for a new agent
-profile — and they are one family rather than twenty screens: one chrome, drawn
-once. A title row (the surface's name, what it is a reading of, and the one
+Twenty surfaces take the whole terminal this way — those seven, the nine
+tabs of the reading screen ([the reading screen](#the-reading-screen)), which
+are the session's readings of itself and its context, what it read, its steps,
+readings, turns, alerts, bill, flakes and boundary, what it left running
+(`/ps`, [the process manager](#the-process-manager)), its rail in full (`/rail`,
+[the inspector rail](#the-inspector-rail)), where its tools came from (`/mcp`,
+below), the session's shared notebook (`/notes`, below) and the drafting flow
+for a new agent profile — and they are one family rather than twenty screens:
+one chrome, drawn once. A title row (the surface's name, what it is a reading of, and the one
 count it keeps on the right), a rule, a body, and a foot; every screen renders
 its body into that chrome and draws no header or foot of its own. The body
 starts in the title's own column, column zero, on every screen — the
@@ -3494,8 +3488,7 @@ does not offer it (invariant 5).
 They say the way out in one voice. The foot ends with the act under the key a
 reader reaches for without thinking:
 **back** on doctor, metrics, history, snippets, the saved-chat
-browser, the context reading, the sources ledger, the
-working list, the readings, the turns, the alerts, the flakes, the bill, the process manager, the tools, the safety reading, the notebook and the backlog, which is drawn on this chrome too ([the backlog screen](#the-backlog-screen)).
+browser, every tab of the reading screen, the process manager, the tools, the notebook and the backlog, which is drawn on this chrome too ([the backlog screen](#the-backlog-screen)).
 For leaving a screen and changing nothing there is no third wording.
 
 Three of them leave by doing something rather than nothing, and each says what
@@ -3563,155 +3556,6 @@ the same way: two columns where there is
 room for two, stacked where there is not, and the preview giving way to the
 list when the rows run out, because a screen that cannot preview an item can
 still say which items there are.
-
-`/steps` is the rail's STEPS block read whole: every step the session
-declared, numbered as the list numbers them, the one the agent is on marked
-`current` and the ones it has marked finished `done`; beside the step under
-the pointer, the paths it said it would touch and the calls the transcript
-recorded for it, each drawn as the transcript drew it. Two different things
-meet on this screen. The list is the session's working checklist — what the
-agent said it would do. The transcript's steps are the model's titled runs of
-calls ([the step](#the-step)). They usually share titles, and they are joined
-by title, with case, spacing, a leading number and closing punctuation set
-aside; a step no run is titled for says `not started`, because nothing in the
-transcript is filed under it. A revised list shows the declaration the agent
-is working to now, and the one it replaced is not kept. The screen is built
-when it opens, reads and changes nothing, and the turn goes on underneath it.
-It is opened by `/steps` and by a click on the STEPS heading
-([the inspector rail](#the-inspector-rail)), and a session with no list says
-so in a line instead.
-
-While an approved plan is being executed the plan is the checklist, and the
-same screen draws it instead of the working list: `/plan` in its header, the
-plan's title and how many of its steps are done, every declared step with the
-paths it named, and its state as the plan block reads it — `done`, `failed`,
-`running`, or `queued` for one the run has not reached — beside the calls
-that carried it out. A step's calls are the ones the transcript filed under
-its number, not a title matched a second time, so the screen and the outline
-cannot disagree about which work was which step. Under the list stands what
-the run has done that the plan did not say — work off the plan, a step run
-before an earlier one, a step passed over — or a line saying the run has kept
-to it; where the rows cannot hold every step and that too, the steps stay and
-the departures give way, since the plan block still counts them. It is opened
-by bare `/plan`, by `/steps`, and by a click on the PLAN heading; bare `/plan`
-with no plan running says so in a line.
-
-`/readings` is the rail's SUMMARY block read as a history: every reading the
-session has taken of its own run ([the session
-summary](#the-session-summary)), newest first, one row each — the round it was
-taken at and its verdict in the rail's own marks (`✓ r 9 · on target`, `⚠ r 14
-· off target`), the turn it belongs to, and what became of it where it
-interrupted the turn: `steered`, or `withdrawn` once the reader took that steer
-back. Beside the reading under the pointer is the reading whole — the text,
-the verdict in the rail's marks, the reason behind a departure and the
-instruction it was judged against as that instruction stood then — the same
-facts the transcript's opened reading states, because a reading here and the
-same reading in the feed are one thing. A quiet reading, which earns no
-transcript row, is kept here too: once the next reading replaces it on the
-rail, this screen is the only place it is still said. The header counts the
-readings and states what they have cost the session, which only `/status` said
-before. The history belongs to the session rather than to the turn — a history
-of one turn is the rail again — so it runs across turns and is gone at a new
-session; it keeps the last two hundred, and once the oldest have gone a line
-under the header says how many. It is built when it opens, reads and changes
-nothing, and the turn goes on underneath it. It is opened by `/readings` and by
-a click on the SUMMARY heading ([the inspector rail](#the-inspector-rail)), and
-a session with no readings yet, or with the summary off, says so in a line
-instead.
-
-`/turns` is the rail's THIS TURN block read down the session: every turn it
-has run, newest first, one row each — the close's own mark and how the turn
-ended (`✓ turn 4 · done`, `■ turn 1 · cancelled`), what it wrote in the
-mutation mark and its lines, or `changed no files`, and what it cost. Beside the
-turn under the pointer is its close drawn whole ([the turn's
-close](#the-turns-close)) — steps, tools, time and spend, the files it
-changed, its commit and its checks' verdict — from the very block the
-transcript's close row was drawn from, so the table and the rows cannot report
-one turn two ways; the close's own keys are not offered there, since this
-screen answers none of them. Under it are the files the turn changed. The turn
-still running is on top, marked `running` and drawn from the rail's own
-reading of it: the step it is on, its tools, and what it has written so far.
-A turn that stopped at [its round limit](#the-recovery-row) and was not given
-more has no close, because its pause row stands in for one; it is marked
-`paused` with the pause row's `⚠`, and drawn from the figures that row kept —
-the rounds it used, its time and its cost when it stopped.
-`[enter]` opens the turn's review, whose esc comes back to the list, and it is
-grey on a turn that changed no files. The header counts the turns and their
-tools and states the session's spend as `/stats` states it. A resumed
-conversation is the gap: a close is never saved with the messages, so a turn
-from a sitting that has ended is drawn as its number and the files the
-session's records still hold for it, and says `no figures kept` — never a row
-of zeros ([a stat that cannot be reported is left
-out](principles.md#a-stat-that-cannot-be-reported-is-left-out)); an ended
-turn that left no files leaves nothing true to draw, and has no row. It is
-built when it opens, reads and changes nothing, and the turn goes on
-underneath it. It is opened by `/turns` and by a click on the THIS TURN
-heading ([the inspector rail](#the-inspector-rail)), and a session that has
-run no turns says so in a line instead.
-
-`/alerts` is the rail's ALERTS block read whole: every alert the session has
-had ([the inspector rail](#the-inspector-rail)) — the two the block draws, the
-older standing ones behind its marker, and every superseded one it only
-counts. Standing come first and then superseded, each newest first, one row
-an episode in the block row's own words: the mark (`✗` standing, `✓`
-superseded, `~` a check that keeps flaking, whose one line of account is the
-ledger's) and the command's name, `standing` or `superseded`, the last
-run's outcome and the runs behind it, and the turn it broke in — `since turn
-3` where it has gone on breaking. Beside the one under the pointer is its
-account: the last run, the runs and the turns they took, the turn it first
-broke in, and what answered it — `the check target came back clean` or `quality
-gate default passed`, with the turn it did — or `not yet`. `[enter]` shows
-each run under that: its turn, how it ended, how long it took and the command
-line that ran, and at the far end the evidence id its output was kept under
-where the result was cut, so the whole output is one read away; where the id
-will not fit beside the run it takes a row of its own rather than going.
-With the runs out the pointer walks them, from the first, and moving past
-either end leaves the episode and puts them away. `[enter]` on a run whose
-output was kept opens it whole in the full-screen viewer ([the activity
-row](#the-activity-row)), and `esc` there comes back to the runs rather than
-to the prompt. A run whose output was never cut offers no `[enter]`, and
-pressing it opens nothing and says so on the screen; one whose entry the
-store has since let go of says that instead.
-The screen reads the very episodes the block reads, answered by the same
-resolution the turn's close reads ([the turn's close](#the-turns-close)),
-so a standing alert here is a standing alert on the rail and never a second
-count of the transcript. The header counts the standing and the superseded
-as two fields, the way the block's marker does. It is built when it opens,
-reads and changes nothing, and the turn goes on underneath it. It is opened
-by `/alerts` and by a click on the ALERTS heading or its marker ([the
-inspector rail](#the-inspector-rail)); unlike the screens above it, a session
-that has broken nothing still opens it, on one sentence saying so, because
-that is the answer the reader asked for — and the block itself is gone once
-nothing stands, so the command is then the only door.
-
-`/stats` is the rail's SPEND block read whole: the session's bill, from the
-ledger the block reads ([the inspector rail](#the-inspector-rail)). The list
-opens on the session total and cuts the bill three ways under it: by model,
-each row the block's own — the model, what its own requests cost and what
-kinds of request they were, and what the children that ran on it cost after
-their `◇`; by child, each sub-agent's share by name with the model it ran
-on; and by turn, newest first, each turn's cost as its close row states it,
-in the turns screen's mark and word — a turn stopped at its round limit has
-no close, and is billed at what its pause row kept, its account adding the
-time it ran and the rounds it used. The three cuts are three readings of one
-total and not three parts of it — a child's share is on its model's row and
-on its own — so the header counts them as fields beside the total rather than
-adding them up. Beside the row under the pointer is its account: what it
-cost, what it was billed for — the tokens each way and what came from the
-cache — and how many requests; on the total and on a model, each kind of
-request with its own cost under that. `[enter]` on a turn puts the turns tab
-in front with that turn under the pointer, and is grey anywhere else. A
-turn whose figures were not kept is left off the bill rather than drawn as a
-zero ([a stat that cannot be reported is left
-out](principles.md#a-stat-that-cannot-be-reported-is-left-out)). What the
-context window is occupied by is the other half the command used to print,
-and it is `/context`'s ([the context surface](#the-context-surface)). It is
-built when it opens, reads and changes nothing, and the turn goes on
-underneath it. It is opened by `/stats` and by a click on the SPEND heading
-or its marker; a session that has spent nothing opens it on one sentence
-saying so, since the block is absent then and the command is the only door.
-While the keyboard is in a child, `/stats` answers for that child alone, in
-its own transcript.
 
 `/mcp` is the rail's TOOLS block read whole: every place the session's tools
 came from ([the inspector rail](#the-inspector-rail)). The built-in toolset
@@ -3820,22 +3664,6 @@ what makes a card and a screen read as one product instead of as two widgets
 in the same binary. A diagonal texture was tried in that run and taken out
 again — it collapsed to the flat rule under a two-grey palette, which is the
 proof that it carried nothing, and it was a material no artboard draws.
-
-### The reading screen
-
-The screens that only read the session are the tabs of one takeover: `/context`, `/sources`, `/steps`, `/readings`, `/turns`, `/alerts`, `/stats` and `/gate flakes`.
-Each command stays, and is a deep link: it opens the reading with its own tab
-in front. Over the tab is the question card's tab strip
-([the question card](#the-question-card)) — every tab this session has, the one
-in front marked, and where that is in words — and `[tab]` moves along it,
-`[shift+tab]` back. Each tab keeps its own body, its own keys, its `[enter]` and
-where that comes back to; a tab is built the first time it is put in front
-during an opening, and kept until the reading closes. A tab with nothing to
-read says so in a line under the strip. `[esc]` leaves from any tab in one
-press and changes nothing, and the rail stays hidden while the reading is up.
-`[?]` opens the tab's register in its foot with the reading's two keys under
-its own. The line left where the draft was names the tab in front and offers
-the next.
 
 ### The settings screen
 
@@ -4240,7 +4068,181 @@ only the prompt and the fields revised on the surface differ in it. A file
 changed on disk since it was opened, or a profile the loader would refuse, is
 refused in a sentence over the draft, which stays on the card.
 
-### The context surface
+### The reading screen
+
+The screens that only read the session are the tabs of one takeover, in this
+order: the context, the sources, the steps, the readings, the turns, the
+alerts, the spend, the flakes and the safety reading. Each command that opened
+one of them stays, and is a deep link — `/context`, `/sources`, `/steps` (and
+bare `/plan`), `/readings`, `/turns`, `/alerts`, `/stats`, `/gate flakes` and
+`/safety` each open the reading with its own tab in front — and each rail
+heading that opened one opens the reading on that tab, the remembered cell
+closing it again ([the inspector rail](#the-inspector-rail)). Going from the
+turns to the spend is a key, not an esc and a command.
+
+Over the tab is the question card's tab strip ([the question
+card](#the-question-card)) — every tab this session has, the one in front
+marked, and where that is in words — and `[tab]` moves along it, `[shift+tab]`
+back. A session without what a tab reads has no such tab: a conversation keeps
+no working list, a session with no web tools has read nothing, and a gate with
+no flake ledger has no flakes. Under the strip the tab draws in the family's
+one chrome ([the supporting screens](#the-supporting-screens)), and keeps what
+was its own as a screen: its body, its keys, its `[enter]` and where that comes
+back to. A tab is built the first time it is put in front during an opening,
+from the session as it stood then, and is kept until the reading closes, so
+walking back to a tab finds the pointer where it was left. A command with
+nothing to read answers in a line and opens nothing, as it always did; a tab
+the strip is walked onto with nothing to read says the same line under the
+strip instead.
+
+`[esc]` leaves the reading from any tab in one press and changes nothing, and
+the rail stays hidden while it is up. The turn goes on underneath it.
+`[?]` opens the tab's register in its foot, with the reading's own two keys
+listed among the tab's. The line left where the draft was names the tab in
+front and offers the next one.
+
+The steps tab is the rail's STEPS block read whole: every step the session
+declared, numbered as the list numbers them, the one the agent is on marked
+`current` and the ones it has marked finished `done`; beside the step under
+the pointer, the paths it said it would touch and the calls the transcript
+recorded for it, each drawn as the transcript drew it. Two different things
+meet on this tab. The list is the session's working checklist — what the
+agent said it would do. The transcript's steps are the model's titled runs of
+calls ([the step](#the-step)). They usually share titles, and they are joined
+by title, with case, spacing, a leading number and closing punctuation set
+aside; a step no run is titled for says `not started`, because nothing in the
+transcript is filed under it. A revised list shows the declaration the agent
+is working to now, and the one it replaced is not kept. A session with no
+list says so in a line instead.
+
+While an approved plan is being executed the plan is the checklist, and the
+same tab draws it instead of the working list, named `plan` on the strip:
+`/plan` in its header, the plan's title and how many of its steps are done,
+every declared step with the paths it named, and its state as the plan block
+reads it — `done`, `failed`, `running`, or `queued` for one the run has not
+reached — beside the calls that carried it out. A step's calls are the ones the
+transcript filed under its number, not a title matched a second time, so the
+tab and the outline cannot disagree about which work was which step. Under the
+list stands what the run has done that the plan did not say — work off the
+plan, a step run before an earlier one, a step passed over — or a line saying
+the run has kept to it; where the rows cannot hold every step and that too,
+the steps stay and the departures give way, since the plan block still counts
+them. The PLAN heading opens it too; bare `/plan` with no plan running says so
+in a line.
+
+The readings tab is the rail's SUMMARY block read as a history: every reading
+the session has taken of its own run ([the session
+summary](#the-session-summary)), newest first, one row each — the round it was
+taken at and its verdict in the rail's own marks (`✓ r 9 · on target`, `⚠ r 14
+· off target`), the turn it belongs to, and what became of it where it
+interrupted the turn: `steered`, or `withdrawn` once the reader took that steer
+back. Beside the reading under the pointer is the reading whole — the text,
+the verdict in the rail's marks, the reason behind a departure and the
+instruction it was judged against as that instruction stood then — the same
+facts the transcript's opened reading states, because a reading here and the
+same reading in the feed are one thing. A quiet reading, which earns no
+transcript row, is kept here too: once the next reading replaces it on the
+rail, this tab is the only place it is still said. The header counts the
+readings and states what they have cost the session, which only `/status` said
+before. The history belongs to the session rather than to the turn — a history
+of one turn is the rail again — so it runs across turns and is gone at a new
+session; it keeps the last two hundred, and once the oldest have gone a line
+under the header says how many. A session with no readings yet, or with the
+summary off, says so in a line instead.
+
+The turns tab is the rail's THIS TURN block read down the session: every turn
+it has run, newest first, one row each — the close's own mark and how the turn
+ended (`✓ turn 4 · done`, `■ turn 1 · cancelled`), what it wrote in the
+mutation mark and its lines, or `changed no files`, and what it cost. Beside the
+turn under the pointer is its close drawn whole ([the turn's
+close](#the-turns-close)) — steps, tools, time and spend, the files it
+changed, its commit and its checks' verdict — from the very block the
+transcript's close row was drawn from, so the table and the rows cannot report
+one turn two ways; the close's own keys are not offered there, since this
+tab answers none of them. Under it are the files the turn changed. The turn
+still running is on top, marked `running` and drawn from the rail's own
+reading of it: the step it is on, its tools, and what it has written so far.
+A turn that stopped at [its round limit](#the-recovery-row) and was not given
+more has no close, because its pause row stands in for one; it is marked
+`paused` with the pause row's `⚠`, and drawn from the figures that row kept —
+the rounds it used, its time and its cost when it stopped.
+`[enter]` opens the turn's review, whose esc comes back to the tab, and it is
+grey on a turn that changed no files. The header counts the turns and their
+tools and states the session's spend as the spend tab states it. A resumed
+conversation is the gap: a close is never saved with the messages, so a turn
+from a sitting that has ended is drawn as its number and the files the
+session's records still hold for it, and says `no figures kept` — never a row
+of zeros ([a stat that cannot be reported is left
+out](principles.md#a-stat-that-cannot-be-reported-is-left-out)); an ended
+turn that left no files leaves nothing true to draw, and has no row. A session
+that has run no turns says so in a line instead.
+
+The alerts tab is the rail's ALERTS block read whole: every alert the session
+has had ([the inspector rail](#the-inspector-rail)) — the two the block draws,
+the older standing ones behind its marker, and every superseded one it only
+counts. Standing come first and then superseded, each newest first, one row
+an episode in the block row's own words: the mark (`✗` standing, `✓`
+superseded, `~` a check that keeps flaking, whose one line of account is the
+ledger's) and the command's name, `standing` or `superseded`, the last
+run's outcome and the runs behind it, and the turn it broke in — `since turn
+3` where it has gone on breaking. Beside the one under the pointer is its
+account: the last run, the runs and the turns they took, the turn it first
+broke in, and what answered it — `the check target came back clean` or `quality
+gate default passed`, with the turn it did — or `not yet`. `[enter]` shows
+each run under that: its turn, how it ended, how long it took and the command
+line that ran, and at the far end the evidence id its output was kept under
+where the result was cut, so the whole output is one read away; where the id
+will not fit beside the run it takes a row of its own rather than going.
+With the runs out the pointer walks them, from the first, and moving past
+either end leaves the episode and puts them away. `[enter]` on a run whose
+output was kept opens it whole in the full-screen viewer ([the activity
+row](#the-activity-row)), and `esc` there comes back to the runs rather than
+to the prompt. A run whose output was never cut offers no `[enter]`, and
+pressing it opens nothing and says so on the tab; one whose entry the
+store has since let go of says that instead.
+The tab reads the very episodes the block reads, answered by the same
+resolution the turn's close reads ([the turn's close](#the-turns-close)),
+so a standing alert here is a standing alert on the rail and never a second
+count of the transcript. The header counts the standing and the superseded
+as two fields, the way the block's marker does. Unlike the tabs above it, a
+session that has broken nothing still opens it, on one sentence saying so,
+because that is the answer the reader asked for — and the block itself is gone
+once nothing stands, so the command is then the only door.
+
+The spend tab is the rail's SPEND block read whole: the session's bill, from
+the ledger the block reads ([the inspector rail](#the-inspector-rail)). The
+list opens on the session total and cuts the bill three ways under it: by model,
+each row the block's own — the model, what its own requests cost and what
+kinds of request they were, and what the children that ran on it cost after
+their `◇`; by child, each sub-agent's share by name with the model it ran
+on; and by turn, newest first, each turn's cost as its close row states it,
+in the turns tab's mark and word — a turn stopped at its round limit has
+no close, and is billed at what its pause row kept, its account adding the
+time it ran and the rounds it used. The three cuts are three readings of one
+total and not three parts of it — a child's share is on its model's row and
+on its own — so the header counts them as fields beside the total rather than
+adding them up. Beside the row under the pointer is its account: what it
+cost, what it was billed for — the tokens each way and what came from the
+cache — and how many requests; on the total and on a model, each kind of
+request with its own cost under that. `[enter]` on a turn puts the turns tab
+in front with that turn under the pointer, and is grey anywhere else. A
+turn whose figures were not kept is left off the bill rather than drawn as a
+zero ([a stat that cannot be reported is left
+out](principles.md#a-stat-that-cannot-be-reported-is-left-out)). What the
+context window is occupied by is the other half `/stats` used to print, and
+it is the context tab's ([the context surface](#the-context-surface)). A
+session that has spent nothing opens it on one sentence saying so, since the
+block is absent then and the command is the only door. While the keyboard is
+in a child, `/stats` answers for that child alone, in its own transcript.
+
+The sources tab is the ledger of what the session read ([what was
+read](../capabilities/chat.md#what-was-read)), and the flakes tab every check
+that has flaked in the checkout ([a flake is counted where it
+happened](../capabilities/testing.md#a-flake-is-counted-where-it-happened)).
+The context and safety tabs are not lists, and each has a body of its own
+inside the same chrome: a meter, and sections that scroll.
+
+#### The context surface
 
 The window has always been reported as a percentage on a rail and, once it is
 nearly full, as a card that asks what to do about it. Neither answers the
@@ -4290,9 +4292,9 @@ one only says what filled it. Because it changes nothing, it is also the one
 occupancy surface that can be opened in the middle of a turn: a window filling
 up while the agent works is exactly when the question gets asked.
 
-### The safety reading
+#### The safety reading
 
-`/safety` (also `/security`) is the session's whole boundary on one screen:
+`/safety` (also `/security`) is the session's whole boundary on one tab:
 the mode and what it grants, where the session may write and which
 directories only a person's own `/add-dir` will open, what contains its
 commands and what that mechanism masks and lets through, which hosts it
@@ -4315,8 +4317,8 @@ pane names the sections it is sitting on rather than only counting rows, so
 the part not showing is an answer before the reader moves to it.
 
 Each section ends on the command that changes it — `changed with /add-dir` —
-and the screen has no other key than scrolling, `[?]` and the way back to the
-prompt. That is the whole of what keeps it from becoming a second place to
+and the tab has no other key than scrolling, `[?]` and the way back to the
+prompt, beside the reading's strip. That is the whole of what keeps it from becoming a second place to
 edit a fact another command owns: it points at the owner instead. A grant is
 listed with when it ends in the same words its card offered it under. What a
 session does not have is a section that says so, dim, rather than a section

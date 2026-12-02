@@ -6,8 +6,10 @@ package components
 //
 // It is a component and not a card's private drawing because what an answered
 // tab looks like is one fact, and a second renderer would be a second source
-// of truth about it. The backlog screen is the other surface with tabs and it
-// draws no strip at all — its tab is a field on the screen header's rail and
+// of truth about it. The reading screen is its second caller, over the
+// screens that read the session
+// (docs/interface/surfaces.md#the-reading-screen). The backlog screen is the
+// other surface with tabs and it draws no strip at all — its tab is a field on the screen header's rail and
 // its three tabs are filters over one list rather than parts of one answer —
 // so there is nothing there to unify with and nothing there that can drift
 // from this. It stays where it is (docs/interface/departures.md).

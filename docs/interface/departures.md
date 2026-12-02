@@ -1568,7 +1568,10 @@ is the thing having a component protects; putting a strip on the backlog header
 would be a redesign of a takeover screen with its own artboard and its own
 goldens, and nothing in the question card asks for one. The gap is closed by
 drawing the backlog screen's own tabs, and if that artboard puts them on this
-strip, this is where they will already be.
+strip, this is where they will already be. The reading screen is the strip's
+second caller ([the reading screen](surfaces.md#the-reading-screen)): its tabs
+are parts of one reading rather than filters over one list, so it takes the
+strip whole rather than a field of its own.
 
 ## The frame's phase is a lower-case word, and there are five of them
 

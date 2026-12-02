@@ -36,6 +36,9 @@ Releases before v0.23.6 are in the GitHub release notes.
 - A yes on a `/patterns` skill proposal counts as accepting that one skill
   file, so your next session is not held by it; a checkout that is not trusted
   or is held refuses the save and says why.
+- `/context`, `/sources`, `/steps`, `/readings`, `/turns`, `/alerts`,
+  `/stats`, `/gate flakes` and `/safety` open one reading screen on their own
+  tab; tab and shift+tab move between them, and esc leaves from any of them.
 - Esc has one of three spellings on every screen. The acts that were on esc
   moved off it, and esc asks before it drops a draft. A retrying turn stops
   with ctrl+c, and the foot says so.
