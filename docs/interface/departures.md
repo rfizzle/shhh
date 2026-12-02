@@ -2033,8 +2033,8 @@ _Filed 2026-09-23 · closes by the artboard_
 *A gap.* The start screen's artboard draws a checkout shhh has never seen and
 no trust row at all. The binary draws one in two states, as one of the
 labelled notes under the facts and last among them: `withheld`, with the
-kinds the checkout declared and `shhh trust loads them`, where nobody has
-answered for it; and `held · /trust accepts the change`, with the files that
+kinds the checkout declared and `shhh trust reviews them`, where nobody has
+answered for it; and `held · shhh trust reviews the change`, with the files that
 moved and `changed since you trusted it` under it, in every session while a
 trusted checkout's declared files have moved since the answer
 ([approvals-and-safety.md](../capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it)).

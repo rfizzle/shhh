@@ -422,14 +422,17 @@ func cardTrust(t *chat.Trust) {
 // of its own rather than a line under the doctor because trust is a decision
 // about the repository, made once, and a decision is not a diagnostic.
 func newTrustCmd() *cobra.Command {
-	return &cobra.Command{
+	var yes bool
+	cmd := &cobra.Command{
 		Use:   "trust [off]",
 		Short: "Let this checkout's skills, agent profiles, quality suites and servers load",
 		Long: "Record that the checkout you are standing in may put what it declares into a session: its skills, " +
 			"agent profiles, quality suites, hooks, MCP servers, settings, wordings, backlog profile and toolchain. They run as you. " +
+			"In a terminal, where there is something to accept, it first shows the review: every file, what it would run, " +
+			"and what changed since you trusted it. " +
 			"The answer is about what those files say: after one of them changes, nothing the checkout declares loads " +
 			"until you run `shhh trust` again to accept the change, and every session says which files moved. " +
-			"`shhh trust off` withdraws it.",
+			"`shhh trust --yes` accepts the files as they stand without the review. `shhh trust off` withdraws it.",
 		Args: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 || (len(args) == 1 && args[0] == "off") {
 				return nil
@@ -437,18 +440,23 @@ func newTrustCmd() *cobra.Command {
 			return errors.New("usage: shhh trust [off]")
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 0 {
+				return trustCommand(cmd, yes)
+			}
 			db, err := openStore()
 			if err != nil {
 				return fmt.Errorf("the local store is unavailable, so trust cannot be recorded: %w", err)
 			}
 			defer db.Close()
-			row, err := setProjectTrust(db, projectTrust(), len(args) == 0)
+			row, err := setProjectTrust(db, projectTrust(), false)
 			if err != nil {
 				return err
 			}
 			return report.Fprintln(cmd.OutOrStdout(), row)
 		},
 	}
+	cmd.Flags().BoolVar(&yes, "yes", false, "accept the files as they stand, without the review")
+	return cmd
 }
 
 // joinAnd is a list inside a sentence. The doctor's rows join with a middot
@@ -537,7 +545,7 @@ func trustTakesEffect(t project.Trust, trust bool) string {
 func chatTrust(db *storage.DB) chat.Trust {
 	t := projectTrust()
 	ct := chat.Trust{Withheld: t.WithheldNames(), Changed: t.ChangedFiles, Unrecorded: t.Unrecorded,
-		Granted: t.Allows(), Manage: trustManager(db)}
+		Granted: t.Allows(), Manage: trustManager(db), Review: reviewSaid}
 	cardTrust(&ct)
 	return ct
 }

@@ -77,6 +77,12 @@ func newConfigSetCmd() *cobra.Command {
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			edit := config.Edit{Key: args[0], Value: args[1]}
+			// Whether you are shown a checkout before it loads is part of the
+			// answer, and the answer is yours: a session's command does not
+			// turn the review off.
+			if fromSession() && (edit.Key == "trust" || strings.HasPrefix(edit.Key, "trust.")) {
+				return errTrustFromSession
+			}
 			if dir := workingDir(); writesCheckout(global, dir) {
 				path, err := projectWritePath(edit.Key, dir)
 				if err != nil {

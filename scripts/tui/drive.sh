@@ -285,9 +285,17 @@ rm -f "$OUT"/*.txt "$OUT"/*.ansi "$OUT"/*.gif "$OUT"/*.cast "$OUT/shell.log"
 # under a [summary] written after it the file no longer loads. A launch that
 # rewrites the file whole takes the switch with it, so such a scene puts its
 # replies under a [session] queue instead of relying on the switch.
+#
+# The trust review a session opens on in a checkout nobody trusted is off too,
+# for the same reason: a scene that writes a skill or a suite is about what the
+# session does with it, not about the review in front of it. A scene about the
+# review says so with a `trust-review` file beside its steps.
 {
 	if ! grep -q '^\[[^]]*\][[:space:]]*$' "$scene/replies.txt"; then
 		printf '[summary]\ntitle = false\nresume_interval_turns = -1\n\n'
+	fi
+	if [ ! -e "$scene/trust-review" ]; then
+		printf '[trust]\nreview_disabled = true\n\n'
 	fi
 	printf '[behavior]\nprovider_retries = 0\n'
 } > "$home/config/shhh/config.toml"

@@ -1312,7 +1312,10 @@ it — which steps there are, what each may do to the tree, where the person is
 asked — so it is in the set on both counts
 ([`todo.md`](todo.md#a-profile-says-what-the-work-is)).
 
-Trust granted inside a session takes effect in the next one. The prompt
+Answered at a session's start, in the review, before anything loads, it takes
+effect in that session
+([below](#the-review-before-the-session)). Trust granted inside a session
+takes effect in the next one. The prompt
 naming the skills and the toolset holding the gate were both built when the
 session started, and something that joined without being named would be
 something the model does not know it has. The toolchain declaration is the
@@ -1351,10 +1354,11 @@ state nobody wrote.
 
 Accepting is the same act as trusting — `shhh trust`, `[a]` on the doctor's
 row, or `/trust` — and it records the files as they are at that moment, not
-as the session found them. What the session loaded at its start loads from
-the next session, as trusting does. Until then every session says so, naming
-the files that moved: on the start screen (`trust  held · /trust accepts the
-change`, the files under it), in `/status`, in the line before a headless run
+as the session found them. Accepted in the review at a session's start, it
+loads in that session; accepted anywhere else, what the session loaded at its
+start loads from the next session, as trusting does. Until then every
+session says so, naming the files that moved: on the start screen (`trust
+held · shhh trust reviews the change`, the files under it), in `/status`, in the line before a headless run
 begins, and on the doctor's row with the offer on it. The model is told the
 same files and that the decision is yours, so a model that wrote one of them
 does not go looking for why it did not take. `shhh trust off` withdraws the
@@ -1430,6 +1434,46 @@ That is the one reason it is treated as shhh's own data: the store is refused
 to the model's file and database tools, masked from a contained command, and
 left out of every export, report and share. `shhh trust off` deletes the copy
 with the answer.
+
+### The review before the session
+
+A session started in a checkout that nobody trusted, or one whose files moved
+since you trusted it, opens on the review: every covered file, what it would
+run or allow, and what changed against the copy kept when you trusted it
+([surfaces.md](../interface/surfaces.md#the-trust-review)). It is shown before
+the session is put together, so its answer is in force in that session:
+accept, and the checkout's settings, skills, hooks, servers, agent profiles,
+wordings, quality suites, toolchain and backlog profile all load; carry on
+without, and the session starts without them, as it would have. Esc does the
+same and remembers nothing, so the review asks again at the next start; carry
+on without remembers that you declined these exact files, and the review
+returns only when one of them changes, or after you trust the checkout or
+withdraw it. Typing a prompt does not answer it, and closing the terminal is
+esc. No answer edits, reverts or deletes a file.
+
+An accept records the files as the review showed them, never as they are a
+moment later. It is refused, and says why, where the checkout no longer reads
+as it did on the screen, where a file it listed was not shown in full, or
+where it could not list everything — a kind with more files than it lists, or
+a directory past the bound the walk stops at. That last case is for you to
+look at in the checkout itself; `shhh trust --yes`, in your own terminal,
+then accepts the files as they stand without the review. The review is
+offered only from the checkout's root, because a session opened below it
+reads skills from directories trust does not cover; there the session says
+so and starts without what the checkout declares.
+
+Nobody is shown it who cannot answer it. A print-mode run, `shhh serve`, a
+child agent, a backlog run and any process a session's command started never
+show or answer it, and neither does a start with no terminal. They start as
+they always have, with the line that says what was not loaded. `shhh trust`
+in a terminal shows the same review and asks the same question; without a
+terminal it records the tree as it stands, as it always did.
+
+The review is on by default. `trust.review_disabled` turns it off for your
+sessions: they start without what the checkout declares, the start screen
+still says what was not loaded, and `shhh trust` still shows the review. It
+is your setting and never the checkout's: a checkout that could turn its own
+review off would decide what you are shown before it loads.
 
 ### A write to what trust covers is always asked
 

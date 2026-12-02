@@ -73,6 +73,7 @@ clone of it, or one that reaches past the tree onto the machine:
 | `[prompts]` | it points at a file anywhere on the machine and replaces what a session is told |
 | `appearance.theme` | the colours under your eyes are yours to choose, not the repository's |
 | `todo.root` | it names a directory on the machine, and a session standing in this checkout reads this checkout's backlog whatever it says |
+| `[trust]` | it decides whether you are shown what a checkout would load before it loads, which is yours and not the checkout's |
 
 <!-- END generated refused keys -->
 
@@ -1476,6 +1477,12 @@ own file could hold.
 |---|---|---|---|---|
 | `disabled` | true/false | `off` | next session | Fire no hook at any seam, whatever the files define. |
 | `timeout_seconds` | number | `30` | next session | The longest any hook may take, and the cap on a hook's own timeout; it can be raised no higher than the command timeout, and there is no way to turn it off. |
+
+**`[trust]`**
+
+| Key | Takes | Default | A session takes it | What it decides |
+|---|---|---|---|---|
+| `review_disabled` | true/false | `off` | next session | Start a session on an untrusted or changed checkout without first showing what it declares; the session starts without it, as if you had carried on without, and `shhh trust` still shows the review. |
 
 **`[todo]`**
 

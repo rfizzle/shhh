@@ -1522,6 +1522,10 @@ func TestGolden_StartScreen(t *testing.T) {
 				i.Trust = Trust{Withheld: []string{"quality suites", "hooks", "settings"},
 					Changed: []string{".shhh/hooks.json", ".shhh/config.toml"}}
 			})},
+			{Label: "the review at the door was not accepted · what it said stays under the trust row", View: build(func(i *StartInfo) {
+				i.Trust = Trust{Withheld: []string{"quality suites"}, Changed: []string{".shhh/quality.json"},
+					Review: components.StartNote{Label: "review", Value: "not accepted", Detail: "the checkout changed while you were reading"}}
+			})},
 			{Label: "a checkout trusted before changes were tracked · held until accepted once", View: build(func(i *StartInfo) {
 				i.Trust = Trust{Withheld: []string{"quality suites"}, Unrecorded: true,
 					Changed: []string{".shhh/quality.json"}}

@@ -505,6 +505,9 @@ func startNotes(info StartInfo) []components.StartNote {
 	// row nobody reads by the third one.
 	if note, ok := trustNote(info.Trust); ok {
 		notes = append(notes, note)
+		if info.Trust.Review.Value != "" {
+			notes = append(notes, info.Trust.Review)
+		}
 	}
 	return notes
 }
@@ -523,18 +526,18 @@ func trustNote(t Trust) (components.StartNote, bool) {
 	switch {
 	case t.held() && t.Unrecorded:
 		return components.StartNote{
-			Label: "trust", Value: "held · /trust accepts",
+			Label: "trust", Value: "held · shhh trust reviews it",
 			Detail: "trust recorded before changes were tracked",
 		}, true
 	case t.held():
 		return components.StartNote{
-			Label: "trust", Value: "held · /trust accepts the change",
+			Label: "trust", Value: "held · shhh trust reviews the change",
 			Detail: strings.Join(t.Changed, ", ") + " changed since you trusted it",
 		}, true
 	case t.withholding():
 		return components.StartNote{
 			Label: "trust", Value: "withheld",
-			Detail: strings.Join(t.Withheld, ", ") + " · shhh trust loads them",
+			Detail: strings.Join(t.Withheld, ", ") + " · shhh trust reviews them",
 		}, true
 	}
 	return components.StartNote{}, false

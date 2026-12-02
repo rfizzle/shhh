@@ -8,6 +8,12 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Added
 
+- A session in a checkout you have not trusted, or one whose files changed
+  since you did, opens on a review of every file it declares and what each
+  would run; accepting loads them in that session, carrying on without is
+  remembered until the files change, and esc asks again next time.
+  `shhh trust` shows the same review in a terminal, `shhh trust --yes`
+  accepts without it, and `trust.review_disabled` turns the review off.
 - The file on a read, write or edit row and on a diff heading is a link in a
   terminal that takes one, so a cmd-click opens it; `/ui window off` turns
   the links off with the tab title.

@@ -93,7 +93,7 @@ go 1.24 · 3 files changed · 41 packages
 
 context  AGENTS.md — in the system prompt
 gate     withheld — this checkout is not trusted to run its own checks
-trust    withheld — skills, agent profiles, quality suites · shhh trust loads them
+trust    withheld — skills, agent profiles, quality suites · shhh trust reviews them
 
 Some things worth doing first:
 ❯ pick up (last session) — 7 turns · $0.42 · 4m ago                                                     
@@ -107,7 +107,7 @@ go 1.24 · 3 files changed · 41 packages
 
 context  AGENTS.md — in the system prompt
 gate     held — the checkout changed since you trusted it
-trust    held · /trust accepts the change
+trust    held · shhh trust reviews the change
          .shhh/hooks.json, .shhh/config.toml changed since you trusted it
 
 Some things worth doing first:
@@ -117,12 +117,27 @@ Some things worth doing first:
 
 or just type what you want · [↑↓] choose · [enter] start
 
+· the review at the door was not accepted · what it said stays under the trust row
+go 1.24 · 3 files changed · 41 packages
+
+context  AGENTS.md — in the system prompt
+gate     held — the checkout changed since you trusted it
+trust    held · shhh trust reviews the change — .shhh/quality.json changed since you trusted it
+review   not accepted — the checkout changed while you were reading
+
+Some things worth doing first:
+❯ pick up (last session) — 7 turns · $0.42 · 4m ago                                                     
+  ⚙ explain what changed in the working tree — reads only, no writes
+  ⚙ run the default quality gate and triage what fails — one approval, then it reports back
+
+or just type what you want · [↑↓] choose · [enter] start
+
 · a checkout trusted before changes were tracked · held until accepted once
 go 1.24 · 3 files changed · 41 packages
 
 context  AGENTS.md — in the system prompt
 gate     held — the checkout changed since you trusted it
-trust    held · /trust accepts — trust recorded before changes were tracked
+trust    held · shhh trust reviews it — trust recorded before changes were tracked
 
 Some things worth doing first:
 ❯ pick up (last session) — 7 turns · $0.42 · 4m ago                                                     
@@ -263,7 +278,7 @@ ctrl+c twice stops a run
 
 ␛[38;5;244mcontext␛[m  ␛[38;5;254mAGENTS.md␛[m␛[38;5;244m — in the system prompt␛[m
 ␛[38;5;244mgate   ␛[m  ␛[38;5;254mwithheld␛[m␛[38;5;244m — this checkout is not trusted to run its own checks␛[m
-␛[38;5;244mtrust  ␛[m  ␛[38;5;254mwithheld␛[m␛[38;5;244m — skills, agent profiles, quality suites · shhh trust loads them␛[m
+␛[38;5;244mtrust  ␛[m  ␛[38;5;254mwithheld␛[m␛[38;5;244m — skills, agent profiles, quality suites · shhh trust reviews them␛[m
 
 ␛[38;5;244mSome things worth doing first:␛[m
 ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237mpick up (last session) — 7 turns · $0.42 · 4m ago                                                     ␛[m
@@ -277,7 +292,7 @@ ctrl+c twice stops a run
 
 ␛[38;5;244mcontext␛[m  ␛[38;5;254mAGENTS.md␛[m␛[38;5;244m — in the system prompt␛[m
 ␛[38;5;244mgate   ␛[m  ␛[38;5;254mheld␛[m␛[38;5;244m — the checkout changed since you trusted it␛[m
-␛[38;5;244mtrust  ␛[m  ␛[38;5;254mheld · /trust accepts the change␛[m
+␛[38;5;244mtrust  ␛[m  ␛[38;5;254mheld · shhh trust reviews the change␛[m
          ␛[38;5;244m.shhh/hooks.json, .shhh/config.toml changed since you trusted it␛[m
 
 ␛[38;5;244mSome things worth doing first:␛[m
@@ -287,12 +302,27 @@ ctrl+c twice stops a run
 
 ␛[38;5;244mor just type what you want␛[m␛[38;5;244m · ␛[m␛[38;5;254m[↑↓]␛[m␛[38;5;244m choose␛[m␛[38;5;244m · ␛[m␛[38;5;254m[enter]␛[m␛[38;5;244m start␛[m
 
+· the review at the door was not accepted · what it said stays under the trust row
+␛[38;5;254mgo 1.24␛[m␛[38;5;244m · ␛[m␛[38;5;254m3 files changed␛[m␛[38;5;244m · ␛[m␛[38;5;254m41 packages␛[m
+
+␛[38;5;244mcontext␛[m  ␛[38;5;254mAGENTS.md␛[m␛[38;5;244m — in the system prompt␛[m
+␛[38;5;244mgate   ␛[m  ␛[38;5;254mheld␛[m␛[38;5;244m — the checkout changed since you trusted it␛[m
+␛[38;5;244mtrust  ␛[m  ␛[38;5;254mheld · shhh trust reviews the change␛[m␛[38;5;244m — .shhh/quality.json changed since you trusted it␛[m
+␛[38;5;244mreview ␛[m  ␛[38;5;254mnot accepted␛[m␛[38;5;244m — the checkout changed while you were reading␛[m
+
+␛[38;5;244mSome things worth doing first:␛[m
+␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237mpick up (last session) — 7 turns · $0.42 · 4m ago                                                     ␛[m
+  ␛[38;5;254m⚙␛[m ␛[38;5;254mexplain what changed in the working tree␛[m␛[38;5;244m — reads only, no writes␛[m
+  ␛[38;5;254m⚙␛[m ␛[38;5;254mrun the default quality gate and triage what fails␛[m␛[38;5;244m — one approval, then it reports back␛[m
+
+␛[38;5;244mor just type what you want␛[m␛[38;5;244m · ␛[m␛[38;5;254m[↑↓]␛[m␛[38;5;244m choose␛[m␛[38;5;244m · ␛[m␛[38;5;254m[enter]␛[m␛[38;5;244m start␛[m
+
 · a checkout trusted before changes were tracked · held until accepted once
 ␛[38;5;254mgo 1.24␛[m␛[38;5;244m · ␛[m␛[38;5;254m3 files changed␛[m␛[38;5;244m · ␛[m␛[38;5;254m41 packages␛[m
 
 ␛[38;5;244mcontext␛[m  ␛[38;5;254mAGENTS.md␛[m␛[38;5;244m — in the system prompt␛[m
 ␛[38;5;244mgate   ␛[m  ␛[38;5;254mheld␛[m␛[38;5;244m — the checkout changed since you trusted it␛[m
-␛[38;5;244mtrust  ␛[m  ␛[38;5;254mheld · /trust accepts␛[m␛[38;5;244m — trust recorded before changes were tracked␛[m
+␛[38;5;244mtrust  ␛[m  ␛[38;5;254mheld · shhh trust reviews it␛[m␛[38;5;244m — trust recorded before changes were tracked␛[m
 
 ␛[38;5;244mSome things worth doing first:␛[m
 ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237mpick up (last session) — 7 turns · $0.42 · 4m ago                                                     ␛[m

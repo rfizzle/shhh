@@ -98,6 +98,9 @@ type screenBuild struct {
 }
 
 func runChatSession(cmd *cobra.Command, args []string, session chatSession) error {
+	if err := reviewTrust(cmd, &session); err != nil {
+		return err
+	}
 	b := &screenBuild{cmd: cmd, session: &session}
 	asm, err := assembleSession(cmd, &session, assemblyOpts{
 		kind:      session.kind,

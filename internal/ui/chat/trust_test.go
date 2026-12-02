@@ -17,7 +17,7 @@ func TestStartScreenNamesWhatWasWithheld(t *testing.T) {
 	m := startModel(t, info)
 
 	screen := m.renderStartScreen(110)
-	for _, want := range []string{"trust", "withheld", "skills, quality suites", "shhh trust loads them"} {
+	for _, want := range []string{"trust", "withheld", "skills, quality suites", "shhh trust reviews them"} {
 		if !strings.Contains(screen, want) {
 			t.Errorf("the screen does not say %q:\n%s", want, screen)
 		}
@@ -44,7 +44,7 @@ func TestStartScreenNamesTheFilesAHeldCheckoutChanged(t *testing.T) {
 	info := startFixture()
 	info.Trust = Trust{Withheld: []string{"quality suites"}, Changed: []string{".shhh/quality.json"}}
 	screen := startModel(t, info).renderStartScreen(110)
-	for _, want := range []string{"trust", "held", ".shhh/quality.json changed since you trusted it", "/trust accepts"} {
+	for _, want := range []string{"trust", "held", ".shhh/quality.json changed since you trusted it", "shhh trust reviews the change"} {
 		if !strings.Contains(screen, want) {
 			t.Errorf("the screen does not say %q:\n%s", want, screen)
 		}

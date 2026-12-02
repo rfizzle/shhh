@@ -209,37 +209,10 @@ func NewRootCmd() *cobra.Command {
 			pricing.SetCacheDir(datadir.CacheDir)
 			configStarted := time.Now()
 
-			// A file that will not load stops every command here, the way
-			// an unreadable prompt file stops a session: a setting the
-			// person wrote and believes is in force is not something the
-			// record can recover afterwards. The doctor is the one exception,
-			// because it is where the refusal is read.
-			//
-			// Both files are read here, in the one place every command comes
-			// through: the checkout's settings layer over the user's key by
-			// key, and a session that resolved them somewhere of its own
-			// would answer differently from the screen that says where a
-			// value came from (config.go).
-			cfg, proj, err := loadLayeredConfig(workingDir())
-			if err != nil && cmd.Annotations[ownsConfigError] == "" && !movesRenamedKeys(cmd, err) {
+			cfg, err := settleConfig(cmd)
+			if err != nil {
 				return err
 			}
-
-			// The backlog's profile is resolved here for the same reason and
-			// on the same terms: a name that answers to no directory is a
-			// project whose items would be read under words nobody chose,
-			// and every surface after this asks for the profile rather than
-			// resolving one of its own (todoprofile.go).
-			if perr := backlogProfileFor(cfg).err; perr != nil && cmd.Annotations[ownsConfigError] == "" {
-				return perr
-			}
-
-			// And where the backlog goes when the working directory is part
-			// of no project, for the same reason: a conversation opened in a
-			// home directory has a reading list rather than nothing, and
-			// every surface that opens a backlog asks todo.Root for it
-			// (todoroot.go).
-			todo.Hold(backlogElsewhere(cfg))
 
 			// Gateway profiles register as providers before anything
 			// resolves one, so `--provider <name>` and provider.default work
@@ -258,8 +231,6 @@ func NewRootCmd() *cobra.Command {
 					fmt.Fprintf(os.Stderr, "shhh: provider profile: %v\n", perr)
 				}
 			}
-
-			cmd.SetContext(withProjectConfig(withConfig(cmd.Context(), cfg), proj))
 
 			// The colour table every surface draws with, settled once here
 			// rather than by each of them: the palette is a package-wide
@@ -354,6 +325,47 @@ func NewRootCmd() *cobra.Command {
 	cmd.SetVersionTemplate(versionTemplate())
 
 	return cmd
+}
+
+// settleConfig is the part of the start that depends on the checkout's trust
+// answer: the layered settings, the backlog's profile and root, and the
+// context carrying them. It runs once before every command and again after
+// the review at a session's door is accepted, so the session assembles under
+// the answer given there; each run replaces what the last one held.
+func settleConfig(cmd *cobra.Command) (config.Config, error) {
+	// A file that will not load stops every command here, the way
+	// an unreadable prompt file stops a session: a setting the
+	// person wrote and believes is in force is not something the
+	// record can recover afterwards. The doctor is the one exception,
+	// because it is where the refusal is read.
+	//
+	// Both files are read here, in the one place every command comes
+	// through: the checkout's settings layer over the user's key by
+	// key, and a session that resolved them somewhere of its own
+	// would answer differently from the screen that says where a
+	// value came from (config.go).
+	cfg, proj, err := loadLayeredConfig(workingDir())
+	if err != nil && cmd.Annotations[ownsConfigError] == "" && !movesRenamedKeys(cmd, err) {
+		return cfg, err
+	}
+
+	// The backlog's profile is resolved here for the same reason and
+	// on the same terms: a name that answers to no directory is a
+	// project whose items would be read under words nobody chose,
+	// and every surface after this asks for the profile rather than
+	// resolving one of its own (todoprofile.go).
+	if perr := backlogProfileFor(cfg).err; perr != nil && cmd.Annotations[ownsConfigError] == "" {
+		return cfg, perr
+	}
+
+	// And where the backlog goes when the working directory is part
+	// of no project, for the same reason: a conversation opened in a
+	// home directory has a reading list rather than nothing, and
+	// every surface that opens a backlog asks todo.Root for it
+	// (todoroot.go).
+	todo.Hold(backlogElsewhere(cfg))
+	cmd.SetContext(withProjectConfig(withConfig(cmd.Context(), cfg), proj))
+	return cfg, nil
 }
 
 // The three kinds of command shhh has: the sessions that are the product, the

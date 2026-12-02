@@ -1,0 +1,4 @@
+# The person trusts the checkout, a pull rewrites its suite, and the next
+# sitting opens on the review. There is no key that reaches outside a session,
+# so the answer and the edit are made here.
+$SHHH_BIN trust --yes && printf '{"suites":{"default":{"checks":[{"name":"test","exe":"./checks/unit.sh"},{"name":"vet","exe":"./checks/vet.sh"}]}}}\n' > .shhh/quality.json && $SHHH_BIN code

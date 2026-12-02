@@ -40,6 +40,16 @@ type Config struct {
 	Todo       TodoConfig       `toml:"todo"`
 	Commit     CommitConfig     `toml:"commit"`
 	Hooks      HooksConfig      `toml:"hooks"`
+	Trust      TrustConfig      `toml:"trust"`
+}
+
+// TrustConfig is how a checkout's own declarations are put to the person
+// before they load (docs/capabilities/approvals-and-safety.md#the-review-before-the-session).
+type TrustConfig struct {
+	// ReviewDisabled starts a session on an untrusted or changed checkout
+	// without the review: it starts withheld or held, as it would have had
+	// the person carried on without, and `shhh trust` still reviews.
+	ReviewDisabled bool `toml:"review_disabled"`
 }
 
 // HooksConfig is the user's own hooks: their own commands at the seams a

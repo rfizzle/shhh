@@ -1,0 +1,25 @@
+# program test: none — the review runs before the session's program starts,
+#   in a program of its own; its keys are TestTheHostPassesOnlyKeysPressedOnTheReview's
+#   in internal/cli/trustgate
+#
+# A trusted checkout whose suite changed since the answer opens on the trust
+# review (docs/capabilities/approvals-and-safety.md#the-review-before-the-session).
+# The golden is trust-review, its changed panel.
+#
+# What the capture is for: the review lists .shhh/quality.json as changed
+# against the copy kept when it was trusted; the accept key asks in the foot
+# and the yes answers; the session then starts with the suite loaded — the
+# gate row names `default` and there is no trust row, because the accept is
+# in force in this session.
+setup mkdir -p .shhh
+setup printf '{"suites":{"default":{"checks":[{"name":"test","exe":"./checks/unit.sh"}]}}}\n' > .shhh/quality.json
+snap 01-review "accept all" "changed since you trusted it" ".shhh/quality.json" "before: kept when you trusted it"
+# The review takes no key until it has been drawn and has settled.
+sleep 0.6
+keys a
+snap 02-confirm "accept 1 file in 1 kind?"
+keys y
+snap 03-loaded "Some things worth doing first" "gate     default"
+keys C-c
+sleep 0.3
+keys C-c

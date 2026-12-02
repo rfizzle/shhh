@@ -125,6 +125,7 @@ var projectRefusals = []projectRefusal{
 	{"prompts", "it points at a file anywhere on the machine and replaces what a session is told"},
 	{ThemeKey, "the colours under your eyes are yours to choose, not the repository's"},
 	{"todo.root", "it names a directory on the machine, and a session standing in this checkout reads this checkout's backlog whatever it says"},
+	{"trust", "it decides whether you are shown what a checkout would load before it loads, which is yours and not the checkout's"},
 }
 
 // RefusedInProject is the reason a checkout may not set a key, and "" for

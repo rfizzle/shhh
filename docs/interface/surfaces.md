@@ -3262,10 +3262,10 @@ names the same engine and image after its containment line.
 A trust row follows them only when there is something to say about the
 checkout's answer
 ([approvals-and-safety.md](../capabilities/approvals-and-safety.md#a-checkout-declares-what-it-runs)):
-what was withheld and `shhh trust`, where nobody has answered for it; or,
-in every session while a trusted checkout's declared files have moved since
-the answer, `held · /trust accepts the change` with the files that moved
-under it
+what was withheld and `shhh trust reviews them`, where nobody has answered
+for it; or, in every session while a trusted checkout's declared files have
+moved since the answer, `held · shhh trust reviews the change` with the files
+that moved under it
 ([approvals-and-safety.md](../capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it)).
 A trusted checkout that has not moved draws no row, because a row that reads
 the same on every session is a row nobody reads by the third one.
@@ -3407,6 +3407,18 @@ only asks: the foot becomes the inline confirm, counting the files and kinds
 it would accept, and any key but its yes takes the question down. Neither
 the accept nor carry on without is taken until the screen has been drawn and
 a moment has passed, so a prompt typed as shhh starts answers nothing.
+
+It is shown at a session's start, before the session is put together, and by
+`shhh trust` in a terminal
+([approvals-and-safety.md](../capabilities/approvals-and-safety.md#the-review-before-the-session)).
+Only key presses reach it: a key typed before it was drawn, a paste and a
+mouse event are dropped, and the interrupt leaves it as esc does. A review
+that cannot be drawn — a terminal smaller than 60 by 16, or a reading that
+could not be built — is one line before the session, which then starts
+without what the checkout declares, as after esc. So is a refused accept and
+a start below the checkout's root; each is said again on the start screen, in
+a `review` row under the trust row, since the line before the session is
+under the session's screen.
 
 It lists every file trust covers that is new, changed or removed, under its
 kind, and the mark is a word: colour helps find it and never carries it. The

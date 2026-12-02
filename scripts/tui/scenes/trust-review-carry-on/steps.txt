@@ -1,0 +1,28 @@
+# program test: none — the review runs before the session's program starts,
+#   in a program of its own, and the sitting after is a second process
+#
+# Carrying on without the change is remembered for exactly those files
+# (docs/capabilities/approvals-and-safety.md#the-review-before-the-session).
+# The golden is start-screen, its held panel.
+#
+# What the capture is for: the skip key leaves the review and the session
+# starts held, the trust row saying `held · shhh trust reviews the change`
+# with the file that moved under it and the gate held; the second sitting,
+# over the same files, opens on the start screen with no review in front of it.
+setup mkdir -p .shhh
+setup printf '{"suites":{"default":{"checks":[{"name":"test","exe":"./checks/unit.sh"}]}}}\n' > .shhh/quality.json
+snap 01-review "carry on without" "changed since you trusted it" ".shhh/quality.json"
+# The review takes no key until it has been drawn and has settled.
+sleep 0.6
+keys s
+snap 02-held "held · shhh trust reviews the change" ".shhh/quality.json changed since you trusted it" "gate     held"
+keys C-c
+sleep 0.3
+keys C-c
+# The second sitting starts a second after the first one's exit (launch), on
+# a cleared screen; wait for its frame rather than for text the first one drew.
+sleep 3
+snap 03-again "held · shhh trust reviews the change" "Some things worth doing first"
+keys C-c
+sleep 0.3
+keys C-c

@@ -16,6 +16,7 @@ import (
 
 	"github.com/rfizzle/shhh/internal/permission"
 	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
 // Trust is the checkout's standing as the session read it at startup. The
@@ -41,6 +42,10 @@ type Trust struct {
 	// changes were tracked, so Changed is everything the checkout holds
 	// rather than what moved.
 	Unrecorded bool
+	// Review is what the trust review at this session's start ended in, where
+	// it ended without loading anything for a reason the person has to hear:
+	// the line said before the session is under its screen.
+	Review components.StartNote
 	// Manage backs the /trust slash command.
 	Manage func(args []string) string
 	// Granted is the answer itself: the checkout was trusted and the answer

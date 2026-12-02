@@ -1,0 +1,29 @@
+# program test: none — the review runs before the session's program starts,
+#   in a program of its own; its keys are TestTheHostPassesOnlyKeysPressedOnTheReview's
+#   in internal/cli/trustgate
+#
+# A checkout nobody has trusted opens on the trust review
+# (docs/capabilities/approvals-and-safety.md#the-review-before-the-session).
+# The golden is trust-review, its untrusted and opened panels.
+#
+# What the capture is for: the hooks file is listed first, as new, with the
+# command it runs under it; enter opens it and shows every entry; esc goes
+# back to the list rather than leaving; the accept and its yes load it, and
+# the session starts with no trust row.
+setup mkdir -p .shhh
+setup printf '{"hooks":{"fmt":{"event":"turn_close","command":"make fmt"}}}\n' > .shhh/hooks.json
+setup printf '{"suites":{"default":{"checks":[{"name":"test","exe":"./checks/unit.sh"}]}}}\n' > .shhh/quality.json
+snap 01-review "accept all" "not trusted yet" ".shhh/hooks.json" "make fmt"
+# The review takes no key until it has been drawn and has settled.
+sleep 0.6
+keys Enter
+snap 02-opened "to the list" "hooks · .shhh/hooks.json · new"
+keys Escape
+snap 03-list "nothing loads" ".shhh/quality.json"
+keys a
+snap 04-confirm "accept 2 files in 2 kinds?"
+keys y
+snap 05-loaded "Some things worth doing first" "gate     default"
+keys C-c
+sleep 0.3
+keys C-c

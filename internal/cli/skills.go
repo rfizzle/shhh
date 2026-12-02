@@ -10,7 +10,6 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/rfizzle/agentcore/skill"
@@ -31,8 +30,8 @@ import (
 // says what was left out rather than letting a session look as though the
 // repository had written nothing.
 func loadSkills() *skill.Catalog {
-	cwd, err := os.Getwd()
-	if err != nil {
+	cwd := workingDir()
+	if cwd == "" {
 		cwd = "."
 	}
 	return skill.Load(skillRoots(cwd, config.SkillDirs(), projectTrust().Allows()), builtinSkillFS)

@@ -337,7 +337,11 @@ retry wait it did not ask for. Where the replies file has no queue header it
 also holds, ahead of that, `[summary]` with `title = false` and
 `resume_interval_turns = -1`: a scene written without queues is about
 neither the session's title nor its standing account, and keeps both off
-rather than drawing the provider's own answers to them. `[behavior]` is always the last table, so a
+rather than drawing the provider's own answers to them. It also holds
+`[trust]` with `review_disabled = true`, so a scene that writes a skill or a
+suite starts on the session rather than on the trust review, unless the scene
+directory carries a file named `trust-review`, as the `trust-review-*` scenes
+do. `[behavior]` is always the last table, so a
 bare key appended with `>>` lands in it — `command-errors` appends
 `command_timeout_seconds = 1` that way — and never under the switch.
 

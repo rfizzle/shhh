@@ -739,6 +739,11 @@ var settings = []Setting{
 	},
 
 	{
+		Key: "trust.review_disabled", Kind: KindBool, Taken: AtStart, Default: "off",
+		Desc: "Start a session on an untrusted or changed checkout without first showing what it declares; the session starts without it, as if you had carried on without, and `shhh trust` still shows the review.",
+	},
+
+	{
 		Key: "todo.root", Kind: KindPath, Taken: AtStart, Default: "(the project you are in, else the global backlog)",
 		Desc: "Where the backlog lives when the working directory is part of no project; a session inside a project always reads that project's backlog.",
 	}, {

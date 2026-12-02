@@ -40,7 +40,7 @@
     mcp [command] [--flags]            Connect each MCP server a session here would use, and report it
     providers [command] [--flags]      List providers and check gateway profiles
     skills [command]                   List the skills a session here would load
-    trust [off]                        Let this checkout's skills, agent profiles, quality suites and servers load
+    trust [off] [--flags]              Let this checkout's skills, agent profiles, quality suites and servers load
     update [--flags]                   Check for a newer shhh and refresh the model data
          
   FLAGS  

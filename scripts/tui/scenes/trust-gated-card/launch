@@ -1,3 +1,3 @@
 # The person has trusted the checkout, in their own terminal, before the
 # session starts: the card's yes is then the acceptance of what it shows.
-$SHHH_BIN trust && $SHHH_BIN code
+$SHHH_BIN trust --yes && $SHHH_BIN code
