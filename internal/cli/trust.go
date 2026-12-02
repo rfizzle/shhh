@@ -10,8 +10,12 @@ package cli
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -242,7 +246,76 @@ func ownSettingsWrite(dir string, write func() error) error {
 // See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
 func acceptOwnWrite(root, path string, shown []byte, write func() error) error {
 	rel, covered := project.CoveredFile(root, path)
-	if fromSession() || !covered {
+	if !covered {
+		return write()
+	}
+	return acceptOwnChange(root, rel, path, shown, write)
+}
+
+// ownProfileWrite is acceptOwnWrite for a save into the checkout's agent
+// profile directory, which the answer records whole: the person's save moves
+// the record past it by the same rule — trusted with nothing moved before, the
+// directory the only thing that moved after — and, because the directory is
+// recorded whole, only where the directory differs by exactly the one file
+// write returned the path of, and has not changed again by the time the
+// record is stamped. A file that landed beside it is one nobody accepted, so
+// the record stays and the checkout is held. root is the checkout the
+// directory belongs to.
+func ownProfileWrite(root string, write func() (string, error)) error {
+	dir := filepath.Join(root, ".shhh", "agents")
+	before := dirDigests(dir)
+	var written map[string]string
+	var wrote string
+	return acceptOwnChange(root, ".shhh/agents", dir, nil, func() error {
+		path, err := write()
+		if err != nil {
+			return err
+		}
+		wrote = path
+		written = dirDigests(dir)
+		return nil
+	}, func() bool {
+		rel, err := filepath.Rel(dir, wrote)
+		if err != nil || !maps.Equal(written, dirDigests(dir)) {
+			return false
+		}
+		for name, d := range written {
+			if before[name] != d && name != filepath.ToSlash(rel) {
+				return false
+			}
+		}
+		for name := range before {
+			if _, ok := written[name]; !ok {
+				return false
+			}
+		}
+		return before[filepath.ToSlash(rel)] != written[filepath.ToSlash(rel)]
+	})
+}
+
+// dirDigests is every regular file under dir, by its path from dir, with a
+// digest of its bytes.
+func dirDigests(dir string) map[string]string {
+	out := map[string]string{}
+	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || !d.Type().IsRegular() {
+			return nil
+		}
+		if b, err := os.ReadFile(p); err == nil {
+			rel, _ := filepath.Rel(dir, p)
+			sum := sha256.Sum256(b)
+			out[filepath.ToSlash(rel)] = hex.EncodeToString(sum[:])
+		}
+		return nil
+	})
+	return out
+}
+
+// acceptOwnChange is the rule acceptOwnWrite states, for the covered path rel.
+// Where confirm is given it must also say yes, after the record was read and
+// before it is stamped.
+func acceptOwnChange(root, rel, path string, shown []byte, write func() error, confirm ...func() bool) error {
+	if fromSession() {
 		return write()
 	}
 	db, err := openStore()
@@ -263,6 +336,11 @@ func acceptOwnWrite(root, path string, shown []byte, write func() error) error {
 	}
 	if shown != nil && after.PathDigests[rel] != project.ContentDigest(path, shown) {
 		return nil
+	}
+	for _, ok := range confirm {
+		if !ok() {
+			return nil
+		}
 	}
 	_, _ = db.RestampProject(after.Root, after.Fingerprint, after.DigestNames())
 	return nil

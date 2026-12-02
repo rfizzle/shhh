@@ -1,8 +1,8 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"github.com/rfizzle/agentcore/meter"
@@ -30,8 +30,8 @@ func personaKind(session chatSession) persona.Kind {
 func buildPersonas(session chatSession, env *sessionEnv, agents *agentProfiles, sup *subagent.Supervisor, ledger *meter.Ledger, prices *pricing.Table) chat.Personas {
 	kind := personaKind(session)
 	drafter := persona.NewDrafter(ledger.For(env.prov, spend.SourcePersona), persona.Config{ModelAt: env.flowModelAt(env.cfg, flowDrafter), Scrub: session.vault.Scrub})
-	cwd, err := os.Getwd()
-	if err != nil {
+	cwd := workingDir()
+	if cwd == "" {
 		cwd = "."
 	}
 	p := chat.Personas{
@@ -95,7 +95,17 @@ func buildPersonas(session chatSession, env *sessionEnv, agents *agentProfiles, 
 			// this is the guarantee behind the card.
 			scope = persona.ScopeGlobal
 		}
-		path, err := persona.Write(persona.Dir(scope, cwd), d, kind, overwrite)
+		dir := persona.Dir(scope, cwd)
+		if scope == persona.ScopeProject {
+			if err := profileSaveRefusal(); err != nil {
+				return "", err
+			}
+		}
+		var path string
+		err := ownProfile(scope, dir, func() (_ string, err error) {
+			path, err = persona.Write(dir, d, kind, overwrite)
+			return path, err
+		})
 		if err != nil {
 			return path, err
 		}
@@ -108,19 +118,58 @@ func buildPersonas(session chatSession, env *sessionEnv, agents *agentProfiles, 
 	// person has trusted
 	// (docs/capabilities/subagents.md#a-profile-is-a-file).
 	p.SaveOpened = func(src *persona.Source, d persona.Draft) (string, error) {
-		if filepath.Dir(src.Path) == config.ProjectAgentDir(cwd) && !projectTrust().Allows() {
-			return src.Path, fmt.Errorf("this checkout is not trusted, so its profiles are not saved; trust it with shhh trust first")
+		scope, dir := persona.ScopeGlobal, filepath.Dir(src.Path)
+		if dir == config.ProjectAgentDir(cwd) {
+			scope = persona.ScopeProject
+			if err := profileSaveRefusal(); err != nil {
+				return src.Path, err
+			}
 		}
 		// register refuses a writing role in a conversation, and it runs
 		// after the file is written, so the same refusal is asked first.
 		if kind == persona.KindChat && d.Writes() {
 			return src.Path, fmt.Errorf("agent profile %s: grants a tier that writes, and a conversation spawns only roles that read", src.Path)
 		}
-		path, err := persona.SaveOpened(src, d)
+		var path string
+		err := ownProfile(scope, dir, func() (_ string, err error) {
+			path, err = persona.SaveOpened(src, d)
+			return path, err
+		})
 		if err != nil {
 			return path, err
 		}
 		return path, register(path)
 	}
 	return p
+}
+
+// profileSaveRefusal is what a save into the checkout's profile directory is
+// told when the checkout does not allow its own resources to load: a profile
+// written there would be registered live under no answer, and in a held
+// checkout it would sit beside changes nobody accepted.
+// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+func profileSaveRefusal() error {
+	// Read again: a checkout that became held since the session started
+	// refuses the save.
+	forgetProjectTrust()
+	t := projectTrust()
+	switch {
+	case t.Allows():
+		return nil
+	case t.Held():
+		return errors.New("this checkout has changes you have not accepted, so its profiles are not saved; accept them with /trust first")
+	}
+	return errors.New("this checkout is not trusted, so its profiles are not saved; trust it with /trust first")
+}
+
+// ownProfile runs a save of a profile into dir. The person's save into the
+// checkout's directory moves the trust record past it (ownProfileWrite); a
+// save into the user's own directory is no business of trust's.
+func ownProfile(scope persona.Scope, dir string, write func() (string, error)) error {
+	if scope != persona.ScopeProject {
+		_, err := write()
+		return err
+	}
+	defer forgetProjectTrust()
+	return ownProfileWrite(filepath.Dir(filepath.Dir(dir)), write)
 }

@@ -47,6 +47,9 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Fixed
 
+- Saving an agent profile into an untrusted or held checkout is refused and
+  says to trust it first; in a trusted one the save no longer holds your next
+  session, and neither does accepting a `/patterns` allowlist proposal.
 - A turn the person starts while a run fans out (a skill, a compaction or an
   MCP prompt) is judged under the session's mode, not the run's policy.
 - A cancelled container command on macOS stops when its input closes, instead

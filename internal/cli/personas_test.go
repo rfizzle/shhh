@@ -13,6 +13,7 @@ import (
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/persona"
+	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/subagent"
 )
 
@@ -162,5 +163,133 @@ func TestPersonasReloadKeepsAConversationsRolesReaders(t *testing.T) {
 	}
 	if prof := agents.profiles["critic"]; prof.Writes || prof.Description != "reads" {
 		t.Fatalf("the conversation's role should be as it was: %+v", prof)
+	}
+}
+
+// The agents directory is recorded whole, so the person's save moves the
+// record only when the save is the one file that changed in it: a second file
+// landing during the write is one nobody accepted, and the checkout is held.
+// A save whose directory read at the start of a session was stale is refused.
+func TestAProfileSaveAcceptsOnlyTheFileItWrote(t *testing.T) {
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	t.Cleanup(forgetProjectTrust)
+	root := t.TempDir()
+	dir := filepath.Join(root, ".shhh", "agents")
+	must(t, os.MkdirAll(dir, 0o755))
+	db, err := openStore()
+	must(t, err)
+	_, err = setProjectTrust(db, readTrustAt(t, root), true)
+	must(t, err)
+	_ = db.Close()
+
+	one := filepath.Join(dir, "a.toml")
+	must(t, ownProfileWrite(root, func() (string, error) {
+		return one, os.WriteFile(one, []byte("description = \"a\"\n"), 0o644)
+	}))
+	if tr := readTrustAt(t, root); !tr.Allows() {
+		t.Fatalf("a save of one file held the checkout: %v", tr.ChangedFiles)
+	}
+
+	two := filepath.Join(dir, "b.toml")
+	must(t, ownProfileWrite(root, func() (string, error) {
+		must(t, os.WriteFile(filepath.Join(dir, "intruder.toml"), []byte("description = \"x\"\n"), 0o644))
+		return two, os.WriteFile(two, []byte("description = \"b\"\n"), 0o644)
+	}))
+	if tr := readTrustAt(t, root); !tr.Held() {
+		t.Fatal("a file that landed beside the save was accepted with it")
+	}
+}
+
+// A checkout that became held after the session read its trust refuses the
+// save: the refusal reads the record again.
+func TestAProfileSaveRefusalReadsTrustAgain(t *testing.T) {
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	t.Cleanup(forgetProjectTrust)
+	root := t.TempDir()
+	must(t, os.MkdirAll(filepath.Join(root, ".shhh"), 0o755))
+	db, err := openStore()
+	must(t, err)
+	trusted := readTrustAt(t, root)
+	_, err = setProjectTrust(db, trusted, true)
+	must(t, err)
+	_ = db.Close()
+	trusted = readTrustAt(t, root) // the reading the session holds: trusted, unmoved
+	must(t, os.WriteFile(filepath.Join(root, ".shhh", "hooks.json"), []byte(`{}`), 0o644))
+
+	was := projectTrust
+	projectTrust = func() project.Trust {
+		trustHeld.mu.Lock()
+		held := trustHeld.read
+		trustHeld.mu.Unlock()
+		if held == nil {
+			return readTrustAt(t, root)
+		}
+		return *held
+	}
+	t.Cleanup(func() { projectTrust = was })
+	if err := profileSaveRefusal(); err == nil || !strings.Contains(err.Error(), "have not accepted") {
+		t.Fatalf("a checkout held since the session began was not refused (%v); held reading was %+v", err, trusted.Allows())
+	}
+}
+
+// A profile saved into the checkout is registered live, so it is saved only
+// where the checkout's own resources may load. In a trusted checkout nothing
+// else has moved in, the person's own save moves the record past itself; in
+// an untrusted or held one nothing is written and the sentence says why.
+// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+func TestAProjectProfileSaveGoesThroughTrust(t *testing.T) {
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Cleanup(forgetProjectTrust)
+	root := t.TempDir()
+	must(t, os.Mkdir(filepath.Join(root, ".git"), 0o755))
+	standIn(t, root)
+	// The checkout's standing as the store holds it now, read at each ask.
+	was := projectTrust
+	projectTrust = func() project.Trust { return readTrustAt(t, root) }
+	t.Cleanup(func() { projectTrust = was })
+
+	agents := &agentProfiles{profiles: subagent.BuiltinProfiles(), definitions: map[string]config.AgentDefinition{}}
+	sup := subagent.New(t.Context(), subagent.Options{Root: root, Profiles: agents.profiles})
+	t.Cleanup(sup.Close)
+	env := &sessionEnv{prov: assemblyProvider{}, replaceTools: func(func([]llm.Tool) []llm.Tool) {}}
+	p := buildPersonas(chatSession{}, env, agents, sup, meter.New(nil), nil)
+	draft := persona.Draft{Name: "critic", Description: "reads a diff", Permissions: []string{"read"}, Prompt: "Read."}
+	file := filepath.Join(root, ".shhh", "agents", "critic.toml")
+
+	// Untrusted: refused, nothing written.
+	if _, err := p.Save(persona.ScopeProject, draft, false); err == nil || !strings.Contains(err.Error(), "not trusted") || !strings.Contains(err.Error(), "/trust") {
+		t.Fatalf("an untrusted checkout's save = %v", err)
+	}
+	if _, err := os.Stat(file); err == nil {
+		t.Fatal("an untrusted checkout was written to")
+	}
+
+	// Trusted and unmoved: saved, registered, and the record moves with it.
+	db, err := openStore()
+	must(t, err)
+	_, err = setProjectTrust(db, readTrustAt(t, root), true)
+	must(t, err)
+	_ = db.Close()
+	forgetProjectTrust()
+	if _, err := p.Save(persona.ScopeProject, draft, false); err != nil {
+		t.Fatalf("a trusted checkout's save: %v", err)
+	}
+	if _, ok := agents.profiles["critic"]; !ok {
+		t.Fatal("the saved profile was not registered")
+	}
+	if tr := readTrustAt(t, root); !tr.Allows() {
+		t.Fatalf("the person's own save held the checkout: %v", tr.ChangedFiles)
+	}
+
+	// Held by a change nobody accepted: refused, and the save is not an answer.
+	must(t, os.WriteFile(filepath.Join(root, ".shhh", "hooks.json"), []byte(`{}`), 0o644))
+	forgetProjectTrust()
+	other := persona.Draft{Name: "tester", Description: "tests", Permissions: []string{"read"}, Prompt: "Test."}
+	if _, err := p.Save(persona.ScopeProject, other, false); err == nil || !strings.Contains(err.Error(), "have not accepted") {
+		t.Fatalf("a held checkout's save = %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, ".shhh", "agents", "tester.toml")); err == nil {
+		t.Fatal("a held checkout was written to")
 	}
 }

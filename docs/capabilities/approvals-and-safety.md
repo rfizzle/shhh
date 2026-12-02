@@ -1363,6 +1363,13 @@ grant, classifier or `--yes` runs it unasked, and a run with nobody to ask
 refuses it. A settings write a session's command makes lands like any write
 and moves nothing, so the checkout is held after it.
 
+Your own saves count as accepting what they wrote: a yes on a `/patterns`
+allowlist proposal, and a save from the agent-profile screen into the
+checkout's profiles. The profile save is refused in a checkout that is not
+trusted or is held, with the sentence that says so, because a saved profile is
+registered in the running session at once; in a trusted one, with nothing else
+moved, the record moves past the new file and the next session is not held.
+
 What the hold does not cover is a command that runs uncontained — on a host
 with no sandbox mechanism, or one you approved to run outside it. That
 command runs as you and can do anything you can, a script that clears the

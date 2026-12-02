@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"unicode"
 	"unicode/utf8"
 
@@ -257,6 +258,9 @@ func (h patternsHost) count() int {
 // chat is the host as the session takes it.
 func (h patternsHost) chat() chat.Patterns {
 	settings := config.ProjectPath(h.root)
+	// seen is the file each allowlist proposal's card showed, by proposal.
+	var seenMu sync.Mutex
+	seen := map[string]string{}
 	shown := func(path string) string {
 		if rel, err := filepath.Rel(h.root, path); err == nil {
 			return rel
@@ -311,6 +315,9 @@ func (h patternsHost) chat() chat.Patterns {
 					return "", "", "", err
 				}
 				before, after, err := config.Preview(settings, e)
+				seenMu.Lock()
+				seen[p.Key] = after
+				seenMu.Unlock()
 				return shown(settings), before, after, err
 			case storage.ProposalSkill:
 				if err := p.Skill.Check(); err != nil {
@@ -331,7 +338,17 @@ func (h patternsHost) chat() chat.Patterns {
 				if err != nil {
 					return "", err
 				}
-				if _, err := writeConfigEdits(config.Project{}, settings, e); err != nil {
+				// The yes on this card is the person's own settings write, so
+				// it does not hold their next session.
+				// The record moves only if the file now holds the bytes the
+				// card showed; a proposal never previewed accepts nothing.
+				seenMu.Lock()
+				want := []byte(seen[p.Key])
+				seenMu.Unlock()
+				if err := acceptOwnWrite(h.root, settings, want, func() error {
+					_, err := writeConfigEdits(config.Project{}, settings, e)
+					return err
+				}); err != nil {
 					return "", err
 				}
 				return shown(settings), nil

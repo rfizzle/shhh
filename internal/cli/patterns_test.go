@@ -218,3 +218,54 @@ func TestPatternsHost_PreviewsWritesAndDeclinesTheProposalItIsGiven(t *testing.T
 		t.Fatal("the never was not written under the allowlist kind alone")
 	}
 }
+
+// An accepted allowlist proposal is the person's own write to the checkout's
+// settings: it moves the trust record past itself when nothing else moved, and
+// does not when something else had.
+// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
+func TestAnAcceptedAllowlistProposalDoesNotHoldTheNextSession(t *testing.T) {
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	t.Cleanup(forgetProjectTrust)
+	root := t.TempDir()
+	settings := filepath.Join(root, ".shhh", "config.toml")
+	if err := os.MkdirAll(filepath.Dir(settings), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(settings, []byte("[behavior]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tdb, err := openStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := setProjectTrust(tdb, readTrustAt(t, root), true); err != nil {
+		t.Fatal(err)
+	}
+	_ = tdb.Close()
+
+	h := patternsHost{db: fixtureStore(t), root: root, declineRoot: root, project: "p", trusted: true}.chat()
+	allow := chat.Proposal{Kind: storage.ProposalAllowlist, Entry: "go test", Key: "go test"}
+	if _, _, _, err := h.Preview(allow); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.Write(allow); err != nil {
+		t.Fatal(err)
+	}
+	if tr := readTrustAt(t, root); !tr.Allows() {
+		t.Fatalf("accepting a proposal held the checkout: %v", tr.ChangedFiles)
+	}
+
+	// What is written is not what the card showed (the card for this key
+	// showed another line): the record stays and the checkout is held.
+	vet := chat.Proposal{Kind: storage.ProposalAllowlist, Entry: "go vet", Key: "go vet"}
+	shownOther := chat.Proposal{Kind: storage.ProposalAllowlist, Entry: "go build", Key: "go vet"}
+	if _, _, _, err := h.Preview(shownOther); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.Write(vet); err != nil {
+		t.Fatal(err)
+	}
+	if tr := readTrustAt(t, root); !tr.Held() {
+		t.Fatal("a write that differs from the shown file moved the record")
+	}
+}
