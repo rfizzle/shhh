@@ -139,6 +139,14 @@ func (b Block) validate() error {
 	return nil
 }
 
+// overCap refuses a list longer than its cap, naming both.
+func overCap(n, limit int, unit, holder string) error {
+	if n > limit {
+		return fmt.Errorf("%d %s is more than the %d %s", n, unit, limit, holder)
+	}
+	return nil
+}
+
 func (b Block) validateStats() error {
 	if len(b.Stats) == 0 {
 		return fmt.Errorf("stats requires at least one {label, value}")
@@ -155,8 +163,8 @@ func (b Block) validateTable() error {
 	if len(b.Columns) == 0 || len(b.Rows) == 0 {
 		return fmt.Errorf("table requires columns and rows")
 	}
-	if len(b.Rows) > MaxTableRows {
-		return fmt.Errorf("%d rows is more than the %d a table holds", len(b.Rows), MaxTableRows)
+	if err := overCap(len(b.Rows), MaxTableRows, "rows", "a table holds"); err != nil {
+		return err
 	}
 	for i, row := range b.Rows {
 		if len(row) != len(b.Columns) {
@@ -191,8 +199,8 @@ func (b Block) validateTree() error {
 	if len(b.Tree) == 0 {
 		return fmt.Errorf("tree requires at least one item")
 	}
-	if len(b.Tree) > MaxTreeItems {
-		return fmt.Errorf("%d items is more than the %d a tree holds", len(b.Tree), MaxTreeItems)
+	if err := overCap(len(b.Tree), MaxTreeItems, "items", "a tree holds"); err != nil {
+		return err
 	}
 	for i, item := range b.Tree {
 		if strings.TrimSpace(item.Label) == "" {
@@ -209,8 +217,8 @@ func (b Block) validateSources() error {
 	if len(b.Sources) == 0 {
 		return fmt.Errorf("sources requires at least one {url}")
 	}
-	if len(b.Sources) > MaxSources {
-		return fmt.Errorf("%d sources is more than the %d a page lists", len(b.Sources), MaxSources)
+	if err := overCap(len(b.Sources), MaxSources, "sources", "a page lists"); err != nil {
+		return err
 	}
 	for i, src := range b.Sources {
 		if strings.TrimSpace(src.URL) == "" {
