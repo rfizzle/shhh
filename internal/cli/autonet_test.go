@@ -5,7 +5,9 @@ import (
 	"testing"
 
 	"github.com/rfizzle/shhh/internal/config"
+	"github.com/rfizzle/shhh/internal/quality"
 	"github.com/rfizzle/shhh/internal/sandbox"
+	"github.com/rfizzle/shhh/internal/sandbox/hostnet"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 )
 
@@ -33,7 +35,7 @@ func TestWithAutoNetYieldsToAProfileThePersonSet(t *testing.T) {
 // refusals the check's output names; out of auto mode it keeps the network.
 func TestTheGateIsHeldInAutoMode(t *testing.T) {
 	avail := sandbox.Availability{OK: true, Mechanism: "bwrap"}
-	n := sandbox.NewNet()
+	n := hostnet.New()
 	p := gateNet(config.Config{}, n, sandbox.Policy{Profile: sandbox.ProfileWorkspace})
 	if p.Net != n || p.NetToken == "" || n.Auto() {
 		t.Fatalf("a check carries the session's network and a token: %+v", p)
@@ -45,7 +47,12 @@ func TestTheGateIsHeldInAutoMode(t *testing.T) {
 	if !p.Net.Auto() {
 		t.Fatal("in auto mode the check is held to the list")
 	}
-	if got := gateRefusals(n)([]string{"--setenv", "HTTPS_PROXY", "http://" + p.NetToken + "@127.0.0.1:3128"}); got != "" {
+	r := &quality.Runner{}
+	holdGate(r, config.Config{}, n, avail, sandbox.Policy{})
+	if r.WrapIn == nil {
+		t.Fatal("the gate's generators are held too")
+	}
+	if got := r.Refusals([]string{"--setenv", "HTTPS_PROXY", "http://" + p.NetToken + "@127.0.0.1:3128"}); got != "" {
 		t.Fatalf("nothing refused, nothing said: %q", got)
 	}
 	if q := gateNet(config.Config{Sandbox: config.SandboxConfig{Profile: "workspace"}}, n, sandbox.Policy{}); q.Net != nil {
@@ -53,27 +60,11 @@ func TestTheGateIsHeldInAutoMode(t *testing.T) {
 	}
 }
 
-func TestTokenOf(t *testing.T) {
-	for _, tc := range []struct {
-		argv []string
-		want string
-	}{
-		{[]string{"bwrap", "--setenv", "HTTPS_PROXY", "http://tok@127.0.0.1:3128", "--", "go"}, "tok"},
-		{[]string{"env", "HTTPS_PROXY=http://tok@127.0.0.1:45678", "go"}, "tok"},
-		{[]string{"env", "HTTPS_PROXY=http://127.0.0.1:45678", "go"}, ""},
-		{[]string{"go", "test"}, ""},
-	} {
-		if got := sandbox.TokenOf(tc.argv); got != tc.want {
-			t.Errorf("TokenOf(%v) = %q, want %q", tc.argv, got, tc.want)
-		}
-	}
-}
-
 func TestAutoNetSaid(t *testing.T) {
 	if got := autoNetSaid(chat.Containment{}, true); got != "" {
 		t.Errorf("no network to hold, nothing said: %q", got)
 	}
-	n := sandbox.NewNet()
+	n := hostnet.New()
 	if got := autoNetSaid(chat.Containment{Net: n}, false); got != "auto" {
 		t.Errorf("an interactive session: %q", got)
 	}
@@ -105,7 +96,7 @@ func TestCommandEnvironmentBlock_AutoModeSaysTheAllowlist(t *testing.T) {
 // default holds it, and only there.
 func TestDoctorSandbox_NamesTheNetworkPerMode(t *testing.T) {
 	avail := sandbox.Availability{OK: true, Mechanism: "bwrap", Detail: "bubblewrap"}
-	p := sandbox.Policy{Profile: sandbox.ProfileWorkspace, Net: sandbox.NewNet()}
+	p := sandbox.Policy{Profile: sandbox.ProfileWorkspace, Net: hostnet.New()}
 	f := doctorSandbox(avail, p, "linux")
 	if !strings.Contains(f.Detail, "network preserved outside auto mode; auto mode: host allowlist — no hosts yet") {
 		t.Fatalf("the row must name both answers: %q", f.Detail)

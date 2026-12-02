@@ -2,8 +2,9 @@ package sandbox
 
 import (
 	"fmt"
-	"net"
 	"strings"
+
+	"github.com/rfizzle/shhh/internal/sandbox/hostnet"
 )
 
 // ParseHosts reads sandbox.allow_hosts: each entry an exact host name or an
@@ -17,11 +18,11 @@ func ParseHosts(entries []string) ([]string, error) {
 	var out []string
 	seen := map[string]bool{}
 	for _, e := range entries {
-		h := normalHost(e)
+		h := hostnet.Normal(e)
 		if h == "" {
 			continue
 		}
-		if !validHost(h) {
+		if !hostnet.Valid(h) {
 			return nil, fmt.Errorf("%q is not a host name: name the host alone — no scheme, port, path or wildcard", strings.TrimSpace(e))
 		}
 		if !seen[h] {
@@ -30,33 +31,6 @@ func ParseHosts(entries []string) ([]string, error) {
 		}
 	}
 	return out, nil
-}
-
-// normalHost is the one spelling a host is compared in, for the list and for
-// the address a proxy request names alike: lower case, no brackets around an
-// IPv6 literal, no trailing dot.
-func normalHost(h string) string {
-	h = strings.ToLower(strings.TrimSpace(h))
-	h = strings.TrimSuffix(strings.TrimPrefix(h, "["), "]")
-	return strings.TrimSuffix(h, ".")
-}
-
-func validHost(h string) bool {
-	if net.ParseIP(h) != nil {
-		return true
-	}
-	for label := range strings.SplitSeq(h, ".") {
-		if label == "" || strings.HasPrefix(label, "-") || strings.HasSuffix(label, "-") {
-			return false
-		}
-		for _, r := range label {
-			letter, digit := r >= 'a' && r <= 'z', r >= '0' && r <= '9'
-			if !letter && !digit && r != '-' && r != '_' {
-				return false
-			}
-		}
-	}
-	return true
 }
 
 // HoldsHosts reports whether the mechanism can confine a command to a list

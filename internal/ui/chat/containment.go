@@ -3,7 +3,7 @@ package chat
 import (
 	"strings"
 
-	"github.com/rfizzle/shhh/internal/sandbox"
+	"github.com/rfizzle/shhh/internal/sandbox/hostnet"
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
@@ -61,7 +61,7 @@ type Containment struct {
 	// session tells it the mode, and the card reads the hosts in force from
 	// it. Nil is a session whose network is the profile's in every mode.
 	// See docs/capabilities/containment.md#auto-modes-commands-reach-only-the-hosts-you-allowed.
-	Net    *sandbox.Net
+	Net    *hostnet.Net
 	Detail string
 	// GitStore is sandbox.GitStoreWords: that the workspace repository's
 	// hooks and config are read-only to a contained command, in the words

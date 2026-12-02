@@ -13,6 +13,7 @@ import (
 	"github.com/rfizzle/shhh/internal/digest"
 	"github.com/rfizzle/shhh/internal/observe"
 	"github.com/rfizzle/shhh/internal/permission"
+	"github.com/rfizzle/shhh/internal/sandbox/hostnet"
 	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/tools"
 	"github.com/rfizzle/shhh/internal/ui/components"
@@ -806,7 +807,7 @@ func (m Model) finishCommand(msg cmdDoneMsg) (tea.Model, tea.Cmd) {
 		// See docs/capabilities/coding-agent.md#the-built-in-tools-come-before-the-shell.
 		toolResult = m.nudges.Append(m.turnCount, msg.command, toolResult)
 		if netDeclined && len(result.RefusedHosts) > 0 {
-			toolResult += "\n" + netDeclinedResult
+			toolResult += "\n" + hostnet.DeclinedSentence
 		}
 		m.agent.ResolveApproval(toolResult)
 		m.viewport.SetLines(m.renderHistoryLines())

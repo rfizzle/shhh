@@ -9,7 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/shhh/internal/permission"
-	"github.com/rfizzle/shhh/internal/sandbox"
+	"github.com/rfizzle/shhh/internal/sandbox/hostnet"
 	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/tools"
 	"github.com/rfizzle/shhh/internal/ui/golden"
@@ -21,16 +21,16 @@ const netCommand = "go mod download"
 // mode's network: the first run of netCommand is refused proxy.golang.org,
 // and a run after the person granted it succeeds. Grants reach the network
 // through the session's host-grant sink, as they do in a real session.
-func netModel(t *testing.T, width int) (Model, *sandbox.Net, *[]string) {
+func netModel(t *testing.T, width int) (Model, *hostnet.Net, *[]string) {
 	t.Helper()
-	n := sandbox.NewNet()
+	n := hostnet.New()
 	var ran []string
 	run := func(_ context.Context, command string) tools.ExecResult {
 		ran = append(ran, command)
 		if slices.Contains(n.Grants(), "proxy.golang.org") {
 			return tools.ExecResult{Output: "go: downloading example.com/x v1.0.0", Outcome: tools.ExecSucceeded}
 		}
-		return sandbox.WithRefusals(tools.ExecResult{Output: "go: proxy.golang.org: 403 Forbidden", ExitCode: 1, Outcome: tools.ExecExited},
+		return hostnet.WithRefusals(tools.ExecResult{Output: "go: proxy.golang.org: 403 Forbidden", ExitCode: 1, Outcome: tools.ExecExited},
 			[]string{"proxy.golang.org"}, true)
 	}
 	m := gatedModelWith(t, nil, nil, Wiring{
@@ -104,7 +104,7 @@ func TestAutoNet_TheCardsNetworkRowSaysTheAllowlist(t *testing.T) {
 func TestAutoNet_ARefusedHostIsGrantedFromTheCard(t *testing.T) {
 	m, n, ran := netModel(t, 130)
 	m = refusedOnce(t, m)
-	if m.policy.netRefused == nil || !slices.Equal(m.policy.netRefused.hosts, []string{"proxy.golang.org"}) {
+	if m.policy.netRefused == nil || !slices.Equal(m.policy.netRefused.Hosts, []string{"proxy.golang.org"}) {
 		t.Fatalf("the refusal was not kept: %+v", m.policy.netRefused)
 	}
 
@@ -171,7 +171,7 @@ func TestAutoNet_EachHostIsItsOwnGrant(t *testing.T) {
 			t.Fatalf("the host is the row's label: %+v", o)
 		}
 	}
-	if !slices.Contains(m.policy.netRefused.withheld, "169.254.169.254") || !strings.Contains(m.policy.netRefused.why, "local address") {
+	if !slices.Contains(m.policy.netRefused.Withheld, "169.254.169.254") || !strings.Contains(m.policy.netRefused.Why, "local address") {
 		t.Fatalf("a local address is named and withheld: %+v", m.policy.netRefused)
 	}
 	m.approval.request, m.pendingRun = req, netCommand
@@ -235,14 +235,14 @@ func TestAutoNet_AChildsCardOffersNoNetworkGrant(t *testing.T) {
 // the same line's next run is a card, the network row of [a]'s list grants
 // the host, and the command runs again and reaches it.
 func TestProgram_ARefusedHostIsGrantedAtTheCard(t *testing.T) {
-	n := sandbox.NewNet()
+	n := hostnet.New()
 	var ran []string
 	run := func(_ context.Context, command string) tools.ExecResult {
 		ran = append(ran, command)
 		if slices.Contains(n.Grants(), "proxy.golang.org") {
 			return tools.ExecResult{Output: "go: downloading example.com/x v1.0.0", Outcome: tools.ExecSucceeded}
 		}
-		return sandbox.WithRefusals(tools.ExecResult{Output: "403 Forbidden", ExitCode: 1, Outcome: tools.ExecExited},
+		return hostnet.WithRefusals(tools.ExecResult{Output: "403 Forbidden", ExitCode: 1, Outcome: tools.ExecExited},
 			[]string{"proxy.golang.org"}, true)
 	}
 	m, _ := scriptedSessionWith(Wiring{

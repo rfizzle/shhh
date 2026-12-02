@@ -7,11 +7,11 @@ import (
 	"errors"
 	"io"
 	"net"
-	"net/http"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/rfizzle/shhh/internal/sandbox/hostnet"
 )
 
 // The default profile, with no list, leaves a contained command the whole
@@ -36,7 +36,7 @@ func TestTheDefaultProfileKeepsTheWholeNetwork(t *testing.T) {
 func TestAutoModeHoldsTheNetworkToTheList(t *testing.T) {
 	testHome(t)
 	policy, _ := workspacePolicy(t)
-	n := NewNet()
+	n := hostnet.New()
 	policy.Net, policy.NetToken = n, "tok"
 
 	s, err := resolvePolicy(policy, "bwrap")
@@ -80,7 +80,7 @@ func TestAutoModeWrapCarriesTheCommandsToken(t *testing.T) {
 	testHome(t)
 	stubProxyListener(t)
 	policy, _ := workspacePolicy(t)
-	policy.Net, policy.NetToken = NewNet(), "abc123"
+	policy.Net, policy.NetToken = hostnet.New(), "abc123"
 	policy.Net.SetAuto(true)
 	argv, err := Wrap(Availability{Mechanism: "sandbox-exec", OK: true}, policy, "go mod download")
 	if err != nil {
@@ -101,7 +101,7 @@ func TestAutoModeNeverFallsBackToTheOpenNetwork(t *testing.T) {
 	stubProxyListener(t)
 	listenProxy = func(string, string) (net.Listener, error) { return nil, errors.New("no ports") }
 	policy, _ := workspacePolicy(t)
-	policy.Net = NewNet()
+	policy.Net = hostnet.New()
 	policy.Net.SetAuto(true)
 	_, err := Wrap(Availability{Mechanism: "sandbox-exec", OK: true}, policy, "curl example.org")
 	if err == nil || !strings.Contains(err.Error(), "wrap unsupported: cannot start the proxy for auto mode's host allowlist") ||
@@ -118,7 +118,7 @@ func basicToken(token string) string {
 
 // autoExchange puts one request to an auto-mode proxy with nothing
 // configured, over a pipe, and hands back its answer and what it dialled.
-func autoExchange(t *testing.T, n *Net, request string) (answer string, dialled []string) {
+func autoExchange(t *testing.T, n *hostnet.Net, request string) (answer string, dialled []string) {
 	t.Helper()
 	p := newHostProxy(nil)
 	p.net = n
@@ -144,7 +144,7 @@ func autoExchange(t *testing.T, n *Net, request string) (answer string, dialled 
 }
 
 func TestAutoProxyRefusesNamesAndReadsGrants(t *testing.T) {
-	n := NewNet()
+	n := hostnet.New()
 	answer, dialled := autoExchange(t, n, "CONNECT registry.npmjs.org:443 HTTP/1.1\r\n"+basicToken("t1")+"\r\n")
 	if !strings.HasPrefix(answer, "HTTP/1.1 403") || !strings.Contains(answer, "shhh: registry.npmjs.org is not allowed by auto mode's host allowlist\n") {
 		t.Fatalf("a host nobody allowed is refused by name: %q", answer)
@@ -181,51 +181,6 @@ func TestAutoProxyRefusesNamesAndReadsGrants(t *testing.T) {
 	}
 }
 
-// A host is drawn in a form the reader can read, and only a host drawn as
-// itself is offered.
-func TestShownHost(t *testing.T) {
-	// A right-to-left override, built from its code point so the source
-	// carries no invisible character.
-	rlo := "evil" + string(rune(0x202e)) + "com.example"
-	for _, tc := range []struct {
-		host, shown string
-		ok          bool
-	}{
-		{"Proxy.Golang.org.", "proxy.golang.org", true},
-		{"203.0.113.7", "203.0.113.7", true},
-		{"[2001:db8::1]", "2001:db8::1", true},
-		{"p" + string(rune(0x0430)) + "ypal.com", "xn--pypal-4ve.com", false}, // a Cyrillic a
-		{rlo, strconv.QuoteToASCII(rlo), false},
-		{"bad\x1bhost", strconv.QuoteToASCII("bad\x1bhost"), false},
-	} {
-		shown, ok := ShownHost(tc.host)
-		if shown != tc.shown || ok != tc.ok {
-			t.Errorf("ShownHost(%q) = %q, %v; want %q, %v", tc.host, shown, ok, tc.shown, tc.ok)
-		}
-	}
-}
-
-// The address classes a card never offers, in every spelling.
-func TestGrantable(t *testing.T) {
-	for _, h := range []string{
-		"127.0.0.1", "::1", "[::1]", "::ffff:127.0.0.1", // loopback, v4-mapped
-		"10.1.2.3", "172.16.0.1", "192.168.1.20", "::ffff:10.0.0.1", // private
-		"169.254.169.254", "fe80::1", // link-local
-		"fd00::1",              // unique-local
-		"224.0.0.1", "ff02::1", // multicast
-		"0.0.0.0", "::", // unspecified
-	} {
-		if Grantable(h) {
-			t.Errorf("%s must never be offered a grant", h)
-		}
-	}
-	for _, h := range []string{"proxy.golang.org", "203.0.113.7", "2001:db8::1"} {
-		if !Grantable(h) {
-			t.Errorf("%s may be offered a grant", h)
-		}
-	}
-}
-
 // A proxy for sandbox.allow_hosts alone never reads a session's grants.
 func TestTheConfiguredListIsNotWidenedByGrants(t *testing.T) {
 	answer, _, _ := proxyExchange(t, []string{"a.org"}, "CONNECT b.org:443 HTTP/1.1\r\n\r\n")
@@ -234,55 +189,9 @@ func TestTheConfiguredListIsNotWidenedByGrants(t *testing.T) {
 	}
 }
 
-func TestProxyToken(t *testing.T) {
-	for _, tc := range []struct{ header, want string }{
-		{"Basic " + base64.StdEncoding.EncodeToString([]byte("tok:")), "tok"},
-		{"basic " + base64.StdEncoding.EncodeToString([]byte("tok:pw")), "tok"},
-		{"Bearer tok", ""},
-		{"Basic !!!", ""},
-		{"", ""},
-	} {
-		req, _ := http.NewRequest(http.MethodConnect, "http://x", nil)
-		req.Header.Set("Proxy-Authorization", tc.header)
-		if got := proxyToken(req); got != tc.want {
-			t.Errorf("proxyToken(%q) = %q, want %q", tc.header, got, tc.want)
-		}
-	}
-}
-
-func TestRefusalRecordsAreBounded(t *testing.T) {
-	n := NewNet()
-	for i := range maxRefusalRecords + 10 {
-		n.note(strings.Repeat("x", i+1), "a.test")
-	}
-	if len(n.refused) != maxRefusalRecords || len(n.order) != maxRefusalRecords {
-		t.Fatalf("records grew past the bound: %d, %d", len(n.refused), len(n.order))
-	}
-}
-
-func TestRefusalSentence(t *testing.T) {
-	if RefusalSentence(nil, true) != "" {
-		t.Fatal("no refusal, no sentence")
-	}
-	got := RefusalSentence([]string{"proxy.golang.org"}, true)
-	for _, want := range []string{"refused proxy.golang.org", "Run the same command once more", "grant it for this session", "do not try to reach it another way"} {
-		if !strings.Contains(got, want) {
-			t.Errorf("the sentence lacks %q: %s", want, got)
-		}
-	}
-	got = RefusalSentence([]string{"169.254.169.254"}, true)
-	if !strings.Contains(got, "cannot be granted from the card") || strings.Contains(got, "Run the same command") {
-		t.Errorf("a local address is not promised a grant: %s", got)
-	}
-	got = RefusalSentence([]string{"proxy.golang.org"}, false)
-	if !strings.Contains(got, "nobody here can grant another") || strings.Contains(got, "Run the same command") {
-		t.Errorf("unattended, nobody can grant: %s", got)
-	}
-}
-
 func TestAutoNetworkWords(t *testing.T) {
 	contained := Availability{Mechanism: "bwrap", OK: true}
-	n := NewNet()
+	n := hostnet.New()
 	p := Policy{Profile: ProfileWorkspace, Net: n}
 	if got := AutoNetworkWords(contained, p); got != "host allowlist — no hosts yet; a refused host is named and can be granted for the session" {
 		t.Errorf("empty: %q", got)
@@ -307,28 +216,11 @@ func TestAutoNetworkWords(t *testing.T) {
 	}
 }
 
-// One unattended run ending leaves another's hold in force: a served
-// process carries several, and none of them gets the open network because a
-// neighbour finished.
-func TestAHoldOutlivesItsNeighbour(t *testing.T) {
-	n := NewNet()
-	releaseA, releaseB := n.Hold(), n.Hold()
-	releaseA()
-	releaseA()
-	if !n.Auto() {
-		t.Fatal("B's hold must stand after A's ends, however often A releases")
-	}
-	releaseB()
-	if n.Auto() {
-		t.Fatal("with every hold released and auto unset, the default is off")
-	}
-}
-
 // Where nothing can hold the list the report claims no difference by mode.
 func TestReportSaysNothingPerModeWhereNothingHoldsTheList(t *testing.T) {
 	testHome(t)
 	policy, _ := workspacePolicy(t)
-	policy.Net = NewNet()
+	policy.Net = hostnet.New()
 	if r := Report(Availability{Detail: "no bwrap"}, policy, 0); strings.Contains(r, "auto mode:") {
 		t.Fatalf("an uncontained host has one network in every mode:\n%s", r)
 	}
@@ -337,7 +229,7 @@ func TestReportSaysNothingPerModeWhereNothingHoldsTheList(t *testing.T) {
 func TestReportNamesTheNetworkPerMode(t *testing.T) {
 	testHome(t)
 	policy, _ := workspacePolicy(t)
-	policy.Net = NewNet()
+	policy.Net = hostnet.New()
 	r := Report(Availability{Mechanism: "bwrap", OK: true}, policy, 0)
 	for _, want := range []string{
 		"profile:   workspace (network preserved in every mode but auto)",

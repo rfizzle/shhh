@@ -14,6 +14,7 @@ import (
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/quality"
 	"github.com/rfizzle/shhh/internal/sandbox"
+	"github.com/rfizzle/shhh/internal/sandbox/hostnet"
 	"github.com/rfizzle/shhh/internal/storage"
 	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/subagent/worktree"
@@ -243,15 +244,10 @@ func newTodoDriver(out io.Writer, root string, cfg config.Config, noCommit bool)
 				// A run's stages answer in auto mode throughout, so what a
 				// generator runs is held to the configured hosts for the
 				// whole run, on a network of the driver's own (autonet.go).
-				n := sandbox.NewNet()
+				n := hostnet.New()
 				n.SetGrants(cfg.Web.AllowHosts)
 				n.SetAuto(true)
-				d.gate.Refusals = gateRefusals(n)
-				d.gate.WrapIn = func(dir string, argv []string) ([]string, error) {
-					p := gateNet(cfg, n, policy)
-					p.Workspace, p.ReadOnlyWorkspace = dir, false
-					return sandbox.WrapArgv(avail, p, argv)
-				}
+				holdGate(d.gate, cfg, n, avail, policy)
 			}
 		}
 	}

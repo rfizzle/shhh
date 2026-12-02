@@ -20,6 +20,7 @@ import (
 	"syscall"
 
 	"github.com/rfizzle/shhh/internal/config"
+	"github.com/rfizzle/shhh/internal/sandbox/hostnet"
 	"github.com/rfizzle/shhh/internal/scope/mask"
 	"github.com/rfizzle/shhh/internal/shell"
 	"github.com/rfizzle/shhh/internal/storage/datadir"
@@ -96,7 +97,7 @@ type Policy struct {
 	// network is AllowHosts and the session's grants through the proxy, even
 	// where both are empty. Nil, or not auto, is the profile's own answer.
 	// See docs/capabilities/containment.md#auto-modes-commands-reach-only-the-hosts-you-allowed.
-	Net *Net
+	Net *hostnet.Net
 	// NetToken is the token (Net.Begin) this command's refusals are filed
 	// under; empty files none.
 	NetToken string
@@ -280,7 +281,7 @@ type spec struct {
 	// be empty for: auto mode's default with nothing allowed yet. net and
 	// token are what that proxy reads grants from and files refusals under.
 	listed bool
-	net    *Net
+	net    *hostnet.Net
 	token  string
 	// proxy is where the running proxy listens — a loopback address under
 	// Seatbelt, a socket file under bubblewrap — and bridgeExe the program

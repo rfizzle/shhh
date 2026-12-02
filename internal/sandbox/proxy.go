@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/rfizzle/shhh/internal/sandbox/hostnet"
 )
 
 // A contained command confined to a list of hosts has no network of its own:
@@ -44,7 +46,7 @@ type hostProxy struct {
 	// net is auto mode's session network, whose grants this proxy reads at
 	// each request and whose commands' refusals it files; nil is a proxy for
 	// sandbox.allow_hosts alone, which nothing widens.
-	net *Net
+	net *hostnet.Net
 	// dial is how an allowed request reaches its host, a field so a test
 	// can answer for one proxy without a network.
 	dial func(ctx context.Context, network, addr string) (net.Conn, error)
@@ -80,31 +82,13 @@ func newHostProxy(hosts []string) *hostProxy {
 	return &hostProxy{hosts: hosts, dial: proxyDial, resolve: proxyResolve}
 }
 
-// localAddress names why an address is this machine or its local network —
-// loopback, the unspecified address (which reaches loopback when dialled),
-// link-local (where a cloud host's metadata service answers), or private
-// space (RFC 1918 and IPv6 unique-local) — and is empty for any other.
-func localAddress(ip net.IP) string {
-	switch {
-	case ip.IsLoopback():
-		return "loopback"
-	case ip.IsUnspecified():
-		return "the unspecified address"
-	case ip.IsLinkLocalUnicast():
-		return "link-local"
-	case ip.IsPrivate():
-		return "private"
-	}
-	return ""
-}
-
 // addresses is where a request for a listed host may be dialled: the host
 // itself where the entry is an address, and otherwise every address the name
 // resolves to, refused as a whole when any of them is local — a name that
 // answers with one public and one private address could be dialled at
 // either. The refusal is the sentence the 403 carries.
 func (p *hostProxy) addresses(ctx context.Context, host string) (addrs []string, refusal string, err error) {
-	host = normalHost(host)
+	host = hostnet.Normal(host)
 	if net.ParseIP(host) != nil {
 		return []string{host}, "", nil
 	}
@@ -116,7 +100,7 @@ func (p *hostProxy) addresses(ctx context.Context, host string) (addrs []string,
 		return nil, "", fmt.Errorf("%s resolves to no address", host)
 	}
 	for _, ip := range ips {
-		if why := localAddress(ip); why != "" {
+		if why := hostnet.Local(ip); why != "" {
 			return nil, fmt.Sprintf("shhh: %s is in sandbox.allow_hosts but resolves to %s, a %s address on this machine's side of containment; list the address itself to allow it", host, ip, why), nil
 		}
 		addrs = append(addrs, ip.String())
@@ -125,7 +109,7 @@ func (p *hostProxy) addresses(ctx context.Context, host string) (addrs []string,
 }
 
 func (p *hostProxy) allowed(host string) bool {
-	return slices.Contains(p.hosts, normalHost(host)) || (p.net != nil && p.net.granted(host))
+	return slices.Contains(p.hosts, hostnet.Normal(host)) || p.net.Granted(host)
 }
 
 // refusedWords is the 403's sentence for a host that is not on the list: the
@@ -171,7 +155,7 @@ func (p *hostProxy) serveConn(c net.Conn) {
 		}
 		target = req.URL.Host
 		if _, _, err := net.SplitHostPort(target); err != nil {
-			target = net.JoinHostPort(normalHost(target), "80")
+			target = net.JoinHostPort(hostnet.Normal(target), "80")
 		}
 	}
 	host, port, err := net.SplitHostPort(target)
@@ -180,8 +164,8 @@ func (p *hostProxy) serveConn(c net.Conn) {
 		return
 	}
 	if !p.allowed(host) {
-		p.net.note(proxyToken(req), host)
-		refuse(c, http.StatusForbidden, p.refusedWords(normalHost(host)))
+		p.net.Note(req, host)
+		refuse(c, http.StatusForbidden, p.refusedWords(hostnet.Normal(host)))
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), proxyDialTimeout)
@@ -273,7 +257,7 @@ var listenProxy = func(network, addr string) (net.Listener, error) { return net.
 // proxyFor is the running proxy for this mechanism, list and session
 // network, started on first use. A proxy that reads a session's grants is
 // never the one a sandbox.allow_hosts command outside auto mode is given.
-func proxyFor(mechanism string, hosts []string, n *Net) (*hostProxy, error) {
+func proxyFor(mechanism string, hosts []string, n *hostnet.Net) (*hostProxy, error) {
 	key := mechanism + "\x00" + strings.Join(hosts, ",")
 	if n != nil {
 		key += fmt.Sprintf("\x00net%p", n)

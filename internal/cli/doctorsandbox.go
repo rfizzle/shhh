@@ -9,6 +9,7 @@ import (
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/sandbox"
+	"github.com/rfizzle/shhh/internal/sandbox/hostnet"
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
@@ -27,7 +28,7 @@ func probeSandbox(_ context.Context, cfg config.Config) doctor.Finding {
 	// A network of the doctor's own, seeded the way a session's is: it reads
 	// what auto mode would hold a command to before anybody granted anything.
 	if policy = withAutoNet(cfg, policy); policy.Net != nil {
-		policy.Net = sandbox.NewNet()
+		policy.Net = hostnet.New()
 		policy.Net.SetGrants(cfg.Web.AllowHosts)
 	}
 	f := withWriterDefault(doctorSandbox(avail, policy, runtime.GOOS), writerContainment(cfg, avail))
