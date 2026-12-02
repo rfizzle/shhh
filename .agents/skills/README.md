@@ -24,7 +24,7 @@ whose frontmatter has a `name` (matching the directory) and a `description`.
 | `project-docs` | yes | The document set, comments, where a fact belongs |
 | `sound-patterns` | yes | Settling style questions against the Go stdlib |
 | `go-conformance-suite` | yes | One test suite over several implementations of an interface |
-| `documentation` | | shhh's delta on `project-docs`: what code cites, where the model reads it |
+| `documentation` | | Only the delta on `project-docs`: what shhh's code cites, where the model reads it |
 | `testing` | | Go test tiers, fixtures and the quality gate |
 | `tui-drive` | | Running and capturing the TUI through the built binary |
 | `observe-read` | | Reading the session record to find where sessions spend rounds |
