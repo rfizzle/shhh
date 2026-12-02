@@ -436,8 +436,8 @@ but what they run is not: a test, a Makefile target or a generator the model
 edited runs unasked at the turn's close. So in auto mode a gate check and a
 generator run behind the same proxy. A check refused a host says so under
 its own output, so a red gate is explained rather than mysterious. A
-`shhh todo run` holds its generators to the configured hosts for the whole
-run. The person's own commands stay on the open network by design: a hook,
+`shhh todo run` holds its checks, in the checkout and in each lane's own
+copy, and its generators to the configured hosts for the whole run. The person's own commands stay on the open network by design: a hook,
 a toolchain install approved on its card, and a line typed after `!`. Each
 is something you wrote or answered for, not something the model ran
 unasked.

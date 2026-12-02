@@ -20,11 +20,13 @@ import (
 
 // flakyCheckout is a checkout whose committed default suite has one check
 // that fails on every other run: the marker it toggles lives outside the
-// tree, so the gate's fingerprint never moves and the rerun is made.
-func flakyCheckout(t *testing.T) string {
+// tree, so the gate's fingerprint never moves and the rerun is made. The
+// marker's directory comes back too: a contained check may write only there.
+func flakyCheckout(t *testing.T) (root, markerDir string) {
 	t.Helper()
-	root := todoRepo(t)
-	marker := filepath.Join(t.TempDir(), "failed-last")
+	root = todoRepo(t)
+	markerDir = t.TempDir()
+	marker := filepath.Join(markerDir, "failed-last")
 	script, _ := json.Marshal(fmt.Sprintf(`if [ -e %[1]q ]; then rm %[1]q; exit 0; fi; touch %[1]q; exit 3`, marker))
 	cfg := fmt.Sprintf(`{"suites": {"default": {"timeout_seconds": 10, "checks": [{"name": "flaky", "exe": "sh", "args": ["-c", %s]}]}}}`, script)
 	if err := os.MkdirAll(filepath.Join(root, ".shhh"), 0o755); err != nil {
@@ -38,7 +40,7 @@ func flakyCheckout(t *testing.T) string {
 			t.Fatalf("git %v: %s", args, out)
 		}
 	}
-	return root
+	return root, markerDir
 }
 
 // Every runner that can rerun a check writes the same ledger: a session's
@@ -46,13 +48,15 @@ func flakyCheckout(t *testing.T) string {
 // checkout and counts its flake against the checkout itself. Each flake is
 // told how many came before it, so the third run's line says two.
 func TestGate_EveryRunnerWritesTheLedger(t *testing.T) {
-	root := flakyCheckout(t)
+	root, markers := flakyCheckout(t)
 	withProjectTrust(t, trustedAsItStands(root))
 
 	session := &quality.Runner{Workspace: root, Accept: trustAccepts(quality.ConfigRelPath)}
 	recordGateVerdicts(session, nil)
 
-	d, err := newTodoDriver(&bytes.Buffer{}, root, config.Config{}, false)
+	// The run's checks are contained, so the marker's directory is one the
+	// person let them write.
+	d, err := newTodoDriver(&bytes.Buffer{}, root, config.Config{Sandbox: config.SandboxConfig{WriteExtra: []string{markers}}}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +113,7 @@ func TestGate_EveryRunnerWritesTheLedger(t *testing.T) {
 // A ledger that cannot be written is never a verdict: the flake is still a
 // pass and still says it flaked, it just cannot say how often.
 func TestGate_ALedgerThatWillNotOpenIsNeverAVerdict(t *testing.T) {
-	root := flakyCheckout(t)
+	root, _ := flakyCheckout(t)
 	blocked := filepath.Join(t.TempDir(), "not-a-directory")
 	if err := os.WriteFile(blocked, nil, 0o600); err != nil {
 		t.Fatal(err)

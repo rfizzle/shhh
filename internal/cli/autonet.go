@@ -38,10 +38,17 @@ func gateNet(cfg config.Config, n *hostnet.Net, p sandbox.Policy) sandbox.Policy
 	return p
 }
 
-// holdGate holds r's generators to n, and names under a check's output the
-// hosts n refused it, in the unattended wording: nobody is at a card for a
-// check.
+// holdGate contains r's checks and generators under policy, held to n, and
+// names under a check's output the hosts n refused it, in the unattended
+// wording: nobody is at a card for a check. A check runs in policy's
+// workspace, so a runner over a lane's copy takes a policy stood in the copy.
 func holdGate(r *quality.Runner, cfg config.Config, n *hostnet.Net, avail sandbox.Availability, policy sandbox.Policy) {
+	r.Mechanism = avail.Mechanism
+	r.Wrap = func(argv []string, allowWrite bool) ([]string, error) {
+		p := gateNet(cfg, n, policy)
+		p.ReadOnlyWorkspace = !allowWrite
+		return sandbox.WrapArgv(avail, p, argv)
+	}
 	r.Refusals = func(argv []string) string {
 		return hostnet.RefusalSentence(n.Refused(hostnet.TokenOf(argv)), false)
 	}

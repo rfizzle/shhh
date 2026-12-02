@@ -63,6 +63,12 @@ func TestMain(m *testing.M) {
 	if len(os.Args) > 1 && os.Args[1] == sandbox.ExecArg {
 		os.Exit(sandbox.RunExec(os.Args[2:]))
 	}
+	// The network bridge a contained command under auto mode's allowlist
+	// starts first (a todo run's checks are held to it): this binary is shhh
+	// there too.
+	if len(os.Args) > 1 && os.Args[1] == sandbox.BridgeArg {
+		os.Exit(sandbox.RunBridge(os.Args[2:]))
+	}
 	// Before anything else, and before the package build below: with this set
 	// the process is not running tests at all, it is the language server one
 	// of them spawned (subagents_test.go), and everything this function does

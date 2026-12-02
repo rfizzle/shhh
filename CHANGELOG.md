@@ -88,6 +88,9 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Security
 
+- `shhh todo run` runs its quality checks inside the sandbox, in each lane's
+  own copy and at a checkpoint, held to your allowed hosts like the run's
+  commands; a host without a sandbox runs them as before.
 - A served session no longer takes a checkout's settings file again at a turn
   once it changed since you trusted it: the turn keeps the content you
   accepted, and your own settings file still takes effect.

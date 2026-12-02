@@ -43,6 +43,10 @@ type todoDriver struct {
 	// checkout is untrusted, which the verify stage blocks on where the item
 	// has no checks of its own rather than passing silently.
 	gate *quality.Runner
+	// hold contains a runner's checks and generators in the tree dir, held to
+	// the run's hosts. Nil on a host with no mechanism, where checks run as
+	// they always did and the result says they were not contained.
+	hold func(r *quality.Runner, dir string)
 	// slots are the check slots a parallel sprint's processes share, in the
 	// sprint's run directory, and nil outside a parallel sprint. Everything
 	// in a lane that loads the machine takes one through takeCheckSlot, and
@@ -234,21 +238,8 @@ func newTodoDriver(out io.Writer, root string, cfg config.Config, noCommit bool)
 		d.gate = &quality.Runner{Workspace: root, Accept: trustAccepts(quality.ConfigRelPath)}
 		recordGateFlakes(d.gate, root, func() string { return recordedSession(d.rec) })
 		_, _, d.closeGate = onCloseGate(d.gate)
-		// A generated file is regenerated in the copy it lands through
-		// rather than merged, and the generator writes that copy — so it is
-		// contained there, under the policy a session's gate stands in a
-		// writer's copy.
-		if avail := sandbox.Detect(); avail.OK {
-			if policy, err := sandboxPolicy(cfg); err == nil {
-				policy.PrivateGoCache = true
-				// A run's stages answer in auto mode throughout, so what a
-				// generator runs is held to the configured hosts for the
-				// whole run, on a network of the driver's own (autonet.go).
-				n := hostnet.New()
-				n.SetGrants(cfg.Web.AllowHosts)
-				n.SetAuto(true)
-				holdGate(d.gate, cfg, n, avail, policy)
-			}
+		if err := d.holdChecks(cfg, sandbox.Detect()); err != nil {
+			return nil, err
 		}
 	}
 	// A config that is present but broken is still the project saying what
@@ -269,6 +260,36 @@ func newTodoDriver(out io.Writer, root string, cfg config.Config, noCommit bool)
 	}
 	d.ledger = d.session + "#" + strconv.Itoa(os.Getpid())
 	return d, nil
+}
+
+// holdChecks contains the run's checks and generators, wherever they run —
+// the driver's, a lane's copy and the checkpoint's — under the policy a
+// session's gate takes, each in the tree it works in. A check runs code the
+// run just wrote, and a generator writes the copy it lands through. A run's
+// stages answer in auto mode throughout, so what they run is held to the
+// configured hosts for the whole run, on a network of the driver's own
+// (autonet.go): the safe reading, since nobody is at a card.
+// A host with a mechanism and a setting that cannot be read is an error: the
+// run does not start with checks it would call uncontained.
+func (d *todoDriver) holdChecks(cfg config.Config, avail sandbox.Availability) error {
+	if !avail.OK {
+		return nil
+	}
+	policy, err := sandboxPolicy(cfg)
+	if err != nil {
+		return err
+	}
+	policy.PrivateGoCache = true
+	n := hostnet.New()
+	n.SetGrants(cfg.Web.AllowHosts)
+	n.SetAuto(true)
+	d.hold = func(r *quality.Runner, dir string) {
+		p := policy
+		p.Workspace = dir
+		holdGate(r, cfg, n, avail, p)
+	}
+	d.hold(d.gate, d.root)
+	return nil
 }
 
 // close ends the run's row and lets the store go, in that order: the row is
