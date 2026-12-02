@@ -44,11 +44,6 @@ linters:
       # Tests read top to bottom; the size gates are for product code.
       - linters: [gocognit, nestif]
         path: _test\.go$
-      # Cognitive complexity over 50, one rule per function.
-      # The SQL tokenizer: a hand-written scanner over every lexical case.
-      - linters: [gocognit]
-        path: ^internal/tools/sqlite\.go$
-        text: 'func `tokenizeSQL`'
 issues:
   # Every finding, every time: a cap on identical messages hides the rest
   # of a class behind three examples, and a gate that hides findings is

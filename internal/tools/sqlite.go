@@ -1069,6 +1069,49 @@ func sqlWordByte(c byte) bool {
 	return c == '_' || c == '$' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c >= utf8.RuneSelf
 }
 
+// sqlNumberEnd is where the number that starts at s[i] ends: word bytes and
+// dots, so an exponent or a hex digit is not left to read as a word.
+func sqlNumberEnd(s string, i int) int {
+	j := i + 1
+	for j < len(s) && (sqlWordByte(s[j]) || s[j] == '.') {
+		j++
+	}
+	return j
+}
+
+// scanSQLVariable reads the variable that starts at s[i], past its sigil. It
+// answers where the variable ends, how many word bytes it held, and whether
+// its (suffix), if it had one, was closed.
+func scanSQLVariable(s string, i int) (end, words int, closed bool) {
+	j := i + 1
+	n := 0
+	closed = true
+scan:
+	for j < len(s) {
+		switch {
+		case sqlWordByte(s[j]):
+			n++
+			j++
+		case s[j] == '(' && n > 0:
+			j++
+			for j < len(s) && !strings.ContainsRune(" \t\n\r\f\v)", rune(s[j])) {
+				j++
+			}
+			if j < len(s) && s[j] == ')' {
+				j++
+			} else {
+				closed = false
+			}
+			break scan
+		case s[j] == ':' && j+1 < len(s) && s[j+1] == ':':
+			j += 2
+		default:
+			break scan
+		}
+	}
+	return j, n, closed
+}
+
 // tokenizeSQL splits a statement the way SQLite's own tokenizer would for
 // the purpose of telling keywords from everything else.
 func tokenizeSQL(s string) ([]sqlToken, error) {
@@ -1121,10 +1164,7 @@ func tokenizeSQL(s string) ([]sqlToken, error) {
 		case c == '[':
 			err = quoted(']', 'q', "quoted name")
 		case c >= '0' && c <= '9' || (c == '.' && i+1 < len(s) && s[i+1] >= '0' && s[i+1] <= '9'):
-			j := i + 1
-			for j < len(s) && (sqlWordByte(s[j]) || s[j] == '.') {
-				j++
-			}
+			j := sqlNumberEnd(s, i)
 			toks = append(toks, sqlToken{'n', s[i:j]})
 			i = j
 		case c == '?':
@@ -1141,32 +1181,7 @@ func tokenizeSQL(s string) ([]sqlToken, error) {
 			// (suffix) that runs to the first space or ) — a ' inside it is
 			// not a string. Reading it any other way lets text after a
 			// quote hide from the check while the engine runs it.
-			j := i + 1
-			n := 0
-			closed := true
-		scan:
-			for j < len(s) {
-				switch {
-				case sqlWordByte(s[j]):
-					n++
-					j++
-				case s[j] == '(' && n > 0:
-					j++
-					for j < len(s) && !strings.ContainsRune(" \t\n\r\f\v)", rune(s[j])) {
-						j++
-					}
-					if j < len(s) && s[j] == ')' {
-						j++
-					} else {
-						closed = false
-					}
-					break scan
-				case s[j] == ':' && j+1 < len(s) && s[j+1] == ':':
-					j += 2
-				default:
-					break scan
-				}
-			}
+			j, n, closed := scanSQLVariable(s, i)
 			if !closed {
 				return nil, fmt.Errorf("unterminated parameter name")
 			}
