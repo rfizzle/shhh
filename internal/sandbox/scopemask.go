@@ -9,7 +9,9 @@ import "github.com/rfizzle/shhh/internal/scope/mask"
 // the sandbox to get it.
 type scopeMask struct{}
 
-func (scopeMask) DenyPaths() []string       { return DenyPaths() }
+// DenyPaths is the fixed mask and the person's sandbox.deny_extra: the scope
+// refuses to hold a directory behind either, as the sandbox masks both.
+func (scopeMask) DenyPaths() []string       { return mask.Denied() }
 func (scopeMask) ShhhPaths() []string       { return ShhhPaths() }
 func (scopeMask) CredentialPaths() []string { return CredentialPaths() }
 func (scopeMask) GitStoreOf(dir string) (string, bool) {

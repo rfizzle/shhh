@@ -116,7 +116,17 @@ server's readers run inside shhh, as the person, and a mask that stopped at
 the command would leave `~/.ssh` one `read_file` away. So they read the same
 mask, from the same place: the fixed list and the person's `sandbox.deny_extra`
 are one list (`internal/scope/mask`), kept where both the sandbox and the
-readers can import it, so neither has a copy to drift from the other.
+readers can import it, so neither has a copy to drift from the other. The
+working scope refuses to hold a directory under either half as well.
+
+A `deny_extra` entry is an absolute path or one that begins `~`, and the
+config load makes it one path, cleaned, for all three: `~` and `~/x` become the
+home directory and a path under it. A relative entry, or an empty one, stops
+the load with an error that names `sandbox.deny_extra` and the entry, because
+each reader would otherwise take it against whatever directory it ran in and
+mask something the person did not mean. A checkout's `.shhh/config.toml` cannot
+set the key. `shhh doctor` and `/sandbox doctor` list the entries in force, as
+expanded.
 
 A path the model names under it, as written or once every symlink and `..` is
 followed, is refused in every mode. Not asked about: a reader runs without a

@@ -170,6 +170,19 @@ func TestSeatbeltProfileAllowsOnlyTheProxyPort(t *testing.T) {
 	}
 }
 
+// The report lists the person's deny_extra as it is in force, whether or not
+// a path exists yet.
+func TestReportListsTheDenyExtraInForce(t *testing.T) {
+	home := testHome(t)
+	policy, _ := workspacePolicy(t)
+	policy.DenyExtra = []string{filepath.Join(home, "private")}
+
+	r := Report(Availability{Mechanism: "bwrap", OK: true}, policy, 0)
+	if !strings.Contains(r, "deny_extra: "+filepath.Join(home, "private")) {
+		t.Fatalf("the report must name the deny_extra in force:\n%s", r)
+	}
+}
+
 // A report resolves the policy and must not start what it reports.
 func TestReportNamesTheHostsAndStartsNothing(t *testing.T) {
 	testHome(t)

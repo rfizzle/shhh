@@ -174,6 +174,36 @@ func checkTrailers(path string, c Config) error {
 	return nil
 }
 
+// normaliseDenyExtra makes every sandbox.deny_extra entry an absolute, cleaned
+// path, once, so the sandbox, the in-process readers and the working scope
+// each receive a path they can compare and none needs handling of its own. A
+// leading ~ is the home directory; an entry that is not absolute after that,
+// or is empty, is refused naming the key and the entry, because a path the
+// consumers would read against whatever directory they happen to run in masks
+// something other than what the person meant, silently.
+func normaliseDenyExtra(path string, c *Config) error {
+	if len(c.Sandbox.DenyExtra) == 0 {
+		return nil
+	}
+	home, _ := os.UserHomeDir()
+	out := make([]string, 0, len(c.Sandbox.DenyExtra))
+	for _, e := range c.Sandbox.DenyExtra {
+		p := e
+		switch {
+		case p == "~":
+			p = home
+		case strings.HasPrefix(p, "~/") || strings.HasPrefix(p, "~"+string(filepath.Separator)):
+			p = filepath.Join(home, p[2:])
+		}
+		if p == "" || !filepath.IsAbs(p) {
+			return fmt.Errorf("config %s: sandbox.deny_extra: %q is not an absolute path or a ~ path", path, e)
+		}
+		out = append(out, filepath.Clean(p))
+	}
+	c.Sandbox.DenyExtra = out
+	return nil
+}
+
 // PromptsConfig names files whose contents replace shhh's own wordings. The
 // mechanism stays in the code and the sentences come out of it, so tuning
 // how a session is steered costs an edit and a restart rather than a build
@@ -1534,6 +1564,9 @@ func LoadFrom(paths ...string) (Config, error) {
 			return Config{}, err
 		}
 		if err := checkTrailers(p, cfg); err != nil {
+			return Config{}, err
+		}
+		if err := normaliseDenyExtra(p, &cfg); err != nil {
 			return Config{}, err
 		}
 		return cfg, nil

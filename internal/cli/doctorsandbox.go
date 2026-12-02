@@ -25,7 +25,18 @@ func probeSandbox(_ context.Context, cfg config.Config) doctor.Finding {
 	}
 	avail := sandbox.Detect()
 	f := withWriterDefault(doctorSandbox(avail, policy, runtime.GOOS), writerContainment(cfg, avail))
-	return withModeRequirement(f, cfg, avail)
+	return withDenyExtra(withModeRequirement(f, cfg, avail), policy)
+}
+
+// withDenyExtra names on the sandbox row the person's additions to the deny
+// mask, as the config load expanded them: the paths every consumer is masking,
+// so a line written as ~/x is read back as the path it became.
+// See docs/capabilities/containment.md#the-readers-honour-the-deny-mask.
+func withDenyExtra(f doctor.Finding, p sandbox.Policy) doctor.Finding {
+	if len(p.DenyExtra) > 0 {
+		f.Detail = doctor.JoinDetail(f.Detail, "sandbox.deny_extra masks "+strings.Join(p.DenyExtra, ", "))
+	}
+	return f
 }
 
 // withModeRequirement names on the sandbox row which modes refuse the

@@ -56,6 +56,12 @@ func Report(avail Availability, p Policy, running int) string {
 	} else {
 		fmt.Fprintf(&b, "  masked:    %s\n", pathList(masked))
 	}
+	if len(p.DenyExtra) > 0 {
+		// The person's additions as the load expanded them, named whether
+		// or not a path exists yet: the row says what is in force, and
+		// "masked" above lists only what was there to mount over.
+		fmt.Fprintf(&b, "  deny_extra: %s\n", strings.Join(p.DenyExtra, ", "))
+	}
 	if len(s.gitReadOnly) > 0 {
 		// Read-only rather than masked: git's readers need the store, and
 		// what a contained command must not do is write a program into it.
