@@ -476,6 +476,47 @@ func TestSqlite_AVariableCannotHideAStatement(t *testing.T) {
 	}
 }
 
+// The tokenizer's own reading of the cases a statement check leans on: the
+// comments it skips, the variable forms it keeps whole and the ones it
+// refuses.
+func TestTokenizeSQL_ReadsTheCasesTheCheckLeansOn(t *testing.T) {
+	render := func(s string) string {
+		toks, err := tokenizeSQL(s)
+		if err != nil {
+			return "error: " + err.Error()
+		}
+		var parts []string
+		for _, tk := range toks {
+			parts = append(parts, string(tk.kind)+":"+tk.text)
+		}
+		return strings.Join(parts, " ")
+	}
+	for _, tc := range []struct{ sql, want string }{
+		{"a -- rest\nb", "w:a w:b"},
+		{"a -- rest with no newline", "w:a"},
+		{"a /* c */ b", "w:a w:b"},
+		{"a /* never closed", "w:a"},
+		{"`t` [u]", "q:`t` q:[u]"},
+		{"x'ab' x", "s:'ab' w:x"},
+		{"'it''s'", "s:'it''s'"},
+		{"?12 ?x", "p:?12 p:? w:x"},
+		{":a::b(cd) e", "p::a::b(cd) w:e"},
+		{":a(c d)", "error: unterminated parameter name"},
+		{"$a(x) @b", "p:$a(x) p:@b"},
+		{": @", "o:: o:@"},
+		{"1.5e3 .5", "n:1.5e3 n:.5"},
+		{"a;", "w:a o:;"},
+		{"$a(x", "error: unterminated parameter name"},
+		{"'open", "error: unterminated string"},
+		{"[open", "error: unterminated quoted name"},
+		{"x'open", "error: unterminated blob literal"},
+	} {
+		if got := render(tc.sql); got != tc.want {
+			t.Errorf("tokenizeSQL(%q) = %q, want %q", tc.sql, got, tc.want)
+		}
+	}
+}
+
 // A row too wide for the byte bound leaves the header and its rule, not the
 // rows that did not fit.
 func TestSqlite_TheByteBoundHoldsWhenNoRowFits(t *testing.T) {
