@@ -1,0 +1,4 @@
+# Nothing is asked of the model: the scene is the setup card, and there is
+# no key for a model to answer. The line is here because every scene answers
+# something.
+Nothing to do here.

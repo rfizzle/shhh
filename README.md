@@ -58,7 +58,26 @@ $ shhh chat
 shhh speaks to Anthropic, OpenAI, Gemini, OpenRouter, any OpenAI-compatible
 endpoint, and gateway profiles in front of them. With nothing set it uses
 OpenAI's Responses API (`openai-responses`); `--provider`, `SHHH_PROVIDER` or
-`provider.default` in the settings file chooses another. In a session,
+`provider.default` in the settings file chooses another. A key is read from
+`--api-key`, then the environment (`SHHH_API_KEY`, or the vendor's own
+variable), then the settings file, which names a variable to read it from.
+The shortest path for each family:
+
+```sh
+$ export OPENAI_API_KEY="sk-..."         # OpenAI, the default: no --provider needed
+$ export ANTHROPIC_API_KEY="..."         # Anthropic
+$ shhh code --provider anthropic
+$ export GEMINI_API_KEY="..."            # Gemini
+$ shhh code --provider gemini
+$ export OPENROUTER_API_KEY="..."        # OpenRouter
+$ shhh code --provider openrouter
+$ shhh providers login chatgpt           # a ChatGPT plan, no key: opens the browser to sign in
+```
+
+`shhh providers` lists every provider, whether its key is found and which
+variables it looks for. With no key set, `shhh code` opens a setup card
+instead of a chat: it offers the setup wizard, pasting a key, and
+continuing with ChatGPT. In a session,
 `ctrl+c` stops a running turn, and pressed twice on an empty prompt it quits.
 
 ### Configuration

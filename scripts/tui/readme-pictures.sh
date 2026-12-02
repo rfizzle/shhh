@@ -87,6 +87,7 @@ stills=(
 	"readme-hero 04-close 1-4,7-9,13-15,19-20,23-28,36-40 1 file changed"
 	"readme-one-shot 01-result 1-6 awk keeps the rows"
 	"readme-sprint 03-sprint-tab 1-28,38-40 working · 3 at once"
+	"readme-setup 01-card 1-9 setup wizard"
 )
 # The hero: the whole of one scene, recorded, and drawn at a frame rate that
 # reads as motion rather than as a slide show. The scene types at a person's

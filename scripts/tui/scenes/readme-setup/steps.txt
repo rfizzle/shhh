@@ -1,0 +1,8 @@
+# program test: none; the card is TestProviderSetup_WizardPicksAProviderFirst, a model of internal/ui that no program in internal/ui/chat reaches
+#
+# A first run with no key anywhere: the harness's scripted provider is taken
+# out of the environment (see launch), so the session opens on the setup card
+# instead of a chat. It offers the setup wizard, a pasted key and Continue
+# with ChatGPT. The scene stops at the card: each offer goes on to a sign-in
+# or a provider list, and a scene reaches no provider.
+snap 01-card "[enter] setup wizard" "[p] paste a key" "[t] continue with ChatGPT"

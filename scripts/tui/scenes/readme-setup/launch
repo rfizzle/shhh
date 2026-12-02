@@ -1,0 +1,4 @@
+# A machine with no key and no provider chosen: the harness's scripted
+# provider is taken out of the environment, so the session opens on the
+# setup card (docs/capabilities/configuration.md) instead of a chat.
+unset SHHH_PROVIDER SHHH_BASE_URL SHHH_API_KEY SHHH_MODEL ANTHROPIC_API_KEY OPENAI_API_KEY GEMINI_API_KEY OPENROUTER_API_KEY; "$SHHH_BIN" code
