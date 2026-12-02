@@ -8,6 +8,9 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Added
 
+- `/ui theme` with no name opens a picker that repaints the screen in each
+  colour table as the cursor reaches it; enter keeps one and esc puts the old
+  one back.
 - Sign in with a ChatGPT plan: `shhh providers login chatgpt` opens the
   browser on a loopback address, keeps the sign-in fresh, and
   `shhh providers logout chatgpt` revokes it. The first-run card and an

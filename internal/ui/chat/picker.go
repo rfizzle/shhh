@@ -210,6 +210,7 @@ func (m Model) updatePick(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	if m.stepModelTarget(msg) {
 		return m, nil
 	}
+	focus := m.picker.card.Focus
 	done, sel := m.picker.card.Update(msg)
 	if m.picker.card.QueryChanged() {
 		m.refilterPicker()
@@ -217,11 +218,17 @@ func (m Model) updatePick(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if !done {
+		if at := m.picker.card.Focus; m.picker.onMove != nil && at != focus && at < len(m.picker.index) {
+			m.picker.onMove(&m, m.picker.index[at])
+		}
 		return m, nil
 	}
-	apply, index := m.picker.apply, m.picker.index
+	apply, index, onMove := m.picker.apply, m.picker.index, m.picker.onMove
 	m.closePicker()
 	if sel.Canceled {
+		if onMove != nil {
+			onMove(&m, -1)
+		}
 		m.syncViewport()
 		if m.state == stateFocus {
 			m.refreshFocusView()

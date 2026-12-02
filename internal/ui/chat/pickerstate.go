@@ -31,6 +31,10 @@ type pickerState struct {
 	// chosen index and returns the transcript note.
 	card  *components.Select
 	apply func(*Model, int, bool) (string, tea.Cmd)
+	// onMove, where a picker sets it, hears the cursor land on a row (the
+	// index in the list the card opened over) and hears -1 when esc leaves
+	// without choosing. The theme picker repaints through it.
+	onMove func(*Model, int)
 	// all is the list the card opened over and index maps the rows it is
 	// showing back onto it, so a choice made through the filter row still
 	// reaches an apply written against the whole list.
@@ -100,6 +104,7 @@ func (l *modelList) stop() {
 func (p *pickerState) clear() {
 	p.card = nil
 	p.apply = nil
+	p.onMove = nil
 	p.all = nil
 	p.index = nil
 	p.target = modelTarget{}

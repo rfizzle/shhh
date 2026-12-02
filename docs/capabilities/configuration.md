@@ -1167,6 +1167,11 @@ the answer when the theme file has no `name`, and the doctor says the value
 belongs in the file now; where both name one, the file wins. A change is taken
 at once: `/ui theme` and the screen swap the table in the running session.
 
+The table can be picked on the cursor: `/ui theme` with no name opens the
+picker over every table, on the one in use, and the screen repaints as the
+cursor moves. Enter keeps the row and saves it the way `/ui theme <name>`
+does; esc puts back the table that was in use and writes nothing.
+
 ## Which search a session has
 
 `web.search_provider` names the backend the `web_search` tool asks, and each

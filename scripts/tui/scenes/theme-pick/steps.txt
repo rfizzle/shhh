@@ -1,0 +1,20 @@
+# program test: TestProgram_TheThemePickerRepaintsOnTheCursorAndEscPutsTheOldOneBack
+#
+# Bare /ui theme picks a colour table on the cursor
+# (docs/interface/surfaces.md#selectors). One reply lands so the transcript
+# has a row to repaint; the picker opens on the table in use, two moves put
+# the cursor two rows down, and esc closes it on the screen it opened over.
+#
+# What the captures are for: the screen before the picker opened (02-reply);
+# the picker on the table in use; the cursor two rows down; and the screen
+# after esc, whose .txt is byte-identical to the first (cmp 02-reply.txt
+# 05-after.txt).
+snap 01-start "Some things worth doing first"
+keys "say hi" Enter
+snap 02-reply "Nothing here is real"
+keys "/ui theme" Enter
+snap 03-open "Theme" "auto" "[esc] back"
+keys Down Down
+snap 04-moved "❯  3. light"
+keys Escape
+snap 05-after "Nothing here is real"

@@ -3041,6 +3041,14 @@ file, and the receipt names the flow — `classifier now on scripted-fast · thi
 session`. `[m]`, which writes `provider.model`, belongs to the session target
 and is not offered on a flow.
 
+The theme picker, which bare `/ui theme` opens, is a list of the colour
+tables with the one in use under the cursor. The screen is repainted in the
+table the cursor is on at every move, so the choice is made by looking. Enter
+keeps the row and saves it where `/ui theme <name>` does; esc puts back the
+table that was in use and writes nothing, which is why its key row says
+`[esc] back` and names no staged change. A row is the table's name and, where
+it has one, the palette it follows.
+
 ### The inline confirm
 
 A one-line question for a decision that does not need a card. Anything that

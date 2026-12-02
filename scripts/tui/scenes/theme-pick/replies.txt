@@ -1,0 +1,2 @@
+# One reply, so the transcript has a row for the repaint to be read against.
+Hello from the scripted provider. Nothing here is real.

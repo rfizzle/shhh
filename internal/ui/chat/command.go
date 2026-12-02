@@ -658,23 +658,7 @@ revoke [commands|edits|hosts|agents]   take the grants back`},
 						{"normal", "each card its header, sentence and evidence"},
 						{"high", "every card open on its calls"},
 					}},
-					{after: []string{"theme"}, options: []argOption{
-						{components.ThemeAuto, "The table chosen for the background this terminal reports"},
-						{components.ThemeDark, "The product's own colours, on a dark ground"},
-						{components.ThemeLight, fmt.Sprintf("The same %d jobs, on a light ground", components.PaletteSize)},
-						{components.ThemeCharm, fmt.Sprintf("The same %d jobs in CharmTone", components.PaletteSize)},
-						{components.ThemeHighContrast, "The same jobs on pure black, every text colour at 7:1 or more"},
-						{components.ThemeColorblind, "Blue and orange for add and remove, apart under every common colour blindness"},
-						{components.ThemeCatppuccinMocha, "Catppuccin Mocha, on its own dark ground"},
-						{components.ThemeDracula, "Dracula, on its own dark ground"},
-						{components.ThemeTokyoNight, "Tokyo Night, on its own dark ground"},
-						{components.ThemeGruvboxDark, "Gruvbox Dark, on its own dark ground"},
-						{components.ThemeNord, "Nord, on its own dark ground"},
-						{components.ThemeOneDark, "One Dark, on its own dark ground"},
-						{components.ThemeGruvboxLight, "Gruvbox Light, on its own cream ground"},
-						{components.ThemeEverforest, "Everforest, on its own dark ground"},
-						{components.ThemeSoft, "softer whites on a warm dark ground, for less glare"},
-					}},
+					{after: []string{"theme"}, options: themeChoices},
 					{after: []string{"ground"}, options: []argOption{
 						{"on", "paint the background the theme was drawn against"},
 						{"off", "leave the terminal's own background"},
@@ -713,6 +697,9 @@ terminal   what this terminal answered when shhh asked what it can do: inline im
 			// this setting takes the same path as every other /ui setting: change
 			// the model, say so in the transcript.
 			run: always(func(m Model, parts []string) (tea.Model, tea.Cmd) {
+				if len(parts) == 2 && parts[1] == "theme" {
+					return m.openThemePick()
+				}
 				return m.systemNotice(m.uiCommand(parts))
 			}),
 			answer: slashUI},
@@ -1377,4 +1364,24 @@ func slashChats(m *Model, _ []string) string {
 		fmt.Fprintf(&sb, "  %s  (%s)\n", e.Name, chatDesc(e))
 	}
 	return strings.TrimRight(sb.String(), "\n")
+}
+
+// themeChoices is the words /ui theme takes and what each table is, in the order
+// ThemeNames gives them: the argument menu and the picker read the one list.
+var themeChoices = []argOption{
+	{components.ThemeAuto, "The table chosen for the background this terminal reports"},
+	{components.ThemeDark, "The product's own colours, on a dark ground"},
+	{components.ThemeLight, fmt.Sprintf("The same %d jobs, on a light ground", components.PaletteSize)},
+	{components.ThemeCharm, fmt.Sprintf("The same %d jobs in CharmTone", components.PaletteSize)},
+	{components.ThemeHighContrast, "The same jobs on pure black, every text colour at 7:1 or more"},
+	{components.ThemeColorblind, "Blue and orange for add and remove, apart under every common colour blindness"},
+	{components.ThemeCatppuccinMocha, "Catppuccin Mocha, on its own dark ground"},
+	{components.ThemeDracula, "Dracula, on its own dark ground"},
+	{components.ThemeTokyoNight, "Tokyo Night, on its own dark ground"},
+	{components.ThemeGruvboxDark, "Gruvbox Dark, on its own dark ground"},
+	{components.ThemeNord, "Nord, on its own dark ground"},
+	{components.ThemeOneDark, "One Dark, on its own dark ground"},
+	{components.ThemeGruvboxLight, "Gruvbox Light, on its own cream ground"},
+	{components.ThemeEverforest, "Everforest, on its own dark ground"},
+	{components.ThemeSoft, "softer whites on a warm dark ground, for less glare"},
 }
