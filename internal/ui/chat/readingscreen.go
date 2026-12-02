@@ -175,7 +175,8 @@ func readingHostKeys() []components.KeyOffer {
 }
 
 // stepReadingTab puts the next tab along the strip in front, building it the
-// first time it is.
+// first time it is. A tab that had nothing to read is asked again each time
+// it is reached, the way its command asks: a turn may have finished since.
 func (m Model) stepReadingTab(step int) (tea.Model, tea.Cmd) {
 	r := m.screens.reading()
 	i := 0
@@ -185,8 +186,7 @@ func (m Model) stepReadingTab(step int) (tea.Model, tea.Cmd) {
 		}
 	}
 	next := r.tabs[(i+step+len(r.tabs))%len(r.tabs)]
-	_, built := r.held[next]
-	if _, said := r.notice[next]; !built && !said {
+	if _, built := r.held[next]; !built {
 		screen, notice := readingTabs()[next].build(m)
 		if notice != "" {
 			r.notice[next] = notice
@@ -300,9 +300,10 @@ func (m Model) readingStrip(r *readingScreen) components.TabStrip {
 }
 
 // readingTabName is a tab's name as the reading states it: the steps tab is
-// the plan's while it holds the approved plan.
+// the plan's while an approved plan runs, as stepsTab decides it, whether or
+// not the tab has been built yet.
 func (m Model) readingTabName(t readingTab) string {
-	if s := m.screens.steps(); t == tabSteps && s != nil && s.Plan {
+	if t == tabSteps && m.planRun != nil {
 		return "plan"
 	}
 	return readingTabs()[t].label
