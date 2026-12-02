@@ -18,13 +18,23 @@ enough detail to say no.
 ## Install
 
 ```sh
-$ brew install --cask rfizzle/tap/shhh
+$ brew install --cask rfizzle/tap/shhh                 # macOS; the release also generates its Linux install
+$ sudo dpkg -i shhh_<version>_linux_<amd64|arm64>.deb  # Debian, Ubuntu
+$ sudo rpm -i shhh_<version>_linux_<amd64|arm64>.rpm   # Fedora, RHEL, SUSE
+$ scoop bucket add rfizzle https://github.com/rfizzle/scoop-bucket && scoop install shhh  # Windows
 $ go install github.com/rfizzle/shhh/cmd/shhh@latest
 ```
 
-The cask is macOS only, signed and notarized; on Linux use `go install` or
-the release archive. A copy installed from the old formula is replaced with
-`brew uninstall shhh` and then the cask.
+The `.deb` and `.rpm` are on [GitHub Releases](https://github.com/rfizzle/shhh/releases)
+beside the archives. On macOS the cask's
+binary is signed and notarized; the release also generates the cask's Linux
+install from the Linux archive. A
+copy installed from the old formula is replaced with `brew uninstall shhh`
+and then the cask.
+
+On Windows, containment is the disposable container of `shhh code --sandbox`
+only: bubblewrap is Linux's and Seatbelt is macOS's, so a command that runs
+with nothing containing it is labelled uncontained.
 
 A `go install …@vX.Y.Z` build reads its version from the module, so update
 checks work; its sandbox image is then named by that tag
