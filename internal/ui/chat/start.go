@@ -526,18 +526,18 @@ func trustNote(t Trust) (components.StartNote, bool) {
 	switch {
 	case t.held() && t.Unrecorded:
 		return components.StartNote{
-			Label: "trust", Value: "held · shhh trust reviews it",
+			Label: "trust", Value: "held · /trust reviews it",
 			Detail: "trust recorded before changes were tracked",
 		}, true
 	case t.held():
 		return components.StartNote{
-			Label: "trust", Value: "held · shhh trust reviews the change",
+			Label: "trust", Value: "held · /trust reviews the change",
 			Detail: strings.Join(t.Changed, ", ") + " changed since you trusted it",
 		}, true
 	case t.withholding():
 		return components.StartNote{
 			Label: "trust", Value: "withheld",
-			Detail: strings.Join(t.Withheld, ", ") + " · shhh trust reviews them",
+			Detail: strings.Join(t.Withheld, ", ") + " · /trust reviews them",
 		}, true
 	}
 	return components.StartNote{}, false

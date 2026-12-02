@@ -636,7 +636,7 @@ func (b *screenBuild) wireCoding(w *chat.Wiring) {
 	w.TreeCheck = withCheckout(withSibling(treeCheck(cfg), session.sibling), opened)
 	// First contact: the empty session's start screen, surveyed
 	// once here rather than assembled per frame.
-	start := withPatternsCount(buildStartInfo(env.survey, db, b.asm.ts.gate != nil, chatTrust(db), b.proj,
+	start := withPatternsCount(buildStartInfo(env.survey, db, b.asm.ts.gate != nil, chatTrust(db, b.resume), b.proj,
 		projectWordings(cfg.Prompts, projectPrompts())), patterns, hasPatterns)
 	w.Start = &start
 	// And the reading that writes the offers the table cannot,
@@ -830,7 +830,7 @@ func (b *screenBuild) wireGated(w *chat.Wiring) {
 	// wired in both sessions, because a conversation has a boundary too
 	// (docs/capabilities/approvals-and-safety.md#one-reading-of-the-boundary).
 	w.Safety = chat.Safety{
-		Trust:   chatTrust(db),
+		Trust:   chatTrust(db, b.resume),
 		Servers: safetyServers(session.mcpTools),
 		Secrets: session.vault.Names,
 		EnvMask: cfg.SecretsEnvMaskEnabled(),

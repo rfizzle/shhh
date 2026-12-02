@@ -16,6 +16,7 @@ import (
 	"github.com/rfizzle/shhh/internal/cli/trustgate"
 	"github.com/rfizzle/shhh/internal/logs"
 	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/ui/chat"
 	"github.com/rfizzle/shhh/internal/ui/components"
 	"github.com/rfizzle/shhh/internal/ui/trustreview"
 )
@@ -83,17 +84,70 @@ func reviewAt(t project.Trust, honourDecline bool) (done bool, row report.Row, e
 	case !trustgate.AtRoot(t, workingDir()):
 		return false, row, trustgate.NotAtRoot(shortPath(t.Root))
 	}
-	door := trustgate.Door{Build: buildReading, Show: runReview,
-		Open: func() (trustgate.Store, error) {
-			db, err := openStore()
-			if err != nil {
-				return nil, err
-			}
-			return db, nil
-		},
+	door := trustgate.Door{Build: buildReading, Show: runReview, Open: openGateStore,
 		Accept: func(r trustreview.Reading) (err error) { row, err = acceptReading(r); return err }}
 	done, err = door.Review(t, honourDecline)
 	return done, row, err
+}
+
+// openGateStore is the review's own handle on the store.
+func openGateStore() (trustgate.Store, error) {
+	db, err := openStore()
+	if err != nil {
+		return nil, err
+	}
+	return db, nil
+}
+
+// sessionReview is what backs /trust in a running session: the review of the
+// checkout as it stands when asked, through the same door as the start's, so
+// an accept passes the same check and is recorded by the same path. The
+// answer takes effect from the next session, which is what its closing line
+// says (reviewClosing). Nothing to review is the zero value, and /trust is
+// the manager's.
+func sessionReview(resume string) func() chat.TrustReview {
+	return func() chat.TrustReview {
+		forgetProjectTrust()
+		t := projectTrust()
+		if !trustgate.Waiting(t) {
+			return chat.TrustReview{}
+		}
+		var row report.Row
+		door := trustgate.Door{Build: buildReading, Open: openGateStore,
+			Accept: func(r trustreview.Reading) (err error) { row, err = acceptReading(r); return err }}
+		var screen *trustreview.Screen
+		var answer func(trustreview.Answer) (bool, error)
+		var err error
+		switch {
+		case fromSession():
+			err = errTrustFromSession
+		case !trustgate.AtRoot(t, workingDir()):
+			err = trustgate.NotAtRoot(shortPath(t.Root))
+		default:
+			screen, answer, err = door.Pane(t)
+		}
+		if err != nil {
+			return chat.TrustReview{Say: err.Error()}
+		}
+		return chat.TrustReview{Screen: screen, Answer: func(a trustreview.Answer) string {
+			done, err := answer(a)
+			switch {
+			case err != nil:
+				return err.Error()
+			case done:
+				return reviewClosing(row, projectTrust(), resume)
+			}
+			return "carried on without: nothing this checkout declares loads, and the review stays out of the start until its files change; /trust opens it again"
+		}}
+	}
+}
+
+// reviewClosing is the line an accept in a session ends on: what was
+// recorded, when it takes effect, and how to pick the conversation up in the
+// session that loads it.
+func reviewClosing(row report.Row, t project.Trust, resume string) string {
+	return trustLine(row) + " — " + trustTakesEffect(t, true) +
+		" To pick this conversation up there, quit and run `" + resume + "`."
 }
 
 // acceptReading records the reading that was shown, read against the tree as

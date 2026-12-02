@@ -313,12 +313,15 @@
     /sessions      the sessions running on this machine: the
                    conversation each saves to, its checkout
                    and branch, and whether it is working
-    /trust         let this checkout's own skills, agent
-                   profiles, wordings and quality suites
-                   load. A clone can carry instructions, so
+    /trust         opens the review of what this checkout
+                   would load — its hooks, servers, quality
+                   suites, skills, agent profiles and
+                   wordings, each marked new, changed or
+                   removed — to accept or carry on without.
+                   A clone can carry instructions, so
                    nothing of a checkout's runs until you
-                   say so; "off" withdraws it and the next
-                   session starts without them
+                   say so; an answer takes effect from the
+                   next session, and "off" withdraws it
     /ui            screen density, pane layout, monochrome
                    and mouse: /ui verbosity
                    <low|normal|high> · /ui mono <on|off> ·
@@ -736,12 +739,15 @@
     ␛[38;5;254m/sessions␛[m      ␛[38;5;244mthe sessions running on this machine: the␛[m
                    ␛[38;5;244mconversation each saves to, its checkout␛[m
                    ␛[38;5;244mand branch, and whether it is working␛[m
-    ␛[38;5;254m/trust␛[m         ␛[38;5;244mlet this checkout's own skills, agent␛[m
-                   ␛[38;5;244mprofiles, wordings and quality suites␛[m
-                   ␛[38;5;244mload. A clone can carry instructions, so␛[m
+    ␛[38;5;254m/trust␛[m         ␛[38;5;244mopens the review of what this checkout␛[m
+                   ␛[38;5;244mwould load — its hooks, servers, quality␛[m
+                   ␛[38;5;244msuites, skills, agent profiles and␛[m
+                   ␛[38;5;244mwordings, each marked new, changed or␛[m
+                   ␛[38;5;244mremoved — to accept or carry on without.␛[m
+                   ␛[38;5;244mA clone can carry instructions, so␛[m
                    ␛[38;5;244mnothing of a checkout's runs until you␛[m
-                   ␛[38;5;244msay so; "off" withdraws it and the next␛[m
-                   ␛[38;5;244msession starts without them␛[m
+                   ␛[38;5;244msay so; an answer takes effect from the␛[m
+                   ␛[38;5;244mnext session, and "off" withdraws it␛[m
     ␛[38;5;254m/ui␛[m            ␛[38;5;244mscreen density, pane layout, monochrome␛[m
                    ␛[38;5;244mand mouse: /ui verbosity␛[m
                    ␛[38;5;244m<low|normal|high> · /ui mono <on|off> ·␛[m

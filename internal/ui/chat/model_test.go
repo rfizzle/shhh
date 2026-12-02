@@ -25,6 +25,7 @@ import (
 	"github.com/rfizzle/shhh/internal/ui/caps"
 	"github.com/rfizzle/shhh/internal/ui/components"
 	"github.com/rfizzle/shhh/internal/ui/keys"
+	"github.com/rfizzle/shhh/internal/ui/trustreview"
 	"github.com/rfizzle/shhh/internal/web"
 )
 
@@ -1247,6 +1248,9 @@ func heldScreensModel(t *testing.T) Model {
 		return []storage.Flake{{Suite: "default", Check: "test", Command: "make test", Seen: 2}}, nil
 	}}, &alertMemo{}
 	m.patterns.cfg, m.patterns.wording = new(proposalRecorder).patterns(t), -1
+	m.start = &StartInfo{Trust: Trust{ReviewPane: func() TrustReview {
+		return TrustReview{Screen: trustreview.New(trustreview.Reading{Root: "~/src/webapp"})}
+	}}}
 	landReading(&m, reading.SummaryVerdict{Text: "Reading the loop.", State: reading.SummaryOnTarget, Round: 3})
 	m.workSteps = stepsCalled(t, `{"steps":[{"title":"Locate the round accounting."},{"title":"Patch the limit"}]}`)
 	m.transcript = append(m.transcript,

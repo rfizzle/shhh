@@ -344,10 +344,10 @@ func TestAnEditedCheckoutIsHeldUntilTheChangeIsAccepted(t *testing.T) {
 		t.Fatal("an edit to the suites loaded the edited suites")
 	}
 	note := trustStartupNote()
-	if !strings.Contains(note, ".shhh/quality.json changed") || !strings.Contains(note, "`shhh trust` accepts") {
+	if !strings.Contains(note, ".shhh/quality.json changed") || !strings.Contains(note, "`shhh trust` reviews the change") {
 		t.Errorf("the first session after the edit said %q", note)
 	}
-	if chat := chatTrust(nil); !slices.Equal(chat.Changed, []string{".shhh/quality.json"}) ||
+	if chat := chatTrust(nil, ""); !slices.Equal(chat.Changed, []string{".shhh/quality.json"}) ||
 		!slices.Equal(chat.Withheld, []string{string(project.KindGate)}) || chat.Granted {
 		t.Errorf("the start screen was handed %+v", chat)
 	}

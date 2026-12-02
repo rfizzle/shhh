@@ -542,10 +542,10 @@ func trustTakesEffect(t project.Trust, trust bool) string {
 
 // chatTrust is the session's standing as the chat TUI takes it: the withheld
 // list for the start screen and /status, and the answer behind /trust.
-func chatTrust(db *storage.DB) chat.Trust {
+func chatTrust(db *storage.DB, resume string) chat.Trust {
 	t := projectTrust()
 	ct := chat.Trust{Withheld: t.WithheldNames(), Changed: t.ChangedFiles, Unrecorded: t.Unrecorded,
-		Granted: t.Allows(), Manage: trustManager(db), Review: reviewSaid}
+		Granted: t.Allows(), Manage: trustManager(db), Review: reviewSaid, ReviewPane: sessionReview(resume)}
 	cardTrust(&ct)
 	return ct
 }
@@ -562,11 +562,11 @@ func trustStartupNote() string {
 	t := projectTrust()
 	if t.Held() {
 		return "trust: " + heldWhy(t) + ", so nothing it declares is in this session — " +
-			"`shhh trust` accepts the change"
+			"/trust here or `shhh trust` reviews the change"
 	}
 	if names := t.WithheldNames(); len(names) > 0 {
 		return "trust: this checkout is not trusted, so its " + joinAnd(names) +
-			" are not in this session — `shhh trust` loads them"
+			" are not in this session — /trust here or `shhh trust` reviews them"
 	}
 	return ""
 }

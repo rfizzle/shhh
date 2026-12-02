@@ -52,7 +52,7 @@
 │   /steps                  the session's own working… │
 │   /status                 where the session is, and… │
 │   /sessions               the sessions running on t… │
-│   /trust                  let this checkout's skill… │
+│   /trust                  review what this checkout… │
 │   /ui                     screen density and monoch… │
 │   /sandbox                containment status and co… │
 │   /safety                 everything this session m… │
@@ -128,7 +128,7 @@
 ␛[38;5;244m│␛[m   ␛[38;5;254m/steps␛[m                  ␛[38;5;244mthe session's own working…␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m/status␛[m                 ␛[38;5;244mwhere the session is, and…␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m/sessions␛[m               ␛[38;5;244mthe sessions running on t…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/trust␛[m                  ␛[38;5;244mlet this checkout's skill…␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254m/trust␛[m                  ␛[38;5;244mreview what this checkout…␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m/ui␛[m                     ␛[38;5;244mscreen density and monoch…␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m/sandbox␛[m                ␛[38;5;244mcontainment status and co…␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m/safety␛[m                 ␛[38;5;244meverything this session m…␛[m ␛[38;5;244m│␛[m

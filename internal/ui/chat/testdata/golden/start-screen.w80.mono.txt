@@ -99,7 +99,7 @@ go 1.24 · 3 files changed · 41 packages
 context  AGENTS.md — in the system prompt
 gate     withheld — this checkout is not trusted to run its own checks
 trust    withheld
-         skills, agent profiles, quality suites · shhh trust reviews them
+         skills, agent profiles, quality suites · /trust reviews them
 
 Some things worth doing first:
 ❯ pick up (last session) — 7 turns · $0.42 · 4m ago                       
@@ -114,7 +114,7 @@ go 1.24 · 3 files changed · 41 packages
 
 context  AGENTS.md — in the system prompt
 gate     held — the checkout changed since you trusted it
-trust    held · shhh trust reviews the change
+trust    held · /trust reviews the change
          .shhh/hooks.json, .shhh/config.toml changed since you trusted it
 
 Some things worth doing first:
@@ -130,7 +130,7 @@ go 1.24 · 3 files changed · 41 packages
 
 context  AGENTS.md — in the system prompt
 gate     held — the checkout changed since you trusted it
-trust    held · shhh trust reviews the change
+trust    held · /trust reviews the change
          .shhh/quality.json changed since you trusted it
 review   not accepted — the checkout changed while you were reading
 
@@ -147,7 +147,7 @@ go 1.24 · 3 files changed · 41 packages
 
 context  AGENTS.md — in the system prompt
 gate     held — the checkout changed since you trusted it
-trust    held · shhh trust reviews it
+trust    held · /trust reviews it
          trust recorded before changes were tracked
 
 Some things worth doing first:
@@ -299,7 +299,7 @@ ctrl+c twice stops a run
 ␛[38;5;244mcontext␛[m  ␛[38;5;254mAGENTS.md␛[m␛[38;5;244m — in the system prompt␛[m
 ␛[38;5;244mgate   ␛[m  ␛[38;5;254mwithheld␛[m␛[38;5;244m — this checkout is not trusted to run its own checks␛[m
 ␛[38;5;244mtrust  ␛[m  ␛[38;5;254mwithheld␛[m
-         ␛[38;5;244mskills, agent profiles, quality suites · shhh trust reviews them␛[m
+         ␛[38;5;244mskills, agent profiles, quality suites · /trust reviews them␛[m
 
 ␛[38;5;244mSome things worth doing first:␛[m
 ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237mpick up (last session) — 7 turns · $0.42 · 4m ago                       ␛[m
@@ -314,7 +314,7 @@ ctrl+c twice stops a run
 
 ␛[38;5;244mcontext␛[m  ␛[38;5;254mAGENTS.md␛[m␛[38;5;244m — in the system prompt␛[m
 ␛[38;5;244mgate   ␛[m  ␛[38;5;254mheld␛[m␛[38;5;244m — the checkout changed since you trusted it␛[m
-␛[38;5;244mtrust  ␛[m  ␛[38;5;254mheld · shhh trust reviews the change␛[m
+␛[38;5;244mtrust  ␛[m  ␛[38;5;254mheld · /trust reviews the change␛[m
          ␛[38;5;244m.shhh/hooks.json, .shhh/config.toml changed since you trusted it␛[m
 
 ␛[38;5;244mSome things worth doing first:␛[m
@@ -330,7 +330,7 @@ ctrl+c twice stops a run
 
 ␛[38;5;244mcontext␛[m  ␛[38;5;254mAGENTS.md␛[m␛[38;5;244m — in the system prompt␛[m
 ␛[38;5;244mgate   ␛[m  ␛[38;5;254mheld␛[m␛[38;5;244m — the checkout changed since you trusted it␛[m
-␛[38;5;244mtrust  ␛[m  ␛[38;5;254mheld · shhh trust reviews the change␛[m
+␛[38;5;244mtrust  ␛[m  ␛[38;5;254mheld · /trust reviews the change␛[m
          ␛[38;5;244m.shhh/quality.json changed since you trusted it␛[m
 ␛[38;5;244mreview ␛[m  ␛[38;5;254mnot accepted␛[m␛[38;5;244m — the checkout changed while you were reading␛[m
 
@@ -347,7 +347,7 @@ ctrl+c twice stops a run
 
 ␛[38;5;244mcontext␛[m  ␛[38;5;254mAGENTS.md␛[m␛[38;5;244m — in the system prompt␛[m
 ␛[38;5;244mgate   ␛[m  ␛[38;5;254mheld␛[m␛[38;5;244m — the checkout changed since you trusted it␛[m
-␛[38;5;244mtrust  ␛[m  ␛[38;5;254mheld · shhh trust reviews it␛[m
+␛[38;5;244mtrust  ␛[m  ␛[38;5;254mheld · /trust reviews it␛[m
          ␛[38;5;244mtrust recorded before changes were tracked␛[m
 
 ␛[38;5;244mSome things worth doing first:␛[m

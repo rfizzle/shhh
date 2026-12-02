@@ -1,0 +1,44 @@
+package chat
+
+// The trust review in a session, from the command line to the closing line
+// (program_routes_test.go says what these are for).
+
+import (
+	"testing"
+	"time"
+
+	"github.com/rfizzle/shhh/internal/ui/trustreview"
+)
+
+// /trust reaches the review through the whole program, enter opens a file,
+// the accept key asks and the yes answers: the host is asked once and the
+// session says what it came to.
+func TestProgram_TrustOpensTheReviewAndAnswersIt(t *testing.T) {
+	var got []trustreview.Answer
+	m, _ := scriptedSession(programTurn{text: "nobody asked the model"})
+	r := paneReading(t)
+	m.start = &StartInfo{Trust: Trust{ReviewPane: func() TrustReview {
+		return TrustReview{Screen: trustreview.New(r), Answer: func(a trustreview.Answer) string {
+			got = append(got, a)
+			return "trusted · it loads from the next session"
+		}}
+	}}}
+	tm := runProgramAt(t, m, 110, 40)
+
+	send(tm, "/trust")
+	waitForAll(t, tm, "trust review · ~/src/webapp", "[a] accept all", "[s] carry on without")
+	programPress(t, tm, "enter")
+	waitForAll(t, tm, "to the list")
+	// The screen takes no answer until it has been drawn and has settled.
+	time.Sleep(400 * time.Millisecond)
+	programPress(t, tm, "a")
+	waitForAll(t, tm, "accept 2 files in 2 kinds?")
+	programPress(t, tm, "y")
+	waitForAll(t, tm, "trusted · it loads from the next session")
+	waitForGone(t, tm, "trust review · ~/src/webapp")
+
+	frameHas(t, finalFrame(t, tm), "it loads from the next session")
+	if len(got) != 1 || got[0] != trustreview.Accept {
+		t.Fatalf("the host was asked %v", got)
+	}
+}

@@ -39,6 +39,10 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Changed
 
+- `/trust` with nothing after it opens the trust review inside a session
+  where a checkout is untrusted or held, with the same two-key accept; an
+  accept takes effect from the next session, and the line it ends on says how
+  to pick the conversation up. The start screen names `/trust` as the way in.
 - `/help` and the command palette open on ten commands a first week needs
   and one row that opens the rest (`/help all`, or `more commands` in the
   palette). Nothing is renamed or removed: every command still completes on

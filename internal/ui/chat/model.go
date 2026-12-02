@@ -269,6 +269,10 @@ const (
 	// strip (readingscreen.go). Full width, the rail hidden, esc returns
 	// from any tab, and it changes nothing.
 	stateReading
+	// stateTrustReview: the trust review is up, opened by /trust over the
+	// session (trustpane.go). Full width, the rail hidden; it takes key
+	// presses only and its answer takes effect from the next session.
+	stateTrustReview
 )
 
 // minPanelHeight is the fewest rows the bottom panel takes: what a surface

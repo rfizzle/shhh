@@ -853,7 +853,7 @@ func Programs() []Surface {
 			Name:     "the trust review",
 			Section:  "docs/interface/surfaces.md#the-trust-review",
 			Position: Takeover,
-			Reached:  "a checkout trust holds or has not answered for",
+			Reached:  "a checkout trust holds or has not answered for, and /trust in a session",
 			Bindings: TrustReview.All(),
 		},
 		{

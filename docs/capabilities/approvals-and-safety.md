@@ -1475,6 +1475,29 @@ still says what was not loaded, and `shhh trust` still shows the review. It
 is your setting and never the checkout's: a checkout that could turn its own
 review off would decide what you are shown before it loads.
 
+### The review in a session
+
+`/trust` with nothing after it opens the same review inside a running
+session, as a pane over the transcript, wherever the checkout is untrusted
+with something to review or held. It is built fresh when the pane opens, from
+the checkout as it stands, and it is offered only from the checkout's root
+and only to you: a process a session's command started is refused, as at the
+start. It does not depend on `trust.review_disabled`. Where nothing waits,
+`/trust` is what it was, and `/trust off` is unchanged. It waits for a
+finished turn, because a turn that is still running may be writing the files
+the review reads, and an accept is only taken for files that still read as
+they were shown; the other forms stay open mid-turn.
+
+The accept goes through the same check as at the start and is recorded by the
+same path, with the same two keys and the same moment of settling, and a
+paste or a click never answers it. What an accept in a session changes is the
+record, and what loads follows it from the next session: the session was put
+together when it started, and nothing is loaded into it now. The line it
+closes on says so, and says how to pick the conversation up again,
+`shhh chat --continue` or `shhh code --continue`. Carry on without records the
+decline for these exact files, as at the start, and esc closes the pane and
+remembers nothing. The model is told nothing of any of this.
+
 ### A write to what trust covers is always asked
 
 The model's writes to those same files — by the write tool, the edit tool or

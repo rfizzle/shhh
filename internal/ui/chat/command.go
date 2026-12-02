@@ -706,12 +706,16 @@ terminal   what this terminal answered when shhh asked what it can do: inline im
 			}),
 			answer: slashUI},
 		{name: "/trust",
-			slash: &slashCommand{desc: "let this checkout's skills, agent profiles and quality suites load (\"off\" withdraws it)",
-				help: `let this checkout's own skills, agent profiles, wordings and quality suites load. A clone can carry instructions, so nothing of a checkout's runs until you say so; "off" withdraws it and the next session starts without them`},
+			slash: &slashCommand{desc: "review what this checkout would load, and let it (\"off\" withdraws it)",
+				help: `opens the review of what this checkout would load — its hooks, servers, quality suites, skills, agent profiles and wordings, each marked new, changed or removed — to accept or carry on without. A clone can carry instructions, so nothing of a checkout's runs until you say so; an answer takes effect from the next session, and "off" withdraws it`},
 			// The one answer that decides whether the checkout's skills, agent
 			// profiles, quality suites and servers load at all. Like trusting a
 			// server, it lands in the next session: the prompt naming the skills
 			// and the toolset holding the gate were built when this one started.
+			// Not idleOnly: `/trust off` and the plain answer read no files and
+			// stay open mid-turn; only the review waits (openTrustReview).
+			bare: true,
+			open: bareOpen(Model.openTrust),
 			run: always(func(m Model, parts []string) (tea.Model, tea.Cmd) {
 				return m.systemNotice(m.trustCommand(parts[1:]))
 			})},

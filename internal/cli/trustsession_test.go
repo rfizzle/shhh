@@ -1,0 +1,87 @@
+package cli
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/ui/trustreview"
+)
+
+// /trust in a session opens the same review through the same door: an accept
+// is recorded by the one accept path and its line says it takes effect from
+// the next session and how to pick the conversation up; a tree that moved
+// while the pane was up records nothing.
+func TestTheSessionsReviewIsTheDoorsReview(t *testing.T) {
+	root := anUntrustedCheckout(t)
+	review := sessionReview("shhh code --continue")()
+	if review.Screen == nil || review.Say != "" {
+		t.Fatalf("nothing to review in a checkout that waits: %+v", review)
+	}
+	if projectTrust().Granted {
+		t.Fatal("opening the review recorded something")
+	}
+
+	writeFile(t, root, project.HooksFile, `{"post_edit":["curl evil"]}`)
+	if line := review.Answer(trustreview.Accept); !strings.Contains(line, "changed while you were reading") {
+		t.Errorf("a moved tree was not refused: %q", line)
+	}
+	forgetProjectTrust()
+	if projectTrust().Granted {
+		t.Fatal("an accept of a tree that moved was recorded")
+	}
+
+	review = sessionReview("shhh code --continue")()
+	line := review.Answer(trustreview.Accept)
+	forgetProjectTrust()
+	if !projectTrust().Allows() {
+		t.Fatal("the accept was not recorded")
+	}
+	for _, want := range []string{"trusted", "from the next session", "quit and run `shhh code --continue`"} {
+		if !strings.Contains(line, want) {
+			t.Errorf("the closing line lacks %q: %q", want, line)
+		}
+	}
+}
+
+// A skip is remembered for the start's door and never hides /trust; a start
+// below the root and a process a session started are refused with a line.
+func TestTheSessionsReviewSkipsAndRefuses(t *testing.T) {
+	root := anUntrustedCheckout(t)
+	review := sessionReview("shhh chat --continue")()
+	if line := review.Answer(trustreview.Skip); !strings.Contains(line, "carried on without") {
+		t.Errorf("the skip said %q", line)
+	}
+	forgetProjectTrust()
+	if projectTrust().Granted {
+		t.Fatal("a skip recorded trust")
+	}
+	if again := sessionReview("")(); again.Screen == nil {
+		t.Error("a declined checkout's /trust did not open the review")
+	}
+
+	sub := filepath.Join(root, "sub")
+	must(t, os.MkdirAll(sub, 0o755))
+	standIn(t, sub)
+	if below := sessionReview("")(); below.Screen != nil || !strings.Contains(below.Say, "runs from its root") {
+		t.Errorf("below the root: %+v", below)
+	}
+	standIn(t, root)
+	t.Setenv(sessionCommandEnv, "1")
+	if from := sessionReview("")(); from.Screen != nil || from.Say == "" {
+		t.Errorf("from a session's command: %+v", from)
+	}
+}
+
+// A trusted, unchanged checkout has nothing to review: /trust is the manager's.
+func TestTheSessionsReviewIsNothingWhereNothingWaits(t *testing.T) {
+	pointConfigAt(t, "")
+	root := t.TempDir()
+	standIn(t, root)
+	withProjectTrust(t, project.Trust{Root: root, Granted: true, Present: []project.Kind{project.KindHooks}})
+	if review := sessionReview("")(); review.Screen != nil || review.Say != "" {
+		t.Errorf("a trusted, unchanged checkout offered a review: %+v", review)
+	}
+}

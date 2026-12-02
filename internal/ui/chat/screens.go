@@ -168,6 +168,15 @@ func chatScreens() []screenSpec {
 				hint:          (Model).renderEditPaneHint,
 				answer:        (*Model).answerEditPane,
 			}},
+		// The trust review, opened by a bare /trust where something waits
+		// (trustpane.go). It answers through the host that built it and takes
+		// the keyboard whole.
+		{state: stateTrustReview, command: "/trust", surface: keys.NoSurface, place: placePane, held: true,
+			draw: func(m Model, width, height int) []string { return m.trustReviewLines(width, height) },
+			row: mode{
+				hint: (Model).renderTrustReviewHint,
+				keys: (Model).updateTrustReview,
+			}},
 		// The profile drafter is a flow rather than a reading and needs the
 		// room for the same reason the readings do: the draft it ends on is a
 		// whole file. The manager's own row opens it, not a command.

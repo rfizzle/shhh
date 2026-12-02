@@ -3411,6 +3411,14 @@ a moment has passed, so a prompt typed as shhh starts answers nothing.
 It is shown at a session's start, before the session is put together, and by
 `shhh trust` in a terminal
 ([approvals-and-safety.md](../capabilities/approvals-and-safety.md#the-review-before-the-session)).
+In a running session `/trust` opens it as a pane, in the same rows and with
+the same keys, where there is something to review and no turn is running
+([approvals-and-safety.md](../capabilities/approvals-and-safety.md#the-review-in-a-session)).
+The pane leaves a one-word hint where the draft was, takes key presses only,
+and closes on the answer with one line in the transcript: an accept says it
+takes effect from the next session and names the command that picks the
+conversation up; carry on without says it was remembered; esc says nothing.
+The start screen's trust row names `/trust` as the way in.
 Only key presses reach it: a key typed before it was drawn, a paste and a
 mouse event are dropped, and the interrupt leaves it as esc does. A review
 that cannot be drawn — a terminal smaller than 60 by 16, or a reading that

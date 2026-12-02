@@ -70,6 +70,8 @@ func TestOverlayPlacements(t *testing.T) {
 		stateConfig:     placePane,
 		stateEditor:     placePane,
 
+		stateTrustReview: placePane,
+
 		stateRetryWait: placeNone,
 		stateModelList: placeNone,
 	}
@@ -282,10 +284,11 @@ func TestOverlayPaneScreensKeepTheirRows(t *testing.T) {
 		{stateBacklog, "/todo", components.RailTodo},
 		{stateConfig, "/config", ""},
 		{stateEditor, "/edit", ""},
+		{stateTrustReview, "/trust", ""},
 	}
 	overlays()
-	if len(overlayTable) != 44 {
-		t.Errorf("the register has %d rows, want 44", len(overlayTable))
+	if len(overlayTable) != 45 {
+		t.Errorf("the register has %d rows, want 45", len(overlayTable))
 	}
 	for _, w := range want {
 		o := overlayFor(w.s)

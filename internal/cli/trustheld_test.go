@@ -250,7 +250,7 @@ func TestAYesOnTheCardAcceptsWhatItShowed(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = db.Close()
-	ct := chatTrust(nil)
+	ct := chatTrust(nil, "")
 	suites := filepath.Join(root, filepath.FromSlash(quality.ConfigRelPath))
 	if accepts, others := ct.CardAccepts(suites); !accepts || others {
 		t.Fatalf("an unchanged checkout's card: accepts %v, others %v", accepts, others)

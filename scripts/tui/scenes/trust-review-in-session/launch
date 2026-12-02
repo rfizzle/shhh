@@ -1,0 +1,4 @@
+# The person trusts the checkout and a pull rewrites its suite. The harness
+# leaves the door's review off in this scene (no trust-review file), so the
+# session starts held and /trust is the way into the review.
+$SHHH_BIN trust --yes && printf '{"suites":{"default":{"checks":[{"name":"test","exe":"./checks/unit.sh"},{"name":"vet","exe":"./checks/vet.sh"}]}}}\n' > .shhh/quality.json && $SHHH_BIN code

@@ -183,8 +183,8 @@ func TestTheReviewRunsOnlyFromTheCheckoutsRoot(t *testing.T) {
 	}
 	// The line said on stderr is under the chat's screen once it is up, so
 	// the start screen's trust row carries it.
-	if reviewSaid.Value != "not shown here" || !strings.Contains(chatTrust(nil).Review.Detail, "checkout's root") {
-		t.Errorf("the start screen is not told where the review runs: %+v", chatTrust(nil).Review)
+	if reviewSaid.Value != "not shown here" || !strings.Contains(chatTrust(nil, "").Review.Detail, "checkout's root") {
+		t.Errorf("the start screen is not told where the review runs: %+v", chatTrust(nil, "").Review)
 	}
 }
 

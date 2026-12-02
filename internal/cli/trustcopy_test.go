@@ -222,7 +222,7 @@ func TestTheOwnSettingsWriteMovesOnlyItsFilesCopy(t *testing.T) {
 func TestAYesOnTheCardKeepsWhatItShowed(t *testing.T) {
 	root := trustedRoot(t, map[string]string{quality.ConfigRelPath: trustedSuites, project.HooksFile: `{}`})
 	readingAt(t, root)
-	ct := chatTrust(nil)
+	ct := chatTrust(nil, "")
 	suites := filepath.Join(root, filepath.FromSlash(quality.ConfigRelPath))
 	shown := []byte(`{"suites":{"default":{"checks":[{"name":"t","exe":"./checks/all.sh"}]}}}`)
 	ct.AcceptWrite(suites, shown, func() { writeFile(t, root, quality.ConfigRelPath, string(shown)) })

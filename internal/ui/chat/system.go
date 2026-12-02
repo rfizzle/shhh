@@ -109,6 +109,11 @@ func (m Model) updateSystem(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 		return m, nil, true
 
 	case tea.PasteMsg:
+		// The trust review is answered by a key press and nothing a terminal
+		// can type for the person, so a paste would be one key it never was.
+		if m.state == stateTrustReview {
+			return m, nil, true
+		}
 		// A file dragged into the terminal arrives as a bracketed paste of
 		// its path. When it points at an image or a document, attaching it
 		// is the only thing the gesture can have meant; everything

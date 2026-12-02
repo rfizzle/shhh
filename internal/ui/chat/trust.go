@@ -48,6 +48,10 @@ type Trust struct {
 	Review components.StartNote
 	// Manage backs the /trust slash command.
 	Manage func(args []string) string
+	// ReviewPane is the trust review as /trust opens it, built from the checkout
+	// as it stands when it is asked; the zero value is nothing to review, and
+	// /trust is Manage's. See trustpane.go.
+	ReviewPane func() TrustReview
 	// Granted is the answer itself: the checkout was trusted and the answer
 	// has not been withdrawn. Withheld is the list a reader is shown and is
 	// empty both for a trusted checkout and for one that declares nothing,

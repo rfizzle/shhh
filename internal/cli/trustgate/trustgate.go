@@ -79,16 +79,44 @@ func (d Door) Review(t project.Trust, honourDecline bool) (done bool, err error)
 	if err == nil {
 		var answer trustreview.Answer
 		answer, err = d.Show(trustreview.New(reading))
-		switch {
-		case err != nil:
-		case answer == trustreview.Accept:
-			err = d.Accept(reading)
-			return err == nil, NotRun(err)
-		case answer == trustreview.Skip:
-			err = d.decline(reading)
+		if err == nil {
+			return d.Answered(reading, answer)
 		}
 	}
 	return false, NotRun(err)
+}
+
+// Answered acts on one answer to reading: an accept goes to Accept, a skip
+// remembers the decline, and anything else records nothing. It is the one
+// place an answer becomes a write, for the door and for a running session.
+func (d Door) Answered(reading trustreview.Reading, answer trustreview.Answer) (done bool, err error) {
+	switch answer {
+	case trustreview.Accept:
+		err = d.Accept(reading)
+		return err == nil, NotRun(err)
+	case trustreview.Skip:
+		err = d.decline(reading)
+	}
+	return false, NotRun(err)
+}
+
+// Pane is the review of t built fresh for a running session to show in a
+// pane of its own, with the answer to carry out when the pane is answered:
+// the same Answered the door uses, so an accept passes the same check and
+// goes through the same recording. A decline already remembered is not
+// honoured: the person asked to see it.
+func (d Door) Pane(t project.Trust) (*trustreview.Screen, func(trustreview.Answer) (bool, error), error) {
+	db, err := d.Open()
+	if err != nil {
+		return nil, nil, NotRun(err)
+	}
+	kept, _ := db.TrustedFiles(t.Root)
+	_ = db.Close()
+	reading, err := Reading(d.Build, t, kept)
+	if err != nil {
+		return nil, nil, NotRun(err)
+	}
+	return trustreview.New(reading), func(a trustreview.Answer) (bool, error) { return d.Answered(reading, a) }, nil
 }
 
 // decline remembers that the person carried on without the checkout as the

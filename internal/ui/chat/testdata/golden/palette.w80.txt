@@ -52,7 +52,7 @@
 │   /steps                  the session's own working list, each step bes… │
 │   /status                 where the session is, and whether it is still… │
 │   /sessions               the sessions running on this machine, and whe… │
-│   /trust                  let this checkout's skills, agent profiles an… │
+│   /trust                  review what this checkout would load, and let… │
 │   /ui                     screen density and monochrome mode             │
 │   /sandbox                containment status and container sandboxes     │
 │   /safety                 everything this session may do, and what fenc… │
@@ -126,7 +126,7 @@
 ␛[38;5;245m│␛[m   ␛[38;5;252m/steps␛[m                  ␛[38;5;245mthe session's own working list, each step bes…␛[m ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m   ␛[38;5;252m/status␛[m                 ␛[38;5;245mwhere the session is, and whether it is still…␛[m ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m   ␛[38;5;252m/sessions␛[m               ␛[38;5;245mthe sessions running on this machine, and whe…␛[m ␛[38;5;245m│␛[m
-␛[38;5;245m│␛[m   ␛[38;5;252m/trust␛[m                  ␛[38;5;245mlet this checkout's skills, agent profiles an…␛[m ␛[38;5;245m│␛[m
+␛[38;5;245m│␛[m   ␛[38;5;252m/trust␛[m                  ␛[38;5;245mreview what this checkout would load, and let…␛[m ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m   ␛[38;5;252m/ui␛[m                     ␛[38;5;245mscreen density and monochrome mode␛[m             ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m   ␛[38;5;252m/sandbox␛[m                ␛[38;5;245mcontainment status and container sandboxes␛[m     ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m   ␛[38;5;252m/safety␛[m                 ␛[38;5;245meverything this session may do, and what fenc…␛[m ␛[38;5;245m│␛[m
