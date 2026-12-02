@@ -19,25 +19,24 @@ import (
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
-// openAlerts puts the screen up. It is built once per opening, like the turns
-// screen: what it draws is the session as it stood when the reader asked.
-// Unlike the other screens it opens over a session that has broken nothing,
-// because "nothing is broken" is itself the answer the reader asked for.
-func (m Model) openAlerts() (tea.Model, tea.Cmd) {
+// alertsTab builds the reading's alerts tab. It is built once per opening,
+// like the turns tab: what it draws is the session as it stood when the
+// reader asked. Unlike the other tabs it opens over a session that has broken
+// nothing, because "nothing is broken" is itself the answer the reader asked
+// for.
+func (m Model) alertsTab() (any, string) {
 	screen := m.alertsScreenData()
-	m.screens = m.screens.with(stateAlerts, &screen)
-	m.enterSurface(stateAlerts)
-	return m, nil
+	return &screen, ""
 }
 
-// updateAlerts routes keys while the screen is up. `[enter]` on a run whose
-// output was kept opens it in the full-screen viewer, which comes back here
-// rather than to the prompt, the way the sources screen's page does: the
+// updateAlerts routes keys while the tab is in front. `[enter]` on a run
+// whose output was kept opens it in the full-screen viewer, which comes back
+// here rather than to the prompt, the way the sources tab's page does: the
 // reader is walking an alert's runs, and a look at one is not leaving them.
 func (m Model) updateAlerts(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	screen := m.screens.alerts()
 	if screen == nil {
-		return m.closeAlertsScreen()
+		return m.closeReading()
 	}
 	screen.Notice = ""
 	done, result := screen.Update(msg)
@@ -47,7 +46,7 @@ func (m Model) updateAlerts(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	if result.Open {
 		return m.openAlertOutput(result)
 	}
-	return m.closeAlertsScreen()
+	return m.closeReading()
 }
 
 // openAlertOutput takes a run's kept output full screen, under the bound the
@@ -63,22 +62,7 @@ func (m Model) openAlertOutput(result components.AlertsResult) (tea.Model, tea.C
 	return m.openOutputFull(&components.OutputView{
 		Title: "$ " + result.Line,
 		Lines: strings.Split(strings.TrimRight(text, "\n"), "\n"),
-	}, noOutputEntry, stateAlerts)
-}
-
-// closeAlertsScreen hands the screen back to the turn, the way its own esc
-// does and the way the rail cell that opened it does.
-func (m Model) closeAlertsScreen() (tea.Model, tea.Cmd) {
-	m.screens = m.screens.without(stateAlerts)
-	m.leaveSurface()
-	m.syncViewport()
-	return m, nil
-}
-
-// renderAlertsHint is the one line the screen leaves where the draft box was:
-// the way out and nothing else, the way the turns screen's does.
-func (m Model) renderAlertsHint() []hintSeg {
-	return paneHint("alerts")
+	}, noOutputEntry, stateReading)
 }
 
 // alertsScreenData builds the screen from the walk: standing episodes first,

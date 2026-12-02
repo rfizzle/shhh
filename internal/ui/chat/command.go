@@ -906,7 +906,7 @@ default [level]   show or persist the level new sessions start on (provider.reas
 			slash: &slashCommand{desc: "every command this session broke, standing and superseded, each run a key away",
 				help: `every alert the session has had on one screen, standing first and then superseded, newest first: the command, its last outcome, its runs, the turn it first broke in and what answered it — a clean run or the quality gate passing, with the turn. [enter] shows each run: its turn, how it ended, how long it took and the evidence id its output was kept under where it was cut. It reads the rail's own alerts and changes nothing`},
 			bare: true,
-			open: bareOpen(Model.openAlerts)},
+			open: openReading(tabAlerts)},
 		// The session's whole working list, each step beside what the
 		// transcript recorded for it. It reads and changes nothing, so it
 		// is not idleOnly: mid-turn is when somebody asks where the agent

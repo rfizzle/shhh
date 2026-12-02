@@ -131,7 +131,7 @@ func TestAlertsScreen_OpensLeavesAndKeepsTheDraft(t *testing.T) {
 	m.input.SetValue("half a sentence")
 	next, _ := m.runCommand("/alerts", "/alerts")
 	m = next.(Model)
-	if m.state != stateAlerts || m.screens.alerts() == nil || !m.inspectorHidden() {
+	if !onTab(m, tabAlerts) || m.screens.alerts() == nil || !m.inspectorHidden() {
 		t.Fatalf("/alerts should put the screen up over the rail, state %d", m.state)
 	}
 	next, _ = m.updateAlerts(tea.KeyPressMsg{Code: tea.KeyEnter})
@@ -139,12 +139,12 @@ func TestAlertsScreen_OpensLeavesAndKeepsTheDraft(t *testing.T) {
 	if !m.screens.alerts().Open {
 		t.Fatal("enter should show the episode's runs")
 	}
-	if view := stripANSI(strings.Join(overlays()[stateAlerts].lines(m, 160, 40), "\n")); !strings.Contains(view, "each run") {
+	if view := stripANSI(strings.Join(overlays()[stateReading].lines(m, 160, 40), "\n")); !strings.Contains(view, "each run") {
 		t.Errorf("the open episode does not draw its runs:\n%s", view)
 	}
 	next, _ = m.updateAlerts(tea.KeyPressMsg{Code: tea.KeyEscape})
 	m = next.(Model)
-	if m.state == stateAlerts || m.screens.alerts() != nil {
+	if m.state == stateReading || m.screens.alerts() != nil {
 		t.Fatalf("esc should leave the screen, state %d", m.state)
 	}
 	if got := m.input.Value(); got != "half a sentence" {
@@ -157,12 +157,12 @@ func TestAlertsScreen_OpensLeavesAndKeepsTheDraft(t *testing.T) {
 func TestAlertsScreen_NothingBrokenOpensOnASentence(t *testing.T) {
 	m := inspectorModel(t, 160, 50)
 	m.transcript = nil
-	next, _ := m.openAlerts()
+	next, _ := m.openReadingTab(tabAlerts)
 	m = next.(Model)
-	if m.state != stateAlerts {
+	if !onTab(m, tabAlerts) {
 		t.Fatalf("/alerts over a clean session should still open, state %d", m.state)
 	}
-	view := stripANSI(strings.Join(overlays()[stateAlerts].lines(m, 160, 40), "\n"))
+	view := stripANSI(strings.Join(overlays()[stateReading].lines(m, 160, 40), "\n"))
 	if !strings.Contains(view, "nothing this session ran has come back broken") {
 		t.Errorf("the empty screen:\n%s", view)
 	}
@@ -199,7 +199,7 @@ func TestAlertsScreen_EnterOnAKeptRunOpensItsOutputAndComesBack(t *testing.T) {
 	m = alertsPress(t, m, tea.KeyDown)  // the episode the gate answered
 	m = alertsPress(t, m, tea.KeyEnter) // its runs
 	m = alertsPress(t, m, tea.KeyEnter) // the first, whose output was reduced
-	if m.state != stateOutputFull || m.fullOutput == nil || m.outputReturn != stateAlerts {
+	if m.state != stateOutputFull || m.fullOutput == nil || m.outputReturn != stateReading {
 		t.Fatalf("enter on a kept run should open its output over the screen: state %d, return %d", m.state, m.outputReturn)
 	}
 	view := stripANSI(strings.Join(overlays()[stateOutputFull].lines(m, 160, 40), "\n"))
@@ -212,7 +212,7 @@ func TestAlertsScreen_EnterOnAKeptRunOpensItsOutputAndComesBack(t *testing.T) {
 		t.Errorf("the viewer should say where esc goes: %q", hint)
 	}
 	m = alertsPress(t, m, tea.KeyEscape)
-	if m.state != stateAlerts || m.screens.alerts() == nil || !m.screens.alerts().Open {
+	if !onTab(m, tabAlerts) || m.screens.alerts() == nil || !m.screens.alerts().Open {
 		t.Fatalf("esc should come back to the screen with the runs out, state %d", m.state)
 	}
 }
@@ -227,7 +227,7 @@ func TestAlertsScreen_ARunWithNothingToOpenSaysSo(t *testing.T) {
 	m = alertsPress(t, m, tea.KeyEnter)
 	m = alertsPress(t, m, tea.KeyDown) // the trimmed run, purged since
 	m = alertsPress(t, m, tea.KeyEnter)
-	if m.state != stateAlerts {
+	if !onTab(m, tabAlerts) {
 		t.Fatalf("a purged entry should open nothing, state %d", m.state)
 	}
 	if got := m.screens.alerts().Notice; !strings.Contains(got, "ev-fedcba9876543210 is no longer in the evidence store") {
@@ -237,10 +237,10 @@ func TestAlertsScreen_ARunWithNothingToOpenSaysSo(t *testing.T) {
 	m = alertsPress(t, m, tea.KeyUp) // back to the standing episode, whose run was never cut
 	m = alertsPress(t, m, tea.KeyEnter)
 	m = alertsPress(t, m, tea.KeyEnter)
-	if m.state != stateAlerts {
+	if !onTab(m, tabAlerts) {
 		t.Fatalf("a run nothing was kept of should open nothing, state %d", m.state)
 	}
-	if view := stripANSI(strings.Join(overlays()[stateAlerts].lines(m, 160, 40), "\n")); !strings.Contains(view, "never cut, so nothing was kept") {
+	if view := stripANSI(strings.Join(overlays()[stateReading].lines(m, 160, 40), "\n")); !strings.Contains(view, "never cut, so nothing was kept") {
 		t.Errorf("a run nothing was kept of did not say so:\n%s", view)
 	}
 }

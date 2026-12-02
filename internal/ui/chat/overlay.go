@@ -278,7 +278,7 @@ func (h heldScreens) turns() *components.TurnsScreen {
 }
 
 func (h heldScreens) alerts() *components.AlertsScreen {
-	return heldAs[components.AlertsScreen](h, stateAlerts)
+	return heldTab[components.AlertsScreen](h, tabAlerts)
 }
 
 func (h heldScreens) flakes() *components.FlakesScreen {

@@ -129,13 +129,6 @@ func readingsShowing(m Model) any {
 	return m.screens.readings()
 }
 
-func alertsShowing(m Model) any {
-	if m.state != stateAlerts || m.screens.alerts() == nil {
-		return nil
-	}
-	return m.screens.alerts()
-}
-
 func backlogShowing(m Model) any {
 	if m.state != stateBacklog || m.screens.backlog() == nil {
 		return nil

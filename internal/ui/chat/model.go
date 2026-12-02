@@ -244,11 +244,6 @@ const (
 	// one to pull back into the draft or cancel (msgqueue.go). It borrows the
 	// bottom panel, so the turn keeps running and delivering under it.
 	stateQueue
-	// stateAlerts: the alerts screen is up — every alert the session has
-	// had, standing and superseded, each with the runs behind it. A takeover
-	// like the turns screen: full width, the rail hidden, esc returns, and it
-	// changes nothing (alerts.go).
-	stateAlerts
 	// stateSetup: the card offering to install what the checkout's
 	// toolchain declaration names is up (toolchain.go). A takeover like the
 	// scaffold card, because the reader asked for it — from the start

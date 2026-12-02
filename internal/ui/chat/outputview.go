@@ -178,10 +178,12 @@ func (m Model) renderOutputFullHint() []hintSeg {
 		label = segAs(keys.Output.Back, components.EscWaits)
 	case stateQuestion:
 		label = segAs(keys.Output.Back, components.EscWaits)
-	case stateAlerts:
-		// A run's kept output, opened from the alerts screen, goes back to
-		// its runs rather than to the prompt the screen itself goes back to.
-		label = segAs(keys.Output.Back, components.EscBack)
+	case stateReading:
+		// A run's kept output, opened from the alerts tab, goes back to its
+		// runs rather than to the prompt the reading itself goes back to.
+		if r := m.screens.reading(); r != nil && r.at == tabAlerts {
+			label = segAs(keys.Output.Back, components.EscBack)
+		}
 	}
 	return []hintSeg{label}
 }
