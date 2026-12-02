@@ -46,8 +46,8 @@ type Scaffold struct {
 // scaffoldOffered reports whether the start screen should spend its third
 // row on the offer: a wired session, a checkout that could take it, and no
 // refusal already on record.
-func (m Model) scaffoldOffered() bool {
-	return m.scaffold.Write != nil && m.scaffold.Offer
+func (c firstContact) scaffoldOffered() bool {
+	return c.scaffold.Write != nil && c.scaffold.Offer
 }
 
 // scaffoldCommand is /init: the card, or the reason there is none.
@@ -132,10 +132,10 @@ func (m *Model) answerScaffold(msg tea.KeyPressMsg) (bool, overlayAction) {
 // declineScaffold answers the offer for good. The refusal is recorded before
 // it is reported, and a store that would not take it says so: the reader has
 // been told the offer will not come back.
-func (m *Model) declineScaffold() string {
-	m.scaffold.Offer = false
-	if m.scaffold.Decline != nil {
-		if err := m.scaffold.Decline(); err != nil {
+func (c *firstContact) declineScaffold() string {
+	c.scaffold.Offer = false
+	if c.scaffold.Decline != nil {
+		if err := c.scaffold.Decline(); err != nil {
 			return "nothing written. The refusal could not be remembered: " + err.Error()
 		}
 	}
@@ -144,12 +144,12 @@ func (m *Model) declineScaffold() string {
 }
 
 // writeScaffold takes the offer.
-func (m *Model) writeScaffold() string {
-	path, err := m.scaffold.Write()
+func (c *firstContact) writeScaffold() string {
+	path, err := c.scaffold.Write()
 	if err != nil {
 		return "Could not scaffold this project: " + err.Error()
 	}
-	m.scaffold.Offer = false
+	c.scaffold.Offer = false
 	return "wrote " + path + ". Describe this project's tooling and conventions in it; " +
 		"it is read into the system prompt from the next session on."
 }

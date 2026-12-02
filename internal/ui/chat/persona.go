@@ -193,8 +193,8 @@ type personaSave struct {
 
 // personaDrafting reports a drafting turn in flight, which is what keeps the
 // tick chain running while the wait is on screen (spin.go).
-func (m Model) personaDrafting() bool {
-	return m.persona != nil && m.persona.drafting
+func (c firstContact) personaDrafting() bool {
+	return c.persona != nil && c.persona.drafting
 }
 
 // startPersona opens the surface. With a brief already typed it goes
@@ -657,10 +657,10 @@ func (f *personaFlow) undoSection(name string) bool {
 
 // askPersonaQuestion puts the question the flow is standing on onto the
 // surface, with text already in the field when the person stepped back to it.
-func (m Model) askPersonaQuestion(text string) {
-	f := m.persona
-	m.personaScreen.AskQuestion(f.questions[f.at], f.at+1, len(f.questions))
-	m.personaScreen.SetText(text)
+func (c firstContact) askPersonaQuestion(text string) {
+	f := c.persona
+	c.personaScreen.AskQuestion(f.questions[f.at], f.at+1, len(f.questions))
+	c.personaScreen.SetText(text)
 }
 
 // openPersonaCard puts the draft on the surface above the decision: its

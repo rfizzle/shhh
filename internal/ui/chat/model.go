@@ -1320,11 +1320,9 @@ type Model struct {
 	// and whatever outranks the default, are the wiring's.
 	effort        effort.Level
 	effortDefault string
-	// First contact: what the session already knew about the
-	// checkout when it opened, which suggestion the pointer is on, and
-	// whether the screen has been spent — a session that has said something
-	// to the model is not new again just because /clear emptied it.
-	start *StartInfo
+	// The start screen, the persona interview and the scaffold offer
+	// (firstcontact.go).
+	firstContact
 
 	// notesSeen is the highest note number the reader has had on the notes
 	// screen: what a turn closes by calling unread is what a delegate wrote
@@ -1335,22 +1333,13 @@ type Model struct {
 	// screen is opened. That is the reading rather than a gap: "unread" is a
 	// promise that the reader has had these notes in front of them, and the
 	// only surface that can make it is the one this session drew.
-	notesSeen     int64
-	persona       *personaFlow
-	personaScreen *components.ProfileScreen
-	startFocus    int
-	startSpent    bool
-	// startOffers is the start screen's reading at open (startoffers.go).
-	startOffers startOffersState
+	notesSeen int64
 	// patterns is /patterns: the proposals made from what repeats, the
 	// reading out for one, and its card (patterns.go).
 	patterns patternsState
 	// handoff is /handoff: the writing in flight, the draft on its card, and
 	// the handoff this sitting kept (handoff.go).
 	handoff handoffState
-	// scaffold is the project-scaffolding offer and the write behind it
-	// (scaffold.go).
-	scaffold Scaffold
 	// Recovery from a provider failure: the provider the session resolved
 	// to, and the masked key prompt [k] opens. The two hooks a failure row's
 	// keys need are the wiring's; a hook left nil is a key the row does not

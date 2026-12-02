@@ -119,10 +119,10 @@ func (m Model) writtenStartOffers() []sidejobs.StartOffer {
 }
 
 // stopStartOffers cancels a reading still out.
-func (m *Model) stopStartOffers() {
-	if m.startOffers.cancel != nil {
-		m.startOffers.cancel()
-		m.startOffers.cancel = nil
+func (c *firstContact) stopStartOffers() {
+	if c.startOffers.cancel != nil {
+		c.startOffers.cancel()
+		c.startOffers.cancel = nil
 	}
 }
 
