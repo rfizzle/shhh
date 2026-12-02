@@ -1,0 +1,74 @@
+# Changelog
+
+Every release is listed here, newest first, in terms of what changes for the
+person using shhh. Sections follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Releases before v0.23.6 are in the GitHub release notes.
+
+## Unreleased
+
+### Added
+
+- Sign in with a ChatGPT plan: `shhh providers login chatgpt` opens the
+  browser on a loopback address, keeps the sign-in fresh, and
+  `shhh providers logout chatgpt` revokes it. The first-run card and an
+  authentication failure offer Continue with ChatGPT beside the key, the
+  header says ChatGPT plan while it pays, and spend counts plan requests
+  without pricing them. `/logout chatgpt` signs out inside a session.
+- A flow (a backlog run, a grooming reading, a sprint plan) runs under its own
+  permission policy and no longer changes the session's mode and puts it
+  back. A read-only or plan session refuses a run whose steps write.
+- The in-process readers refuse a path under the sandbox's fixed deny mask and
+  under the person's own extra deny list, in every mode, and a write or edit
+  preview under the mask is refused too.
+- The evaluation suite can run a case as a scripted person, grades declared
+  assertions on the session's event stream, measures chat and one-shot
+  commands as well as code runs, and takes `--fail-on-regression` to fail a
+  pipeline on a baseline regression.
+
+### Changed
+
+- Esc has one of three spellings on every screen. The acts that were on esc
+  moved off it, and esc asks before it drops a draft. A retrying turn stops
+  with ctrl+c, and the foot says so.
+- Every state is drawn from one table of glyph, colour and word, and each glyph
+  has one meaning.
+- Help output follows the terminal's light or dark ground.
+- The README puts install and use before the feature tour.
+- A baseline row records which version of its case it measured, and a baseline
+  refresh that could not measure a case is refused.
+
+### Fixed
+
+- A turn the person starts while a run fans out (a skill, a compaction or an
+  MCP prompt) is judged under the session's mode, not the run's policy.
+- A cancelled container command on macOS stops when its input closes, instead
+  of running until the second exec.
+- A gateway filter's empty reply, or a reply with no text and no tool call, is
+  read as a refusal by the approval classifier: one request, no retry, and
+  auto mode asks.
+- Scoped quality checks keep the changed files when the workspace is reached
+  through a symlink, such as a macOS temporary directory.
+- A profile named like a built-in provider is refused with the collision named,
+  instead of replacing the provider.
+- The plan's allowance is never priced, in a child session or after a switch
+  of provider.
+- A card drops its right column before it clips a word,
+  and stacked rows are counted by the lines they draw.
+
+### Security
+
+- The file tools and the language-server tools refuse a model-named path into
+  shhh's own credential and configuration files, including through a hard link
+  and through the write tools.
+- The ChatGPT sign-in token is hidden from every session's output, and a
+  rotated token is kept when a write fails.
+- Dependencies moved past reachable advisories: golang.org/x/net, x/crypto,
+  x/sys, x/mod and gorilla/websocket.
+
+## v0.23.6 - 2026-10-12
+
+### Fixed
+
+- The macOS release waits at most 20 minutes for the notarization verdict.
+  Apple rejects authentication tokens that live longer, so the earlier
+  45-minute bound failed the release at once.
