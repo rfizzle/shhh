@@ -39,7 +39,7 @@ jobs:
               fi
             else
               if [ "$(jq '[.[] | select(.status == "completed" and .conclusion == "success")] | length' <<<"$runs")" -gt 0 ]; then
-                echo "CI is green for $SHA"
+                jq -r '[.[] | select(.status == "completed" and .conclusion == "success")][0] | "CI is green for '"$SHA"': checked run \(.databaseId) \(.url)"' <<<"$runs"
                 exit 0
               fi
               if [ "$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")" -eq 0 ]; then
