@@ -31,6 +31,18 @@ func TestDocumentValidate_Shapes(t *testing.T) {
 		{"sources without one", Document{Title: "t", Blocks: []Block{{Type: BlockSources}}}, "at least one {url}"},
 		{"source without a url", Document{Title: "t", Blocks: []Block{{Type: BlockSources, Sources: []Source{{Title: "x"}}}}}, "source 1 has no url"},
 		{"deep tree", Document{Title: "t", Blocks: []Block{{Type: BlockTree, Tree: []TreeItem{{Label: "x", Depth: 40}}}}}, "outside 0–12"},
+		{"stats without one", Document{Title: "t", Blocks: []Block{{Type: BlockStats}}}, "stats requires at least one"},
+		{"a stat without a value", Document{Title: "t", Blocks: []Block{{Type: BlockStats, Stats: []Stat{{Label: "runs"}}}}}, "every stat needs a label and a value"},
+		{"table without rows", Document{Title: "t", Blocks: []Block{{Type: BlockTable, Columns: []string{"a"}}}}, "table requires columns and rows"},
+		{"too many rows", Document{Title: "t", Blocks: []Block{{Type: BlockTable, Columns: []string{"a"}, Rows: make([][]string, MaxTableRows+1)}}}, "a table holds"},
+		{"series without values", Document{Title: "t", Blocks: []Block{{Type: BlockBarChart, Series: []Series{{}}}}}, "series 1 has no values"},
+		{"too many points", Document{Title: "t", Blocks: []Block{{Type: BlockLineChart, Series: []Series{{Values: make([]float64, MaxPoints+1)}}}}}, "a chart holds"},
+		{"blank diff", Document{Title: "t", Blocks: []Block{{Type: BlockDiff, Diff: " \n"}}}, "diff requires unified diff text"},
+		{"tree without items", Document{Title: "t", Blocks: []Block{{Type: BlockTree}}}, "tree requires at least one item"},
+		{"too many tree items", Document{Title: "t", Blocks: []Block{{Type: BlockTree, Tree: make([]TreeItem, MaxTreeItems+1)}}}, "a tree holds"},
+		{"an unlabelled tree item", Document{Title: "t", Blocks: []Block{{Type: BlockTree, Tree: []TreeItem{{Label: " "}}}}}, "tree item 1 has no label"},
+		{"blank prose", Document{Title: "t", Blocks: []Block{{Type: BlockProse, Text: " "}}}, "prose requires text"},
+		{"too many sources", Document{Title: "t", Blocks: []Block{{Type: BlockSources, Sources: make([]Source, MaxSources+1)}}}, "a page lists"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
