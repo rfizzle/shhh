@@ -118,10 +118,9 @@ notarize:
 checksum:
   name_template: "checksums.txt"
 
+# The release notes are CHANGELOG.md's section for the tag, extracted by
+# scripts/changelognotes and passed with --release-notes (release.yml), which
+# makes goreleaser skip its own generation. Disabled so a run without the flag
+# does not publish commit subjects as notes.
 changelog:
-  sort: asc
-  filters:
-    exclude:
-      - "^docs:"
-      - "^test:"
-      - "^chore:"
+  disable: true

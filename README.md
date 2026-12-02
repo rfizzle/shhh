@@ -198,6 +198,14 @@ $ make test vet lint fmt-check docs-check   # the quality gate
 $ make ci                                   # the gate, a cross-platform vet, the host-list age check and the driven TUI scenes
 ```
 
+### Releasing
+
+Before tagging, move the `## Unreleased` section of `CHANGELOG.md` under a
+dated version heading (`## v0.24.0 - 2026-11-01`) and add a fresh empty
+Unreleased above it. The release workflow publishes that section as the
+release notes (`scripts/changelognotes` extracts it) and fails, naming the
+heading, when the tag has none.
+
 ## License
 
 [MIT](LICENSE)
