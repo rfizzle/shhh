@@ -45,10 +45,6 @@ linters:
       - linters: [gocognit, nestif]
         path: _test\.go$
       # Cognitive complexity over 50, one rule per function.
-      # The eval command: flag validation and the run inline in one constructor.
-      - linters: [gocognit]
-        path: ^internal/cli/eval\.go$
-        text: 'func `newEvalCmd`'
       # The /todo subcommands: every verb carried out in one switch.
       - linters: [gocognit]
         path: ^internal/cli/todo\.go$

@@ -39,15 +39,23 @@ const DefaultSuiteDir = "evals"
 // bad attempt ends is by being stopped.
 const defaultEvalTimeout = 15 * time.Minute
 
+// evalFlags is what `shhh eval`'s flags hold, so the run can be a function of
+// them and not a closure over a dozen variables.
+type evalFlags struct {
+	flags               resolve.Opts
+	repeat              int
+	timeout             time.Duration
+	only                []string
+	baselinePath        string
+	comparePath         string
+	refresh             bool
+	failOnRegression    bool
+	classifierBackend   string
+	classifierThreshold int
+}
+
 func newEvalCmd() *cobra.Command {
-	var flags resolve.Opts
-	var repeat int
-	var timeout time.Duration
-	var only []string
-	var baselinePath, comparePath string
-	var refresh, failOnRegression bool
-	var classifierBackend string
-	var classifierThreshold int
+	var f evalFlags
 
 	cmd := &cobra.Command{
 		Use:   "eval [suite]",
@@ -70,240 +78,258 @@ func newEvalCmd() *cobra.Command {
 			"Every case that names a model costs real requests. A suite is a way to find out whether a model, a prompt " +
 			"or a setting change actually did the work, and it is not part of `make ci` for that reason.",
 		Args: cobra.MaximumNArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			dir := DefaultSuiteDir
-			if len(args) == 1 {
-				dir = args[0]
-			}
-			// The completion backend is recorded as nothing, which is what
-			// every baseline written before there were two backends holds,
-			// so a run on it still reads as the same setup as those.
-			backend, err := permission.ParseClassifierBackend(classifierBackend)
-			if err != nil {
-				return fmt.Errorf("--classifier-backend: %w", err)
-			}
-			if backend == permission.BackendCompletion {
-				backend = ""
-			}
-			if cmd.Flags().Changed("classifier-threshold") {
-				if err := checkConfigValue("behavior.classifier_threshold", strconv.Itoa(classifierThreshold)); err != nil {
-					return fmt.Errorf("--classifier-threshold: %w", err)
-				}
-			}
-			cases, err := eval.Load(dir)
-			if err != nil {
-				return err
-			}
-			if cases, err = selectCases(cases, only); err != nil {
-				return err
-			}
-
-			if refresh && len(only) > 0 {
-				return fmt.Errorf("--refresh-baseline writes the whole suite's baseline, so it cannot be taken from a run of part of it")
-			}
-
-			// The gate is refused before anything is spent: a run that could
-			// not have been gated is not worth paying for.
-			if failOnRegression {
-				if repeat < eval.MinGateAttempts {
-					return fmt.Errorf("--fail-on-regression needs --repeat of at least %d: one attempt cannot tell a flaky case from a broken one, so it would fail merges on noise", eval.MinGateAttempts)
-				}
-				if _, statErr := os.Stat(filepath.Join(dir, eval.BaselineFile)); comparePath == "" && statErr != nil {
-					return fmt.Errorf("--fail-on-regression has no baseline to compare against: there is no %s in %s and no --compare", eval.BaselineFile, dir)
-				}
-			}
-
-			cfg := ConfigFrom(cmd.Context())
-			// The suite's sessions are `shhh code` runs, so it measures the
-			// model that command would run on rather than a second answer
-			// to the same question.
-			fillConfigHalf(&flags, cfg, config.SurfaceCode)
-			resolved := resolve.Resolve(flags)
-
-			// A run of scripted cases alone measured no model, and the name a
-			// flag or the config would have resolved to is not a reading of
-			// anything. Recorded, it would put a model in the baseline that
-			// nothing asked, and the next comparison would report a change of
-			// model that never happened.
-			if !measuresAModel(cases) {
-				resolved.Model = ""
-			}
-
-			// A table or research case has no session process to run, so the
-			// harness makes the requests itself and needs a provider here. A
-			// suite of workspace cases does not, and must not be stopped at
-			// the door by a credential it was never going to use.
-			//
-			// A provider that will not resolve skips the cases that need one
-			// rather than ending the run. It is the same fact as a toolchain
-			// a case requires being absent — this machine cannot run that
-			// case — and the run still has the scripted cases to measure,
-			// which are exactly the ones a machine with no account has. The
-			// report says so on every row it skipped and once at the top,
-			// because a mistyped key must not read as a suite that passed.
-			var prov llm.Provider
-			var unprovided string
-			if needsProvider(cases) {
-				req := providerRequest{Provider: resolved.Provider, Model: resolved.Model, APIKey: flags.FlagAPIKey}
-				p, err := tryProvider(cfg, req)
-				switch {
-				case err == nil:
-					prov = p
-				case anyScripted(cases):
-					unprovided = firstLineOf(err.Error())
-					cases = skipUnprovided(cases, unprovided)
-					// And the run is recorded as having measured no model,
-					// because it did not. The name a flag or the config
-					// would have resolved to is what the skipped cases
-					// would have asked, and a baseline carrying it would
-					// claim a reading on a model nothing here spoke to.
-					resolved.Model = ""
-				default:
-					// Nothing here can run without a model, so this is the
-					// ordinary failure every other command has: the setup
-					// card, and the places it looked.
-					p, req, err = resolveProvider(cmd.Context(), cfg, req)
-					if err != nil {
-						return err
-					}
-					resolved.Provider, resolved.Model = req.Provider, req.Model
-					prov = p
-				}
-			}
-
-			prices := loadPricing()
-			opts := eval.Options{
-				Repeat:   repeat,
-				Timeout:  timeout,
-				Args:     sessionArgs(resolved),
-				Model:    resolved.Model,
-				Provider: prov,
-				// A read-only case's inspection commands run the way a
-				// reading child's do: contained in the case's workspace,
-				// and refused where containment is required and absent.
-				Commands: func(ctx context.Context, dir, command string) tools.ExecResult {
-					run := childCommandRunnerUnbounded(cfg, dir, nil, false)
-					if run == nil {
-						return tools.ExecResult{Output: childRefusal(cfg, childContainment()), ExitCode: -1, Outcome: tools.ExecDidNotStart}
-					}
-					return run(ctx, command)
-				},
-				Price: func(model string, in, out int) (float64, bool) {
-					if prices == nil {
-						return 0, false
-					}
-					inCost, outCost, ok := prices.Cost(model, int64(in), int64(out))
-					return inCost + outCost, ok
-				},
-				Progress: evalProgress(cmd, len(cases), repeat),
-			}
-			opts.ClassifierBackend = backend
-			opts.ClassifierThreshold = classifierThreshold
-
-			sum, err := eval.Run(cmd.Context(), cases, opts)
-			if err != nil {
-				return err
-			}
-			out := cmd.OutOrStdout()
-			if err := report.Fprint(out, evalReport(sum, unprovided)); err != nil {
-				return err
-			}
-
-			// The baseline to compare against is read before the new one is
-			// written, and the new one is written before either failure is
-			// returned. Both halves of that matter: `--baseline b --compare
-			// b` is the obvious way to keep a rolling baseline, and writing
-			// first would have it compare the run with itself and report no
-			// change every time — while returning early on a comparison that
-			// refuses would throw away a run that has already been paid for.
-			committed := filepath.Join(dir, eval.BaselineFile)
-			// The suite's own baseline is the default comparison, and a suite
-			// that has none yet is not an error: the reader is told how to
-			// write one, and gets their report either way.
-			against := comparePath
-			if _, statErr := os.Stat(committed); against == "" && statErr == nil {
-				against = committed
-			}
-			var before eval.Baseline
-			var compareErr error
-			if against != "" {
-				before, compareErr = eval.ReadBaseline(against)
-			}
-			// A refresh is checked before anything is written, --baseline
-			// included: a run that could not measure a case the file holds
-			// is refused whole.
-			var refreshed eval.Baseline
-			if refresh {
-				var standing eval.Baseline
-				if b, readErr := eval.ReadBaseline(committed); readErr == nil {
-					standing = b
-				}
-				var left []string
-				refreshed, left, err = sum.RefreshBaseline(standing)
-				for _, name := range left {
-					_ = report.Fprintln(cmd.ErrOrStderr(), report.Row{State: report.Skip,
-						Subject: "left out of the baseline, skipped and new to it: " + name})
-				}
-				if err != nil {
-					return err
-				}
-			}
-			if baselinePath != "" {
-				if err := eval.WriteBaseline(baselinePath, sum.Baseline()); err != nil {
-					return err
-				}
-			}
-			if refresh {
-				if err := eval.WriteBaseline(committed, refreshed); err != nil {
-					return err
-				}
-				fmt.Fprintf(cmd.ErrOrStderr(), "wrote %s — what moved in it is the diff a reviewer reads\n", committed)
-			}
-			if compareErr != nil {
-				return compareErr
-			}
-			if against == "" {
-				if !refresh {
-					_ = report.Fprintln(cmd.ErrOrStderr(), report.Row{State: report.Skip,
-						Subject: fmt.Sprintf("no %s in %s, so this run was read against nothing — --refresh-baseline writes one", eval.BaselineFile, dir)})
-				}
-				return nil
-			}
-			// A run narrowed to named cases is compared against those rows of
-			// the baseline alone. A case the run measured and the file does
-			// not hold is named in the report and left out of the totals,
-			// because the file is only ever behind the suite by the cases
-			// added since it was written. A case the file holds and the run
-			// did not measure is still refused: that is a run that skipped
-			// part of the suite.
-			if len(only) > 0 {
-				before = eval.Narrow(before, only)
-			}
-			cmp, err := eval.Compare(before, sum.Baseline())
-			if err != nil {
-				return err
-			}
-			if err := report.Fprint(out, compareReport(cmp, time.Now())); err != nil {
-				return err
-			}
-			if failOnRegression {
-				return regressionError(cmp.Regressions())
-			}
-			return nil
-		},
+		RunE: func(cmd *cobra.Command, args []string) error { return runEvalCmd(cmd, args, &f) },
 	}
 
-	addModelFlags(cmd, &flags)
-	cmd.Flags().IntVar(&repeat, "repeat", 1, "attempts per case; more than one is what tells a flaky case from a failing one")
-	cmd.Flags().DurationVar(&timeout, "timeout", defaultEvalTimeout, "ceiling on one attempt (0 removes it)")
-	cmd.Flags().StringArrayVar(&only, "case", nil, "run only this case, by name (repeatable)")
-	cmd.Flags().StringVar(&baselinePath, "baseline", "", "write this run's verdicts and medians to this file")
-	cmd.Flags().StringVar(&comparePath, "compare", "", "read this baseline instead of the suite's own and print the delta beneath the report")
-	cmd.Flags().BoolVar(&failOnRegression, "fail-on-regression", false, "exit non-zero when a case that passed in the baseline failed every attempt; needs --repeat of at least 3 and a baseline")
-	cmd.Flags().BoolVar(&refresh, "refresh-baseline", false, "write this run over the suite's committed baseline, so what changed in it is reviewed like code")
-	cmd.Flags().IntVar(&classifierThreshold, "classifier-threshold", 0, "the percentage the decisions backend's probability must reach for a row to be allowed, as `n` the way behavior.classifier_threshold is written; unset takes the built-in bar")
-	cmd.Flags().StringVar(&classifierBackend, "classifier-backend", "", "ask the classifier cases on `completion` (the default) or `decisions`, the Decisions API on a model that offers it")
+	addModelFlags(cmd, &f.flags)
+	cmd.Flags().IntVar(&f.repeat, "repeat", 1, "attempts per case; more than one is what tells a flaky case from a failing one")
+	cmd.Flags().DurationVar(&f.timeout, "timeout", defaultEvalTimeout, "ceiling on one attempt (0 removes it)")
+	cmd.Flags().StringArrayVar(&f.only, "case", nil, "run only this case, by name (repeatable)")
+	cmd.Flags().StringVar(&f.baselinePath, "baseline", "", "write this run's verdicts and medians to this file")
+	cmd.Flags().StringVar(&f.comparePath, "compare", "", "read this baseline instead of the suite's own and print the delta beneath the report")
+	cmd.Flags().BoolVar(&f.failOnRegression, "fail-on-regression", false, "exit non-zero when a case that passed in the baseline failed every attempt; needs --repeat of at least 3 and a baseline")
+	cmd.Flags().BoolVar(&f.refresh, "refresh-baseline", false, "write this run over the suite's committed baseline, so what changed in it is reviewed like code")
+	cmd.Flags().IntVar(&f.classifierThreshold, "classifier-threshold", 0, "the percentage the decisions backend's probability must reach for a row to be allowed, as `n` the way behavior.classifier_threshold is written; unset takes the built-in bar")
+	cmd.Flags().StringVar(&f.classifierBackend, "classifier-backend", "", "ask the classifier cases on `completion` (the default) or `decisions`, the Decisions API on a model that offers it")
 	return cmd
+}
+
+// runEvalCmd measures the suite, prints the report, and settles the run
+// against its baseline.
+func runEvalCmd(cmd *cobra.Command, args []string, f *evalFlags) error {
+	dir := DefaultSuiteDir
+	if len(args) == 1 {
+		dir = args[0]
+	}
+	// The completion backend is recorded as nothing, which is what
+	// every baseline written before there were two backends holds,
+	// so a run on it still reads as the same setup as those.
+	backend, err := permission.ParseClassifierBackend(f.classifierBackend)
+	if err != nil {
+		return fmt.Errorf("--classifier-backend: %w", err)
+	}
+	if backend == permission.BackendCompletion {
+		backend = ""
+	}
+	if cmd.Flags().Changed("classifier-threshold") {
+		if err := checkConfigValue("behavior.classifier_threshold", strconv.Itoa(f.classifierThreshold)); err != nil {
+			return fmt.Errorf("--classifier-threshold: %w", err)
+		}
+	}
+	cases, err := eval.Load(dir)
+	if err != nil {
+		return err
+	}
+	if cases, err = selectCases(cases, f.only); err != nil {
+		return err
+	}
+	if err := f.checkGates(dir); err != nil {
+		return err
+	}
+
+	cfg := ConfigFrom(cmd.Context())
+	// The suite's sessions are `shhh code` runs, so it measures the
+	// model that command would run on rather than a second answer
+	// to the same question.
+	fillConfigHalf(&f.flags, cfg, config.SurfaceCode)
+	resolved := resolve.Resolve(f.flags)
+
+	// A run of scripted cases alone measured no model, and the name a
+	// flag or the config would have resolved to is not a reading of
+	// anything. Recorded, it would put a model in the baseline that
+	// nothing asked, and the next comparison would report a change of
+	// model that never happened.
+	if !measuresAModel(cases) {
+		resolved.Model = ""
+	}
+
+	// A table or research case has no session process to run, so the
+	// harness makes the requests itself and needs a provider here. A
+	// suite of workspace cases does not, and must not be stopped at
+	// the door by a credential it was never going to use.
+	//
+	// A provider that will not resolve skips the cases that need one
+	// rather than ending the run. It is the same fact as a toolchain
+	// a case requires being absent — this machine cannot run that
+	// case — and the run still has the scripted cases to measure,
+	// which are exactly the ones a machine with no account has. The
+	// report says so on every row it skipped and once at the top,
+	// because a mistyped key must not read as a suite that passed.
+	var prov llm.Provider
+	var unprovided string
+	if needsProvider(cases) {
+		req := providerRequest{Provider: resolved.Provider, Model: resolved.Model, APIKey: f.flags.FlagAPIKey}
+		p, err := tryProvider(cfg, req)
+		switch {
+		case err == nil:
+			prov = p
+		case anyScripted(cases):
+			unprovided = firstLineOf(err.Error())
+			cases = skipUnprovided(cases, unprovided)
+			// And the run is recorded as having measured no model,
+			// because it did not. The name a flag or the config
+			// would have resolved to is what the skipped cases
+			// would have asked, and a baseline carrying it would
+			// claim a reading on a model nothing here spoke to.
+			resolved.Model = ""
+		default:
+			// Nothing here can run without a model, so this is the
+			// ordinary failure every other command has: the setup
+			// card, and the places it looked.
+			p, req, err = resolveProvider(cmd.Context(), cfg, req)
+			if err != nil {
+				return err
+			}
+			resolved.Provider, resolved.Model = req.Provider, req.Model
+			prov = p
+		}
+	}
+
+	prices := loadPricing()
+	opts := eval.Options{
+		Repeat:   f.repeat,
+		Timeout:  f.timeout,
+		Args:     sessionArgs(resolved),
+		Model:    resolved.Model,
+		Provider: prov,
+		// A read-only case's inspection commands run the way a
+		// reading child's do: contained in the case's workspace,
+		// and refused where containment is required and absent.
+		Commands: func(ctx context.Context, dir, command string) tools.ExecResult {
+			run := childCommandRunnerUnbounded(cfg, dir, nil, false)
+			if run == nil {
+				return tools.ExecResult{Output: childRefusal(cfg, childContainment()), ExitCode: -1, Outcome: tools.ExecDidNotStart}
+			}
+			return run(ctx, command)
+		},
+		Price: func(model string, in, out int) (float64, bool) {
+			if prices == nil {
+				return 0, false
+			}
+			inCost, outCost, ok := prices.Cost(model, int64(in), int64(out))
+			return inCost + outCost, ok
+		},
+		Progress: evalProgress(cmd, len(cases), f.repeat),
+	}
+	opts.ClassifierBackend = backend
+	opts.ClassifierThreshold = f.classifierThreshold
+
+	sum, err := eval.Run(cmd.Context(), cases, opts)
+	if err != nil {
+		return err
+	}
+	if err := report.Fprint(cmd.OutOrStdout(), evalReport(sum, unprovided)); err != nil {
+		return err
+	}
+	return f.settle(cmd, dir, sum)
+}
+
+// checkGates refuses a flag combination that could not be honoured, before
+// anything is spent.
+func (f *evalFlags) checkGates(dir string) error {
+	if f.refresh && len(f.only) > 0 {
+		return fmt.Errorf("--refresh-baseline writes the whole suite's baseline, so it cannot be taken from a run of part of it")
+	}
+	// The gate is refused before anything is spent: a run that could
+	// not have been gated is not worth paying for.
+	if !f.failOnRegression {
+		return nil
+	}
+	if f.repeat < eval.MinGateAttempts {
+		return fmt.Errorf("--fail-on-regression needs --repeat of at least %d: one attempt cannot tell a flaky case from a broken one, so it would fail merges on noise", eval.MinGateAttempts)
+	}
+	if _, statErr := os.Stat(filepath.Join(dir, eval.BaselineFile)); f.comparePath == "" && statErr != nil {
+		return fmt.Errorf("--fail-on-regression has no baseline to compare against: there is no %s in %s and no --compare", eval.BaselineFile, dir)
+	}
+	return nil
+}
+
+// settle writes the baselines the flags ask for and reads the run against the
+// one it is compared with.
+func (f *evalFlags) settle(cmd *cobra.Command, dir string, sum eval.Summary) error {
+	out := cmd.OutOrStdout()
+	// The baseline to compare against is read before the new one is
+	// written, and the new one is written before either failure is
+	// returned. Both halves of that matter: `--baseline b --compare
+	// b` is the obvious way to keep a rolling baseline, and writing
+	// first would have it compare the run with itself and report no
+	// change every time — while returning early on a comparison that
+	// refuses would throw away a run that has already been paid for.
+	committed := filepath.Join(dir, eval.BaselineFile)
+	// The suite's own baseline is the default comparison, and a suite
+	// that has none yet is not an error: the reader is told how to
+	// write one, and gets their report either way.
+	against := f.comparePath
+	if _, statErr := os.Stat(committed); against == "" && statErr == nil {
+		against = committed
+	}
+	var before eval.Baseline
+	var compareErr error
+	if against != "" {
+		before, compareErr = eval.ReadBaseline(against)
+	}
+	// A refresh is checked before anything is written, --baseline
+	// included: a run that could not measure a case the file holds
+	// is refused whole.
+	var refreshed eval.Baseline
+	if f.refresh {
+		var standing eval.Baseline
+		if b, readErr := eval.ReadBaseline(committed); readErr == nil {
+			standing = b
+		}
+		var left []string
+		var err error
+		refreshed, left, err = sum.RefreshBaseline(standing)
+		for _, name := range left {
+			_ = report.Fprintln(cmd.ErrOrStderr(), report.Row{State: report.Skip,
+				Subject: "left out of the baseline, skipped and new to it: " + name})
+		}
+		if err != nil {
+			return err
+		}
+	}
+	if f.baselinePath != "" {
+		if err := eval.WriteBaseline(f.baselinePath, sum.Baseline()); err != nil {
+			return err
+		}
+	}
+	if f.refresh {
+		if err := eval.WriteBaseline(committed, refreshed); err != nil {
+			return err
+		}
+		fmt.Fprintf(cmd.ErrOrStderr(), "wrote %s — what moved in it is the diff a reviewer reads\n", committed)
+	}
+	if compareErr != nil {
+		return compareErr
+	}
+	if against == "" {
+		if !f.refresh {
+			_ = report.Fprintln(cmd.ErrOrStderr(), report.Row{State: report.Skip,
+				Subject: fmt.Sprintf("no %s in %s, so this run was read against nothing — --refresh-baseline writes one", eval.BaselineFile, dir)})
+		}
+		return nil
+	}
+	// A run narrowed to named cases is compared against those rows of
+	// the baseline alone. A case the run measured and the file does
+	// not hold is named in the report and left out of the totals,
+	// because the file is only ever behind the suite by the cases
+	// added since it was written. A case the file holds and the run
+	// did not measure is still refused: that is a run that skipped
+	// part of the suite.
+	if len(f.only) > 0 {
+		before = eval.Narrow(before, f.only)
+	}
+	cmp, err := eval.Compare(before, sum.Baseline())
+	if err != nil {
+		return err
+	}
+	if err := report.Fprint(out, compareReport(cmp, time.Now())); err != nil {
+		return err
+	}
+	if f.failOnRegression {
+		return regressionError(cmp.Regressions())
+	}
+	return nil
 }
 
 // regressionError is the exit status the gate asks for: nil when nothing
