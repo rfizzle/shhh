@@ -133,12 +133,6 @@ func chatScreens() []screenSpec {
 				keys: (Model).updateTools,
 				door: &surfaceDoor{components.RailTools, railDoor{Model.openTools, toolsShowing, Model.closeToolsScreen}},
 			}},
-		{state: stateSafety, command: "/safety", surface: keys.NoSurface, place: placePane, held: true,
-			draw: (Model).safetyLines,
-			row: mode{
-				hint: (Model).renderSafetyHint,
-				keys: (Model).updateSafety,
-			}},
 		{state: stateNotes, command: "/notes", surface: keys.OnNotes, place: placePane, held: true,
 			draw: sizedPane(heldScreens.notes), row: notesScreenRow()},
 		{state: stateBacklog, command: "/todo", surface: keys.OnBacklog, place: placePane, held: true,

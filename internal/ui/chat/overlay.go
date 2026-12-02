@@ -306,7 +306,7 @@ func (h heldScreens) keyPopup() *keyPopup {
 }
 
 func (h heldScreens) safety() *components.SafetyScreen {
-	return heldAs[components.SafetyScreen](h, stateSafety)
+	return heldTab[components.SafetyScreen](h, tabSafety)
 }
 
 func (h heldScreens) notes() *components.NotesScreen {

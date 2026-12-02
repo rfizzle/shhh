@@ -57,53 +57,25 @@ type SafetyServer struct {
 	Status string
 }
 
-// openSafety puts the screen up. It is built once per opening from the live
-// session — the scope, the grants and the mode as they stand now — so
-// reopening it after one of them moved is how the reader sees the move.
-func (m Model) openSafety() (tea.Model, tea.Cmd) {
-	m.screens = m.screens.with(stateSafety, &components.SafetyScreen{
-		Sections: m.safetySections(),
-		Subject:  m.safetySubject(),
-	})
-	m.enterSurface(stateSafety)
-	return m, nil
+// safetyTab builds the reading's safety tab. It is built once per opening
+// from the live session — the scope, the grants and the mode as they stand
+// now — so reopening it after one of them moved is how the reader sees the
+// move.
+func (m Model) safetyTab() (any, string) {
+	return &components.SafetyScreen{Sections: m.safetySections(), Subject: m.safetySubject()}, ""
 }
 
-// updateSafety routes keys while the screen is up. Nothing it answers
+// updateSafety routes keys while the tab is in front. Nothing it answers
 // changes the session, so the only answer that reaches the host is leaving.
 func (m Model) updateSafety(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	screen := m.screens.safety()
 	if screen == nil {
-		return m.closeSafety()
+		return m.closeReading()
 	}
 	if done, _ := screen.Update(msg); !done {
 		return m, nil
 	}
-	return m.closeSafety()
-}
-
-// closeSafety hands the screen back to the turn.
-func (m Model) closeSafety() (tea.Model, tea.Cmd) {
-	m.screens = m.screens.without(stateSafety)
-	m.leaveSurface()
-	m.syncViewport()
-	return m, nil
-}
-
-// safetyLines renders the screen, one row per line.
-func (m Model) safetyLines(width, height int) []string {
-	screen := m.screens.safety()
-	if screen == nil {
-		return nil
-	}
-	screen.SetSize(width, height)
-	return strings.Split(screen.View(width), "\n")
-}
-
-// renderSafetyHint is the one line the screen leaves where the draft box
-// was: the way out, and nothing else, because the screen holds the keyboard.
-func (m Model) renderSafetyHint() []hintSeg {
-	return paneHint("safety")
+	return m.closeReading()
 }
 
 // safetySubject is the header's field: the mode the session runs under and

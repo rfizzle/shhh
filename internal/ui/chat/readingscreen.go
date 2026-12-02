@@ -33,6 +33,7 @@ const (
 	tabAlerts
 	tabSpend
 	tabFlakes
+	tabSafety
 	readingTabCount
 )
 
@@ -95,6 +96,8 @@ func readingTabs() [readingTabCount]readingTabSpec {
 		tabFlakes: {label: "flakes", command: "/gate",
 			offered: func(m Model) bool { return m.wiring.Gate.Flakes != nil },
 			build:   Model.flakesTab, draw: sizedTab[components.FlakesScreen](tabFlakes), keys: Model.updateFlakes},
+		tabSafety: {label: "safety", command: "/safety",
+			build: Model.safetyTab, draw: sizedTab[components.SafetyScreen](tabSafety), keys: Model.updateSafety},
 	}
 }
 

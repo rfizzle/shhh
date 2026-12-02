@@ -11,7 +11,7 @@
 
 ── layout ──────────────────────────────────────────────────
 · the turns tab
-· context  · sources  · steps  · readings  ❯ turns  · alerts  · spend  · flakes
+❯ turns
 /turns · 1 turn · 0 tools                                            $0.51 spent
 ────────────────────────────────────────────────────────────────────────────────
 
@@ -24,7 +24,7 @@ turn 1                                                                      done
 [enter] review turn 1 · [?] keys · [esc] back
 
 · the alerts tab
-· context  · sources  · steps  · readings  · turns  ❯ alerts  · spend  · flakes
+❯ alerts
 /alerts
 ────────────────────────────────────────────────────────────────────────────────
 
@@ -35,7 +35,7 @@ no alert selected
 [↑↓/jk] move · [?] keys · [esc] back
 
 · the spend tab
-· context  · sources  · steps  · readings  · turns  · alerts  ❯ spend  · flakes
+❯ spend
 /stats · 1 model                                                     $0.51 spent
 ────────────────────────────────────────────────────────────────────────────────
 
@@ -54,7 +54,7 @@ session total                                                     the whole bill
 [enter] open the turn · [?] keys · [esc] back
 
 · the flakes tab
-· context  · sources  · steps  · readings  · turns  · alerts  · spend  ❯ flakes
+❯ flakes
 /gate flakes · 1 check · 2 flakes
 ────────────────────────────────────────────────────────────────────────────────
 
@@ -68,8 +68,40 @@ session total                                                     the whole bill
 
 [↑↓/jk] move · [?] keys · [esc] back            failed, then passed on the rerun
 
+· the safety tab
+❯ safety
+/safety · manual · unconfined
+────────────────────────────────────────────────────────────────────────────────
+
+MODE AND POLICY
+  Mode: manual — every consequential tool call asks.
+  Cycle (Shift+Tab): manual → accept-edits → auto → read-only → plan
+  Set with /permissions <manual|accept-edits|auto|read-only|plan>;
+    /permissions why shows the latest auto-mode denial.
+  /permissions grants lists what this session has stopped asking about;
+    /permissions revoke takes it back.
+
+  nothing is granted — every gated call asks.
+  [a] on a confirm prompt offers the grants that call can make, each with when
+    it ends; /permissions allow <commands|edits> grants the category
+  changed with /permissions
+
+WHERE IT MAY WRITE
+  this session has no working scope
+  changed with /add-dir
+
+CONTAINMENT
+  command containment is not configured in this session
+  changed with /sandbox
+
+WEB
+  this session has no web tools, so it reaches no host
+↓ 4 more · what the checkout was let load · mcp · secrets · tools
+
+[↑↓/jk] scroll · [?] keys · [esc] back       a reading · nothing here changes it
+
 · the context tab
-❯ context  · sources  · steps  · readings  · turns  · alerts  · spend  · flakes
+❯ context
 /context · this session · 128k window                                     ~41.2k
 ────────────────────────────────────────────────────────────────────────────────
 
@@ -87,7 +119,7 @@ session total                                                     the whole bill
 [↑↓/jk] move · [enter] expand or fold · [?] keys · [esc] back
 
 · the sources tab
-· context  ❯ sources  · steps  · readings  · turns  · alerts  · spend  · flakes
+❯ sources
 /sources · 0 pages · 0 hosts
 ────────────────────────────────────────────────────────────────────────────────
 
@@ -98,7 +130,7 @@ no source selected
 [↑↓/jk] move · [?] keys · [esc] back
 
 · the steps tab
-· context  · sources  ❯ steps  · readings  · turns  · alerts  · spend  · flakes
+❯ steps
 /steps · 0 of 2
 ────────────────────────────────────────────────────────────────────────────────
 
@@ -112,7 +144,7 @@ no source selected
 [↑↓/jk] move · [?] keys · [esc] back            the agent's own list, not a plan
 
 · the readings tab
-· context  · sources  · steps  ❯ readings  · turns  · alerts  · spend  · flakes
+❯ readings
 /readings · 1 reading
 ────────────────────────────────────────────────────────────────────────────────
 
@@ -133,7 +165,7 @@ turns · [tab] the next tab
 
 ── ansi ────────────────────────────────────────────────────
 · the turns tab
-␛[38;5;244m· context␛[m  ␛[38;5;244m· sources␛[m  ␛[38;5;244m· steps␛[m  ␛[38;5;244m· readings␛[m  ␛[1;38;5;254;48;5;237m❯ turns␛[m  ␛[38;5;244m· alerts␛[m  ␛[38;5;244m· spend␛[m  ␛[38;5;244m· flakes␛[m
+␛[1;38;5;254;48;5;237m❯ turns␛[m
 ␛[1;38;5;254m/turns␛[m␛[38;5;244m · 1 turn␛[m␛[38;5;244m · 0 tools␛[m                                            ␛[38;5;244m$0.51 spent␛[m
 ␛[38;5;244m────────────────────────────────────────────────────────────────────────────────␛[m
 
@@ -146,7 +178,7 @@ turns · [tab] the next tab
 ␛[38;5;244m[enter]␛[m␛[38;5;244m review turn 1␛[m␛[38;5;244m · ␛[m␛[38;5;254m[?]␛[m␛[38;5;244m keys␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m
 
 · the alerts tab
-␛[38;5;244m· context␛[m  ␛[38;5;244m· sources␛[m  ␛[38;5;244m· steps␛[m  ␛[38;5;244m· readings␛[m  ␛[38;5;244m· turns␛[m  ␛[1;38;5;254;48;5;237m❯ alerts␛[m  ␛[38;5;244m· spend␛[m  ␛[38;5;244m· flakes␛[m
+␛[1;38;5;254;48;5;237m❯ alerts␛[m
 ␛[1;38;5;254m/alerts␛[m
 ␛[38;5;244m────────────────────────────────────────────────────────────────────────────────␛[m
 
@@ -157,7 +189,7 @@ turns · [tab] the next tab
 ␛[38;5;254m[↑↓/jk]␛[m␛[38;5;244m move␛[m␛[38;5;244m · ␛[m␛[38;5;254m[?]␛[m␛[38;5;244m keys␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m
 
 · the spend tab
-␛[38;5;244m· context␛[m  ␛[38;5;244m· sources␛[m  ␛[38;5;244m· steps␛[m  ␛[38;5;244m· readings␛[m  ␛[38;5;244m· turns␛[m  ␛[38;5;244m· alerts␛[m  ␛[1;38;5;254;48;5;237m❯ spend␛[m  ␛[38;5;244m· flakes␛[m
+␛[1;38;5;254;48;5;237m❯ spend␛[m
 ␛[1;38;5;254m/stats␛[m␛[38;5;244m · 1 model␛[m                                                     ␛[38;5;244m$0.51 spent␛[m
 ␛[38;5;244m────────────────────────────────────────────────────────────────────────────────␛[m
 
@@ -176,7 +208,7 @@ turns · [tab] the next tab
 ␛[38;5;244m[enter]␛[m␛[38;5;244m open the turn␛[m␛[38;5;244m · ␛[m␛[38;5;254m[?]␛[m␛[38;5;244m keys␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m
 
 · the flakes tab
-␛[38;5;244m· context␛[m  ␛[38;5;244m· sources␛[m  ␛[38;5;244m· steps␛[m  ␛[38;5;244m· readings␛[m  ␛[38;5;244m· turns␛[m  ␛[38;5;244m· alerts␛[m  ␛[38;5;244m· spend␛[m  ␛[1;38;5;254;48;5;237m❯ flakes␛[m
+␛[1;38;5;254;48;5;237m❯ flakes␛[m
 ␛[1;38;5;254m/gate flakes␛[m␛[38;5;244m · 1 check · 2 flakes␛[m
 ␛[38;5;244m────────────────────────────────────────────────────────────────────────────────␛[m
 
@@ -190,8 +222,40 @@ turns · [tab] the next tab
 
 ␛[38;5;254m[↑↓/jk]␛[m␛[38;5;244m move␛[m␛[38;5;244m · ␛[m␛[38;5;254m[?]␛[m␛[38;5;244m keys␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m            ␛[38;5;244mfailed, then passed on the rerun␛[m
 
+· the safety tab
+␛[1;38;5;254;48;5;237m❯ safety␛[m
+␛[1;38;5;254m/safety␛[m␛[38;5;244m · manual · unconfined␛[m
+␛[38;5;244m────────────────────────────────────────────────────────────────────────────────␛[m
+
+␛[38;5;244mMODE AND POLICY␛[m
+␛[38;5;254m  Mode: manual — every consequential tool call asks.␛[m
+␛[38;5;254m  Cycle (Shift+Tab): manual → accept-edits → auto → read-only → plan␛[m
+␛[38;5;254m  Set with /permissions <manual|accept-edits|auto|read-only|plan>;␛[m
+␛[38;5;254m    /permissions why shows the latest auto-mode denial.␛[m
+␛[38;5;254m  /permissions grants lists what this session has stopped asking about;␛[m
+␛[38;5;254m    /permissions revoke takes it back.␛[m
+␛[38;5;254m␛[m
+␛[38;5;254m  nothing is granted — every gated call asks.␛[m
+␛[38;5;254m  [a] on a confirm prompt offers the grants that call can make, each with when␛[m
+␛[38;5;254m    it ends; /permissions allow <commands|edits> grants the category␛[m
+␛[38;5;244m  changed with /permissions␛[m
+
+␛[38;5;244mWHERE IT MAY WRITE␛[m
+␛[38;5;244m  this session has no working scope␛[m
+␛[38;5;244m  changed with /add-dir␛[m
+
+␛[38;5;244mCONTAINMENT␛[m
+␛[38;5;244m  command containment is not configured in this session␛[m
+␛[38;5;244m  changed with /sandbox␛[m
+
+␛[38;5;244mWEB␛[m
+␛[38;5;244m  this session has no web tools, so it reaches no host␛[m
+␛[38;5;244m↓ 4 more · what the checkout was let load · mcp · secrets · tools␛[m
+
+␛[38;5;254m[↑↓/jk]␛[m␛[38;5;244m scroll␛[m␛[38;5;244m · ␛[m␛[38;5;254m[?]␛[m␛[38;5;244m keys␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m       ␛[38;5;244ma reading · nothing here changes it␛[m
+
 · the context tab
-␛[1;38;5;254;48;5;237m❯ context␛[m  ␛[38;5;244m· sources␛[m  ␛[38;5;244m· steps␛[m  ␛[38;5;244m· readings␛[m  ␛[38;5;244m· turns␛[m  ␛[38;5;244m· alerts␛[m  ␛[38;5;244m· spend␛[m  ␛[38;5;244m· flakes␛[m
+␛[1;38;5;254;48;5;237m❯ context␛[m
 ␛[1;38;5;254m/context␛[m␛[38;5;244m · this session · 128k window␛[m                                     ␛[38;5;254m~41.2k␛[m
 ␛[38;5;244m────────────────────────────────────────────────────────────────────────────────␛[m
 
@@ -209,7 +273,7 @@ turns · [tab] the next tab
 ␛[38;5;254m[↑↓/jk]␛[m␛[38;5;244m move␛[m␛[38;5;244m · ␛[m␛[38;5;254m[enter]␛[m␛[38;5;244m expand or fold␛[m␛[38;5;244m · ␛[m␛[38;5;254m[?]␛[m␛[38;5;244m keys␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m
 
 · the sources tab
-␛[38;5;244m· context␛[m  ␛[1;38;5;254;48;5;237m❯ sources␛[m  ␛[38;5;244m· steps␛[m  ␛[38;5;244m· readings␛[m  ␛[38;5;244m· turns␛[m  ␛[38;5;244m· alerts␛[m  ␛[38;5;244m· spend␛[m  ␛[38;5;244m· flakes␛[m
+␛[1;38;5;254;48;5;237m❯ sources␛[m
 ␛[1;38;5;254m/sources␛[m␛[38;5;244m · 0 pages · 0 hosts␛[m
 ␛[38;5;244m────────────────────────────────────────────────────────────────────────────────␛[m
 
@@ -220,7 +284,7 @@ turns · [tab] the next tab
 ␛[38;5;254m[↑↓/jk]␛[m␛[38;5;244m move␛[m␛[38;5;244m · ␛[m␛[38;5;254m[?]␛[m␛[38;5;244m keys␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m
 
 · the steps tab
-␛[38;5;244m· context␛[m  ␛[38;5;244m· sources␛[m  ␛[1;38;5;254;48;5;237m❯ steps␛[m  ␛[38;5;244m· readings␛[m  ␛[38;5;244m· turns␛[m  ␛[38;5;244m· alerts␛[m  ␛[38;5;244m· spend␛[m  ␛[38;5;244m· flakes␛[m
+␛[1;38;5;254;48;5;237m❯ steps␛[m
 ␛[1;38;5;254m/steps␛[m␛[38;5;244m · 0 of 2␛[m
 ␛[38;5;244m────────────────────────────────────────────────────────────────────────────────␛[m
 
@@ -234,7 +298,7 @@ turns · [tab] the next tab
 ␛[38;5;254m[↑↓/jk]␛[m␛[38;5;244m move␛[m␛[38;5;244m · ␛[m␛[38;5;254m[?]␛[m␛[38;5;244m keys␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m            ␛[38;5;244mthe agent's own list, not a plan␛[m
 
 · the readings tab
-␛[38;5;244m· context␛[m  ␛[38;5;244m· sources␛[m  ␛[38;5;244m· steps␛[m  ␛[1;38;5;254;48;5;237m❯ readings␛[m  ␛[38;5;244m· turns␛[m  ␛[38;5;244m· alerts␛[m  ␛[38;5;244m· spend␛[m  ␛[38;5;244m· flakes␛[m
+␛[1;38;5;254;48;5;237m❯ readings␛[m
 ␛[1;38;5;254m/readings␛[m␛[38;5;244m · 1 reading␛[m
 ␛[38;5;244m────────────────────────────────────────────────────────────────────────────────␛[m
 

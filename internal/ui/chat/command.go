@@ -936,7 +936,7 @@ default [level]   show or persist the level new sessions start on (provider.reas
 			slash: &slashCommand{aliases: []string{"/security"}, desc: "everything this session may do, and what fences it, in one place",
 				help: `the session's whole boundary on one screen (also /security): the mode and grants, where it may write, what contains its commands, the hosts it reaches, what the checkout was let load, its servers, secrets and tools — each section naming the command that changes it. It reads and changes nothing`},
 			aliases: []string{"/security"}, bare: true,
-			open: bareOpen(Model.openSafety)},
+			open: openReading(tabSafety)},
 		// A file in a pane, typed into by the person. Not idleOnly: the save
 		// is checked against the file as it was opened, so a turn that
 		// wrote it meanwhile is refused rather than overwritten, and the

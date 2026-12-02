@@ -175,11 +175,6 @@ const (
 	// tree leaves — its verdicts as a diff of single lines, checked ones
 	// written on enter and nothing written on esc (todogroom.go).
 	stateTodoGroom
-	// stateSafety: the safety reading is up — the session's whole boundary,
-	// each section in its owning command's words. A takeover like the
-	// sources screen: full width, the rail hidden, esc returns, and it
-	// changes nothing (safety.go).
-	stateSafety
 	// stateNotes: the notes screen is up — the session's shared notebook,
 	// grouped by the agent that wrote each note, with the note the pointer
 	// is on beside it. A takeover like the sources screen: full width, the

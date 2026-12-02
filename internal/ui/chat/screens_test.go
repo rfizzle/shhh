@@ -12,8 +12,8 @@ import (
 // row is a takeover and says the command that opens the screen.
 func TestScreens_ChatTableMatchesTheRegister(t *testing.T) {
 	table := chatScreens()
-	if len(table) != 12 {
-		t.Errorf("the chat table has %d screens, want 12", len(table))
+	if len(table) != 11 {
+		t.Errorf("the chat table has %d screens, want 11", len(table))
 	}
 	seen := map[state]bool{}
 	for _, spec := range table {

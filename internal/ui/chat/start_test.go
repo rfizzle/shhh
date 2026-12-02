@@ -635,7 +635,7 @@ func TestStartScreen_ComesBackWholeWhenASurfaceCloses(t *testing.T) {
 	m.input.SetValue("/safety")
 	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = updated.(Model)
-	if m.state != stateSafety {
+	if !onTab(m, tabSafety) {
 		t.Fatalf("the command should have opened the safety screen, state %v", m.state)
 	}
 	// What the pane held while the surface had it was drawn with a draft in

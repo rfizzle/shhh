@@ -70,6 +70,38 @@ the failing run exited 0
 
 [?] keys · [esc] back       failed, then passed on the rerun
 
+· the safety tab
+❯ safety
+/safety · manual · unconfined
+────────────────────────────────────────────────────────────
+
+MODE AND POLICY
+  Mode: manual — every consequential tool call asks.
+  Cycle (Shift+Tab): manual → accept-edits → auto → read-
+    only → plan
+  Set with /permissions <manual|accept-edits|auto|read-
+    only|plan>; /permissions why shows the latest auto-mode
+    denial.
+  /permissions grants lists what this session has stopped
+    asking about; /permissions revoke takes it back.
+
+  nothing is granted — every gated call asks.
+  [a] on a confirm prompt offers the grants that call can
+    make, each with when it ends; /permissions allow
+    <commands|edits> grants the category
+  changed with /permissions
+
+WHERE IT MAY WRITE
+  this session has no working scope
+  changed with /add-dir
+
+CONTAINMENT
+  command containment is not configured in this session
+  changed with /sandbox
+↓ 5 more · web · what the checkout was let load · mcp · sec…
+
+[↑↓/jk] scroll · [?] keys · [esc] back
+
 · the context tab
 ❯ context
 /context · this session · 128k window                 ~41.2k
@@ -205,6 +237,38 @@ turns · [tab] the next tab
 ␛[38;5;248m  make test␛[m
 
 ␛[38;5;103m[?]␛[m␛[38;5;245m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m       ␛[38;5;245mfailed, then passed on the rerun␛[m
+
+· the safety tab
+␛[1;97;48;5;61m❯ safety␛[m
+␛[1;97m/safety␛[m␛[38;5;245m · manual · unconfined␛[m
+␛[38;5;245m────────────────────────────────────────────────────────────␛[m
+
+␛[38;5;246mMODE AND POLICY␛[m
+␛[38;5;252m  Mode: manual — every consequential tool call asks.␛[m
+␛[38;5;252m  Cycle (Shift+Tab): manual → accept-edits → auto → read-␛[m
+␛[38;5;252m    only → plan␛[m
+␛[38;5;252m  Set with /permissions <manual|accept-edits|auto|read-␛[m
+␛[38;5;252m    only|plan>; /permissions why shows the latest auto-mode␛[m
+␛[38;5;252m    denial.␛[m
+␛[38;5;252m  /permissions grants lists what this session has stopped␛[m
+␛[38;5;252m    asking about; /permissions revoke takes it back.␛[m
+␛[38;5;252m␛[m
+␛[38;5;252m  nothing is granted — every gated call asks.␛[m
+␛[38;5;252m  [a] on a confirm prompt offers the grants that call can␛[m
+␛[38;5;252m    make, each with when it ends; /permissions allow␛[m
+␛[38;5;252m    <commands|edits> grants the category␛[m
+␛[38;5;245m  changed with /permissions␛[m
+
+␛[38;5;246mWHERE IT MAY WRITE␛[m
+␛[38;5;245m  this session has no working scope␛[m
+␛[38;5;245m  changed with /add-dir␛[m
+
+␛[38;5;246mCONTAINMENT␛[m
+␛[38;5;245m  command containment is not configured in this session␛[m
+␛[38;5;245m  changed with /sandbox␛[m
+␛[38;5;245m↓ 5 more · web · what the checkout was let load · mcp · sec…␛[m
+
+␛[38;5;103m[↑↓/jk]␛[m␛[38;5;245m scroll␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;245m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m
 
 · the context tab
 ␛[1;97;48;5;61m❯ context␛[m

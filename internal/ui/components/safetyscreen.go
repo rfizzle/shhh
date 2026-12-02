@@ -68,6 +68,8 @@ type SafetyScreen struct {
 	offset int
 	// showKeys is whether `?` has swapped the key row for the register.
 	showKeys bool
+	// host are the keys the surface holding the screen answers around it.
+	host []KeyOffer
 	// maxLines bounds the screen height. 0 is unbounded.
 	maxLines int
 }
@@ -252,10 +254,14 @@ func (s *SafetyScreen) footer(scrolls bool) keyFooter {
 		offers:  offers,
 		field:   "a reading · nothing here changes it",
 		showing: s.showKeys,
-		register: []KeyOffer{
+		register: withHostKeys([]KeyOffer{
 			keyOfferAs(keys.Screen.Move, "scroll the reading"),
 			wayOut(backToPrompt),
 			keyOfferAs(keys.Screen.Quit, backToPrompt),
-		},
+		}, s.host),
 	}
 }
+
+// SetHost hands the screen the keys its host answers around it, which its
+// register lists with its own.
+func (s *SafetyScreen) SetHost(offers []KeyOffer) { s.host = offers }
