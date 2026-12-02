@@ -110,13 +110,6 @@ func (m *Model) armPlan() {
 	m.planFacts, m.planDetail = m.planRadius(m.planDoc)
 }
 
-// clearPlan drops the armed plan once the prompt is answered, so nothing
-// stale can be rendered or saved by a later keystroke.
-func (m *Model) clearPlan() {
-	m.planDoc = plan.Plan{}
-	m.planFacts, m.planDetail = nil, ""
-}
-
 // updatePlanApprove handles keys while the plan-approval card is showing.
 func (m Model) updatePlanApprove(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	rows := components.List[components.SelectOption]{

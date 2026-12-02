@@ -995,26 +995,8 @@ type Model struct {
 	// longer true
 	// (docs/capabilities/approvals-and-safety.md#a-judged-denial-carries-its-reason).
 	denialNotice string
-	// planChoice is the focused row of the plan-approval prompt.
-	planChoice int
-	// The armed plan: planDoc is the planning response parsed into
-	// steps, planFacts and planDetail the radius line computed from it. All
-	// three are resolved once, when the prompt opens, because pricing the
-	// plan asks git about every file it names.
-	planDoc    plan.Plan
-	planFacts  []components.PlanFact
-	planDetail string
-	// planRun is the plan the user approved, for as long as it is being
-	// carried out: it numbers the transcript's steps, fills the
-	// rail's PLAN block and answers /plan. Nil when no plan is running.
-	planRun *planRun
-	// planned is the durable record the last approval wrote: the plan, what
-	// was asked for, and the handles of what the research kept. It is kept on
-	// the model rather than only in the store because it is what a session
-	// boundary carries over, and a boundary crossed by a session with no
-	// store still has a plan to carry
-	// (docs/capabilities/coding-agent.md#an-approved-plan-is-an-artifact).
-	planned plan.Record
+	// The plan card and the approved plan (planstate.go).
+	planState
 	// focusIdx is the transcript index of the row selected in focus mode
 	//; -1 while the transcript is being read with nothing on it to
 	// select.

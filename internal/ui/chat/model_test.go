@@ -42,13 +42,35 @@ import (
 // alternatives the surfaces here already use: a struct of its own held by one
 // pointer that is nil while the mode is not up (pressure, review, the
 // overlays), or a value sub-struct gathering the fields, held by value and
-// cleared where its fields were cleared (approvalstate.go, todostate.go).
+// cleared where its fields were cleared (approvalstate.go, todostate.go), and
+// embedded where its fields are read across the package (planstate.go).
 // A screen built once per opening has a third: its register row
 // holds it (overlay.go's heldScreens), so it is no field here at all and the
 // session boundary resets it with the rest in one call. This is the same
 // guard overlay_test.go puts on the placement table: a table nobody reads is
 // a table that drifts.
-const modelFields = 195
+const modelFields = 190
+
+// TestModelGroupsCopyWithTheModel holds the embedded state groups to the
+// copy semantics their fields had as the Model's own: every group is a
+// value, so writing one of its value fields on a copy of the Model leaves the
+// original as it was. A group held by a pointer would fail here.
+func TestModelGroupsCopyWithTheModel(t *testing.T) {
+	orig := New(nil, mockStream, Wiring{})
+	for _, c := range []struct {
+		group string
+		set   func(*Model)
+		moved func(Model) bool
+	}{
+		{"planState", func(m *Model) { m.planChoice = 2 }, func(m Model) bool { return m.planChoice != 0 }},
+	} {
+		cp := orig
+		c.set(&cp)
+		if !c.moved(cp) || c.moved(orig) {
+			t.Errorf("%s: a write to a copy of the Model reached the original", c.group)
+		}
+	}
+}
 
 func TestModelHasAStatedBound(t *testing.T) {
 	got := reflect.TypeOf(Model{}).NumField()
