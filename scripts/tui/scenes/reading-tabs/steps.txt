@@ -1,0 +1,28 @@
+# program test: TestProgram_TheReadingWalksItsTabsAndLeaves
+#
+# The screens that only read the session are the tabs of one reading
+# (docs/interface/surfaces.md#the-reading-screen). /turns opens it on the
+# turns tab, under the question card's strip; tab walks the strip to the
+# alerts and then the spend, each tab drawn whole under it and named on the
+# line left where the draft was; one esc leaves from there, and the draft the
+# reader had typed is still in the box.
+#
+# Driven at 110 columns, where the whole strip fits, and at 60, where the
+# strip gives way to the tab in front.
+snap 01-start "Some things worth doing first"
+keys "first" Enter
+snap 02-first "The first answer."
+keys "second" Enter
+snap 03-second "The second answer."
+keys "/turns" Enter
+snap 04-turns "· [tab] the next tab" "❯ turns" "/turns · 2 turns"
+keys Tab
+snap 05-alerts "alerts · [tab] the next tab" "❯ alerts" "/alerts"
+keys Tab
+snap 06-spend "spend · [tab] the next tab" "❯ spend" "/stats"
+keys Escape
+snap 07-left "The second answer."
+keys C-c
+sleep 0.3
+keys C-c
+snap 08-exit "that is everything the screen was holding"

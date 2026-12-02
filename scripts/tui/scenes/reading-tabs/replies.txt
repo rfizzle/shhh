@@ -1,0 +1,7 @@
+# One reply per request. The last line repeats once these run out.
+# Two plain turns, so the reading has two turns to list and a bill to show.
+[session]
+The first answer.
+The second answer.
+[reading]
+Two turns, each answered in a line.
