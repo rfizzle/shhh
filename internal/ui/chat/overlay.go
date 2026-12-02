@@ -271,8 +271,8 @@ func (h heldScreens) keeping(s state) heldScreens {
 
 // closeHeld lets go of the screen held under s and asks the host to hand the
 // pane back to the turn, leaving note as the row the answer leaves behind.
-func (m *Model) closeHeld(s state, note string) overlayAction {
-	m.screens = m.screens.without(s)
+func (v *openViews) closeHeld(s state, note string) overlayAction {
+	v.screens = v.screens.without(s)
 	return overlayAction{close: true, note: note}
 }
 

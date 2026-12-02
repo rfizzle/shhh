@@ -78,14 +78,14 @@ func (m Model) updateContext(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 // keepContextFolds remembers the folds the reader opened on the context tab
 // as the reading closes, because the tab is rebuilt from the accounting the
 // next time it is asked for.
-func (m *Model) keepContextFolds() {
-	screen := m.screens.contextScreen()
+func (v *openViews) keepContextFolds() {
+	screen := v.screens.contextScreen()
 	if screen == nil {
 		return
 	}
-	m.contextOpen = map[string]bool{}
+	v.contextOpen = map[string]bool{}
 	for _, g := range screen.Groups {
-		m.contextOpen[g.Label] = g.Open
+		v.contextOpen[g.Label] = g.Open
 	}
 }
 
@@ -258,9 +258,9 @@ func (m Model) contextGroups(b contextBreakdown) []components.ContextGroup {
 // carryOpen restores the folds the reader had opened. The surface is rebuilt
 // on every opening, so without this a reader who opened a group, left, and
 // came back would find it shut again.
-func (m Model) carryOpen(groups []components.ContextGroup) []components.ContextGroup {
+func (v openViews) carryOpen(groups []components.ContextGroup) []components.ContextGroup {
 	for i := range groups {
-		groups[i].Open = m.contextOpen[groups[i].Label]
+		groups[i].Open = v.contextOpen[groups[i].Label]
 	}
 	return groups
 }

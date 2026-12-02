@@ -122,12 +122,12 @@ func (m Model) closeKeyList() (tea.Model, tea.Cmd) {
 }
 
 // keyListLines is the list drawn into the pane.
-func (m Model) keyListLines(width, height int) []string {
-	if m.keyList == nil {
+func (v openViews) keyListLines(width, height int) []string {
+	if v.keyList == nil {
 		return nil
 	}
-	m.keyList.screen.SetSize(width, height)
-	return strings.Split(m.keyList.screen.View(width), "\n")
+	v.keyList.screen.SetSize(width, height)
+	return strings.Split(v.keyList.screen.View(width), "\n")
 }
 
 // renderKeyListHint is the one line the list leaves where the draft was: the
