@@ -134,7 +134,11 @@ decision in every mode, and the mask is the one list nothing subtracts from, so
 a card that let one file through would be the setting that configures it away.
 The person who wants the model to see a file under it reads the file and says
 what is in it. A walk rooted above the mask skips it without a word, and a walk
-rooted at or inside it is refused. The credential stores a person can grant
+rooted at or inside it is refused. The structural tools that spawn a binary
+(`fd`, `ast_grep`, `tokei`) are judged the same way before the spawn, and a
+search rooted above a masked directory is told to leave it out and has any
+listed path under it dropped, because an exclude flag alone is not a
+guarantee. The credential stores a person can grant
 (`~/.kube`, `~/.docker` and the rest) are not part of this: they stay readable,
 as they are to a command once granted. A path outside the mask, the standard
 library and the module cache among them, is read as it always was.

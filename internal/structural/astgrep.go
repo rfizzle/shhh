@@ -61,6 +61,10 @@ type astGrepArgs struct {
 	Selector string `json:"selector"`
 	Path     string `json:"path"`
 	Context  int    `json:"context"`
+
+	// skip are masked directories under the search path, set by the tool and
+	// never the model.
+	skip []string
 }
 
 // buildAstGrepArgv constructs ast-grep's argv. Invariants: pattern, rewrite,
@@ -81,6 +85,9 @@ func buildAstGrepArgv(a astGrepArgs, searchPath string) []string {
 	if a.Context > 0 {
 		argv = append(argv, "--context="+strconv.Itoa(a.Context))
 	}
+	for _, g := range a.skip {
+		argv = append(argv, "--globs=!"+g)
+	}
 	return append(argv, "--", searchPath)
 }
 
@@ -96,6 +103,7 @@ func (t *Toolset) executeAstGrep(ctx context.Context, raw json.RawMessage) (stri
 	if err != nil {
 		return "", err
 	}
+	args.skip = anyDepthGlobs(searchPath)
 	out, err := t.run(ctx, AstGrepToolName, buildAstGrepArgv(args, searchPath))
 	if err != nil {
 		return "", err

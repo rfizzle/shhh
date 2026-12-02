@@ -51,6 +51,10 @@ type fdArgs struct {
 	NoIgnore   bool   `json:"no_ignore"`
 	MaxDepth   int    `json:"max_depth"`
 	Limit      int    `json:"limit"`
+
+	// exclude are flags the tool adds, never the model: the masked
+	// directories under the search path.
+	exclude []string
 }
 
 // buildFdArgv constructs fd's argv. Invariants: the search path rides
@@ -100,6 +104,7 @@ func buildFdArgv(a fdArgs, searchPath string) ([]string, error) {
 	if a.MaxDepth > 0 {
 		argv = append(argv, "--max-depth="+strconv.Itoa(a.MaxDepth))
 	}
+	argv = append(argv, a.exclude...)
 	argv = append(argv, "--max-results="+strconv.Itoa(limit))
 	argv = append(argv, "--search-path="+searchPath)
 	if a.Pattern != "" {
@@ -117,6 +122,7 @@ func (t *Toolset) executeFd(ctx context.Context, raw json.RawMessage) (string, e
 	if err != nil {
 		return "", err
 	}
+	args.exclude = fdExcludes(searchPath)
 	argv, err := buildFdArgv(args, searchPath)
 	if err != nil {
 		return "", err
@@ -125,7 +131,7 @@ func (t *Toolset) executeFd(ctx context.Context, raw json.RawMessage) (string, e
 	if err != nil {
 		return "", err
 	}
-	out = strings.TrimRight(out, "\n")
+	out = strings.TrimRight(t.unmasked(out), "\n")
 	if out == "" {
 		// fd and glob ask the same question of a tree, so a fruitless one is
 		// answered in the same words — and in one place, because anything

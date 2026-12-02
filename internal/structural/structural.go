@@ -397,8 +397,15 @@ func (t *Toolset) WrapExecutor(next func(ctx context.Context, name string, args 
 // resolvePath resolves a model-supplied path against the workspace root and
 // confirms it stays inside it, symlinks resolved, before any spawn sees it.
 // An empty path means the root itself.
+//
+// The deny mask is judged here too, as written and as resolved, with the
+// readers' sentence: a path at or inside it is refused before any spawn, and
+// so is a workspace root that is inside it.
 func (t *Toolset) resolvePath(p string) (string, error) {
 	if p == "" || p == "." {
+		if err := tools.RefuseSecret(t.root); err != nil {
+			return "", err
+		}
 		return t.root, nil
 	}
 	if !filepath.IsAbs(p) {
@@ -410,6 +417,12 @@ func (t *Toolset) resolvePath(p string) (string, error) {
 	}
 	if resolved != t.root && !strings.HasPrefix(resolved, t.root+string(os.PathSeparator)) {
 		return "", fmt.Errorf("path %q is outside the workspace", p)
+	}
+	if err := tools.RefuseSecret(p); err != nil {
+		return "", err
+	}
+	if err := tools.RefuseSecret(resolved); err != nil {
+		return "", err
 	}
 	return resolved, nil
 }

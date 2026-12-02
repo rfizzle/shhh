@@ -75,6 +75,7 @@ func (t *Toolset) executeTokei(ctx context.Context, raw json.RawMessage) (string
 	if err != nil {
 		return "", err
 	}
+	args.Exclude = append(anyDepthGlobs(path), args.Exclude...)
 	argv, err := buildTokeiArgv(args, path)
 	if err != nil {
 		return "", err
