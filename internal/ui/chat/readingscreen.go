@@ -31,6 +31,7 @@ const (
 	tabTurns
 	tabAlerts
 	tabSpend
+	tabFlakes
 	readingTabCount
 )
 
@@ -82,6 +83,11 @@ func readingTabs() [readingTabCount]readingTabSpec {
 			build: Model.alertsTab, draw: sizedTab[components.AlertsScreen](tabAlerts), keys: Model.updateAlerts},
 		tabSpend: {label: "spend", command: "/stats", door: components.RailSpend,
 			build: Model.spendTab, draw: sizedTab[components.SpendScreen](tabSpend), keys: Model.updateStats},
+		// `/gate flakes`: the one tab opened by a form of a command whose
+		// other forms do other things (gateOpen).
+		tabFlakes: {label: "flakes", command: "/gate",
+			offered: func(m Model) bool { return m.wiring.Gate.Flakes != nil },
+			build:   Model.flakesTab, draw: sizedTab[components.FlakesScreen](tabFlakes), keys: Model.updateFlakes},
 	}
 }
 

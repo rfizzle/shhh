@@ -62,7 +62,6 @@ func TestOverlayPlacements(t *testing.T) {
 		stateContext:    placePane,
 		stateReading:    placePane,
 		stateTools:      placePane,
-		stateFlakes:     placePane,
 		stateProposals:  placePane,
 		stateSafety:     placePane,
 		stateRail:       placePane,
@@ -278,7 +277,6 @@ func TestOverlayPaneScreensKeepTheirRows(t *testing.T) {
 		door    string
 	}{
 		{stateContext, "/context", components.RailContext},
-		{stateFlakes, "/gate", ""},
 		{stateProposals, "/patterns", ""},
 		{stateNotes, "/notes", ""},
 		{stateTools, "/mcp", components.RailTools},
@@ -290,8 +288,8 @@ func TestOverlayPaneScreensKeepTheirRows(t *testing.T) {
 		{stateEditor, "/edit", ""},
 	}
 	overlays()
-	if len(overlayTable) != 47 {
-		t.Errorf("the register has %d rows, want 47", len(overlayTable))
+	if len(overlayTable) != 46 {
+		t.Errorf("the register has %d rows, want 46", len(overlayTable))
 	}
 	for _, w := range want {
 		o := overlayFor(w.s)

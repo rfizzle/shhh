@@ -392,25 +392,32 @@ func gateOpen(m Model, parts []string) (tea.Model, tea.Cmd) {
 	return m.answerCommand(strings.Join(parts, " "), parts[0], parts)
 }
 
-// openFlakes puts the flakes screen up: every check that failed and passed
-// on its rerun in this checkout, the latest first. It is built once per
-// opening, like the readings screen, so a flake landing from a background
-// run does not move the pointer off the row being read. An empty ledger or
-// one that will not read is a line in the transcript rather than a screen
+// openFlakes puts the reading up on its flakes tab: every check that failed
+// and passed on its rerun in this checkout, the latest first. An empty ledger
+// or one that will not read is a line in the transcript rather than a tab
 // with nothing on it.
 // See docs/capabilities/testing.md#a-flake-is-counted-where-it-happened.
 func (m Model) openFlakes() (tea.Model, tea.Cmd) {
+	screen, notice := m.flakesTab()
+	if notice != "" {
+		return m.surfaceNotice(notice)
+	}
+	return m.openReadingOn(tabFlakes, screen)
+}
+
+// flakesTab builds the reading's flakes tab. It is built once per opening,
+// like the readings tab, so a flake landing from a background run does not
+// move the pointer off the row being read.
+func (m Model) flakesTab() (any, string) {
 	flakes, err := m.wiring.Gate.Flakes()
 	switch {
 	case err != nil:
-		return m.surfaceNotice(failed("gate flakes", "the flake ledger could not be read: "+err.Error()))
+		return nil, failed("gate flakes", "the flake ledger could not be read: "+err.Error())
 	case len(flakes) == 0:
-		return m.surfaceNotice("no check has flaked in this checkout")
+		return nil, "no check has flaked in this checkout"
 	}
 	screen := flakesScreenData(flakes, clock())
-	m.screens = m.screens.with(stateFlakes, &screen)
-	m.enterSurface(stateFlakes)
-	return m, nil
+	return &screen, ""
 }
 
 // flakesScreenData words the ledger's rows for the screen against now.
@@ -426,25 +433,11 @@ func flakesScreenData(flakes []storage.Flake, now time.Time) components.FlakesSc
 	return components.FlakesScreen{Rows: rows}
 }
 
-// updateFlakes routes keys while the screen is up.
+// updateFlakes routes keys while the tab is in front.
 func (m Model) updateFlakes(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	screen := m.screens.flakes()
 	if screen == nil || screen.Update(msg) {
-		return m.closeFlakesScreen()
+		return m.closeReading()
 	}
 	return m, nil
-}
-
-// closeFlakesScreen hands the screen back to the turn.
-func (m Model) closeFlakesScreen() (tea.Model, tea.Cmd) {
-	m.screens = m.screens.without(stateFlakes)
-	m.leaveSurface()
-	m.syncViewport()
-	return m, nil
-}
-
-// renderFlakesHint is the one line the screen leaves where the draft box
-// was: the way out and nothing else, the way the readings screen's does.
-func (m Model) renderFlakesHint() []hintSeg {
-	return paneHint("flakes")
 }

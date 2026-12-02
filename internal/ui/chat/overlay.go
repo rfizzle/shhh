@@ -282,7 +282,7 @@ func (h heldScreens) alerts() *components.AlertsScreen {
 }
 
 func (h heldScreens) flakes() *components.FlakesScreen {
-	return heldAs[components.FlakesScreen](h, stateFlakes)
+	return heldTab[components.FlakesScreen](h, tabFlakes)
 }
 
 func (h heldScreens) spend() *components.SpendScreen {

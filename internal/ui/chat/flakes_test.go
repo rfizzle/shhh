@@ -33,7 +33,7 @@ func TestGate_FlakesOpensTheLedgerAsAScreen(t *testing.T) {
 	}, &alertMemo{}
 	next, _ := m.runCommand("/gate flakes", "/gate")
 	opened := next.(Model)
-	if opened.state != stateFlakes || opened.screens.flakes() == nil {
+	if !onTab(opened, tabFlakes) || opened.screens.flakes() == nil {
 		t.Fatalf("/gate flakes should open the screen, got state %d", opened.state)
 	}
 	view := stripANSI(opened.screens.flakes().View(130))
@@ -45,7 +45,7 @@ func TestGate_FlakesOpensTheLedgerAsAScreen(t *testing.T) {
 		}
 	}
 	closed, _ := opened.updateFlakes(escK)
-	if got := closed.(Model); got.state == stateFlakes || got.screens.flakes() != nil {
+	if got := closed.(Model); got.state == stateReading || got.screens.flakes() != nil {
 		t.Fatalf("the way out should close the screen, got state %d", got.state)
 	}
 }
@@ -77,7 +77,7 @@ func TestGate_FlakesWithNothingToListIsALine(t *testing.T) {
 			}, &alertMemo{}
 			next, _ := m.runCommand(tc.line, "/gate")
 			got := next.(Model)
-			if got.state == stateFlakes {
+			if got.state == stateReading {
 				t.Fatal("nothing to list opened the screen")
 			}
 			if text := stripANSI(got.renderHistory()); !strings.Contains(text, tc.want) {

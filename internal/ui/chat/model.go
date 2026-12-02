@@ -251,11 +251,6 @@ const (
 	// card, because the reader asked for it — from the start screen's offer
 	// or by typing /toolchain.
 	stateToolchainDraft
-	// stateFlakes: the flakes screen is up — every check that failed and
-	// passed on its rerun in this checkout, with how many times. A takeover
-	// like the readings screen: full width, the rail hidden, esc returns,
-	// and it changes nothing (gate.go).
-	stateFlakes
 	// stateProposals: the patterns screen is up — what this checkout's
 	// sessions kept doing, each offered as a memory, an allowlist line or a
 	// skill. A takeover like the flakes screen; enter opens a proposal's

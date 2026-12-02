@@ -121,8 +121,6 @@ func chatScreens() []screenSpec {
 				door:     &surfaceDoor{components.RailProcesses, railDoor{Model.openManager, managerShowing, Model.closeManager}},
 				doorAlso: []string{components.RailCalls},
 			}},
-		{state: stateFlakes, command: "/gate", commandArgs: []string{"flakes"}, surface: keys.NoSurface, place: placePane, held: true,
-			draw: sizedPane(heldScreens.flakes), row: flakesScreenRow()},
 		// What repeats, each as a proposal. The screen writes nothing; enter
 		// opens the proposal's card, which is where a yes is given
 		// (patterns.go).
@@ -224,13 +222,6 @@ func contextScreenRow() mode {
 		hint:     (Model).renderContextHint,
 		answer:   (*Model).answerContext,
 		door:     &surfaceDoor{components.RailContext, railDoor{Model.openContext, contextShowing, Model.closeContextScreen}},
-	}
-}
-
-func flakesScreenRow() mode {
-	return mode{
-		hint: (Model).renderFlakesHint,
-		keys: (Model).updateFlakes,
 	}
 }
 

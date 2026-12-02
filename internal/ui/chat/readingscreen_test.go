@@ -38,6 +38,9 @@ func TestReading_EachCommandOpensItsTab(t *testing.T) {
 	specs := readingTabs()
 	for tab := range readingTabCount {
 		m := turnsModel(t)
+		if offered := specs[tab].offered; offered != nil && !offered(m) {
+			continue
+		}
 		screen, notice := specs[tab].build(m)
 		if notice != "" {
 			continue
