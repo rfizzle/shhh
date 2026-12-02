@@ -1932,7 +1932,7 @@ func TestJSONLStreamReplaysToTheTranscript(t *testing.T) {
 		OnText:       obs.text,
 		OnToolCall:   func(tc llm.ToolCall) { obs.call(tc) },
 		OnToolResult: obs.toolResult,
-		OnUsage:      func(u *llm.Usage) { obs.usage(*u) },
+		OnUsage:      func(u *llm.Usage) { obs.usage(*u, nil) },
 	}
 
 	final, err := h.Run("read x")
@@ -1940,7 +1940,7 @@ func TestJSONLStreamReplaysToTheTranscript(t *testing.T) {
 		t.Fatalf("run = %q, %v", final, err)
 	}
 	events.closed(obs.pos(), headlessTurnOutcome(err), headlessExitCode(headlessTurnOutcome(err), false, false),
-		final, nil, llm.Usage{PromptTokens: 10, CompletionTokens: 2, CachedTokens: 8}, headlessHandles{}, nil)
+		final, nil, llm.Usage{PromptTokens: 10, CompletionTokens: 2, CachedTokens: 8}, nil, headlessHandles{}, nil)
 
 	// The prompt and the system message are what the run opened on, not
 	// something it did; the stream carries the turn.
@@ -1998,9 +1998,9 @@ func TestJSONLStreamIsAQuietNoOpWhenNobodyAskedForOne(t *testing.T) {
 	obs.call(llm.ToolCall{ID: "c1", Name: "read_file"})
 	obs.toolResult(toolResultOf("read_file", time.Millisecond, "contents"))
 	obs.decision(observe.DecisionDeny, observe.ReasonHeadlessDefault)
-	obs.usage(llm.Usage{PromptTokens: 1})
+	obs.usage(llm.Usage{PromptTokens: 1}, nil)
 	obs.signal(observe.SignalRetry, "overloaded")
-	obs.stream.closed(obs.pos(), observe.TurnDone, exitDone, "done", nil, llm.Usage{}, headlessHandles{}, nil)
+	obs.stream.closed(obs.pos(), observe.TurnDone, exitDone, "done", nil, llm.Usage{}, nil, headlessHandles{}, nil)
 }
 
 // treeRepo is a checkout with one commit and a clean tree. Config is pinned

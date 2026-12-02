@@ -55,9 +55,11 @@ type Options struct {
 	// here so that what runs is exactly what the reader would get by typing
 	// the same flags.
 	Args []string
-	// Price prices one attempt's usage. Nil leaves every attempt unpriced,
-	// which is honest rather than zero.
-	Price func(model string, in, out int) (float64, bool)
+	// Price prices one request's usage by the tier that request fell in, for
+	// the cases that make requests themselves; a workspace case carries the
+	// cost its own session billed. Nil leaves those attempts unpriced, which
+	// is honest rather than zero.
+	Price func(model string, u llm.Usage) (float64, bool)
 	// Model names what is being measured, for the report's title, and is the
 	// model a table case's call is made on.
 	Model string
@@ -213,9 +215,7 @@ func attempt(ctx context.Context, bin string, c Case, opts Options) Attempt {
 	a.Rounds, a.Calls = t.rounds()
 	a.Behaviour = t.behaviour()
 	a.TokensIn, a.TokensOut = t.usage()
-	if opts.Price != nil && len(t.events) > 0 {
-		a.Cost, a.Priced = opts.Price(opts.Model, a.TokensIn, a.TokensOut)
-	}
+	a.Cost, a.Priced = t.cost()
 	_, closeErr, _, closed := t.closeLine()
 
 	switch {
@@ -295,6 +295,9 @@ func tableAttempt(ctx context.Context, c Case, opts Options) Attempt {
 		defer cancel()
 	}
 
+	// Each row is one request and is priced as one: its own prompt picks
+	// the tier, which the attempt's totals could not.
+	bill := newBill(opts)
 	for _, row := range c.Rows {
 		if runCtx.Err() != nil {
 			break
@@ -303,12 +306,13 @@ func tableAttempt(ctx context.Context, c Case, opts Options) Attempt {
 		a.Score.Answers = append(a.Score.Answers, ans)
 		a.TokensIn += ans.Usage.PromptTokens
 		a.TokensOut += ans.Usage.CompletionTokens
+		bill.add(ans.Usage)
 	}
 	// A scripted case is left unpriced rather than priced at nothing: zero
 	// dollars beside a row is a measurement, and what this ran on was not
 	// the price table being cheap but no request at all.
-	if opts.Price != nil && !c.Kind.Scripted() {
-		a.Cost, a.Priced = opts.Price(opts.Model, a.TokensIn, a.TokensOut)
+	if !c.Kind.Scripted() {
+		a.Cost, a.Priced = bill.total()
 	}
 
 	// A pass that was cut short measured a prefix of the table, and a rate

@@ -183,19 +183,19 @@ func researchAttempt(ctx context.Context, c Case, opts Options) Attempt {
 	// Nothing is gated. A fetch prompts in a session and is policy in an
 	// unattended run, which is the same reading `--yes` gives a workspace
 	// case: a suite that stopped for an approval would measure nothing.
+	bill := newBill(opts)
 	h := &agent.Headless{
 		Agent:      ag,
 		OnToolCall: func(llm.ToolCall) { a.Calls++ },
 		OnUsage: func(u *llm.Usage) {
 			a.TokensIn += u.PromptTokens
 			a.TokensOut += u.CompletionTokens
+			bill.add(*u)
 		},
 	}
 	writeup, runErr := h.Run(strings.ReplaceAll(c.Prompt, sitePlaceholder, site.base))
 	a.Rounds = ag.Rounds()
-	if opts.Price != nil {
-		a.Cost, a.Priced = opts.Price(opts.Model, a.TokensIn, a.TokensOut)
-	}
+	a.Cost, a.Priced = bill.total()
 	switch {
 	case errors.Is(runCtx.Err(), context.DeadlineExceeded):
 		// A run stopped part-way read some of the site and wrote nothing,

@@ -306,6 +306,7 @@ type serveLoop struct {
 	conversation []llm.Message
 	transcript   json.RawMessage
 	usage        llm.Usage
+	usageCost    *float64
 	// final is the answer the last turn ended on, for the seam that ends the
 	// session: a stop hook is told what the session came out with, the way an
 	// unattended run's is told the one answer that run had.
@@ -766,11 +767,11 @@ func openServeLoop(cmd *cobra.Command, opts serveOpts, db *storage.DB, p rpc.Sta
 				CachedTokens:     int(t.Cached),
 			}
 			l.mu.Lock()
-			l.usage = u
+			l.usage, l.usageCost = u, billedCost(t)
 			l.mu.Unlock()
 			l.recorder.usagePriced(l.turnNow(), t.In, t.Out, t.Cost, t.Priced)
 			l.recorder.classifierSpend(l.ledger.SourceTotal(spend.SourceClassifier).Cost)
-			l.obs.usage(u)
+			l.obs.usage(u, billedCost(t))
 		},
 	}
 	l.headless.SetRetryLimit(cfg.Behavior.ProviderRetries)
@@ -1163,7 +1164,7 @@ func (l *serveLoop) Run(turn int64, prompt string) (string, error) {
 		out = errServeRefused
 	}
 	l.mu.Lock()
-	usage := l.usage
+	usage, usageCost := l.usage, l.usageCost
 	l.final = final
 	l.mu.Unlock()
 	// The turn's own seam, in front of the line that states the turn is over,
@@ -1171,7 +1172,7 @@ func (l *serveLoop) Run(turn int64, prompt string) (string, error) {
 	// after the close line had gone out would be closing nothing.
 	l.hookNote(l.hooks.TurnClose(l.hookCtx, l.hookPos(), final))
 	l.obs.sourcesRead()
-	l.events.closed(l.obs.pos(), outcome, headlessExitCode(outcome, gateErr != nil, refused), final, nil, usage,
+	l.events.closed(l.obs.pos(), outcome, headlessExitCode(outcome, gateErr != nil, refused), final, nil, usage, usageCost,
 		l.saved.handles(l.recorder), out)
 	return final, out
 }

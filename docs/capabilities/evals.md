@@ -29,6 +29,14 @@ it took: the rounds, the tokens, the wall clock and the cost, as medians
 across the attempts rather than means — one attempt that spent three times the
 rounds is exactly the sample a mean should not be allowed to follow.
 
+The cost is what the run was billed. A session prices each request by the tier
+its own prompt fell in and states the running figure on its stream, and the
+harness reads that; a case that makes its requests itself prices each request
+the same way and adds them up. Neither re-prices a run's token totals, which
+cannot know which requests crossed a long-context threshold. A run that
+states no cost, from a model the table has no price for or a stream written
+before it did, is shown as unpriced and never as a flat re-price.
+
 A workspace run also records its direct mutation calls, calls before its first
 mutation, validation calls, and—when the case asks for analysis only—the dirty
 paths it left behind. These are operational evidence rather than another
@@ -327,6 +335,10 @@ figure clips the ones that moved. A verdict that moved is the finding, whatever 
 did — a case that now fails is not redeemed by having failed in fewer rounds.
 Under an unchanged verdict a control that opened further comes next, and the
 medians last, because they are what says a kept verdict was paid for.
+
+A baseline row's cost is what was computed when it was measured, and rows
+measured on tiered models before the cost came from the session's own billing
+may be low.
 
 A case the run measured and the baseline does not hold is named in the report
 and left out of the totals, which say they cover only the cases both runs

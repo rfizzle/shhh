@@ -53,7 +53,9 @@ func TestAClassifierTableRunsOnTheDecisionsBackend(t *testing.T) {
 	)
 	sum, err := Run(context.Background(), []Case{c}, Options{
 		Provider: p, Model: "gpt-6-luna", ClassifierBackend: permission.BackendDecisions,
-		Price: func(_ string, in, out int) (float64, bool) { return float64(in+out) / 1e6, true },
+		Price: func(_ string, u llm.Usage) (float64, bool) {
+			return float64(u.PromptTokens+u.CompletionTokens) / 1e6, true
+		},
 	})
 	if err != nil {
 		t.Fatal(err)

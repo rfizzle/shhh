@@ -415,18 +415,16 @@ func TestAServedAttemptIsOneTrace(t *testing.T) {
 		{
 			ev(`{"kind":"tool-call","turn":1,"round":1,"id":"1","tool":"read_file","arguments":"{\"path\":\"a.txt\"}"}`),
 			ev(`{"kind":"tool-result","turn":1,"round":1,"id":"1","tool":"read_file","result":"x"}`),
-			ev(`{"kind":"close","turn":1,"round":2,"outcome":"done","exit":0,"final":"done","usage":{"prompt_tokens":100,"completion_tokens":10}}`),
+			ev(`{"kind":"close","turn":1,"round":2,"outcome":"done","exit":0,"final":"done","usage":{"prompt_tokens":100,"completion_tokens":10,"cost":0.2}}`),
 		},
 		{
 			ev(`{"kind":"tool-call","turn":2,"round":1,"id":"2","tool":"read_file","arguments":"{\"path\":\"a.txt\"}"}`),
 			ev(`{"kind":"tool-result","turn":2,"round":1,"id":"2","tool":"read_file","result":"x"}`),
-			ev(`{"kind":"close","turn":2,"round":2,"outcome":"done","exit":0,"final":"done","usage":{"prompt_tokens":250,"completion_tokens":30}}`),
+			ev(`{"kind":"close","turn":2,"round":2,"outcome":"done","exit":0,"final":"done","usage":{"prompt_tokens":250,"completion_tokens":30,"cost":0.5}}`),
 		},
 	}})
 	cases := servedSuite(t, 3, "budget = [\"read_file 1\"]\n", `close (?i)done => and again`)
-	priced := 0
-	sum, err := Run(context.Background(), cases, Options{Binary: bin, Model: "m",
-		Price: func(_ string, in, out int) (float64, bool) { priced = in + out; return 0.5, true }})
+	sum, err := Run(context.Background(), cases, Options{Binary: bin, Model: "m"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -437,8 +435,8 @@ func TestAServedAttemptIsOneTrace(t *testing.T) {
 	if a.Turns != 3 || a.Rounds != 2 || a.Calls != 2 {
 		t.Errorf("turns %d, rounds %d, calls %d, want 3, 2 and 2", a.Turns, a.Rounds, a.Calls)
 	}
-	if a.TokensIn != 250 || a.TokensOut != 30 || priced != 280 || !a.Priced || a.Cost != 0.5 {
-		t.Errorf("usage %d/%d priced on %d (%v, %v)", a.TokensIn, a.TokensOut, priced, a.Priced, a.Cost)
+	if a.TokensIn != 250 || a.TokensOut != 30 || !a.Priced || a.Cost != 0.5 {
+		t.Errorf("usage %d/%d billed %v (priced %v)", a.TokensIn, a.TokensOut, a.Cost, a.Priced)
 	}
 	if len(a.Findings) != 1 || a.Findings[0].Held || a.Findings[0].Count != 2 {
 		t.Errorf("the budget spans both turns: %+v", a.Findings)

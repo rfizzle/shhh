@@ -202,12 +202,11 @@ func runEvalCmd(cmd *cobra.Command, args []string, f *evalFlags) error {
 			}
 			return run(ctx, command)
 		},
-		Price: func(model string, in, out int) (float64, bool) {
+		Price: func(model string, u llm.Usage) (float64, bool) {
 			if prices == nil {
 				return 0, false
 			}
-			inCost, outCost, ok := prices.Cost(model, int64(in), int64(out))
-			return inCost + outCost, ok
+			return prices.Price(model, int64(u.PromptTokens), int64(u.CompletionTokens), int64(u.CachedTokens), int64(u.CacheCreationTokens))
 		},
 		Progress: evalProgress(cmd, len(cases), f.repeat),
 	}

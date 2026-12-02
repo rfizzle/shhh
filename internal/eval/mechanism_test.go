@@ -219,7 +219,7 @@ func TestScriptedRowsThatMeasureSomethingLoad(t *testing.T) {
 func TestScriptedKindsNeedNoProviderAndAreNotPriced(t *testing.T) {
 	c := Case{Name: "gate", Kind: KindGate, Rows: []Row{{Name: "r", Config: `{"suites":{}}`}}}
 	a := tableAttempt(context.Background(), c, Options{
-		Price: func(string, int, int) (float64, bool) { return 1, true },
+		Price: func(string, llm.Usage) (float64, bool) { return 1, true },
 	})
 	if a.Err != nil {
 		t.Fatalf("a scripted attempt refused to run without a provider: %v", a.Err)

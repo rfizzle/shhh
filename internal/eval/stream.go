@@ -44,9 +44,12 @@ type event struct {
 	Decision  string `json:"decision"`
 	Reason    string `json:"reason"`
 
+	// Cost is what the session billed for the usage so far, request by
+	// request at the rate each fell in. A line without it is unpriced.
 	Usage *struct {
-		PromptTokens     int `json:"prompt_tokens"`
-		CompletionTokens int `json:"completion_tokens"`
+		PromptTokens     int      `json:"prompt_tokens"`
+		CompletionTokens int      `json:"completion_tokens"`
+		Cost             *float64 `json:"cost"`
 	} `json:"usage"`
 
 	// Exit and Final belong to the close line. Final is raw because a run that
@@ -122,6 +125,25 @@ func (t trace) usage() (in, out int) {
 		}
 	}
 	return 0, 0
+}
+
+// cost is the cost the session itself billed, request by request, read off the
+// same line usage reads. A run whose line carries none is unpriced: a stream
+// written before the session stated it, or a model the session had no price
+// for, and it is never priced again here from its totals, which cannot know
+// which requests crossed a tier.
+func (t trace) cost() (cost float64, priced bool) {
+	for _, kind := range []string{record.EventClose, record.EventUsage} {
+		for i := len(t.events) - 1; i >= 0; i-- {
+			if ev := t.events[i]; ev.Kind == kind && ev.Usage != nil {
+				if ev.Usage.Cost == nil {
+					return 0, false
+				}
+				return *ev.Usage.Cost, true
+			}
+		}
+	}
+	return 0, false
 }
 
 // closeLine is the stream's last line: how the run ended, in the record's own

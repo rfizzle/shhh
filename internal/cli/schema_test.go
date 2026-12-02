@@ -221,7 +221,7 @@ func TestFinalIsTheAnswerAsJSONUnderASchema(t *testing.T) {
 
 	var lines strings.Builder
 	newJSONLStream(&lines).closed(observe.Pos{Turn: 1}, observe.TurnDone, exitDone, `{"count":2}`,
-		json.RawMessage(`{"count":2}`), llm.Usage{}, headlessHandles{}, nil)
+		json.RawMessage(`{"count":2}`), llm.Usage{}, nil, headlessHandles{}, nil)
 	var ev map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(lines.String()), &ev); err != nil {
 		t.Fatal(err)

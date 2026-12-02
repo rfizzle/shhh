@@ -92,6 +92,10 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Fixed
 
+- The evaluation harness reports each run's cost as the session billed it,
+  request by request, so a run past a model's long-context threshold is no
+  longer reported at the standard rate; a run with no billed cost is shown as
+  unpriced, and the baseline's recorded costs are not re-costed.
 - Opening a card by click no longer jumps the transcript to its end when you
   were scrolled to the bottom: the row you pressed stays where it was, and the
   pane scrolls only as far as the opened body needs. Coming back from a call's

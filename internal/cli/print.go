@@ -788,6 +788,7 @@ func runPrintSession(cmd *cobra.Command, args []string, session chatSession, opt
 	}()
 
 	var usage llm.Usage
+	var usageCost *float64
 	webTools := session.web
 	mcpTools := session.mcpTools
 	gate = unattendedGate(webTools, procSup, mcpTools, sup)
@@ -934,7 +935,8 @@ func runPrintSession(cmd *cobra.Command, args []string, session chatSession, opt
 			}
 			recorder.usagePriced(1, t.In, t.Out, t.Cost, t.Priced)
 			recorder.classifierSpend(ledger.SourceTotal(spend.SourceClassifier).Cost)
-			obs.usage(usage)
+			usageCost = billedCost(t)
+			obs.usage(usage, usageCost)
 		},
 	}
 	h.SetRetryLimit(cfg.Behavior.ProviderRetries)
@@ -1086,7 +1088,7 @@ func runPrintSession(cmd *cobra.Command, args []string, session chatSession, opt
 		}
 	case outputJSONL:
 		obs.sourcesRead()
-		events.closed(obs.pos(), outcome, code, final, answer, usage, left, out)
+		events.closed(obs.pos(), outcome, code, final, answer, usage, usageCost, left, out)
 	}
 	// What the run read goes with its conversation, so the session that
 	// resumes the slot has it on /sources. It is bound here and not beside the

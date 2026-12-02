@@ -16,6 +16,7 @@ import (
 	"github.com/rfizzle/llm/failure"
 
 	"github.com/rfizzle/agentcore/agent"
+	"github.com/rfizzle/agentcore/meter"
 	"github.com/rfizzle/agentcore/repeat"
 	"github.com/rfizzle/agentcore/retry"
 	"github.com/rfizzle/llm"
@@ -281,8 +282,8 @@ func (h headlessObserver) decisionTook(decision, reason string, took time.Durati
 // usage is what the run has spent so far. The record takes it priced; the
 // stream carries the tokens, cached ones included, because a script totalling
 // a night of runs is doing the pricing itself.
-func (h headlessObserver) usage(u llm.Usage) {
-	h.stream.usage(h.pos(), u)
+func (h headlessObserver) usage(u llm.Usage, cost *float64) {
+	h.stream.usage(h.pos(), u, cost)
 }
 
 // summary records a reading. Every reading lands here and not only the ones
@@ -510,6 +511,20 @@ type jsonUsage struct {
 	PromptTokens     int `json:"prompt_tokens"`
 	CompletionTokens int `json:"completion_tokens"`
 	CachedTokens     int `json:"cached_tokens"`
+	// Cost is what the session billed for the run so far, each request at the
+	// rate its own prompt fell in, in dollars. Only the stream states it: a
+	// script cannot work it out from the totals once a model is priced in
+	// tiers. It is absent when nothing priced the run.
+	Cost *float64 `json:"cost,omitempty"`
+}
+
+// billedCost is the ledger's own figure for a stream line, or nil when the
+// ledger found no price for what the run used.
+func billedCost(t meter.Totals) *float64 {
+	if !t.Priced {
+		return nil
+	}
+	return &t.Cost
 }
 
 // usageOf is the one reading of a run's totals into the shape both the
@@ -904,11 +919,12 @@ func (s *jsonlStream) source(at observe.Pos, row jsonSource) {
 	s.write(jsonEvent{Kind: observe.EventSource, Turn: at.Turn, Round: at.Round, Source: &row})
 }
 
-func (s *jsonlStream) usage(at observe.Pos, u llm.Usage) {
+func (s *jsonlStream) usage(at observe.Pos, u llm.Usage, cost *float64) {
 	if s == nil {
 		return
 	}
 	priced := usageOf(u)
+	priced.Cost = cost
 	s.write(jsonEvent{Kind: observe.EventUsage, Turn: at.Turn, Round: at.Round, Usage: &priced})
 }
 
@@ -916,11 +932,12 @@ func (s *jsonlStream) usage(at observe.Pos, u llm.Usage) {
 // word the record keeps, the exit code projected from it, the answer, and
 // what the run spent getting there. A consumer that reads only this line has
 // everything the exit status says and the answer besides.
-func (s *jsonlStream) closed(at observe.Pos, outcome string, code int, final string, answer json.RawMessage, u llm.Usage, left headlessHandles, err error) {
+func (s *jsonlStream) closed(at observe.Pos, outcome string, code int, final string, answer json.RawMessage, u llm.Usage, cost *float64, left headlessHandles, err error) {
 	if s == nil {
 		return
 	}
 	priced := usageOf(u)
+	priced.Cost = cost
 	ev := jsonEvent{Kind: observe.EventClose, Turn: at.Turn, Round: at.Round,
 		Outcome: outcome, Exit: &code, Final: final, Usage: &priced,
 		Chat: left.chat, Session: left.session, Resume: left.resume, answer: answer}
