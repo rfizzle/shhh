@@ -42,6 +42,7 @@ func Pricing(profiles []Profile) map[string]pricing.ModelPricing {
 				MaxInputTokens:            m.ContextWindow,
 				MaxOutputTokens:           m.MaxTokens,
 			}
+			m.Cost.fill(&entry)
 			m.Reasoning.fill(&entry)
 			out[m.ID] = entry
 		}

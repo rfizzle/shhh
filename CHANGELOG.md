@@ -8,6 +8,10 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Added
 
+- A gateway profile can declare a model's long-context price with
+  `cost = { ..., long = { from = 200000, input = 6, output = 22.5 } }`, and
+  `shhh providers` warns when a flat price you declared removes a step the
+  built-in table has for that model.
 - `bench/terminal-bench/` runs Terminal-Bench 2.1 against shhh through
   Harbor: it builds the linux binaries from your checkout, runs `shhh code
   -p` in each task's container under a per-task spend cap, and writes one

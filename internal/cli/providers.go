@@ -20,6 +20,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/rfizzle/llm/capability"
@@ -331,8 +332,15 @@ func providersReport(names []string, sources []report.Row, profiles []profile.Pr
 			report.Empty("no gateway profiles", wayOut),
 		}})
 	}
+	for _, c := range profile.ClearedTiers(profiles, builtinPrices()) {
+		r.Notes = append(r.Notes, report.Note{State: report.Warn, Text: c.Note()})
+	}
 	return r
 }
+
+// builtinPrices is the table as shipped, before any download or profile is
+// laid over it: what a flat declaration is compared against.
+var builtinPrices = sync.OnceValue(pricing.Snapshot)
 
 // profileWayOut names the file a first profile would be written to. A machine
 // with no config directory at all — no HOME and no XDG_CONFIG_HOME, which is

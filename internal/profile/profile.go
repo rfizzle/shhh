@@ -200,6 +200,9 @@ type Model struct {
 // may scope and the same rule. Words and keys are read in order, so the
 // first refusal is the same on every load.
 func (m Model) validateDeclarations() error {
+	if err := m.Cost.validate(m.ID); err != nil {
+		return err
+	}
 	for _, wide := range []struct {
 		key   string
 		value *bool
@@ -331,6 +334,10 @@ type Cost struct {
 	Output     float64 `toml:"output"`
 	CacheRead  float64 `toml:"cache_read"`
 	CacheWrite float64 `toml:"cache_write"`
+	// Long is the rate card for a request whose prompt reaches Long.From. A
+	// cost without it is one flat price, and a flat price clears any tier the
+	// built-in table has for the model.
+	Long *LongCost `toml:"long"`
 }
 
 // HasPricing reports whether the entry carries the two prices a listing has

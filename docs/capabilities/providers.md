@@ -402,6 +402,34 @@ table the way a declared price does — including a declaration of none, which
 is a statement about a model, not the absence of one. A private gateway's ids
 are exactly the ones the public table will never learn.
 
+Some providers bill a request at a second, dearer rate card once its prompt is
+large enough. The public table knows the models that do, and a profile can
+declare the step for one of its own: `cost = { input = 3, output = 15, long = {
+from = 200000, input = 6, output = 22.5 } }`, in dollars per million tokens
+like the rest of the cost, with `cache_read` and `cache_write` accepted in both
+tables. `from` is a prompt size in tokens. The rule is the providers' own: a
+request is rated once, by its own prompt, cached and cache-written tokens
+included and output never, and a prompt that reaches `from` pays the long
+rates for the whole request, output too. Nothing else is touched.
+
+A declaration that would under-report is refused when the profile loads, the
+way any other bad value is: `from` is required and positive, `input` and
+`output` are required beside the standard `input` and `output` they step up
+from, and a long rate lower than the standard rate for the same kind of token
+is refused naming the model and the key. A long cache rate left out is the
+long input rate, which can only overstate.
+
+A declared price with no `long` is one flat price, and a flat price clears any
+step the public table has for that model, because the person who wrote it was
+stating what the model costs. That is easy to do by accident: a gateway that
+resells a stepped model at one price is right, and a gateway that copied the
+standard rate from a card is not. `shhh providers` says so, once per model, in
+a warning that names the built-in threshold and what to add, and `shhh
+providers --json` carries the threshold as `clears_tier_from` on the model.
+A profile that declares no price at all keeps the built-in step. Spend
+already recorded is never re-costed: a change to a declaration prices the
+requests made after it.
+
 An endpoint can answer for itself, and about the context window it does. A
 runtime that serves the weights is asked what length it loaded them at, in
 the same request the model picker already makes of it, and that answer

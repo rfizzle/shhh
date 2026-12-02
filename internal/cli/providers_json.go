@@ -58,6 +58,9 @@ type modelDoc struct {
 	InputCost     *float64 `json:"input_cost,omitempty"`
 	OutputCost    *float64 `json:"output_cost,omitempty"`
 	CostSource    string   `json:"cost_source"`
+	// ClearsTierFrom is the prompt size, in tokens, of a built-in
+	// long-context tier this model's flat declared price removes.
+	ClearsTierFrom int64 `json:"clears_tier_from,omitempty"`
 }
 
 type ruleDoc struct {
@@ -134,6 +137,7 @@ func modelJSON(m profile.Model, prices *pricing.Table) modelDoc {
 	if doc.ContextWindow == 0 && prices != nil {
 		doc.ContextWindow, _ = prices.ContextWindow(m.ID)
 	}
+	doc.ClearsTierFrom, _ = m.ClearedTier(builtinPrices())
 	switch {
 	case m.Cost.HasPricing():
 		in, out := m.Cost.Input, m.Cost.Output

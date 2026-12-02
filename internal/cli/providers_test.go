@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/rfizzle/llm/pricing"
 	"github.com/rfizzle/shhh/internal/cli/report"
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/profile"
@@ -125,6 +126,39 @@ func TestProvidersReport_Goldens(t *testing.T) {
 	none := providersReport([]string{"anthropic", "openai"}, sources[1:], nil, nil,
 		"write ~/.config/shhh/providers.toml to add one", nil)
 	assertReportGolden(t, "providers.none", none.Render(80))
+}
+
+// A flat price over a model the built-in table steps removes the step, and
+// the listing says so; a tiered declaration, and a model that is not stepped,
+// say nothing.
+func TestProvidersReport_NotesAFlatPriceOverATieredModel(t *testing.T) {
+	saved := builtinPrices
+	builtinPrices = func() *pricing.Table {
+		return pricing.NewTable(map[string]pricing.ModelPricing{
+			"big":   {InputCostPerToken: 1e-6, OutputCostPerToken: 4e-6, LongFrom: 200_000, LongInputCostPerToken: 2e-6},
+			"plain": {InputCostPerToken: 1e-6, OutputCostPerToken: 4e-6},
+		})
+	}
+	t.Cleanup(func() { builtinPrices = saved })
+	for _, v := range []string{"SHHH_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "CORP_GW_KEY"} {
+		t.Setenv(v, "")
+	}
+	p := goldenProfile()
+	p.Models = []profile.Model{
+		{ID: "big", Cost: profile.Cost{Input: 3, Output: 15}},
+		{ID: "plain", Cost: profile.Cost{Input: 3, Output: 15}},
+		{ID: "big-declared", Cost: profile.Cost{Input: 3, Output: 15, Long: &profile.LongCost{From: 9, Input: 6, Output: 22}}},
+	}
+	r := providersReport([]string{"anthropic", "corp-gw", "openai"}, nil, []profile.Profile{p}, nil, "", nil)
+	assertReportGolden(t, "providers.tiered", r.Render(80))
+
+	doc := modelJSON(p.Models[0], nil)
+	if doc.ClearsTierFrom != 200_000 {
+		t.Fatalf("json clears_tier_from = %d", doc.ClearsTierFrom)
+	}
+	if modelJSON(p.Models[1], nil).ClearsTierFrom != 0 || modelJSON(p.Models[2], nil).ClearsTierFrom != 0 {
+		t.Fatal("only the flat declaration over a tiered model clears a tier")
+	}
 }
 
 // goldenProfile is one gateway with one endpoint, one declared model and one

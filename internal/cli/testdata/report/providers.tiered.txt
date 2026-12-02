@@ -1,0 +1,29 @@
+  shhh providers — 2 built in · 1 profile
+
+  PROVIDERS
+
+  ✗ anthropic  no key · SHHH_API_KEY or ANTHROPIC_API_KEY unset
+  ⊘ corp-gw    CORP_GW_KEY unset · https://gw.example.com/v1
+  ✗ openai     no key · SHHH_API_KEY or OPENAI_API_KEY unset
+
+  PROFILE corp-gw
+
+  file:  ~/.config/shhh/providers.toml
+
+  ⊘ default  openai-chat · https://gw.example.com/v1  [CORP_GW_KEY unset]
+
+  MODELS corp-gw
+
+  ✓ big           $3 / $15  [profile]
+  ✓ plain         $3 / $15  [profile]
+  ✓ big-declared  $3 / $15  [profile]
+
+  RULES corp-gw
+
+  ▸ request  set · model · all models  [default]
+      the gateway rejects a model id it does not host
+
+  ⚠ big (corp-gw): the flat price removes the built-in long-context rate that
+    starts at 200k tokens of prompt, so a request that large is billed at the
+    standard rate; add `long = { from = 200000, ... }` to the cost, or leave it
+    if that is intended

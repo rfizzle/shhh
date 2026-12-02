@@ -162,6 +162,10 @@ func encodeCost(c Cost) string {
 			parts = append(parts, fmt.Sprintf("%s = %s", f.key, formatFloat(f.val)))
 		}
 	}
+	if l := c.Long; l != nil {
+		parts = append(parts, "long = { from = "+strconv.FormatInt(l.From, 10)+", "+
+			strings.TrimPrefix(encodeCost(Cost{Input: l.Input, Output: l.Output, CacheRead: l.CacheRead, CacheWrite: l.CacheWrite}), "{ "))
+	}
 	if len(parts) == 0 {
 		return ""
 	}
