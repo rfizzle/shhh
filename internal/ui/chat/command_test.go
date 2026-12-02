@@ -36,7 +36,7 @@ func TestLiveCommand_RunsWhileWorking(t *testing.T) {
 	if len(m.Messages()) != before {
 		t.Fatal("a live command must not touch the conversation")
 	}
-	if m.state != stateSpend {
+	if !onTab(m, tabSpend) {
 		t.Fatalf("expected the /stats screen over the running turn, got state %d", m.state)
 	}
 }

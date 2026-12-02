@@ -217,10 +217,10 @@ func TestSpendScreen_OpensLeavesAndKeepsTheDraft(t *testing.T) {
 	m.input.SetValue("half a sentence")
 	next, _ := m.runCommand("/stats", "/stats")
 	m = next.(Model)
-	if m.state != stateSpend || m.screens.spend() == nil || !m.inspectorHidden() {
+	if !onTab(m, tabSpend) || m.screens.spend() == nil || !m.inspectorHidden() {
 		t.Fatalf("/stats should put the screen up over the rail, state %d", m.state)
 	}
-	view := stripANSI(strings.Join(overlays()[stateSpend].lines(m, 160, 40), "\n"))
+	view := stripANSI(strings.Join(overlays()[stateReading].lines(m, 160, 40), "\n"))
 	for _, want := range []string{"/stats", "session total", "by model", "by child", "by turn", "◇ writer-1", "turn 2"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("the screen is missing %q:\n%s", want, view)
@@ -231,7 +231,7 @@ func TestSpendScreen_OpensLeavesAndKeepsTheDraft(t *testing.T) {
 	}
 	next, _ = m.updateStats(tea.KeyPressMsg{Code: tea.KeyEscape})
 	m = next.(Model)
-	if m.state == stateSpend || m.screens.spend() != nil {
+	if m.state == stateReading || m.screens.spend() != nil {
 		t.Fatalf("esc should leave the screen, state %d", m.state)
 	}
 	if got := m.input.Value(); got != "half a sentence" {
@@ -243,11 +243,11 @@ func TestSpendScreen_OpensLeavesAndKeepsTheDraft(t *testing.T) {
 // enter anywhere else does nothing.
 func TestSpendScreen_EnterOpensTheTurnOnTheTurnsScreen(t *testing.T) {
 	m, _ := statsModel(t)
-	next, _ := m.openStats()
+	next, _ := m.openReadingTab(tabSpend)
 	m = next.(Model)
 	next, _ = m.updateStats(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = next.(Model)
-	if m.state != stateSpend {
+	if !onTab(m, tabSpend) {
 		t.Fatalf("enter on the total is not an offer, state %d", m.state)
 	}
 	screen := m.screens.spend()
@@ -274,12 +274,12 @@ func TestSpendScreen_EnterOpensTheTurnOnTheTurnsScreen(t *testing.T) {
 // then, so the command is the only door, and nothing spent is its answer.
 func TestSpendScreen_NothingSpentOpensOnASentence(t *testing.T) {
 	m := New([]llm.Message{{Role: llm.RoleSystem, Content: "sys"}}, mockStream, Wiring{})
-	next, _ := m.openStats()
+	next, _ := m.openReadingTab(tabSpend)
 	m = next.(Model)
-	if m.state != stateSpend {
+	if !onTab(m, tabSpend) {
 		t.Fatalf("/stats over a session that spent nothing should still open, state %d", m.state)
 	}
-	view := stripANSI(strings.Join(overlays()[stateSpend].lines(m, 130, 20), "\n"))
+	view := stripANSI(strings.Join(overlays()[stateReading].lines(m, 130, 20), "\n"))
 	if !strings.Contains(view, "the session has not been billed for anything yet") {
 		t.Errorf("the empty screen:\n%s", view)
 	}

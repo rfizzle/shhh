@@ -70,56 +70,31 @@ func (m Model) turnSpend() meter.Totals {
 	}
 }
 
-// openStats puts the spend screen up. It is built once per opening, like the
-// turns screen: what it draws is the bill as it stood when the reader asked.
+// spendTab builds the reading's spend tab. It is built once per opening, like
+// the turns tab: what it draws is the bill as it stood when the reader asked.
 // It opens over a session that has spent nothing, on one sentence, because
 // the rail has no SPEND block then and the command is the only door.
-func (m Model) openStats() (tea.Model, tea.Cmd) {
+func (m Model) spendTab() (any, string) {
 	screen := m.spendScreenData()
-	m.screens = m.screens.with(stateSpend, &screen)
-	m.enterSurface(stateSpend)
-	return m, nil
+	return &screen, ""
 }
 
-// updateStats routes keys while the screen is up. `[enter]` on a turn opens
-// it on the turns screen with that turn under the pointer, in place of this
-// one: the turns screen is where a turn is read whole.
+// updateStats routes keys while the tab is in front. `[enter]` on a turn puts
+// the turns tab in front with that turn under the pointer: the turns tab is
+// where a turn is read whole.
 func (m Model) updateStats(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	screen := m.screens.spend()
 	if screen == nil {
-		return m.closeStatsScreen()
+		return m.closeReading()
 	}
 	done, result := screen.Update(msg)
 	if !done {
 		return m, nil
 	}
-	next, cmd := m.closeStatsScreen()
 	if result.Turn == 0 {
-		return next, cmd
+		return m.closeReading()
 	}
-	return next.(Model).openTurnsOn(result.Turn)
-}
-
-// closeStatsScreen hands the screen back to the turn, the way its own esc
-// does and the way the rail cell that opened it does.
-func (m Model) closeStatsScreen() (tea.Model, tea.Cmd) {
-	m.screens = m.screens.without(stateSpend)
-	m.leaveSurface()
-	m.syncViewport()
-	return m, nil
-}
-
-func statsShowing(m Model) any {
-	if m.state != stateSpend || m.screens.spend() == nil {
-		return nil
-	}
-	return m.screens.spend()
-}
-
-// renderStatsHint is the one line the screen leaves where the draft box was:
-// the way out and nothing else, the way the turns screen's does.
-func (m Model) renderStatsHint() []hintSeg {
-	return paneHint("spend")
+	return m.openTurnsOn(result.Turn)
 }
 
 // spendScreenData builds the screen from the ledger the SPEND block reads:

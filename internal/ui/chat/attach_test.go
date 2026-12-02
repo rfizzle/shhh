@@ -359,7 +359,7 @@ func TestAttachedScopedCommands(t *testing.T) {
 	if !childTranscriptContains(sup, "researcher-1", "tool calls") {
 		t.Fatal("/stats note missing from the child transcript")
 	}
-	if m.state == stateSpend || m.screens.spend() != nil {
+	if m.state == stateReading || m.screens.spend() != nil {
 		t.Fatal("/stats while attached is the child's own answer, not the session's bill")
 	}
 

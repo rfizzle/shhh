@@ -873,7 +873,7 @@ default [level]   show or persist the level new sessions start on (provider.reas
 			slash: &slashCommand{desc: "the session's whole bill: by model, by child and by turn",
 				help: `the session's whole bill on one screen, as the rail's SPEND block reads it: the session total with the kinds of request that make it up, each model's share with its own kinds and what the children on it cost, each child's share by name, and each turn's cost as its close row states it. [enter] on a turn opens it on the turns screen. What the context window is occupied by is /context. While attached to an agent, /stats is that agent's own. It reads and changes nothing`},
 			bare: true,
-			open: bareOpen(Model.openStats)},
+			open: openReading(tabSpend)},
 		// The rail in full: every block, nothing shed — what the rail's foot
 		// line opens once a short terminal has dropped blocks from it. It
 		// reads and changes nothing, so it is not idleOnly. `/ui rail` is

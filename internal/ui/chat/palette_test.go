@@ -229,7 +229,7 @@ func TestPalette_EnterRunsTheFocusedCommand(t *testing.T) {
 	if m.palette != nil || m.picker.card != nil {
 		t.Fatal("running from the palette should dismiss it")
 	}
-	if m.state != stateSpend {
+	if !onTab(m, tabSpend) {
 		t.Fatalf("/stats should have run and opened its screen, got state %d", m.state)
 	}
 }

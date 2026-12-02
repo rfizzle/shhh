@@ -3699,8 +3699,8 @@ on its own — so the header counts them as fields beside the total rather than
 adding them up. Beside the row under the pointer is its account: what it
 cost, what it was billed for — the tokens each way and what came from the
 cache — and how many requests; on the total and on a model, each kind of
-request with its own cost under that. `[enter]` on a turn opens it on the
-turns screen with that turn under the pointer, and is grey anywhere else. A
+request with its own cost under that. `[enter]` on a turn puts the turns tab
+in front with that turn under the pointer, and is grey anywhere else. A
 turn whose figures were not kept is left off the bill rather than drawn as a
 zero ([a stat that cannot be reported is left
 out](principles.md#a-stat-that-cannot-be-reported-is-left-out)). What the
@@ -3823,7 +3823,7 @@ proof that it carried nothing, and it was a material no artboard draws.
 
 ### The reading screen
 
-The screens that only read the session are the tabs of one takeover: `/turns`.
+The screens that only read the session are the tabs of one takeover: `/turns` and `/stats`.
 Each command stays, and is a deep link: it opens the reading with its own tab
 in front. Over the tab is the question card's tab strip
 ([the question card](#the-question-card)) — every tab this session has, the one
