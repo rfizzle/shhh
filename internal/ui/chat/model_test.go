@@ -49,7 +49,7 @@ import (
 // session boundary resets it with the rest in one call. This is the same
 // guard overlay_test.go puts on the placement table: a table nobody reads is
 // a table that drifts.
-const modelFields = 190
+const modelFields = 182
 
 // TestModelGroupsCopyWithTheModel holds the embedded state groups to the
 // copy semantics their fields had as the Model's own: every group is a
@@ -63,6 +63,7 @@ func TestModelGroupsCopyWithTheModel(t *testing.T) {
 		moved func(Model) bool
 	}{
 		{"planState", func(m *Model) { m.planChoice = 2 }, func(m Model) bool { return m.planChoice != 0 }},
+		{"childState", func(m *Model) { m.attachedTo = "a" }, func(m Model) bool { return m.attachedTo != "" }},
 	} {
 		cp := orig
 		c.set(&cp)

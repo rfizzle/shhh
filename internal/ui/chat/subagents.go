@@ -262,25 +262,6 @@ func (m Model) activeChildAsk() *subagent.Ask {
 	return m.childAsks[0]
 }
 
-// othersWaiting counts the agents with a request queued that the surface in
-// front of the reader is not showing: attached, every child but the one whose
-// transcript this is. It counts agents and not requests, because what the
-// rail is telling the reader is that somebody else is stopped — a child that
-// queued two calls is one agent to go and see
-// (docs/interface/surfaces.md#the-agent-manager).
-func (m Model) othersWaiting() int {
-	if m.attachedTo == "" {
-		return 0
-	}
-	seen := map[string]bool{}
-	for _, ask := range m.childAsks {
-		if ask.Agent != m.attachedTo {
-			seen[ask.Agent] = true
-		}
-	}
-	return len(seen)
-}
-
 // updateChildAsk routes keys to the presented child approval card. Its esc/n
 // path declines — a routed request is never silently dropped or auto-denied.
 // Detached, [g] jumps into the agent's attached view instead of answering
@@ -480,16 +461,6 @@ func (m Model) childBlastFor(ask *subagent.Ask) blastRadius {
 		return b
 	}
 	return m.childRadius(ask)
-}
-
-// forgetChildBlast drops the stashed blocks of requests that have left the
-// queue. Their readings describe a decision nobody can make any more, and a
-// session that answers a hundred of them should not still be holding a
-// hundred of these.
-func (m *Model) forgetChildBlast(asks ...*subagent.Ask) {
-	for _, a := range asks {
-		delete(m.childBlast, a)
-	}
 }
 
 // askAnswer is the decision a routed card's result carries, and whether the

@@ -28,7 +28,6 @@ import (
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/quality"
 	"github.com/rfizzle/shhh/internal/storage"
-	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/tools"
 	"github.com/rfizzle/shhh/internal/tree"
 	"github.com/rfizzle/shhh/internal/ui/caps"
@@ -1103,14 +1102,10 @@ type Model struct {
 	toolDefs []ToolTokens
 	// timing is what the session times for the record: where the turn's
 	// time goes, and the first frame drawn (observe.go).
-	timing    timing
-	childAsks []*subagent.Ask
-	// childBlast is each queued request's resolved blast-radius block, taken
-	// when the request arrives. It is stashed for the reason approval.blast is:
-	// a card is rebuilt every frame, and resolving one of these inside a
-	// render would stat the filesystem and shell out to git on every frame a
-	// child spends waiting for an answer (radius.go).
-	childBlast map[*subagent.Ask]blastRadius
+	timing timing
+	// Child agents: their asks, the attached view and the manager
+	// (childstate.go).
+	childState
 	// lastKeypress is when the keyboard was last touched, whatever it was
 	// pointed at. It is the second half of "nobody is typing into it": an
 	// empty draft is not the same thing as an idle one, and a reader between
@@ -1119,21 +1114,6 @@ type Model struct {
 	// resizeSeq names the latest resize, so the settle scheduled for an
 	// abandoned width recognises itself as stale (resizeSettledMsg).
 	resizeSeq int
-	// Sub-agent management and steering: attachedTo focuses the chat
-	// surface on a child ("" = orchestrator); childViews holds each child's
-	// mirrored transcript and scroll state so attach/detach loses nothing;
-	// agentList is the open agent manager, killConfirm/killTargets its armed
-	// stop confirmation — the names a kill is handed, which are a list
-	// because a stop over a group row reaches every child under it — and
-	// answerAgent the row whose approval is being answered over the list
-	// rather than inside the child.
-	attachedTo  string
-	childViews  map[string]*childView
-	parentView  viewState
-	agentList   *components.AgentList
-	killConfirm *components.StopConfirm
-	killTargets []string
-	answerAgent string
 	// Session branching and rewind: checkpoints mark each user turn's
 	// start; sessionName is the storage slot rewind branches hang off (set by
 	// /save, /load, and branch switches); gitSnapshot records the workspace

@@ -593,17 +593,6 @@ func (m Model) roleEditorFinished(msg roleEditorDoneMsg) (tea.Model, tea.Cmd) {
 	return m.systemNotice("edited " + msg.path + ". The next " + msg.name + " this session spawns is the file as it now reads")
 }
 
-// pendingAskFor is the approval this agent is waiting on, if the session
-// still holds it.
-func (m Model) pendingAskFor(name string) *subagent.Ask {
-	for _, ask := range m.childAsks {
-		if ask.Agent == name {
-			return ask
-		}
-	}
-	return nil
-}
-
 func (m Model) orchestratorRow() components.AgentRow {
 	state := components.AgentRunning
 	if m.attachedTo == "" {
