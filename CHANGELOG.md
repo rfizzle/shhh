@@ -33,6 +33,10 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Changed
 
+- `/help` and the command palette open on ten commands a first week needs
+  and one row that opens the rest (`/help all`, or `more commands` in the
+  palette). Nothing is renamed or removed: every command still completes on
+  tab and runs when typed, and the palette's search finds all of them.
 - A yes on a `/patterns` skill proposal counts as accepting that one skill
   file, so your next session is not held by it; a checkout that is not trusted
   or is held refuses the save and says why.

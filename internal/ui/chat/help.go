@@ -24,6 +24,7 @@ package chat
 
 import (
 	"cmp"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -35,9 +36,30 @@ import (
 // helpText is /help as text: the sheet laid out at the width a copy of it is
 // read at. The transcript draws the sheet itself (helpSheet), at the pane's
 // width; this is what the row carries for a copy and a search.
-func helpText(m *Model) string { return m.helpSheet().text() }
+// It is the sheet with every command, the opened state, so a copy of /help
+// holds what the session can do and not only what a first week needs.
+func helpText(m *Model) string { return m.helpSheetAt(true).text() }
 
-// helpSheet is /help: the command list this session actually has, one row per
+// helpAll is the word after /help that opens the rest of the commands.
+const helpAll = "all"
+
+// coreFirst is the commands with the core tier ahead of the advanced one, each
+// tier in the registry's order.
+func coreFirst(rows []slashCommand) []slashCommand {
+	out := slices.Clone(rows)
+	slices.SortStableFunc(out, func(a, b slashCommand) int {
+		switch {
+		case a.core == b.core:
+			return 0
+		case a.core:
+			return -1
+		}
+		return 1
+	})
+	return out
+}
+
+// helpSheetAt is /help: the command list this session actually has, one row per
 // command the registry offers here, in the registry's order, with the
 // paragraph this file keeps beside it — then what happens mid-turn, the keys,
 // and the approval policy.
@@ -52,15 +74,33 @@ func helpText(m *Model) string { return m.helpSheet().text() }
 // A command that needs the turn to be finished is still listed. It drops out
 // of the completion menu for the duration, because the menu is a thing you
 // press; the help is what the session can do, not what it can do this second.
-func (m Model) helpSheet() helpSheet {
+//
+// It opens on the core tier and one row that opens the rest, `/help all`;
+// open is that opened: every command, the core tier first. No command is
+// removed by the tier, only held behind the row.
+func (m Model) helpSheetAt(open bool) helpSheet {
 	commands := helpSection{title: "commands", head: helpHeadWidth}
+	var here []slashCommand
 	for _, c := range slashCommands() {
-		if c.enabled != nil && !c.enabled(&m) {
+		if c.enabled == nil || c.enabled(&m) {
+			here = append(here, c)
+		}
+	}
+	later := 0
+	for _, c := range coreFirst(here) {
+		if !open && !c.core {
+			later++
 			continue
 		}
 		commands.rows = append(commands.rows, helpRow{
 			head:  []string{helpHead(c)},
 			paras: strings.Split(commandHelp(c), "\n"),
+		})
+	}
+	if later > 0 {
+		commands.rows = append(commands.rows, helpRow{
+			head:  []string{"/help " + helpAll},
+			paras: []string{fmt.Sprintf("the other %d commands, each with its paragraph. Every one still completes on tab and runs when typed, and the palette finds it", later)},
 		})
 	}
 	mid := helpSection{title: "mid-turn", rows: []helpRow{{paras: []string{helpMidTurn(&m)}}}}

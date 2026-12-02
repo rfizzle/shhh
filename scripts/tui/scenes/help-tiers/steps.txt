@@ -1,0 +1,38 @@
+# program test: TestProgram_HelpAndThePaletteOpenOnTheCoreTier
+#
+# A newcomer sees a dozen commands, not fifty
+# (docs/interface/surfaces.md#the-command-lists). /help keys writes the
+# command sheet to the transcript on the core tier with one row that opens
+# the rest; /help all writes every command. The palette opens on the core
+# tier with one row, `more commands`, that opens the rest in place, and
+# typing a name finds an advanced command whichever tier it is in. The sheet
+# is written at the bottom of the feed with its commands at the top, so the
+# scene pages back to them.
+#
+# What the captures are for: at 02 the sheet's commands end on the row
+# `/help all`; at 03 the same sheet with every command, /rewind among them
+# and no row to open more; at 04 the palette on the core tier with the row
+# that opens the rest under it; at 05 the rest opened and that row gone; at
+# 06 a query for an advanced command found by its name; at 07 enter has run
+# it and the alerts screen is open.
+snap 01-start "Some things worth doing first"
+keys "/help keys" Enter
+snap 02-sheet "approval policy"
+keys PgUp PgUp PgUp PgUp PgUp PgUp PgUp
+snap 02b-core "/help all" "/context"
+keys PgDn
+snap 02c-core-end "the other 44 commands" "/help all"
+keys "/help all" Enter
+snap 03-sheet "approval policy"
+keys PgUp PgUp PgUp PgUp PgUp PgUp
+snap 03b-all "/rewind [n]" "/compact"
+keys C-/
+snap 04-palette-core "more commands" "/edit"
+keys Down Down Down Down Down Down Down Down Down Down
+snap 04b-on-the-row "❯ more commands"
+keys Enter
+snap 05-palette-opened "↓ 44 more" "/exit"
+keys "alerts"
+snap 06-search "1 of" "/alerts"
+keys Enter
+snap 07-ran "alerts"

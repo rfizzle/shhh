@@ -23,6 +23,7 @@ package chat
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -83,6 +84,11 @@ type paletteEntry struct {
 	// rank is how well the query matched: 0 an exact command name, 1 a
 	// prefix, 2 a subsequence.
 	rank int
+	// core is the command's tier, and more marks the one row that opens the
+	// advanced tier: it holds the count of commands it stands for in fold-like
+	// fashion, and enter on it opens them instead of running anything.
+	core bool
+	more int
 }
 
 // paletteHint is the palette's key row, in reading order. Every spelling on
@@ -117,6 +123,9 @@ type paletteState struct {
 	query string
 	all   []paletteEntry
 	rows  []paletteEntry
+	// opened is the advanced tier shown beside the core one. A query shows
+	// every command whichever tier it is in, so this is only the empty query's.
+	opened bool
 }
 
 // openPalette gathers the candidates and shows the palette over the frame.
@@ -185,6 +194,12 @@ func (m Model) updatePalette(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		if !ok {
 			return m, nil
 		}
+		if row.more > 0 {
+			// The row that opens the rest opens it in place: the palette stays.
+			m.palette.opened = true
+			m.refreshPalette()
+			return m, nil
+		}
 		m.closePalette()
 		// A file has nothing to run: both keys put its path in the draft,
 		// which is the only thing a path means to a prompt.
@@ -215,7 +230,11 @@ func (m Model) updatePalette(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 func (m *Model) refreshPalette() {
 	p := m.palette
 	matches := paletteMatches(p.all, p.query)
-	p.rows = paletteRows(matches, m.paletteRowBudget())
+	shown := matches
+	if p.query == "" && !p.opened {
+		shown = paletteCore(matches)
+	}
+	p.rows = paletteRows(shown, m.paletteRowBudget())
 
 	opts := make([]components.SelectOption, len(p.rows))
 	for i, r := range p.rows {
@@ -327,6 +346,7 @@ func (m Model) paletteCommandEntries() []paletteEntry {
 		}
 		rows = append(rows, c)
 	}
+	rows = coreFirst(rows)
 
 	out := make([]paletteEntry, 0, len(rows))
 	for _, c := range rows {
@@ -342,6 +362,7 @@ func (m Model) paletteCommandEntries() []paletteEntry {
 			desc:  c.desc,
 			match: append([]string{strings.TrimPrefix(c.name, "/")}, trimSlashes(c.aliases)...),
 			space: c.args != "",
+			core:  c.core,
 		}
 		if working && c.idleOnly != "" {
 			// An unavailable command's shortcut is not an offer, so the meta
@@ -354,6 +375,30 @@ func (m Model) paletteCommandEntries() []paletteEntry {
 		out = append(out, e)
 	}
 	return out
+}
+
+// paletteCore is the matches with the advanced commands held behind one row,
+// placed where they would have begun: a command is the palette's only entry
+// with a tier, so the sessions and the files are left as they are.
+func paletteCore(matches []paletteEntry) []paletteEntry {
+	out := make([]paletteEntry, 0, len(matches))
+	hidden, at := 0, 0
+	for _, e := range matches {
+		if e.group == paletteCommands && !e.core {
+			if hidden == 0 {
+				at = len(out)
+			}
+			hidden++
+			continue
+		}
+		out = append(out, e)
+	}
+	if hidden == 0 {
+		return out
+	}
+	rest := paletteEntry{group: paletteCommands, more: hidden, label: "more commands",
+		desc: fmt.Sprintf("%d more, each found by typing its name", hidden), match: []string{"more"}}
+	return slices.Insert(out, at, rest)
 }
 
 // paletteSessionEntries is the saved chats, most recently updated first.
@@ -555,7 +600,13 @@ func paletteRows(matches []paletteEntry, budget int) []paletteEntry {
 		n := take[g.group]
 		if n > 0 {
 			rows = append(rows, paletteEntry{group: g.group, header: true, label: g.group.label()})
-			rows = append(rows, g.entries[:n]...)
+			shown := g.entries[:n]
+			// The row that opens the rest is the group's last; a share too
+			// short for the group keeps it in place of the last command.
+			if last := g.entries[len(g.entries)-1]; last.more > 0 && n > 0 && n < len(g.entries) {
+				shown = append(slices.Clone(shown[:n-1]), last)
+			}
+			rows = append(rows, shown...)
 		}
 		hidden += len(g.entries) - n
 	}

@@ -1057,16 +1057,17 @@ func TestGolden_HelpChat(t *testing.T) {
 		backlog := Todos{Profile: todo.BuiltinCode(), Root: root,
 			Manage: func([]string) string { return "" },
 			Detail: func(*todo.Store, todo.Item) string { return "" }}
-		build := func(m Model) string {
+		build := func(m Model, open bool) string {
 			m.todo.wiring = backlog
 			m.loadTodos()
 			m.wiring.Notebook = notebook.New(nil)
 			m.bindNotebook()
-			return m.systemRow(entry{kind: entrySystem, help: helpSheet{m.helpSheet()[0]}}, width)
+			return m.systemRow(entry{kind: entrySystem, help: helpSheet{m.helpSheetAt(open)[0]}}, width)
 		}
 		return []golden.Panel{
-			{Label: "a conversation", View: build(frameModelWith(t, width, 40, Wiring{Conversation: true}))},
-			{Label: "a coding session", View: build(frameModel(t, width, 40))},
+			{Label: "a conversation", View: build(frameModelWith(t, width, 40, Wiring{Conversation: true}), false)},
+			{Label: "a coding session", View: build(frameModel(t, width, 40), false)},
+			{Label: "a coding session · /help all, the rest opened", View: build(frameModel(t, width, 40), true)},
 		}
 	})
 }
@@ -2802,8 +2803,25 @@ func TestGolden_Palette(t *testing.T) {
 		working.palette.query = "co"
 		pinPaletteReach(&working)
 
+		// The opened state is drawn on a taller screen: the card is bounded by
+		// its panel, so on the fixture's own height the rest would be the
+		// marker's count and not a row.
+		tall := frameModel(t, width, 90)
+		tall.recentFiles = m.recentFiles
+		again, _ := tall.openPalette()
+		rest := again.(Model)
+		rest.palette.opened = true
+		pinPaletteReach(&rest)
+
+		named, _ := m.openPalette()
+		search := named.(Model)
+		search.palette.query = "alerts"
+		pinPaletteReach(&search)
+
 		return []golden.Panel{
-			{Label: "nothing typed yet", View: strings.Join(idle.pickerLines(), "\n")},
+			{Label: "nothing typed yet · the core tier and the row that opens the rest", View: strings.Join(idle.pickerLines(), "\n")},
+			{Label: "the rest opened · core first", View: strings.Join(rest.pickerLines(), "\n")},
+			{Label: "an advanced command found by name", View: strings.Join(search.pickerLines(), "\n")},
 			{Label: "mid-turn, an idle-only command among the runnable ones", View: strings.Join(working.pickerLines(), "\n")},
 		}
 	})

@@ -55,6 +55,12 @@ type slashCommand struct {
 	// persist…` — that wraps under the text after the gap rather than under
 	// the term (helpsheet.go).
 	help string
+	// core is the command's tier: set, it is one a first week needs and /help
+	// and the palette open on it; unset, it is advanced and sits behind the one
+	// row that opens the rest. The tier hides nothing — every command still
+	// completes, runs when typed and is found by the palette's search — and
+	// the core set's size is pinned by TestTheCoreTierIsADozenAtMost.
+	core bool
 }
 
 // idleOnlyMeta is the short field a menu puts at the end of a row it cannot

@@ -14,16 +14,9 @@
   commands
     /help          open the key list: every key this session answers, grouped as a keybindings.toml names them and spelled the way
                    they are bound now — type to filter by key or words, [esc] or [ctrl+]] closes it, and the draft is as you left
-                   it. With words after it (/help keys), the whole sheet — the commands, what happens mid-turn, the keys and the
-                   approval policy — is written to the transcript instead
+                   it. With words after it (/help keys), the sheet — the commands a first week needs, what happens mid-turn, the
+                   keys and the approval policy — is written to the transcript instead, and /help all writes it with every command
     /clear         end this session and start another (also /new)
-    /paste         attach the clipboard — a screenshot, or files copied in a file manager — to your next message; /paste <path>
-                   attaches a file by name, /paste show <handle> opens a staged image or paste full-pane, /paste drop <handle>
-                   takes one back out — the handle is the one a chip leads with, Image#1, and its name works too — and /paste
-                   clear drops what is staged (ctrl+v). With a sentence half typed, reading mode (ctrl+o) keeps it and reaches the
-                   strip of chips as its last row: ←→ picks a chip, enter opens it, x drops it, esc goes back to the sentence; a
-                   click on a chip opens it too
-    /copy [code]   copy the last response (or just its code blocks)
     /model [name]  switch the model (bare /model opens an interactive picker)
                    default [name]   show or persist the default model for new sessions
                    agents [name]    show or persist the model sub-agents run on ("inherit" follows the session model)
@@ -38,91 +31,19 @@
                    grants   what this session has stopped asking about
                    allow <commands|edits>   grant a whole category
                    revoke [commands|edits|hosts|agents]   take the grants back
-    /reasoning     how much thinking the model does before it answers: off (the default), low, medium, high, xhigh or max — ctrl+t
-                   cycles them
-                   [level]           set it for this session (also /think)
-                   default [level]   show or persist the level new sessions start on (provider.reasoning)
-    /context       the window as a meter, by category, with the tools itemised
-    /stats         the session's whole bill on one screen, as the rail's SPEND block reads it: the session total with the kinds of
-                   request that make it up, each model's share with its own kinds and what the children on it cost, each child's
-                   share by name, and each turn's cost as its close row states it. [enter] on a turn puts it in front on the turns
-                   tab. What the context window is occupied by is /context. While attached to an agent, /stats is that agent's
-                   own. It reads and changes nothing
-    /readings      every reading the session has taken of its own run on one screen, newest first: the round, the verdict, the
-                   whole reading with its reason and the instruction it was judged against, and whether it steered the turn and
-                   whether that steer was taken back. Quiet readings are kept here too. It reads and changes nothing
-    /turns         every turn the session has run on one screen, newest first: how it ended, its steps, tools, time and spend,
-                   what it changed, its commit and its checks' verdict — the figures its close row drew, beside the close itself —
-                   with the turn in flight on top. [enter] opens a turn's review where it changed files. A turn from an ended
-                   sitting shows its files and says its figures were not kept. It reads and changes nothing
-    /alerts        every alert the session has had on one screen, standing first and then superseded, newest first: the command,
-                   its last outcome, its runs, the turn it first broke in and what answered it — a clean run or the quality gate
-                   passing, with the turn. [enter] shows each run: its turn, how it ended, how long it took and the evidence id
-                   its output was kept under where it was cut. It reads the rail's own alerts and changes nothing
-    /rail          the inspector rail in full on one screen: every block it has, none collapsed and none dropped, at any terminal
-                   size — what the rail's foot line opens when a short terminal has had to drop blocks from it, and the way to
-                   read the rail where the terminal is too narrow to draw one. The width the rail takes is /ui rail. It reads and
-                   changes nothing
-    /step          open the in-flight step's card onto its calls, every call with its output body, bounded; run it again to close
-                   (/ui verbosity high is the same thing for every card at once)
-    /status        where this session is: what it is working on, what it has spent, and whether the last few turns are still on
-                   the target you set it
-    /sessions      the sessions running on this machine: the conversation each saves to, its checkout and branch, and whether it
-                   is working
-    /trust         let this checkout's own skills, agent profiles, wordings and quality suites load. A clone can carry
-                   instructions, so nothing of a checkout's runs until you say so; "off" withdraws it and the next session starts
-                   without them
-    /ui            screen density, pane layout, monochrome and mouse: /ui verbosity <low|normal|high> · /ui mono <on|off> · /ui
-                   mouse <on|off>
-                   low draws each step's card as its header alone and leaves thinking out, normal draws the header, the sentence
-                   and the evidence, high opens every card onto its calls; a card you opened or closed stays as you left it. The
-                   mouse is on by default so the wheel scrolls the transcript, click-drag selects it, and clicks open rows, open
-                   or close a card by its header, or answer keys; off hands selection back to the terminal, and ctrl+x flips it
-                   and saves it
-                   terminal   what this terminal answered when shhh asked what it can do: inline images, desktop notifications,
-                              focus events, cell size
-    /safety        the session's whole boundary on one screen (also /security): the mode and grants, where it may write, what
-                   contains its commands, the hosts it reaches, what the checkout was let load, its servers, secrets and tools —
-                   each section naming the command that changes it. It reads and changes nothing
-    /ps            the processes this session started and the tool calls running now, on one screen: each process with its
-                   command, whether it is running or how it exited, how long it has been up and where it runs; each call with its
-                   tool, its arguments in a line, how long it has run and where. [enter] opens a row onto a process's output and
-                   errors, or a call's arguments whole and what it has printed so far. [d] stops the row after asking — [y] stops
-                   it, [k] kills it — and a stopped call is answered as stopped while the rest of its round goes on
-    /skills        the skills this session loaded (SKILL.md directories), and why any did not
-    /mcp           every place this session's tools came from on one screen, opened on the MCP servers: the built-in toolset, each
-                   server, the language servers, the binaries found on PATH and the web tools, each up or not with the tools it
-                   registered — and for one that is not up, what that costs and what would move it, in the words shhh mcp gives.
-                   On a server the checkout declared, [a] trusts the checkout or withdraws that, after asking, as /trust does; it
-                   takes effect in the next session. trust <name> and distrust <name> say where that answer is given
-    /notes         the session's shared notebook — what the agents wrote for each other, and what a backlog run wrote up, listed
-                   by author. Dropping is yours alone: drop <n> removes one, clear empties it
-    /todo          the project's backlog: bare opens a picker · show|edit <slug> · add (reads this session into proposed items you
-                   accept or drop) · add <text> · block <slug> [why] · open|done|drop <slug> · new <text> · groom <slug> (reads an
-                   item against the tree and proposes the corrections) · run [slug|--next] works an item through its profile's run
-                   · sprint · status · stop
-    /compact       continue from a summary plus the most recent turns
-    /rewind [n]    rewind to the end of turn [n], 0 being the start (bare /rewind picks interactively); the abandoned tail is kept
-                   as a branch, and a card asks whether the files come back too
-    /suggest       ask the suggestion model for a next step from what the last turn left (also /suggestion). The answer stands dim
-                   in the empty draft and → takes it, as an offer after a turn does; it works whether /ui suggest is on or off,
-                   and a second ask replaces the first. /ui suggest <on|off> stays the switch for the offer after each turn
+    /context       the window as a meter, by category, with the tools itemised. It opens the reading, one screen with a tab strip:
+                   the tabs after it are what /sources, /steps, /readings, /turns, /alerts, /stats and /safety open directly
     /exit          quit (also /quit, /q)
+    /help all      the other 22 commands, each with its paragraph. Every one still completes on tab and runs when typed, and the
+                   palette finds it
 
 · a coding session
   commands
     /help          open the key list: every key this session answers, grouped as a keybindings.toml names them and spelled the way
                    they are bound now — type to filter by key or words, [esc] or [ctrl+]] closes it, and the draft is as you left
-                   it. With words after it (/help keys), the whole sheet — the commands, what happens mid-turn, the keys and the
-                   approval policy — is written to the transcript instead
+                   it. With words after it (/help keys), the sheet — the commands a first week needs, what happens mid-turn, the
+                   keys and the approval policy — is written to the transcript instead, and /help all writes it with every command
     /clear         end this session and start another (also /new)
-    /paste         attach the clipboard — a screenshot, or files copied in a file manager — to your next message; /paste <path>
-                   attaches a file by name, /paste show <handle> opens a staged image or paste full-pane, /paste drop <handle>
-                   takes one back out — the handle is the one a chip leads with, Image#1, and its name works too — and /paste
-                   clear drops what is staged (ctrl+v). With a sentence half typed, reading mode (ctrl+o) keeps it and reaches the
-                   strip of chips as its last row: ←→ picks a chip, enter opens it, x drops it, esc goes back to the sentence; a
-                   click on a chip opens it too
-    /copy [code]   copy the last response (or just its code blocks)
     /model [name]  switch the model (bare /model opens an interactive picker)
                    default [name]   show or persist the default model for new sessions
                    agents [name]    show or persist the model sub-agents run on ("inherit" follows the session model)
@@ -137,11 +58,59 @@
                    grants   what this session has stopped asking about
                    allow <commands|edits>   grant a whole category
                    revoke [commands|edits|hosts|agents]   take the grants back
+    /context       the window as a meter, by category, with the tools itemised. It opens the reading, one screen with a tab strip:
+                   the tabs after it are what /sources, /steps, /readings, /turns, /alerts, /stats and /safety open directly
+    /edit <path>   open a file in a pane over the feed and edit it yourself: every key types, [ctrl+s] saves through the same
+                   write the agent's edits take, so the turn's close counts it as changed by you and /undo reaches it, and [esc]
+                   goes back to the prompt — asking first if the buffer differs from the disk. A file outside the working scope is
+                   refused; /add-dir brings its directory in
+    /undo [turn]   put back what a turn changed, from the session's own records (not git). Asks first, names anything that changed
+                   since, and is itself recorded as a turn
+    /exit          quit (also /quit, /q)
+    /help all      the other 27 commands, each with its paragraph. Every one still completes on tab and runs when typed, and the
+                   palette finds it
+
+· a coding session · /help all, the rest opened
+  commands
+    /help          open the key list: every key this session answers, grouped as a keybindings.toml names them and spelled the way
+                   they are bound now — type to filter by key or words, [esc] or [ctrl+]] closes it, and the draft is as you left
+                   it. With words after it (/help keys), the sheet — the commands a first week needs, what happens mid-turn, the
+                   keys and the approval policy — is written to the transcript instead, and /help all writes it with every command
+    /clear         end this session and start another (also /new)
+    /model [name]  switch the model (bare /model opens an interactive picker)
+                   default [name]   show or persist the default model for new sessions
+                   agents [name]    show or persist the model sub-agents run on ("inherit" follows the session model)
+    /permissions   what runs without asking, and the permission mode that frames it (also /perms; was /mode)
+                   [name]   bare opens a picker over the five modes:
+                            manual asks about every consequential call
+                            accept-edits applies the edits and asks for the rest
+                            auto adds the allowlist and lets the classifier judge
+                            read-only writes nothing — a write is refused, not asked
+                            plan is read-only, ending on a plan you can approve here or carry into a fresh session
+                   why      the latest auto-mode denial's reason
+                   grants   what this session has stopped asking about
+                   allow <commands|edits>   grant a whole category
+                   revoke [commands|edits|hosts|agents]   take the grants back
+    /context       the window as a meter, by category, with the tools itemised. It opens the reading, one screen with a tab strip:
+                   the tabs after it are what /sources, /steps, /readings, /turns, /alerts, /stats and /safety open directly
+    /edit <path>   open a file in a pane over the feed and edit it yourself: every key types, [ctrl+s] saves through the same
+                   write the agent's edits take, so the turn's close counts it as changed by you and /undo reaches it, and [esc]
+                   goes back to the prompt — asking first if the buffer differs from the disk. A file outside the working scope is
+                   refused; /add-dir brings its directory in
+    /undo [turn]   put back what a turn changed, from the session's own records (not git). Asks first, names anything that changed
+                   since, and is itself recorded as a turn
+    /exit          quit (also /quit, /q)
+    /paste         attach the clipboard — a screenshot, or files copied in a file manager — to your next message; /paste <path>
+                   attaches a file by name, /paste show <handle> opens a staged image or paste full-pane, /paste drop <handle>
+                   takes one back out — the handle is the one a chip leads with, Image#1, and its name works too — and /paste
+                   clear drops what is staged (ctrl+v). With a sentence half typed, reading mode (ctrl+o) keeps it and reaches the
+                   strip of chips as its last row: ←→ picks a chip, enter opens it, x drops it, esc goes back to the sentence; a
+                   click on a chip opens it too
+    /copy [code]   copy the last response (or just its code blocks)
     /reasoning     how much thinking the model does before it answers: off (the default), low, medium, high, xhigh or max — ctrl+t
                    cycles them
                    [level]           set it for this session (also /think)
                    default [level]   show or persist the level new sessions start on (provider.reasoning)
-    /context       the window as a meter, by category, with the tools itemised
     /stats         the session's whole bill on one screen, as the rail's SPEND block reads it: the session total with the kinds of
                    request that make it up, each model's share with its own kinds and what the children on it cost, each child's
                    share by name, and each turn's cost as its close row states it. [enter] on a turn puts it in front on the turns
@@ -207,40 +176,26 @@
     /plan          the approved plan as a checklist on the steps screen — each step, the paths it named, its state and the calls
                    that carried it out — with anything that has departed from it · save [name] writes the last plan/response to
                    .shhh/plans/ · drop forgets an approved plan
-    /edit <path>   open a file in a pane over the feed and edit it yourself: every key types, [ctrl+s] saves through the same
-                   write the agent's edits take, so the turn's close counts it as changed by you and /undo reaches it, and [esc]
-                   goes back to the prompt — asking first if the buffer differs from the disk. A file outside the working scope is
-                   refused; /add-dir brings its directory in
     /diff [path]   show what this session changed, full screen, or one file's — read from the session's own changeset, so it works
                    outside a git repository
     /review [turn] review what a turn changed: file list, hunks and the turn's verdict (bare reviews the last turn that changed
                    anything). Also a turn's changed-files row, clicked or selected and opened with enter. It reads and changes
                    nothing; /undo takes a turn back
-    /undo [turn]   put back what a turn changed, from the session's own records (not git). Asks first, names anything that changed
-                   since, and is itself recorded as a turn
     /compact       continue from a summary plus the most recent turns
     /rewind [n]    rewind to the end of turn [n], 0 being the start (bare /rewind picks interactively); the abandoned tail is kept
                    as a branch, and a card asks whether the files come back too
     /suggest       ask the suggestion model for a next step from what the last turn left (also /suggestion). The answer stands dim
                    in the empty draft and → takes it, as an offer after a turn does; it works whether /ui suggest is on or off,
                    and a second ask replaces the first. /ui suggest <on|off> stays the switch for the offer after each turn
-    /exit          quit (also /quit, /q)
 
 ── ansi ────────────────────────────────────────────────────
 · a conversation
   ␛[38;5;246mcommands␛[m
     ␛[38;5;252m/help␛[m          ␛[38;5;245mopen the key list: every key this session answers, grouped as a keybindings.toml names them and spelled the way␛[m
                    ␛[38;5;245mthey are bound now — type to filter by key or words, [esc] or [ctrl+]] closes it, and the draft is as you left␛[m
-                   ␛[38;5;245mit. With words after it (/help keys), the whole sheet — the commands, what happens mid-turn, the keys and the␛[m
-                   ␛[38;5;245mapproval policy — is written to the transcript instead␛[m
+                   ␛[38;5;245mit. With words after it (/help keys), the sheet — the commands a first week needs, what happens mid-turn, the␛[m
+                   ␛[38;5;245mkeys and the approval policy — is written to the transcript instead, and /help all writes it with every command␛[m
     ␛[38;5;252m/clear␛[m         ␛[38;5;245mend this session and start another (also /new)␛[m
-    ␛[38;5;252m/paste␛[m         ␛[38;5;245mattach the clipboard — a screenshot, or files copied in a file manager — to your next message; /paste <path>␛[m
-                   ␛[38;5;245mattaches a file by name, /paste show <handle> opens a staged image or paste full-pane, /paste drop <handle>␛[m
-                   ␛[38;5;245mtakes one back out — the handle is the one a chip leads with, Image#1, and its name works too — and /paste␛[m
-                   ␛[38;5;245mclear drops what is staged (ctrl+v). With a sentence half typed, reading mode (ctrl+o) keeps it and reaches the␛[m
-                   ␛[38;5;245mstrip of chips as its last row: ←→ picks a chip, enter opens it, x drops it, esc goes back to the sentence; a␛[m
-                   ␛[38;5;245mclick on a chip opens it too␛[m
-    ␛[38;5;252m/copy [code]␛[m   ␛[38;5;245mcopy the last response (or just its code blocks)␛[m
     ␛[38;5;252m/model [name]␛[m  ␛[38;5;245mswitch the model (bare /model opens an interactive picker)␛[m
                    ␛[38;5;245mdefault [name]   show or persist the default model for new sessions␛[m
                    ␛[38;5;245magents [name]    show or persist the model sub-agents run on ("inherit" follows the session model)␛[m
@@ -255,91 +210,19 @@
                    ␛[38;5;245mgrants   what this session has stopped asking about␛[m
                    ␛[38;5;245mallow <commands|edits>   grant a whole category␛[m
                    ␛[38;5;245mrevoke [commands|edits|hosts|agents]   take the grants back␛[m
-    ␛[38;5;252m/reasoning␛[m     ␛[38;5;245mhow much thinking the model does before it answers: off (the default), low, medium, high, xhigh or max — ctrl+t␛[m
-                   ␛[38;5;245mcycles them␛[m
-                   ␛[38;5;245m[level]           set it for this session (also /think)␛[m
-                   ␛[38;5;245mdefault [level]   show or persist the level new sessions start on (provider.reasoning)␛[m
-    ␛[38;5;252m/context␛[m       ␛[38;5;245mthe window as a meter, by category, with the tools itemised␛[m
-    ␛[38;5;252m/stats␛[m         ␛[38;5;245mthe session's whole bill on one screen, as the rail's SPEND block reads it: the session total with the kinds of␛[m
-                   ␛[38;5;245mrequest that make it up, each model's share with its own kinds and what the children on it cost, each child's␛[m
-                   ␛[38;5;245mshare by name, and each turn's cost as its close row states it. [enter] on a turn puts it in front on the turns␛[m
-                   ␛[38;5;245mtab. What the context window is occupied by is /context. While attached to an agent, /stats is that agent's␛[m
-                   ␛[38;5;245mown. It reads and changes nothing␛[m
-    ␛[38;5;252m/readings␛[m      ␛[38;5;245mevery reading the session has taken of its own run on one screen, newest first: the round, the verdict, the␛[m
-                   ␛[38;5;245mwhole reading with its reason and the instruction it was judged against, and whether it steered the turn and␛[m
-                   ␛[38;5;245mwhether that steer was taken back. Quiet readings are kept here too. It reads and changes nothing␛[m
-    ␛[38;5;252m/turns␛[m         ␛[38;5;245mevery turn the session has run on one screen, newest first: how it ended, its steps, tools, time and spend,␛[m
-                   ␛[38;5;245mwhat it changed, its commit and its checks' verdict — the figures its close row drew, beside the close itself —␛[m
-                   ␛[38;5;245mwith the turn in flight on top. [enter] opens a turn's review where it changed files. A turn from an ended␛[m
-                   ␛[38;5;245msitting shows its files and says its figures were not kept. It reads and changes nothing␛[m
-    ␛[38;5;252m/alerts␛[m        ␛[38;5;245mevery alert the session has had on one screen, standing first and then superseded, newest first: the command,␛[m
-                   ␛[38;5;245mits last outcome, its runs, the turn it first broke in and what answered it — a clean run or the quality gate␛[m
-                   ␛[38;5;245mpassing, with the turn. [enter] shows each run: its turn, how it ended, how long it took and the evidence id␛[m
-                   ␛[38;5;245mits output was kept under where it was cut. It reads the rail's own alerts and changes nothing␛[m
-    ␛[38;5;252m/rail␛[m          ␛[38;5;245mthe inspector rail in full on one screen: every block it has, none collapsed and none dropped, at any terminal␛[m
-                   ␛[38;5;245msize — what the rail's foot line opens when a short terminal has had to drop blocks from it, and the way to␛[m
-                   ␛[38;5;245mread the rail where the terminal is too narrow to draw one. The width the rail takes is /ui rail. It reads and␛[m
-                   ␛[38;5;245mchanges nothing␛[m
-    ␛[38;5;252m/step␛[m          ␛[38;5;245mopen the in-flight step's card onto its calls, every call with its output body, bounded; run it again to close␛[m
-                   ␛[38;5;245m(/ui verbosity high is the same thing for every card at once)␛[m
-    ␛[38;5;252m/status␛[m        ␛[38;5;245mwhere this session is: what it is working on, what it has spent, and whether the last few turns are still on␛[m
-                   ␛[38;5;245mthe target you set it␛[m
-    ␛[38;5;252m/sessions␛[m      ␛[38;5;245mthe sessions running on this machine: the conversation each saves to, its checkout and branch, and whether it␛[m
-                   ␛[38;5;245mis working␛[m
-    ␛[38;5;252m/trust␛[m         ␛[38;5;245mlet this checkout's own skills, agent profiles, wordings and quality suites load. A clone can carry␛[m
-                   ␛[38;5;245minstructions, so nothing of a checkout's runs until you say so; "off" withdraws it and the next session starts␛[m
-                   ␛[38;5;245mwithout them␛[m
-    ␛[38;5;252m/ui␛[m            ␛[38;5;245mscreen density, pane layout, monochrome and mouse: /ui verbosity <low|normal|high> · /ui mono <on|off> · /ui␛[m
-                   ␛[38;5;245mmouse <on|off>␛[m
-                   ␛[38;5;245mlow draws each step's card as its header alone and leaves thinking out, normal draws the header, the sentence␛[m
-                   ␛[38;5;245mand the evidence, high opens every card onto its calls; a card you opened or closed stays as you left it. The␛[m
-                   ␛[38;5;245mmouse is on by default so the wheel scrolls the transcript, click-drag selects it, and clicks open rows, open␛[m
-                   ␛[38;5;245mor close a card by its header, or answer keys; off hands selection back to the terminal, and ctrl+x flips it␛[m
-                   ␛[38;5;245mand saves it␛[m
-                   ␛[38;5;245mterminal   what this terminal answered when shhh asked what it can do: inline images, desktop notifications,␛[m
-                   ␛[38;5;245m           focus events, cell size␛[m
-    ␛[38;5;252m/safety␛[m        ␛[38;5;245mthe session's whole boundary on one screen (also /security): the mode and grants, where it may write, what␛[m
-                   ␛[38;5;245mcontains its commands, the hosts it reaches, what the checkout was let load, its servers, secrets and tools —␛[m
-                   ␛[38;5;245meach section naming the command that changes it. It reads and changes nothing␛[m
-    ␛[38;5;252m/ps␛[m            ␛[38;5;245mthe processes this session started and the tool calls running now, on one screen: each process with its␛[m
-                   ␛[38;5;245mcommand, whether it is running or how it exited, how long it has been up and where it runs; each call with its␛[m
-                   ␛[38;5;245mtool, its arguments in a line, how long it has run and where. [enter] opens a row onto a process's output and␛[m
-                   ␛[38;5;245merrors, or a call's arguments whole and what it has printed so far. [d] stops the row after asking — [y] stops␛[m
-                   ␛[38;5;245mit, [k] kills it — and a stopped call is answered as stopped while the rest of its round goes on␛[m
-    ␛[38;5;252m/skills␛[m        ␛[38;5;245mthe skills this session loaded (SKILL.md directories), and why any did not␛[m
-    ␛[38;5;252m/mcp␛[m           ␛[38;5;245mevery place this session's tools came from on one screen, opened on the MCP servers: the built-in toolset, each␛[m
-                   ␛[38;5;245mserver, the language servers, the binaries found on PATH and the web tools, each up or not with the tools it␛[m
-                   ␛[38;5;245mregistered — and for one that is not up, what that costs and what would move it, in the words shhh mcp gives.␛[m
-                   ␛[38;5;245mOn a server the checkout declared, [a] trusts the checkout or withdraws that, after asking, as /trust does; it␛[m
-                   ␛[38;5;245mtakes effect in the next session. trust <name> and distrust <name> say where that answer is given␛[m
-    ␛[38;5;252m/notes␛[m         ␛[38;5;245mthe session's shared notebook — what the agents wrote for each other, and what a backlog run wrote up, listed␛[m
-                   ␛[38;5;245mby author. Dropping is yours alone: drop <n> removes one, clear empties it␛[m
-    ␛[38;5;252m/todo␛[m          ␛[38;5;245mthe project's backlog: bare opens a picker · show|edit <slug> · add (reads this session into proposed items you␛[m
-                   ␛[38;5;245maccept or drop) · add <text> · block <slug> [why] · open|done|drop <slug> · new <text> · groom <slug> (reads an␛[m
-                   ␛[38;5;245mitem against the tree and proposes the corrections) · run [slug|--next] works an item through its profile's run␛[m
-                   ␛[38;5;245m· sprint · status · stop␛[m
-    ␛[38;5;252m/compact␛[m       ␛[38;5;245mcontinue from a summary plus the most recent turns␛[m
-    ␛[38;5;252m/rewind [n]␛[m    ␛[38;5;245mrewind to the end of turn [n], 0 being the start (bare /rewind picks interactively); the abandoned tail is kept␛[m
-                   ␛[38;5;245mas a branch, and a card asks whether the files come back too␛[m
-    ␛[38;5;252m/suggest␛[m       ␛[38;5;245mask the suggestion model for a next step from what the last turn left (also /suggestion). The answer stands dim␛[m
-                   ␛[38;5;245min the empty draft and → takes it, as an offer after a turn does; it works whether /ui suggest is on or off,␛[m
-                   ␛[38;5;245mand a second ask replaces the first. /ui suggest <on|off> stays the switch for the offer after each turn␛[m
+    ␛[38;5;252m/context␛[m       ␛[38;5;245mthe window as a meter, by category, with the tools itemised. It opens the reading, one screen with a tab strip:␛[m
+                   ␛[38;5;245mthe tabs after it are what /sources, /steps, /readings, /turns, /alerts, /stats and /safety open directly␛[m
     ␛[38;5;252m/exit␛[m          ␛[38;5;245mquit (also /quit, /q)␛[m
+    ␛[38;5;252m/help all␛[m      ␛[38;5;245mthe other 22 commands, each with its paragraph. Every one still completes on tab and runs when typed, and the␛[m
+                   ␛[38;5;245mpalette finds it␛[m
 
 · a coding session
   ␛[38;5;246mcommands␛[m
     ␛[38;5;252m/help␛[m          ␛[38;5;245mopen the key list: every key this session answers, grouped as a keybindings.toml names them and spelled the way␛[m
                    ␛[38;5;245mthey are bound now — type to filter by key or words, [esc] or [ctrl+]] closes it, and the draft is as you left␛[m
-                   ␛[38;5;245mit. With words after it (/help keys), the whole sheet — the commands, what happens mid-turn, the keys and the␛[m
-                   ␛[38;5;245mapproval policy — is written to the transcript instead␛[m
+                   ␛[38;5;245mit. With words after it (/help keys), the sheet — the commands a first week needs, what happens mid-turn, the␛[m
+                   ␛[38;5;245mkeys and the approval policy — is written to the transcript instead, and /help all writes it with every command␛[m
     ␛[38;5;252m/clear␛[m         ␛[38;5;245mend this session and start another (also /new)␛[m
-    ␛[38;5;252m/paste␛[m         ␛[38;5;245mattach the clipboard — a screenshot, or files copied in a file manager — to your next message; /paste <path>␛[m
-                   ␛[38;5;245mattaches a file by name, /paste show <handle> opens a staged image or paste full-pane, /paste drop <handle>␛[m
-                   ␛[38;5;245mtakes one back out — the handle is the one a chip leads with, Image#1, and its name works too — and /paste␛[m
-                   ␛[38;5;245mclear drops what is staged (ctrl+v). With a sentence half typed, reading mode (ctrl+o) keeps it and reaches the␛[m
-                   ␛[38;5;245mstrip of chips as its last row: ←→ picks a chip, enter opens it, x drops it, esc goes back to the sentence; a␛[m
-                   ␛[38;5;245mclick on a chip opens it too␛[m
-    ␛[38;5;252m/copy [code]␛[m   ␛[38;5;245mcopy the last response (or just its code blocks)␛[m
     ␛[38;5;252m/model [name]␛[m  ␛[38;5;245mswitch the model (bare /model opens an interactive picker)␛[m
                    ␛[38;5;245mdefault [name]   show or persist the default model for new sessions␛[m
                    ␛[38;5;245magents [name]    show or persist the model sub-agents run on ("inherit" follows the session model)␛[m
@@ -354,11 +237,59 @@
                    ␛[38;5;245mgrants   what this session has stopped asking about␛[m
                    ␛[38;5;245mallow <commands|edits>   grant a whole category␛[m
                    ␛[38;5;245mrevoke [commands|edits|hosts|agents]   take the grants back␛[m
+    ␛[38;5;252m/context␛[m       ␛[38;5;245mthe window as a meter, by category, with the tools itemised. It opens the reading, one screen with a tab strip:␛[m
+                   ␛[38;5;245mthe tabs after it are what /sources, /steps, /readings, /turns, /alerts, /stats and /safety open directly␛[m
+    ␛[38;5;252m/edit <path>␛[m   ␛[38;5;245mopen a file in a pane over the feed and edit it yourself: every key types, [ctrl+s] saves through the same␛[m
+                   ␛[38;5;245mwrite the agent's edits take, so the turn's close counts it as changed by you and /undo reaches it, and [esc]␛[m
+                   ␛[38;5;245mgoes back to the prompt — asking first if the buffer differs from the disk. A file outside the working scope is␛[m
+                   ␛[38;5;245mrefused; /add-dir brings its directory in␛[m
+    ␛[38;5;252m/undo [turn]␛[m   ␛[38;5;245mput back what a turn changed, from the session's own records (not git). Asks first, names anything that changed␛[m
+                   ␛[38;5;245msince, and is itself recorded as a turn␛[m
+    ␛[38;5;252m/exit␛[m          ␛[38;5;245mquit (also /quit, /q)␛[m
+    ␛[38;5;252m/help all␛[m      ␛[38;5;245mthe other 27 commands, each with its paragraph. Every one still completes on tab and runs when typed, and the␛[m
+                   ␛[38;5;245mpalette finds it␛[m
+
+· a coding session · /help all, the rest opened
+  ␛[38;5;246mcommands␛[m
+    ␛[38;5;252m/help␛[m          ␛[38;5;245mopen the key list: every key this session answers, grouped as a keybindings.toml names them and spelled the way␛[m
+                   ␛[38;5;245mthey are bound now — type to filter by key or words, [esc] or [ctrl+]] closes it, and the draft is as you left␛[m
+                   ␛[38;5;245mit. With words after it (/help keys), the sheet — the commands a first week needs, what happens mid-turn, the␛[m
+                   ␛[38;5;245mkeys and the approval policy — is written to the transcript instead, and /help all writes it with every command␛[m
+    ␛[38;5;252m/clear␛[m         ␛[38;5;245mend this session and start another (also /new)␛[m
+    ␛[38;5;252m/model [name]␛[m  ␛[38;5;245mswitch the model (bare /model opens an interactive picker)␛[m
+                   ␛[38;5;245mdefault [name]   show or persist the default model for new sessions␛[m
+                   ␛[38;5;245magents [name]    show or persist the model sub-agents run on ("inherit" follows the session model)␛[m
+    ␛[38;5;252m/permissions␛[m   ␛[38;5;245mwhat runs without asking, and the permission mode that frames it (also /perms; was /mode)␛[m
+                   ␛[38;5;245m[name]   bare opens a picker over the five modes:␛[m
+                   ␛[38;5;245m         manual asks about every consequential call␛[m
+                   ␛[38;5;245m         accept-edits applies the edits and asks for the rest␛[m
+                   ␛[38;5;245m         auto adds the allowlist and lets the classifier judge␛[m
+                   ␛[38;5;245m         read-only writes nothing — a write is refused, not asked␛[m
+                   ␛[38;5;245m         plan is read-only, ending on a plan you can approve here or carry into a fresh session␛[m
+                   ␛[38;5;245mwhy      the latest auto-mode denial's reason␛[m
+                   ␛[38;5;245mgrants   what this session has stopped asking about␛[m
+                   ␛[38;5;245mallow <commands|edits>   grant a whole category␛[m
+                   ␛[38;5;245mrevoke [commands|edits|hosts|agents]   take the grants back␛[m
+    ␛[38;5;252m/context␛[m       ␛[38;5;245mthe window as a meter, by category, with the tools itemised. It opens the reading, one screen with a tab strip:␛[m
+                   ␛[38;5;245mthe tabs after it are what /sources, /steps, /readings, /turns, /alerts, /stats and /safety open directly␛[m
+    ␛[38;5;252m/edit <path>␛[m   ␛[38;5;245mopen a file in a pane over the feed and edit it yourself: every key types, [ctrl+s] saves through the same␛[m
+                   ␛[38;5;245mwrite the agent's edits take, so the turn's close counts it as changed by you and /undo reaches it, and [esc]␛[m
+                   ␛[38;5;245mgoes back to the prompt — asking first if the buffer differs from the disk. A file outside the working scope is␛[m
+                   ␛[38;5;245mrefused; /add-dir brings its directory in␛[m
+    ␛[38;5;252m/undo [turn]␛[m   ␛[38;5;245mput back what a turn changed, from the session's own records (not git). Asks first, names anything that changed␛[m
+                   ␛[38;5;245msince, and is itself recorded as a turn␛[m
+    ␛[38;5;252m/exit␛[m          ␛[38;5;245mquit (also /quit, /q)␛[m
+    ␛[38;5;252m/paste␛[m         ␛[38;5;245mattach the clipboard — a screenshot, or files copied in a file manager — to your next message; /paste <path>␛[m
+                   ␛[38;5;245mattaches a file by name, /paste show <handle> opens a staged image or paste full-pane, /paste drop <handle>␛[m
+                   ␛[38;5;245mtakes one back out — the handle is the one a chip leads with, Image#1, and its name works too — and /paste␛[m
+                   ␛[38;5;245mclear drops what is staged (ctrl+v). With a sentence half typed, reading mode (ctrl+o) keeps it and reaches the␛[m
+                   ␛[38;5;245mstrip of chips as its last row: ←→ picks a chip, enter opens it, x drops it, esc goes back to the sentence; a␛[m
+                   ␛[38;5;245mclick on a chip opens it too␛[m
+    ␛[38;5;252m/copy [code]␛[m   ␛[38;5;245mcopy the last response (or just its code blocks)␛[m
     ␛[38;5;252m/reasoning␛[m     ␛[38;5;245mhow much thinking the model does before it answers: off (the default), low, medium, high, xhigh or max — ctrl+t␛[m
                    ␛[38;5;245mcycles them␛[m
                    ␛[38;5;245m[level]           set it for this session (also /think)␛[m
                    ␛[38;5;245mdefault [level]   show or persist the level new sessions start on (provider.reasoning)␛[m
-    ␛[38;5;252m/context␛[m       ␛[38;5;245mthe window as a meter, by category, with the tools itemised␛[m
     ␛[38;5;252m/stats␛[m         ␛[38;5;245mthe session's whole bill on one screen, as the rail's SPEND block reads it: the session total with the kinds of␛[m
                    ␛[38;5;245mrequest that make it up, each model's share with its own kinds and what the children on it cost, each child's␛[m
                    ␛[38;5;245mshare by name, and each turn's cost as its close row states it. [enter] on a turn puts it in front on the turns␛[m
@@ -424,21 +355,14 @@
     ␛[38;5;252m/plan␛[m          ␛[38;5;245mthe approved plan as a checklist on the steps screen — each step, the paths it named, its state and the calls␛[m
                    ␛[38;5;245mthat carried it out — with anything that has departed from it · save [name] writes the last plan/response to␛[m
                    ␛[38;5;245m.shhh/plans/ · drop forgets an approved plan␛[m
-    ␛[38;5;252m/edit <path>␛[m   ␛[38;5;245mopen a file in a pane over the feed and edit it yourself: every key types, [ctrl+s] saves through the same␛[m
-                   ␛[38;5;245mwrite the agent's edits take, so the turn's close counts it as changed by you and /undo reaches it, and [esc]␛[m
-                   ␛[38;5;245mgoes back to the prompt — asking first if the buffer differs from the disk. A file outside the working scope is␛[m
-                   ␛[38;5;245mrefused; /add-dir brings its directory in␛[m
     ␛[38;5;252m/diff [path]␛[m   ␛[38;5;245mshow what this session changed, full screen, or one file's — read from the session's own changeset, so it works␛[m
                    ␛[38;5;245moutside a git repository␛[m
     ␛[38;5;252m/review [turn]␛[m ␛[38;5;245mreview what a turn changed: file list, hunks and the turn's verdict (bare reviews the last turn that changed␛[m
                    ␛[38;5;245manything). Also a turn's changed-files row, clicked or selected and opened with enter. It reads and changes␛[m
                    ␛[38;5;245mnothing; /undo takes a turn back␛[m
-    ␛[38;5;252m/undo [turn]␛[m   ␛[38;5;245mput back what a turn changed, from the session's own records (not git). Asks first, names anything that changed␛[m
-                   ␛[38;5;245msince, and is itself recorded as a turn␛[m
     ␛[38;5;252m/compact␛[m       ␛[38;5;245mcontinue from a summary plus the most recent turns␛[m
     ␛[38;5;252m/rewind [n]␛[m    ␛[38;5;245mrewind to the end of turn [n], 0 being the start (bare /rewind picks interactively); the abandoned tail is kept␛[m
                    ␛[38;5;245mas a branch, and a card asks whether the files come back too␛[m
     ␛[38;5;252m/suggest␛[m       ␛[38;5;245mask the suggestion model for a next step from what the last turn left (also /suggestion). The answer stands dim␛[m
                    ␛[38;5;245min the empty draft and → takes it, as an offer after a turn does; it works whether /ui suggest is on or off,␛[m
                    ␛[38;5;245mand a second ask replaces the first. /ui suggest <on|off> stays the switch for the offer after each turn␛[m
-    ␛[38;5;252m/exit␛[m          ␛[38;5;245mquit (also /quit, /q)␛[m

@@ -3196,6 +3196,20 @@ It greys an unreachable command exactly as the completion menu does, and for
 the same reason: the palette is where you go to look for a command you cannot
 find.
 
+#### The command lists
+
+Every command has a tier, one field on its row of the command table: core,
+the dozen at most a first week needs, or advanced. The palette with nothing
+typed and the command sheet `/help` writes open on the core tier and end on
+one row that opens the rest: `more commands` in the palette, which opens the
+rest in place on enter or tab, and `/help all` in the sheet. Opened, both put
+the core tier first. The reading is one core entry, `/context`; the commands
+that open its other tabs are advanced. The tier hides nothing: typing a
+command's name always runs it, tab completes every command, the completion
+menu lists every command, and a query in the palette is matched against all
+of them whichever tier they are in. The opened palette is bounded by its
+panel like any list, and its fold marker counts what it had no room for.
+
 ### The key list
 
 Every key the session answers, over the session. The chord opens it, and so

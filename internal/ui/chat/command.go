@@ -435,7 +435,7 @@ func buildCommands() []*command {
 			// over is exactly when ending the session is worth asking about, so the
 			// command stays offered mid-turn and answers with the confirm quitting
 			// draws (cancel.go).
-			slash: &slashCommand{aliases: []string{"/new"}, desc: "start a new session",
+			slash: &slashCommand{core: true, aliases: []string{"/new"}, desc: "start a new session",
 				help: `end this session and start another (also /new)`},
 			aliases: []string{"/new"},
 			// The session boundary (model.go). Over a turn that is not over it
@@ -451,7 +451,7 @@ func buildCommands() []*command {
 				return next, tea.Batch(cmd, save)
 			})},
 		{name: "/exit",
-			slash: &slashCommand{aliases: []string{"/quit", "/q"}, desc: "quit (also /quit, /q)", key: keys.Shown(keys.Draft.Cancel),
+			slash: &slashCommand{core: true, aliases: []string{"/quit", "/q"}, desc: "quit (also /quit, /q)", key: keys.Shown(keys.Draft.Cancel),
 				help: `quit (also /quit, /q)`},
 			aliases: []string{"/quit", "/q"},
 			// A typed command is deliberate, so an idle quit goes straight
@@ -467,7 +467,7 @@ func buildCommands() []*command {
 				return m, m.quitNow()
 			})},
 		{name: "/run",
-			slash: &slashCommand{args: "[n]", desc: "run a code block from the last response",
+			slash: &slashCommand{core: true, args: "[n]", desc: "run a code block from the last response",
 				enabled:  func(m *Model) bool { return m.wiring.Runner != nil },
 				idleOnly: "it runs a command in this session",
 				help:     `run a code block from the last response (with confirmation)`},
@@ -546,14 +546,14 @@ func buildCommands() []*command {
 		// Put a turn's edits back from the session's own records;
 		// bare takes the most recent turn that changed anything.
 		{name: "/undo",
-			slash: &slashCommand{args: "[turn]", desc: "put back what a turn changed (asks first)",
+			slash: &slashCommand{core: true, args: "[turn]", desc: "put back what a turn changed (asks first)",
 				enabled:  func(m *Model) bool { return m.changes != nil && m.codingSurfaces() },
 				argSpecs: []argSpec{{dynamic: reviewTurnArgs}},
 				idleOnly: "it writes files the running turn may be editing",
 				help:     `put back what a turn changed, from the session's own records (not git). Asks first, names anything that changed since, and is itself recorded as a turn`},
 			run: always(Model.undoCommand)},
 		{name: "/model",
-			slash: &slashCommand{args: "[name]", desc: "switch the model (bare /model opens a picker)",
+			slash: &slashCommand{core: true, args: "[name]", desc: "switch the model (bare /model opens a picker)",
 				argSpecs: []argSpec{{dynamic: modelArgs, fuzzy: true}},
 				idleOnly: "it switches the model the running turn is using",
 				help: `switch the model (bare /model opens an interactive picker)
@@ -573,7 +573,7 @@ agents [name]    show or persist the model sub-agents run on ("inherit" follows 
 			answer: slashModel},
 		// Bare /permissions opens the mode picker.
 		{name: "/permissions",
-			slash: &slashCommand{args: "[name|grants|allow|revoke|why]", desc: "what runs without asking, and the mode that frames it",
+			slash: &slashCommand{core: true, args: "[name|grants|allow|revoke|why]", desc: "what runs without asking, and the mode that frames it",
 				aliases: []string{"/perms", "/mode"},
 				key:     keys.Shown(keys.Draft.Mode),
 				argSpecs: []argSpec{
@@ -604,7 +604,7 @@ revoke [commands|edits|hosts|agents]   take the grants back`},
 		// Bare /load and /chats open the saved-chat picker; with nothing
 		// saved they go on to the listing their answer gives.
 		{name: "/load",
-			slash: &slashCommand{args: "[name]", desc: "load a saved chat (bare /load picks)",
+			slash: &slashCommand{core: true, args: "[name]", desc: "load a saved chat (bare /load picks)",
 				enabled:  func(m *Model) bool { return m.wiring.DB != nil },
 				argSpecs: []argSpec{{dynamic: chatArgs, fuzzy: true}},
 				idleOnly: "it replaces the conversation",
@@ -625,16 +625,18 @@ revoke [commands|edits|hosts|agents]   take the grants back`},
 				help:     `sign out of the ChatGPT plan: OpenAI is told first and the tokens are cleared from this machine whether it heard or not. It says when the revocation was not confirmed. The session is left with no credential, so its next request offers the sign-in again`},
 			run: always(func(m Model, parts []string) (tea.Model, tea.Cmd) { return m.logoutCommand(parts) })},
 		{name: "/help",
-			slash: &slashCommand{desc: "every key, by group, to filter; with words, the whole help as a row",
+			slash: &slashCommand{core: true, desc: "every key, by group, to filter; with words, the whole help as a row",
 				key: keys.Shown(keys.Draft.KeyList),
 				help: `open the key list: every key this session answers, grouped as a keybindings.toml names them and spelled the way they are bound now — type to filter by key or words, ` +
-					keys.Bracket(keys.KeyList.Close) + ` or ` + keys.Bracket(keys.Draft.KeyList) + ` closes it, and the draft is as you left it. With words after it (/help keys), the whole sheet — the commands, what happens mid-turn, the keys and the approval policy — is written to the transcript instead`},
+					keys.Bracket(keys.KeyList.Close) + ` or ` + keys.Bracket(keys.Draft.KeyList) + ` closes it, and the draft is as you left it. With words after it (/help keys), the sheet — the commands a first week needs, what happens mid-turn, the keys and the approval policy — is written to the transcript instead, and /help all writes it with every command`},
 			// Bare /help opens the key list (keypopup.go). With words after it,
 			// it writes the whole help — a sheet laid out at the pane's width
 			// rather than a sentence (helpsheet.go), so it is appended as one.
 			bare: true, open: bareOpen(Model.openKeyPopup),
-			run: always(func(m Model, _ []string) (tea.Model, tea.Cmd) {
-				return m.helpNotice(m.helpSheet())
+			// The sheet opens on the commands a first week needs and one row
+			// that opens the rest, which is /help all.
+			run: always(func(m Model, parts []string) (tea.Model, tea.Cmd) {
+				return m.helpNotice(m.helpSheetAt(len(parts) == 2 && parts[1] == helpAll))
 			}),
 			answer: slashHelp},
 		{name: "/ui",
@@ -865,8 +867,8 @@ default [level]   show or persist the level new sessions start on (provider.reas
 		// in it, so it is not idleOnly: a window filling up mid-turn is
 		// exactly when the question gets asked.
 		{name: "/context",
-			slash: &slashCommand{desc: "the window as a meter, itemised down to the tool",
-				help: `the window as a meter, by category, with the tools itemised`},
+			slash: &slashCommand{core: true, desc: "the window as a meter, itemised down to the tool",
+				help: `the window as a meter, by category, with the tools itemised. It opens the reading, one screen with a tab strip: the tabs after it are what /sources, /steps, /readings, /turns, /alerts, /stats and /safety open directly`},
 			bare: true,
 			open: openReading(tabContext)},
 		// The session's whole bill, as the rail's SPEND block reads it. It
@@ -958,7 +960,7 @@ default [level]   show or persist the level new sessions start on (provider.reas
 		// wrote it meanwhile is refused rather than overwritten, and the
 		// running turn's close is the one that counts it (edit.go).
 		{name: "/edit",
-			slash: &slashCommand{args: "<path>", desc: "open a file in a pane and change it yourself",
+			slash: &slashCommand{core: true, args: "<path>", desc: "open a file in a pane and change it yourself",
 				enabled: func(m *Model) bool { return m.codingSurfaces() },
 				help:    `open a file in a pane over the feed and edit it yourself: every key types, [ctrl+s] saves through the same write the agent's edits take, so the turn's close counts it as changed by you and /undo reaches it, and [esc] goes back to the prompt — asking first if the buffer differs from the disk. A file outside the working scope is refused; /add-dir brings its directory in`},
 			open: Model.openEditPane},
