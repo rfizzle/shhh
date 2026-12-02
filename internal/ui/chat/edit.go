@@ -201,8 +201,7 @@ func (m *Model) editPaneFailed(s *editSession, err error) string {
 
 // closeEditPane hands the screen back to the turn.
 func (m *Model) closeEditPane(note string) overlayAction {
-	m.screens = m.screens.without(stateEditor)
-	return overlayAction{close: true, note: note}
+	return m.closeHeld(stateEditor, note)
 }
 
 // editPaneLines draws the pane into the rectangle the feed has.
@@ -211,8 +210,7 @@ func (m Model) editPaneLines(width, height int) []string {
 	if s == nil {
 		return nil
 	}
-	s.pane.SetSize(width, height)
-	return strings.Split(s.pane.View(width), "\n")
+	return paneRows(s.pane, width, height)
 }
 
 // renderEditPaneHint is the one line the pane leaves where the draft box was.

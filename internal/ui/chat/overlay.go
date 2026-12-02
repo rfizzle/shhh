@@ -269,6 +269,22 @@ func (h heldScreens) keeping(s state) heldScreens {
 	return nil
 }
 
+// closeHeld lets go of the screen held under s and asks the host to hand the
+// pane back to the turn, leaving note as the row the answer leaves behind.
+func (m *Model) closeHeld(s state, note string) overlayAction {
+	m.screens = m.screens.without(s)
+	return overlayAction{close: true, note: note}
+}
+
+// paneRows is a held screen sized to the pane and drawn into its rows.
+func paneRows(screen interface {
+	SetSize(width, height int)
+	View(width int) string
+}, width, height int) []string {
+	screen.SetSize(width, height)
+	return strings.Split(screen.View(width), "\n")
+}
+
 // heldAs is the screen held under s, or nil while none is.
 func heldAs[T any](h heldScreens, s state) *T {
 	v, _ := h[s].(*T)

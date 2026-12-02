@@ -9,8 +9,6 @@ package chat
 // See docs/capabilities/approvals-and-safety.md#the-review-in-a-session.
 
 import (
-	"strings"
-
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/rfizzle/shhh/internal/ui/trustreview"
@@ -73,11 +71,10 @@ func (m *Model) answerTrustReview(msg tea.KeyPressMsg) (bool, overlayAction) {
 	if !done {
 		return false, overlayAction{}
 	}
-	m.screens = m.screens.without(stateTrustReview)
 	if answer == trustreview.Back || held.Answer == nil {
-		return true, overlayAction{close: true}
+		return true, m.closeHeld(stateTrustReview, "")
 	}
-	return true, overlayAction{close: true, note: held.Answer(answer)}
+	return true, m.closeHeld(stateTrustReview, held.Answer(answer))
 }
 
 // trustReviewLines draws the review into the pane.
@@ -86,8 +83,7 @@ func (m Model) trustReviewLines(width, height int) []string {
 	if held == nil {
 		return nil
 	}
-	held.Screen.SetSize(width, height)
-	return strings.Split(held.Screen.View(width), "\n")
+	return paneRows(held.Screen, width, height)
 }
 
 // renderTrustReviewHint is the line the pane leaves where the draft box was:
