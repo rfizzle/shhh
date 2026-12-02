@@ -411,15 +411,17 @@ func (t *Toolset) resolvePath(p string) (string, error) {
 	if !filepath.IsAbs(p) {
 		p = filepath.Join(t.root, p)
 	}
+	// Before the path is resolved, so a name under the mask answers the same
+	// whether or not the file is there.
+	if err := tools.RefuseSecret(p); err != nil {
+		return "", err
+	}
 	resolved, err := filepath.EvalSymlinks(p)
 	if err != nil {
 		return "", fmt.Errorf("cannot access path: %w", err)
 	}
 	if resolved != t.root && !strings.HasPrefix(resolved, t.root+string(os.PathSeparator)) {
 		return "", fmt.Errorf("path %q is outside the workspace", p)
-	}
-	if err := tools.RefuseSecret(p); err != nil {
-		return "", err
 	}
 	if err := tools.RefuseSecret(resolved); err != nil {
 		return "", err

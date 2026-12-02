@@ -131,6 +131,12 @@ func (t *Toolset) executeFd(ctx context.Context, raw json.RawMessage) (string, e
 	if err != nil {
 		return "", err
 	}
+	// The cap is fd's, so it is judged on what fd returned, before the lines
+	// the mask drops: a listing the filter shortens is still cut.
+	returned := strings.Count(strings.TrimRight(out, "\n"), "\n") + 1
+	if strings.TrimSpace(out) == "" {
+		returned = 0
+	}
 	out = strings.TrimRight(t.unmasked(out), "\n")
 	if out == "" {
 		// fd and glob ask the same question of a tree, so a fruitless one is
@@ -146,7 +152,7 @@ func (t *Toolset) executeFd(ctx context.Context, raw json.RawMessage) (string, e
 	if limit > MaxFindResults {
 		limit = MaxFindResults
 	}
-	if strings.Count(out, "\n")+1 >= limit {
+	if returned >= limit {
 		out += fmt.Sprintf("\n… (results capped at %d; narrow the pattern or path to see more)", limit)
 	}
 	return out, nil

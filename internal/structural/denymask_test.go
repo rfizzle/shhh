@@ -178,3 +178,33 @@ func TestStructuralDenyMask_APathOutsideTheMaskBehavesAsBefore(t *testing.T) {
 		t.Fatalf("fd over an ordinary path = %q, %v", out, err)
 	}
 }
+
+// A name under the mask answers the same whether or not the file exists, so
+// the refusal is no way to learn which key files are there.
+func TestStructuralDenyMask_AMissingNameAnswersLikeAnExistingOne(t *testing.T) {
+	home, _ := homeWithAKey(t)
+	ts := newTestToolset(t, map[string]string{FdToolName: argvEcho(t)})
+	ts.root = home
+	for _, p := range []string{".ssh/id_ed25519", ".ssh/id_missing"} {
+		_, err := ts.Execute(context.Background(), FdToolName, json.RawMessage(`{"path": "`+p+`"}`))
+		if !isMaskRefusal(err) {
+			t.Errorf("fd over %s: %v; want the deny mask refusal", p, err)
+		}
+	}
+}
+
+// The capped line follows fd's own count, so lines the filter drops do not
+// hide that the listing was cut.
+func TestStructuralDenyMask_TheCapFooterCountsWhatFdReturned(t *testing.T) {
+	home, _ := homeWithAKey(t)
+	ts := newTestToolset(t, map[string]string{FdToolName: listingFd(t)})
+	ts.root = home
+	// The fake returns .ssh, .ssh/id_ed25519 and notes.txt; the filter keeps one.
+	out, err := ts.Execute(context.Background(), FdToolName, json.RawMessage(`{"hidden": true, "limit": 3}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "results capped at 3") {
+		t.Fatalf("no capped line though fd returned its limit:\n%s", out)
+	}
+}
