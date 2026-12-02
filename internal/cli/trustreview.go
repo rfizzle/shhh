@@ -102,8 +102,8 @@ func openGateStore() (trustgate.Store, error) {
 // sessionReview is what backs /trust in a running session: the review of the
 // checkout as it stands when asked, through the same door as the start's, so
 // an accept passes the same check and is recorded by the same path. The
-// answer takes effect from the next session, which is what its closing line
-// says (reviewClosing). Nothing to review is the zero value, and /trust is
+// answer is recorded at once and loads as its closing line says
+// (reviewClosing). Nothing to review is the zero value, and /trust is
 // the manager's.
 func sessionReview(resume string) func() chat.TrustReview {
 	return func() chat.TrustReview {
@@ -135,7 +135,7 @@ func sessionReview(resume string) func() chat.TrustReview {
 			case err != nil:
 				return err.Error()
 			case done:
-				return reviewClosing(row, projectTrust(), resume)
+				return reviewClosing(row, t, resume)
 			}
 			return "carried on without: nothing this checkout declares loads, and the review stays out of the start until its files change; /trust opens it again"
 		}}
@@ -143,11 +143,12 @@ func sessionReview(resume string) func() chat.TrustReview {
 }
 
 // reviewClosing is the line an accept in a session ends on: what was
-// recorded, when it takes effect, and how to pick the conversation up in the
-// session that loads it.
+// recorded, what takes effect now and what waits for the next session (t is
+// the standing before the accept, which says whether the checkout was held),
+// and how to pick the conversation up in a new one.
 func reviewClosing(row report.Row, t project.Trust, resume string) string {
 	return trustLine(row) + " — " + trustTakesEffect(t, true) +
-		" To pick this conversation up there, quit and run `" + resume + "`."
+		" To pick this conversation up in a new session, quit and run `" + resume + "`."
 }
 
 // acceptReading records the reading that was shown, read against the tree as

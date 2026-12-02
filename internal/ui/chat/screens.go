@@ -174,8 +174,8 @@ func chatScreens() []screenSpec {
 		{state: stateTrustReview, command: "/trust", surface: keys.NoSurface, place: placePane, held: true,
 			draw: func(m Model, width, height int) []string { return m.trustReviewLines(width, height) },
 			row: mode{
-				hint: (Model).renderTrustReviewHint,
-				keys: (Model).updateTrustReview,
+				hint:   (Model).renderTrustReviewHint,
+				answer: (*Model).answerTrustReview,
 			}},
 		// The profile drafter is a flow rather than a reading and needs the
 		// room for the same reason the readings do: the draft it ends on is a

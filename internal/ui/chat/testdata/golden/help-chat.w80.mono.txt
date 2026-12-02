@@ -216,8 +216,9 @@
                    hooks, servers, quality suites, skills, agent profiles and
                    wordings, each marked new, changed or removed — to accept or
                    carry on without. A clone can carry instructions, so nothing
-                   of a checkout's runs until you say so; an answer takes effect
-                   from the next session, and "off" withdraws it
+                   of a checkout's runs until you say so; the line your answer
+                   ends on says what loads now and what waits for the next
+                   session, and "off" withdraws it
     /ui            screen density, pane layout, monochrome and mouse: /ui
                    verbosity <low|normal|high> · /ui mono <on|off> · /ui mouse
                    <on|off>
@@ -501,8 +502,9 @@
                    ␛[38;5;244mhooks, servers, quality suites, skills, agent profiles and␛[m
                    ␛[38;5;244mwordings, each marked new, changed or removed — to accept or␛[m
                    ␛[38;5;244mcarry on without. A clone can carry instructions, so nothing␛[m
-                   ␛[38;5;244mof a checkout's runs until you say so; an answer takes effect␛[m
-                   ␛[38;5;244mfrom the next session, and "off" withdraws it␛[m
+                   ␛[38;5;244mof a checkout's runs until you say so; the line your answer␛[m
+                   ␛[38;5;244mends on says what loads now and what waits for the next␛[m
+                   ␛[38;5;244msession, and "off" withdraws it␛[m
     ␛[38;5;254m/ui␛[m            ␛[38;5;244mscreen density, pane layout, monochrome and mouse: /ui␛[m
                    ␛[38;5;244mverbosity <low|normal|high> · /ui mono <on|off> · /ui mouse␛[m
                    ␛[38;5;244m<on|off>␛[m

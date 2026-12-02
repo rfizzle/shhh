@@ -177,17 +177,17 @@ func TestTrustReplyNamesWhatIsReadNowAndWhatWaits(t *testing.T) {
 	manage := trustManager(db)
 
 	if got, want := manage(nil), "✓ trusted /repo · skills · quality suites · MCP servers · toolchain — "+
-		"this session reads the toolchain declaration again now; its skills, quality suites and MCP servers load from the next session."; got != want {
+		"this session reads the toolchain declaration again now, and a backlog run started now follows the answer; its skills, quality suites and MCP servers load from the next session."; got != want {
 		t.Errorf("/trust said\n %q\nwant\n %q", got, want)
 	}
 	if got, want := manage([]string{"off"}), "✓ untrusted /repo · skills · quality suites · MCP servers · toolchain — "+
-		"this session reads the toolchain declaration again now; its skills, quality suites and MCP servers stop loading from the next session."; got != want {
+		"this session reads the toolchain declaration again now, and a backlog run started now follows the answer; its skills, quality suites and MCP servers stop loading from the next session."; got != want {
 		t.Errorf("/trust off said\n %q\nwant\n %q", got, want)
 	}
 
 	// A checkout declaring only its toolchain still names both halves.
 	withProjectTrust(t, project.Trust{Root: "/repo", Present: []project.Kind{project.KindToolchain}})
-	if got := manage(nil); !strings.HasSuffix(got, "this session reads the toolchain declaration again now; "+
+	if got := manage(nil); !strings.HasSuffix(got, "a backlog run started now follows the answer; "+
 		"everything else it declares loads from the next session.") {
 		t.Errorf("/trust over a toolchain alone said %q", got)
 	}

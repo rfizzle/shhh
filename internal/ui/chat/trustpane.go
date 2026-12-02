@@ -3,9 +3,9 @@ package chat
 // The trust review in a running session: `/trust` with nothing after it opens
 // the same review the session's start does, as a pane, where there is
 // something to review. What it answers is carried out by the host that built
-// it; the session holds the screen and says what became of the answer, and
-// takes effect from the next session, because everything the checkout
-// declares was assembled when this one started.
+// it; the session holds the screen and says what became of the answer. An accept
+// loads from the next session except what this one already reads as it runs,
+// because most of what the checkout declares was assembled when it started.
 // See docs/capabilities/approvals-and-safety.md#the-review-in-a-session.
 
 import (
@@ -31,64 +31,53 @@ type TrustReview struct {
 // openTrust is a bare /trust: the review where there is one to open, and the
 // manager's answer everywhere else. The forms with words after them
 // (`/trust off`) are the manager's alone.
+//
+// It waits for a finished turn, and asks that before the review is built: a
+// turn that is still running may be writing the very files the review reads,
+// an accept is only taken for files that still read as they were shown, and
+// building the reading reads files and opens the store, which a refused open
+// must not do. `/trust off` does not read the files and stays open mid-turn.
 func (m Model) openTrust() (tea.Model, tea.Cmd) {
-	if m.trust().ReviewPane != nil {
-		if review := m.trust().ReviewPane(); review.Screen != nil || review.Say != "" {
-			return m.openTrustReview(review)
-		}
+	if m.trust().ReviewPane == nil {
+		return m.systemNotice(m.trustCommand(nil))
 	}
-	return m.systemNotice(m.trustCommand(nil))
-}
-
-// openTrustReview takes the pane for the review, or says why it cannot be
-// opened. It waits for a finished turn: a turn that is still running may be
-// writing the very files the review reads, and an accept is only taken for
-// files that still read as they were shown, so opening it mid-turn would
-// offer a question that could only be refused. The manager's own answers
-// (`/trust off`, and `/trust` where nothing waits) do not read the files
-// and stay open mid-turn, as they were.
-func (m Model) openTrustReview(review TrustReview) (tea.Model, tea.Cmd) {
-	switch {
-	case review.Screen == nil:
-		return m.systemNotice(review.Say)
-	case m.working():
+	if m.working() {
 		return m.surfaceNotice("/trust needs the turn to be finished to open the review — it reads files the running turn may be writing. ctrl+c ends the turn")
 	}
-	m.screens = m.screens.with(stateTrustReview, &review)
-	m.enterSurface(stateTrustReview)
-	return m, nil
+	review := m.trust().ReviewPane()
+	switch {
+	case review.Screen != nil:
+		m.screens = m.screens.with(stateTrustReview, &review)
+		m.enterSurface(stateTrustReview)
+		return m, nil
+	case review.Say != "":
+		return m.systemNotice(review.Say)
+	}
+	return m.systemNotice(m.trustCommand(nil))
 }
 
 // trustReview is the review while its pane is up.
 func (h heldScreens) trustReview() *TrustReview { return heldAs[TrustReview](h, stateTrustReview) }
 
-// updateTrustReview hands the screen a key press and nothing else: a paste
+// answerTrustReview hands the screen a key press and nothing else: a paste
 // is refused ahead of it (system.go) and the pointer opens nothing here, so
 // no answer arrives but from the keyboard. The screen's own two-step accept
-// and settle delay stand; the model's turn has no way to press a key.
-func (m Model) updateTrustReview(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+// and settle delay stand; the model's turn has no way to press a key. The
+// host closes the pane and says the line the answer came to, nothing for esc.
+func (m *Model) answerTrustReview(msg tea.KeyPressMsg) (bool, overlayAction) {
 	held := m.screens.trustReview()
 	if held == nil {
-		return m.closeTrustReview("")
+		return true, overlayAction{close: true}
 	}
 	done, answer := held.Screen.Update(msg)
 	if !done {
-		return m, nil
+		return false, overlayAction{}
 	}
-	line := ""
-	if answer != trustreview.Back && held.Answer != nil {
-		line = held.Answer(answer)
-	}
-	return m.closeTrustReview(line)
-}
-
-// closeTrustReview hands the screen back to the turn and says what the
-// answer came to: nothing, for esc.
-func (m Model) closeTrustReview(line string) (tea.Model, tea.Cmd) {
 	m.screens = m.screens.without(stateTrustReview)
-	m.leaveSurface()
-	m.syncViewport()
-	return m.systemNotice(line)
+	if answer == trustreview.Back || held.Answer == nil {
+		return true, overlayAction{close: true}
+	}
+	return true, overlayAction{close: true, note: held.Answer(answer)}
 }
 
 // trustReviewLines draws the review into the pane.

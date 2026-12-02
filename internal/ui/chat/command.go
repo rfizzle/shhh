@@ -707,7 +707,7 @@ terminal   what this terminal answered when shhh asked what it can do: inline im
 			answer: slashUI},
 		{name: "/trust",
 			slash: &slashCommand{desc: "review what this checkout would load, and let it (\"off\" withdraws it)",
-				help: `opens the review of what this checkout would load — its hooks, servers, quality suites, skills, agent profiles and wordings, each marked new, changed or removed — to accept or carry on without. A clone can carry instructions, so nothing of a checkout's runs until you say so; an answer takes effect from the next session, and "off" withdraws it`},
+				help: `opens the review of what this checkout would load — its hooks, servers, quality suites, skills, agent profiles and wordings, each marked new, changed or removed — to accept or carry on without. A clone can carry instructions, so nothing of a checkout's runs until you say so; the line your answer ends on says what loads now and what waits for the next session, and "off" withdraws it`},
 			// The one answer that decides whether the checkout's skills, agent
 			// profiles, quality suites and servers load at all. Like trusting a
 			// server, it lands in the next session: the prompt naming the skills

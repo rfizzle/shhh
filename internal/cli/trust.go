@@ -520,6 +520,14 @@ func trustManager(db *storage.DB) func(args []string) string {
 // confirmation row already used for them.
 // See docs/capabilities/approvals-and-safety.md#a-checkout-declares-what-it-runs.
 func trustTakesEffect(t project.Trust, trust bool) string {
+	// A held checkout was trusted when the session started, so the suites
+	// and skills it built then read the record again as they run: an accept
+	// puts the files the person saw into force at once. What was assembled
+	// at the start (hooks, servers, agent profiles, wordings, settings) waits.
+	if trust && t.Held() {
+		return "its quality suites and skills, the toolchain declaration and any backlog run started now take the accepted files at once; " +
+			"its hooks, MCP servers, agent profiles, wordings and settings load from the next session."
+	}
 	var later []project.Kind
 	for _, k := range t.Present {
 		if k != project.KindToolchain {
@@ -537,7 +545,7 @@ func trustTakesEffect(t project.Trust, trust bool) string {
 		{true, true}: " load", {true, false}: " loads",
 		{false, true}: " stop loading", {false, false}: " stops loading",
 	}[[2]bool{trust, plural}]
-	return "this session reads the toolchain declaration again now; " + rest + verb + " from the next session."
+	return "this session reads the toolchain declaration again now, and a backlog run started now follows the answer; " + rest + verb + " from the next session."
 }
 
 // chatTrust is the session's standing as the chat TUI takes it: the withheld

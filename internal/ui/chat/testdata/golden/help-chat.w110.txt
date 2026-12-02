@@ -163,7 +163,8 @@
     /trust         opens the review of what this checkout would load — its hooks, servers, quality suites,
                    skills, agent profiles and wordings, each marked new, changed or removed — to accept or
                    carry on without. A clone can carry instructions, so nothing of a checkout's runs until you
-                   say so; an answer takes effect from the next session, and "off" withdraws it
+                   say so; the line your answer ends on says what loads now and what waits for the next
+                   session, and "off" withdraws it
     /ui            screen density, pane layout, monochrome and mouse: /ui verbosity <low|normal|high> · /ui
                    mono <on|off> · /ui mouse <on|off>
                    low draws each step's card as its header alone and leaves thinking out, normal draws the
@@ -370,7 +371,8 @@
     ␛[38;5;252m/trust␛[m         ␛[38;5;245mopens the review of what this checkout would load — its hooks, servers, quality suites,␛[m
                    ␛[38;5;245mskills, agent profiles and wordings, each marked new, changed or removed — to accept or␛[m
                    ␛[38;5;245mcarry on without. A clone can carry instructions, so nothing of a checkout's runs until you␛[m
-                   ␛[38;5;245msay so; an answer takes effect from the next session, and "off" withdraws it␛[m
+                   ␛[38;5;245msay so; the line your answer ends on says what loads now and what waits for the next␛[m
+                   ␛[38;5;245msession, and "off" withdraws it␛[m
     ␛[38;5;252m/ui␛[m            ␛[38;5;245mscreen density, pane layout, monochrome and mouse: /ui verbosity <low|normal|high> · /ui␛[m
                    ␛[38;5;245mmono <on|off> · /ui mouse <on|off>␛[m
                    ␛[38;5;245mlow draws each step's card as its header alone and leaves thinking out, normal draws the␛[m

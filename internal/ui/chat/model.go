@@ -271,7 +271,7 @@ const (
 	stateReading
 	// stateTrustReview: the trust review is up, opened by /trust over the
 	// session (trustpane.go). Full width, the rail hidden; it takes key
-	// presses only and its answer takes effect from the next session.
+	// presses only and the host says what its answer loads.
 	stateTrustReview
 )
 

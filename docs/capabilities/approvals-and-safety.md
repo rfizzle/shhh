@@ -1483,17 +1483,23 @@ with something to review or held. It is built fresh when the pane opens, from
 the checkout as it stands, and it is offered only from the checkout's root
 and only to you: a process a session's command started is refused, as at the
 start. It does not depend on `trust.review_disabled`. Where nothing waits,
-`/trust` is what it was, and `/trust off` is unchanged. It waits for a
-finished turn, because a turn that is still running may be writing the files
-the review reads, and an accept is only taken for files that still read as
-they were shown; the other forms stay open mid-turn.
+`/trust` is what it was, and `/trust off` is unchanged. A bare `/trust` waits
+for a finished turn, because a turn that is still running may be writing the
+files the review reads, and an accept is only taken for files that still read
+as they were shown; `/trust off` stays open mid-turn.
 
 The accept goes through the same check as at the start and is recorded by the
 same path, with the same two keys and the same moment of settling, and a
-paste or a click never answers it. What an accept in a session changes is the
-record, and what loads follows it from the next session: the session was put
-together when it started, and nothing is loaded into it now. The line it
-closes on says so, and says how to pick the conversation up again,
+paste or a click never answers it. Nothing is loaded into the session by
+hand, but some of what it already holds reads the record as it runs. For a
+checkout that was held, its quality suites and skills, the toolchain
+declaration and any backlog run started afterwards take the accepted files at
+once; its hooks, MCP servers, agent profiles, wordings and settings were put
+together when the session started and load from the next session. For one
+that was not trusted, no suite runner or skill catalog was built, so only the
+toolchain declaration and a backlog run started afterwards follow the answer
+and the rest loads from the next session. The line the pane closes on says
+which, and how to pick the conversation up again in a new session,
 `shhh chat --continue` or `shhh code --continue`. Carry on without records the
 decline for these exact files, as at the start, and esc closes the pane and
 remembers nothing. The model is told nothing of any of this.

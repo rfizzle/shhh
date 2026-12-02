@@ -8,8 +8,8 @@
 # `/trust`; the command opens the review over the transcript, listing
 # .shhh/quality.json as changed against the copy kept when it was trusted;
 # enter opens it, the accept key asks and the yes answers, and the session
-# says it takes effect from the next session and how to pick the conversation
-# up. Nothing loads in this session.
+# says what takes the accepted files at once (this held checkout's suite),
+# what waits for the next session, and how to pick the conversation up.
 setup mkdir -p .shhh
 setup printf '{"suites":{"default":{"checks":[{"name":"test","exe":"./checks/unit.sh"}]}}}\n' > .shhh/quality.json
 snap 01-held "held · /trust reviews the change" ".shhh/quality.json changed since you trusted it" "gate     held"
@@ -22,7 +22,7 @@ sleep 0.6
 keys a
 snap 04-confirm "accept 1 file in 1 kind?"
 keys y
-snap 05-closing "from the next session" "To pick this conversation up there" "shhh code --continue"
+snap 05-closing "take the accepted files at once" "load from the next session" "To pick this conversation up in a" "shhh code --continue"
 keys C-c
 sleep 0.3
 keys C-c

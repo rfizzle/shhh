@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/rfizzle/shhh/internal/cli/report"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/ui/trustreview"
 )
@@ -39,9 +40,25 @@ func TestTheSessionsReviewIsTheDoorsReview(t *testing.T) {
 	if !projectTrust().Allows() {
 		t.Fatal("the accept was not recorded")
 	}
-	for _, want := range []string{"trusted", "from the next session", "quit and run `shhh code --continue`"} {
+	for _, want := range []string{"trusted", "a backlog run started now follows the answer", "from the next session", "quit and run `shhh code --continue`"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("the closing line lacks %q: %q", want, line)
+		}
+	}
+}
+
+// What an accept puts into force at once depends on what the session was
+// assembled from: a held checkout's suites and skills were built at the
+// start and read the record as they run; an untrusted one's were not built.
+func TestTheClosingLineSaysWhatIsInForceNow(t *testing.T) {
+	held := project.Trust{Granted: true, Changed: []project.Kind{project.KindGate}, Present: []project.Kind{project.KindGate}}
+	if !held.Held() {
+		t.Fatal("the fixture is not held")
+	}
+	line := reviewClosing(report.Done("trusted", "/r"), held, "shhh chat --continue")
+	for _, want := range []string{"quality suites and skills", "take the accepted files at once", "hooks, MCP servers", "load from the next session", "quit and run `shhh chat --continue`"} {
+		if !strings.Contains(line, want) {
+			t.Errorf("the held closing line lacks %q: %q", want, line)
 		}
 	}
 }
