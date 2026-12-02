@@ -13,6 +13,9 @@ given fact belongs, and how code refers back to it.
 | [`architecture.md`](architecture.md) | What are the big shapes, and why those? | a structural decision is taken or reversed |
 | [`capabilities/`](capabilities/) | What can it do, and why does that exist? | a capability is added, or its rationale shifts |
 | [`interface/`](interface/) | What must every surface obey? | an invariant changes |
+| [`interface/departures.md`](interface/departures.md) | What did the binary decide to do differently from its design, and what is still open? | a divergence is recorded, or its closing condition is met |
+| [`agents/`](agents/) | Which agent profiles ship as examples, and how is one written? | a profile is added, or the profile format changes |
+| [`readme/`](readme/) | Which recordings does the project README show? | the README's pictures are re-recorded |
 | the goldens and `make design` | What does it look like, exactly? | the visual spec changes |
 | [`AGENTS.md`](../AGENTS.md) | Where is the code, what are the traps? | the code moves |
 | code comments | Why is *this* line like this? | the line changes |
