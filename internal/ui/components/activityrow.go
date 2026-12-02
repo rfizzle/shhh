@@ -259,6 +259,12 @@ type ActivityRow struct {
 	// (docs/interface/principles.md#one-grid). Empty on every row whose
 	// target is its subject whole.
 	Scope string
+	// File is the workspace path Target names, set only by a host that knows
+	// the row's subject is a file: a read, a write, an edit. It is what makes
+	// the target a link in a terminal that takes one (links.go), and it is a
+	// field because the target's shape cannot say whether it is a path — a
+	// search pattern looks like one.
+	File string
 	// Outcome and Counts render as one right-aligned field, joined by ` · `. It
 	// is the reason to read the row, so it never gives way to the target; the
 	// pane is the one thing it does give way to
@@ -524,6 +530,9 @@ func (r ActivityRow) paintTarget(s string) string {
 		if head, ok := strings.CutSuffix(s, " "+r.Scope); ok {
 			return style.Render(head) + sty.dim.Render(" "+r.Scope)
 		}
+	}
+	if r.File != "" {
+		return linkFile(style.Render(s), r.File, 0)
 	}
 	return style.Render(s)
 }

@@ -88,6 +88,11 @@ type Terminal struct {
 	// It is the one capability here read off another question's answer
 	// rather than asked for; clipboardWriters says why.
 	Clipboard bool
+	// Hyperlinks reports whether a file link (OSC 8) may be written to this
+	// terminal. There is no query for it: a terminal that does not know the
+	// sequence ignores it, so the answer is the exceptions — a terminal
+	// shhh is not drawing on, a dumb one, and the few that print it.
+	Hyperlinks bool
 
 	// Background is the colour the terminal reported as its own ground, and
 	// nil when it did not answer or was not asked. It is the only capability
@@ -147,6 +152,7 @@ func (t *Terminal) Query(environ []string) tea.Cmd {
 	t.Asked = true
 	t.Dumb = env.Getenv("TERM") == "dumb"
 	t.Held = held(env)
+	t.Hyperlinks = !t.Dumb && linksDrawn(env)
 	_, t.tmux = env.LookupEnv("TMUX")
 
 	var b strings.Builder
@@ -375,6 +381,15 @@ func held(env uv.Environ) string {
 		return "the reply would have to come back over ssh"
 	}
 	return ""
+}
+
+// linksDrawn is false for the terminals that put an OSC 8 on screen as text
+// rather than ignoring it: Apple Terminal and the Linux console.
+func linksDrawn(env uv.Environ) bool {
+	if prog, ok := env.LookupEnv("TERM_PROGRAM"); ok && strings.Contains(prog, "Apple") {
+		return false
+	}
+	return env.Getenv("TERM") != "linux"
 }
 
 // notifyQueryID is the identifier shhh puts on its OSC 99 query so the reply

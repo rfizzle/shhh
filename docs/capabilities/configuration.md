@@ -1352,7 +1352,7 @@ own file could hold.
 | `verbosity` | word: `low`, `normal`, `high` | `normal` | next turn | How much the screen explains, one rung for every surface: `low` draws what you act on and little else, `normal` adds the readings, `high` every gloss, hint and field. |
 | `mouse` | true/false | `on` | next turn | Terminal mouse reporting: the wheel scrolls the transcript and shhh selects text itself. Off leaves the terminal its native click-drag selection. |
 | `notify` | true/false | `on` | next turn | Raise a desktop notification when a turn stops while the window is not the one in front. |
-| `window_title` | true/false | `on` | next turn | Name the terminal's own tab after the session. |
+| `window_title` | true/false | `on` | next turn | Name the terminal's own tab after the session. The same switch turns off the file links on a read, write or edit row and a diff heading, which open the file on a cmd-click in a terminal that takes them. |
 | `paste_lines` | number | 10 lines | next turn | The height past which a paste is staged as an attachment instead of typed into the draft; a negative turns that half of the test off. |
 | `paste_columns` | number | 1000 columns | next turn | The width past which a paste is staged as an attachment; a negative turns that half of the test off. |
 | `rail_width` | text | `auto` | next turn | How many columns the inspector rail takes: `auto`, which widens the rail with the terminal, or a column count for a pane you chose the size of. |

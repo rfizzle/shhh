@@ -88,6 +88,8 @@ func (m Model) paint(cur *cursorSink) string {
 		return components.GroundFrame("Initializing…", m.width, m.height)
 	}
 
+	components.SetLinks(m.fileLinkRoot())
+
 	// One frame's geometry and one render of each block whose size decides
 	// it (layout.go). Everything below reads what this resolved.
 	m.framed = &frame{}

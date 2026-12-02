@@ -41,6 +41,8 @@ import (
 	"unicode"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/rfizzle/shhh/internal/receipt"
+	"github.com/rfizzle/shhh/internal/tools"
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
@@ -76,6 +78,34 @@ type progressClearedMsg struct{ seq int }
 // the other half, and it is a different fact from a query that came back
 // empty — the terminal said so itself, before being asked.
 func (m Model) windowChrome() bool { return m.caps.Asked && !m.caps.Dumb }
+
+// fileLinkRoot is the directory file links resolve against, and empty where
+// there are none: the same switch as the title (/ui window) and the same
+// terminal reading as the notification (caps.Hyperlinks), so a pipe, a dumb
+// terminal and a reader who turned the chrome off get today's bytes.
+func (m Model) fileLinkRoot() string {
+	if !m.windowTitleOn || !m.caps.Hyperlinks {
+		return ""
+	}
+	return sessionWorkspace(m.wiring.Workspace)
+}
+
+// fileRowPath is the path a tool row's target is, when the row is the file
+// tools' and the target is that path whole. It is decided from the tool, not
+// from the target's shape, and only when the row draws the very path it would
+// link to (a search's pattern, a command line, a directory's scope never
+// are).
+func fileRowPath(tool string, rc receipt.Receipt) string {
+	switch tool {
+	case tools.ReadFileName, tools.WriteFileName, tools.EditFileName:
+	default:
+		return ""
+	}
+	if p := rc.Path(); p != "" && p == rc.Subject && rc.Scope == "" {
+		return p
+	}
+	return ""
+}
 
 // windowTitle is what the terminal's tab is called while this session holds
 // it: the command that is running and the directory it is running in, which

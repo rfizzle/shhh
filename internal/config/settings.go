@@ -539,7 +539,7 @@ var settings = []Setting{
 		Desc: "Raise a desktop notification when a turn stops while the window is not the one in front.",
 	}, {
 		Key: "appearance.window_title", Kind: KindBool, Taken: AtTurn, Default: "on",
-		Desc: "Name the terminal's own tab after the session.",
+		Desc: "Name the terminal's own tab after the session. The same switch turns off the file links on a read, write or edit row and a diff heading, which open the file on a cmd-click in a terminal that takes them.",
 	}, {
 		Key: "appearance.paste_lines", Kind: KindInt, Taken: AtTurn, Signed: true, Default: "10 lines", Literal: "10",
 		Desc: "The height past which a paste is staged as an attachment instead of typed into the draft; a negative turns that half of the test off.",

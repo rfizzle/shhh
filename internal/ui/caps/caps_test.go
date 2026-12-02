@@ -94,6 +94,34 @@ func TestQuery_RecordsADumbTerminal(t *testing.T) {
 	}
 }
 
+// A link is written to every terminal that is asked except the ones known to
+// print it, and never to a dumb one or to a pipe.
+func TestQuery_RecordsWhereALinkMayBeWritten(t *testing.T) {
+	withProfile(t, colorprofile.ANSI256)
+	for env, want := range map[string]bool{
+		"TERM=xterm-256color": true,
+		"TERM=dumb":           false,
+		"TERM=linux":          false,
+	} {
+		var term Terminal
+		term.Query([]string{env})
+		if term.Hyperlinks != want {
+			t.Errorf("%s: Hyperlinks = %v, want %v", env, term.Hyperlinks, want)
+		}
+	}
+	var apple Terminal
+	apple.Query([]string{"TERM=xterm-256color", "TERM_PROGRAM=Apple_Terminal"})
+	if apple.Hyperlinks {
+		t.Error("Apple Terminal prints the sequence")
+	}
+	withProfile(t, colorprofile.NoTTY)
+	var pipe Terminal
+	pipe.Query([]string{"TERM=xterm-256color"})
+	if pipe.Hyperlinks {
+		t.Error("a pipe was offered a link")
+	}
+}
+
 func TestQuery_SaysNothingWithNoTerminalToSayItTo(t *testing.T) {
 	withProfile(t, colorprofile.NoTTY)
 	var term Terminal

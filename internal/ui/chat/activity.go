@@ -443,6 +443,7 @@ func (m Model) activityRowDetail(e entry, stepDetail bool, width int) components
 		// as one question asked somewhere
 		// (docs/interface/principles.md#one-grid).
 		row.Target, row.Scope = rc.Subject, rc.Scope
+		row.File = fileRowPath(e.toolName, rc)
 		switch {
 		case e.skipped != "":
 			// A call the queue refused before it could reach a card
@@ -455,7 +456,7 @@ func (m Model) activityRowDetail(e entry, stepDetail bool, width int) components
 			row.State = components.ActivityDenied
 			row.Outcome = components.OutcomeSkipped
 			row.Allowed = e.skipped
-			row.Target, row.Scope = e.text, ""
+			row.Target, row.Scope, row.File = e.text, "", ""
 			row.Duration = components.NoDuration
 			// The sentence the model was given, whole, under the row rather
 			// than clipped into the outcome field beside the reason

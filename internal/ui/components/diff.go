@@ -204,10 +204,30 @@ func (d *DiffView) row() ActivityRow {
 		Kind:     ActivityEdit,
 		Verb:     verb,
 		Target:   d.Path,
+		File:     d.filePath(),
 		Allowed:  d.Allowed,
 		Counts:   d.statsLabel(),
 		Duration: d.Duration,
 	}
+}
+
+// filePath is the file this view is of, or empty for a view of several, whose
+// Path is only the header's label and names no file to open.
+func (d *DiffView) filePath() string {
+	if len(d.Files) > 0 {
+		return ""
+	}
+	return d.Path
+}
+
+// pathLink is the heading's path, a link to the file at its first changed
+// line where links are on. The visible text is the path either way.
+func (d *DiffView) pathLink() string {
+	line := 0
+	if len(d.Hunks) > 0 {
+		line = d.Hunks[0].NewStart
+	}
+	return linkFile(d.Path, d.filePath(), line)
 }
 
 // RowView is the collapsed one-row transcript form.
@@ -547,7 +567,7 @@ func (d *DiffView) fileSyntax(path string, explicit Syntax) Syntax {
 // fullView is the full-screen rendering: header, scrollable body,
 // footer hint. Side-by-side when toggled or the terminal is wide enough.
 func (d *DiffView) fullView(width int) string {
-	header := PadRight(" "+d.Path, max(0, width-lipgloss.Width(d.statsLabel()))) + paintCounts(d.statsLabel(), sty.dim)
+	header := PadRight(" "+d.pathLink(), max(0, width-lipgloss.Width(d.statsLabel()))) + paintCounts(d.statsLabel(), sty.dim)
 	// Fitted to the screen it is drawn on: a key row wider than the
 	// terminal wraps onto the body's last line and takes a line of the diff
 	// with it, which costs the reader more than an offer costs. The screen's

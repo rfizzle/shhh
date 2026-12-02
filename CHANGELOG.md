@@ -8,6 +8,9 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Added
 
+- The file on a read, write or edit row and on a diff heading is a link in a
+  terminal that takes one, so a cmd-click opens it; `/ui window off` turns
+  the links off with the tab title.
 - `/ui theme` with no name opens a picker that repaints the screen in each
   colour table as the cursor reaches it; enter keeps one and esc puts the old
   one back.
