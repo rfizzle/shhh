@@ -20,11 +20,8 @@
 # condition they are inside. Tests are out of both: a table walk or a
 # scripted session reads top to bottom, and the gate is for product code.
 #
-# The tree did not start under either line. Each product function over a
-# threshold when the gates went in is excluded below by path and name, one
-# per function, with the reason it is still that size. The list is debt to
-# burn down, not a place to add to: a new function over the line is split,
-# and a split that brings an excluded one under deletes its entry.
+# The tree did not start under either line, and now it does: no product
+# function is excluded. A new function over the line is split, not excluded.
 version: "2"
 linters:
   default: standard
