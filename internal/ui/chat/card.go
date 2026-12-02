@@ -285,68 +285,7 @@ func (m Model) stepCardFor(blk transcriptBlock, es []entry, width int, selected 
 		c.Tail = m.runTail.Line()
 	}
 
-	// The step's answer: what broke, what refused it, what a write changed,
-	// or how a step of one call came out and how it came to be allowed. A
-	// live chord the call's row offered — a rule's refusal sends the reader
-	// to its own answer — is the card's to offer now.
-	var gate string
-	var refused *components.ActivityRow
-	var ran []int
-	for i, a := range acts {
-		if a.State != receipt.StateRefused {
-			ran = append(ran, at[i])
-			continue
-		}
-		row := m.activityRowFor(es[at[i]])
-		refused = &row
-	}
-	answer := func(row components.ActivityRow) {
-		c.Outcome, c.OutcomeState, gate, c.Keys = row.Outcome, row.State, row.Allowed, row.Keys
-		c.ByRule = row.ByRule
-	}
-	switch {
-	case c.State == components.ActivityFailed:
-		for i := len(at) - 1; i >= 0; i-- {
-			if row := m.activityRowFor(es[at[i]]); row.Failed() {
-				answer(row)
-				break
-			}
-		}
-	case c.State == components.ActivityDenied:
-		// Every call was refused, and the last refusal is the step's answer.
-		// Who refused it is part of the answer rather than an account of
-		// it, so it stands with the outcome and never drops
-		// (docs/interface/principles.md#two-denials-are-not-one-denial).
-		answer(*refused)
-		c.Outcome, gate = components.OutcomeBy(refused.Outcome, refused.Allowed), ""
-		// Nothing ran, so there is no time to state; the rail is the one its
-		// call would have carried; and why it was refused is the footer.
-		c.Duration, c.Rail = "", true
-		c.Evidence = refusalReason(es[at[len(at)-1]])
-	case c.State == components.ActivityRunning && m.cardWaits(blk):
-		// The step has stopped on the reader: a call it asked for is on the
-		// approval card, and `running` would say it is working. Nor is
-		// there a figure beside it: the step's clock has stopped, and a
-		// stopped figure beside a word about waiting reads as the wait's.
-		c.Outcome, c.OutcomeAccent = components.CardWaiting, true
-		c.Duration = ""
-	case c.State == components.ActivityRunning:
-		// A step still going has no answer yet: the card says `running`
-		// where the answer will go, and an earlier call's `ok` or line
-		// count waits for the step to come out. A call with something to
-		// say beyond running — a host being waited out — says that instead.
-		// See docs/interface/surfaces.md#the-step.
-		for i := range at {
-			row := m.activityRowFor(es[at[i]])
-			if row.State == components.ActivityRunning && row.Outcome != components.OutcomeRunning {
-				c.Outcome, c.OutcomeState = joinNonEmpty(row.Outcome, row.Counts), components.ActivityRunning
-			}
-		}
-	case s.Added+s.Removed > 0:
-		c.Outcome = lineChange(s.Added, s.Removed)
-	case len(ran) == 1 && es[ran[0]].kind != entryDiff:
-		answer(m.activityRowFor(es[ran[0]]))
-	}
+	gate, refused := m.cardAnswer(&c, blk, es, s, acts, at)
 
 	// The body is the prose that titled the step, whole; where the model
 	// said nothing and a reading stands, the reading's sentence stands in
@@ -429,6 +368,71 @@ func (m Model) stepCardFor(blk transcriptBlock, es []entry, width int, selected 
 	c.Verdict = strings.Join(verdicts, " · ")
 
 	return c
+}
+
+// cardAnswer sets the step's answer on c: what broke, what refused it, what a
+// write changed, or how a step of one call came out and how it came to be
+// allowed. A live chord the call's row offered — a rule's refusal sends the
+// reader to its own answer — is the card's to offer now. It returns how the
+// answer came to be allowed, and the last call that was refused, if any.
+func (m Model) cardAnswer(c *components.StepCard, blk transcriptBlock, es []entry, s receipt.Step, acts []receipt.Act, at []int) (gate string, refused *components.ActivityRow) {
+	var ran []int
+	for i, a := range acts {
+		if a.State != receipt.StateRefused {
+			ran = append(ran, at[i])
+			continue
+		}
+		row := m.activityRowFor(es[at[i]])
+		refused = &row
+	}
+	answer := func(row components.ActivityRow) {
+		c.Outcome, c.OutcomeState, gate, c.Keys = row.Outcome, row.State, row.Allowed, row.Keys
+		c.ByRule = row.ByRule
+	}
+	switch {
+	case c.State == components.ActivityFailed:
+		for i := len(at) - 1; i >= 0; i-- {
+			if row := m.activityRowFor(es[at[i]]); row.Failed() {
+				answer(row)
+				break
+			}
+		}
+	case c.State == components.ActivityDenied:
+		// Every call was refused, and the last refusal is the step's answer.
+		// Who refused it is part of the answer rather than an account of
+		// it, so it stands with the outcome and never drops
+		// (docs/interface/principles.md#two-denials-are-not-one-denial).
+		answer(*refused)
+		c.Outcome, gate = components.OutcomeBy(refused.Outcome, refused.Allowed), ""
+		// Nothing ran, so there is no time to state; the rail is the one its
+		// call would have carried; and why it was refused is the footer.
+		c.Duration, c.Rail = "", true
+		c.Evidence = refusalReason(es[at[len(at)-1]])
+	case c.State == components.ActivityRunning && m.cardWaits(blk):
+		// The step has stopped on the reader: a call it asked for is on the
+		// approval card, and `running` would say it is working. Nor is
+		// there a figure beside it: the step's clock has stopped, and a
+		// stopped figure beside a word about waiting reads as the wait's.
+		c.Outcome, c.OutcomeAccent = components.CardWaiting, true
+		c.Duration = ""
+	case c.State == components.ActivityRunning:
+		// A step still going has no answer yet: the card says `running`
+		// where the answer will go, and an earlier call's `ok` or line
+		// count waits for the step to come out. A call with something to
+		// say beyond running — a host being waited out — says that instead.
+		// See docs/interface/surfaces.md#the-step.
+		for i := range at {
+			row := m.activityRowFor(es[at[i]])
+			if row.State == components.ActivityRunning && row.Outcome != components.OutcomeRunning {
+				c.Outcome, c.OutcomeState = joinNonEmpty(row.Outcome, row.Counts), components.ActivityRunning
+			}
+		}
+	case s.Added+s.Removed > 0:
+		c.Outcome = lineChange(s.Added, s.Removed)
+	case len(ran) == 1 && es[ran[0]].kind != entryDiff:
+		answer(m.activityRowFor(es[ran[0]]))
+	}
+	return gate, refused
 }
 
 // refusalReason is why a call was refused, in the words of whoever refused

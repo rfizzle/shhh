@@ -61,10 +61,6 @@ linters:
       - linters: [gocognit]
         path: ^internal/tools/sqlite\.go$
         text: 'func `tokenizeSQL`'
-      # The step card: a block's density and every part of its card in one function.
-      - linters: [gocognit]
-        path: ^internal/ui/chat/card\.go$
-        text: 'func `\(Model\)\.stepCardFor`'
       # Nesting over 10, one rule per function.
       # activityRowDetail: the command row's detail is built in one nested branch.
       - linters: [nestif]
