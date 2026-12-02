@@ -233,7 +233,7 @@ func TestActivityRow_ExpandedAndFailed(t *testing.T) {
 	}
 
 	r = ActivityRow{Kind: ActivityEdit, Verb: "edit", Target: "loop.go", Counts: "+12 −4",
-		Expanded: true, Detail: []string{"hunk 1", "hunk 2"}, MaxDetail: 1}
+		Expanded: true, Detail: []string{"hunk 1", "hunk 2", "hunk 3"}, MaxDetail: 1}
 	view = r.View(80)
 	if !strings.Contains(view, "hunk 1") || strings.Contains(view, "hunk 2") {
 		t.Fatalf("expanded detail should respect MaxDetail:\n%s", view)

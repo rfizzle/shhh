@@ -43,7 +43,7 @@
         where it went — a worktree or checkout
         removed under a running session is the usual
         cause — and run the command somewhere that
-        … 1 more line
+        still exists.
 
 
 
@@ -151,7 +151,7 @@
         ␛[38;5;244mwhere it went — a worktree or checkout␛[m
         ␛[38;5;244mremoved under a running session is the usual␛[m
         ␛[38;5;244mcause — and run the command somewhere that␛[m
-        ␛[38;5;244m… 1 more line␛[m
+        ␛[38;5;244mstill exists.␛[m
 
 
 

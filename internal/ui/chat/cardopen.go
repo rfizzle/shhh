@@ -250,9 +250,9 @@ func (m Model) openCardUnits(blk transcriptBlock, es []entry, width int, focus b
 // the ceiling counted on one row of their own.
 func cardDirRows(dirs []receipt.Dir, width int) string {
 	var b strings.Builder
-	more := 0
+	more, keep := 0, components.FoldKeep(len(dirs), receipt.ReadDirCeiling)
 	for i, d := range dirs {
-		if i >= receipt.ReadDirCeiling {
+		if i >= keep {
 			more += len(d.Files)
 			continue
 		}

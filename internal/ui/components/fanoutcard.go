@@ -248,10 +248,7 @@ func (l FanoutLane) reportFold(width int) []string {
 	if !l.ReportOpen {
 		return lines
 	}
-	body, dropped := l.Report, 0
-	if l.MaxReport > 0 && len(body) > l.MaxReport {
-		body, dropped = body[:l.MaxReport], len(body)-l.MaxReport
-	}
+	body, dropped := foldRows(l.Report, l.MaxReport)
 	for _, line := range body {
 		lines = append(lines, indented(line, laneDetailColumn, width))
 	}

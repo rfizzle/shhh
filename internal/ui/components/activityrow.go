@@ -842,12 +842,7 @@ func (r ActivityRow) View(width int) string {
 	// Failed rows auto-expand to their bounded detail; successful rows stay
 	// collapsed until focus mode expands them.
 	if (r.Expanded || r.State == ActivityFailed) && len(r.Detail) > 0 {
-		detail := r.Detail
-		dropped := 0
-		if r.MaxDetail > 0 && len(detail) > r.MaxDetail {
-			detail = detail[:r.MaxDetail]
-			dropped = len(r.Detail) - len(detail)
-		}
+		detail, dropped := foldRows(r.Detail, r.MaxDetail)
 		for _, d := range detail {
 			lines = append(lines, indented(d, detailIndent, width))
 		}

@@ -1,0 +1,27 @@
+# program test: none — the place a fold keeps is a row of the pane, which only the built binary's pane height can show; the chat package's TestFold_ tests hold the arithmetic
+#
+# Opening and closing a card keeps its header on the pane row it stood on
+# (docs/interface/surfaces.md#the-step). The turn is twelve steps, a card
+# each, in a pane twenty rows tall: several screens of transcript. Reading
+# mode puts the cursor on the last card and walks it up to a card well over
+# a screen above the live end, which scrolls it onto the pane. Enter opens it
+# and enter closes it, and the header's row is the same in 04, 05 and 06: the
+# comparison is made on the `.txt` captures, the row of the line holding
+# `needle05` read in each.
+setup printf 'package agent\n\nfunc loop() {\n    for round := 0; round < limit; round++ {\n        step()\n    }\n}\n' > loop.go
+snap 01-start "Some things worth doing first"
+keys "go through the loop stage by stage" Enter
+snap 02-turn "That is every stage read."
+keys C-o
+snap 03-reading "needle12"
+keys Up Up Up Up Up Up Up Up Up
+snap 04-closed "needle05"
+keys Enter
+snap 05-open "needle05" "in order"
+keys Enter
+snap 06-closed-again "needle05"
+keys Escape
+keys C-c
+sleep 2.5
+press 0.3 C-c C-c
+snap 07-exit "that is everything the screen was holding"

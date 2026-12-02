@@ -138,6 +138,10 @@ func (m Model) closeOutputFull() (tea.Model, tea.Cmd) {
 	}
 	m.outputReturn = stateInput
 	m.invalidateRenderCache()
+	// The chrome the view borrowed is given back, which resizes the pane and
+	// takes it to the live end (syncViewport); where the reader was is read
+	// first.
+	top := m.viewport.YOffset()
 	m.syncViewport()
 	switch m.state {
 	case stateFocus:
@@ -155,7 +159,13 @@ func (m Model) closeOutputFull() (tea.Model, tea.Cmd) {
 			break
 		}
 		m.viewport.SetLines(m.renderHistoryLines())
-		m.viewport.GotoBottom()
+		if m.atBottom {
+			m.viewport.GotoBottom()
+		} else {
+			// A reader scrolled up to the row they opened is back at it: the
+			// view was a look at the row, and the pane did not move.
+			m.viewport.SetYOffset(top)
+		}
 	}
 	return m, nil
 }

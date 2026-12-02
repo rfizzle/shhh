@@ -61,7 +61,7 @@
     The objective is unchanged and the pause row is
     now the evidence: it carries the grant and spends
     it where it is drawn. Next I will run the round
-      … 1 more line
+    tests.
 
 
 · a status short enough to title the calls under it is the step's header
@@ -89,7 +89,7 @@
     The objective is unchanged and the pause row is
     now the evidence: it carries the grant and spends
     it where it is drawn. Next I will run the round
-      … 1 more line
+    tests.
 
 
 ── ansi ────────────────────────────────────────────────────
@@ -144,7 +144,7 @@
     ␛[3;38;5;244mThe objective is unchanged and the pause row is␛[m
     ␛[3;38;5;244mnow the evidence: it carries the grant and spends␛[m
     ␛[3;38;5;244mit where it is drawn. Next I will run the round␛[m
-      ␛[38;5;244m… 1 more line␛[m
+    ␛[3;38;5;244mtests.␛[m
 
 
 · a status short enough to title the calls under it is the step's header
@@ -172,5 +172,5 @@
     ␛[3;38;5;244mThe objective is unchanged and the pause row is␛[m
     ␛[3;38;5;244mnow the evidence: it carries the grant and spends␛[m
     ␛[3;38;5;244mit where it is drawn. Next I will run the round␛[m
-      ␛[38;5;244m… 1 more line␛[m
+    ␛[3;38;5;244mtests.␛[m
 

@@ -941,9 +941,7 @@ func (m Model) compactBlock(e entry, width int) string {
 	}
 	indent := strings.Repeat(" ", components.GridDetailIndent)
 	shown := body
-	if len(shown) > maxToolResultLines {
-		shown = shown[:maxToolResultLines]
-	}
+	shown = shown[:components.FoldKeep(len(shown), maxToolResultLines)]
 	for _, l := range shown {
 		lines = append(lines, indent+sty.CompactSummary.Render(l))
 	}

@@ -55,6 +55,12 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Fixed
 
+- Opening a card by click no longer jumps the transcript to its end when you
+  were scrolled to the bottom: the row you pressed stays where it was, and the
+  pane scrolls only as far as the opened body needs. Coming back from a call's
+  own view and folding rows with esc also keep your place.
+- A fold that would hide a single line now shows that line instead of a
+  "1 more line" marker, which cost the same row.
 - Saving an agent profile into an untrusted or held checkout is refused and
   says to trust it first; in a trusted one the save no longer holds your next
   session, and neither does accepting a `/patterns` allowlist proposal.

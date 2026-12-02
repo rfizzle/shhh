@@ -192,13 +192,61 @@ func topEntry(starts map[int]int, offset int) int {
 	return top
 }
 
-// anchorTo puts the pane back on the entry it was showing at its top, after
-// something reflowed the transcript underneath it. A reader following the
-// live end is left following it, because that is the row they were looking
-// at; a reader scrolled up to a row keeps that row. An entry that the reflow
-// folded away is answered by the nearest one before it, which is the row that
-// swallowed it.
-func (m *Model) anchorTo(idx int, follow bool) {
+// placeOf is the pane row the entry idx starts on, or -1 where it is not on
+// the pane. A toggle reads it before it changes the row, for holdPlace.
+func (m *Model) placeOf(idx int) int {
+	line, ok := m.entryLineStarts()[idx]
+	if row := line - m.viewport.YOffset(); ok && row >= 0 && row < m.viewport.Height() {
+		return row
+	}
+	return -1
+}
+
+// holdPlace puts the entry idx back on the pane row it stood on before a
+// toggle opened or closed it (placeOf): the row the reader pressed is the
+// place they are keeping, and a body opening under it is read downward. Where
+// the body runs past the bottom the pane scrolls only as far as shows it, and
+// never past the row itself. An entry that was off the pane leaves the pane
+// where it was.
+func (m *Model) holdPlace(idx, row int) {
+	starts := m.entryLineStarts()
+	if start, ok := starts[idx]; ok && row >= 0 {
+		next := idx + 1
+		for _, blk := range m.blocksOf(*m.entries()) {
+			if _, end := blk.members(); blk.holds(idx) {
+				next = max(next, end)
+			}
+		}
+		end := m.entryEnd(starts, next)
+		top := start - row
+		if end > top+m.viewport.Height() {
+			top = min(end-m.viewport.Height(), start)
+		}
+		m.viewport.SetYOffset(top)
+	}
+	m.atBottom = m.viewport.AtBottom()
+}
+
+// entryEnd is the line after the entries before next: where the first entry
+// from next on starts, or the end of the transcript.
+func (m *Model) entryEnd(starts map[int]int, next int) int {
+	end := m.viewport.TotalLineCount()
+	for i, line := range starts {
+		if i >= next {
+			end = min(end, line)
+		}
+	}
+	return end
+}
+
+// anchorTo puts the pane back on the line it was showing at its top, after
+// something reflowed the transcript underneath it: the entry the top was in,
+// and how far into it (into). A reader following the live end is left
+// following it, because that is the row they were looking at; a reader
+// scrolled up to a row keeps that row. An entry that the reflow folded away
+// is answered by the nearest one before it, which is the row that swallowed
+// it, from its first line; one that shrank keeps as much of into as is left.
+func (m *Model) anchorTo(idx, into int, follow bool) {
 	if follow || idx < 0 {
 		m.viewport.GotoBottom()
 		m.atBottom = m.viewport.AtBottom()
@@ -207,6 +255,9 @@ func (m *Model) anchorTo(idx int, follow bool) {
 	starts := m.entryLineStarts()
 	for i := idx; i >= 0; i-- {
 		if line, ok := starts[i]; ok {
+			if i == idx {
+				line += min(into, m.entryEnd(starts, idx+1)-line-1)
+			}
 			m.viewport.SetYOffset(line)
 			break
 		}

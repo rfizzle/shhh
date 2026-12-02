@@ -270,6 +270,8 @@ func (m Model) clickRow(line int) (tea.Model, tea.Cmd) {
 	// it: the click names the line it landed on, and enter after it acts
 	// there (cardopen.go).
 	m.strip = stripCursor{}
+	// Where the row stands on the pane, for the toggles below to give back.
+	row := m.placeOf(idx)
 	if u.closesCard && offset == strings.Count(u.text, "\n")-1 {
 		// An open card's closing padding row rides its last unit, but it
 		// is the card's line and not the call's: like the rest of the
@@ -297,9 +299,7 @@ func (m Model) clickRow(line int) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.viewport.SetLines(m.renderHistoryLines())
-		if m.atBottom {
-			m.viewport.GotoBottom()
-		}
+		m.holdPlace(idx, row)
 		return m, nil
 	}
 	if u.group {
@@ -316,9 +316,7 @@ func (m Model) clickRow(line int) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.viewport.SetLines(m.renderHistoryLines())
-		if m.atBottom {
-			m.viewport.GotoBottom()
-		}
+		m.holdPlace(idx, row)
 		return m, nil
 	}
 	if u.call {
@@ -368,9 +366,7 @@ func (m Model) clickRow(line int) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 			m.viewport.SetLines(m.renderHistoryLines())
-			if m.atBottom {
-				m.viewport.GotoBottom()
-			}
+			m.holdPlace(idx, row)
 			return m, nil
 		case role == components.CardLineChild && es[idx].kind == entryFanout:
 			g = gestureHeader
@@ -429,11 +425,10 @@ func (m Model) clickRow(line int) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	m.viewport.SetLines(m.renderHistoryLines())
-	if m.atBottom {
-		// The row grew underneath itself. A reader pinned to the live end
-		// stays pinned to it, which is where the rows it just opened are.
-		m.viewport.GotoBottom()
-	}
+	// The row grew underneath itself, or shrank: it stays on the pane row it
+	// was pressed on, and the pane follows it down only as far as its body
+	// runs past the bottom.
+	m.holdPlace(idx, row)
 	return m, nil
 }
 

@@ -100,7 +100,7 @@ func (m Model) checkpointBlock(e entry, width int) string {
 		if e.checkpointReplaced {
 			bound = checkpointReplacedBound
 		}
-		shown = body[:min(bound, len(body))]
+		shown = body[:components.FoldKeep(len(body), bound)]
 	}
 	inner := max(width-components.GridDetailIndent, 1)
 	indent := strings.Repeat(" ", components.GridDetailIndent)

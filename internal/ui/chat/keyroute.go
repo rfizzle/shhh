@@ -348,10 +348,12 @@ func (m Model) escChord(armed armedPress) (tea.Model, tea.Cmd, bool) {
 			// Where the pane is anchored is read before the fold moves
 			// it, and put back after (render.go).
 			follow := m.viewport.AtBottom()
-			anchor := topEntry(m.entryLineStarts(), m.viewport.YOffset())
+			starts := m.entryLineStarts()
+			anchor := topEntry(starts, m.viewport.YOffset())
+			into := m.viewport.YOffset() - starts[anchor]
 			n := m.foldOpenedRows()
 			m.refreshTranscript()
-			m.anchorTo(anchor, follow)
+			m.anchorTo(anchor, into, follow)
 			m.pointer.foldNotice = foldedNotice(n)
 			// A fold answers nothing and abandons nothing, so it is
 			// not the press that spends a two-press window

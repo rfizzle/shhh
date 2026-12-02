@@ -1,0 +1,39 @@
+# Twelve steps of a read and a search, each titled by a sentence, then a closing sentence: a transcript
+# several screens of a twenty-row pane long, with a card in it for each step.
+Looking at stage 01 of the loop.
++tool:read_file:{"path":"loop.go"}
++tool:search:{"pattern":"needle01"}
+Looking at stage 02 of the loop.
++tool:read_file:{"path":"loop.go"}
++tool:search:{"pattern":"needle02"}
+Looking at stage 03 of the loop.
++tool:read_file:{"path":"loop.go"}
++tool:search:{"pattern":"needle03"}
+Looking at stage 04 of the loop.
++tool:read_file:{"path":"loop.go"}
++tool:search:{"pattern":"needle04"}
+Looking at stage 05 of the loop.
++tool:read_file:{"path":"loop.go"}
++tool:search:{"pattern":"needle05"}
+Looking at stage 06 of the loop.
++tool:read_file:{"path":"loop.go"}
++tool:search:{"pattern":"needle06"}
+Looking at stage 07 of the loop.
++tool:read_file:{"path":"loop.go"}
++tool:search:{"pattern":"needle07"}
+Looking at stage 08 of the loop.
++tool:read_file:{"path":"loop.go"}
++tool:search:{"pattern":"needle08"}
+Looking at stage 09 of the loop.
++tool:read_file:{"path":"loop.go"}
++tool:search:{"pattern":"needle09"}
+Looking at stage 10 of the loop.
++tool:read_file:{"path":"loop.go"}
++tool:search:{"pattern":"needle10"}
+Looking at stage 11 of the loop.
++tool:read_file:{"path":"loop.go"}
++tool:search:{"pattern":"needle11"}
+Looking at stage 12 of the loop.
++tool:read_file:{"path":"loop.go"}
++tool:search:{"pattern":"needle12"}
+That is every stage read.
