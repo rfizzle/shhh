@@ -61,11 +61,6 @@ linters:
       - linters: [gocognit]
         path: ^internal/tools/sqlite\.go$
         text: 'func `tokenizeSQL`'
-      # Nesting over 10, one rule per function.
-      # activityRowDetail: the command row's detail is built in one nested branch.
-      - linters: [nestif]
-        path: ^internal/ui/chat/activity\.go$
-        text: '`if e\.kind == entryCommand` has complex nested blocks'
 issues:
   # Every finding, every time: a cap on identical messages hides the rest
   # of a class behind three examples, and a gate that hides findings is

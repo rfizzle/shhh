@@ -340,6 +340,80 @@ func (m Model) activityRowFor(e entry) components.ActivityRow {
 	return m.activityRowDetail(e, false, 0)
 }
 
+// commandRowOutcome says how a command row ended, in its outcome, state and
+// duration, and returns the result text the row's detail has yet to draw: a
+// command that never started wraps its own words as the body, and so leaves
+// none.
+func (m Model) commandRowOutcome(row *components.ActivityRow, e entry, rc receipt.Receipt, result string, width int) string {
+	ended := rc.Ended
+	switch {
+	case ended.Outcome == tools.ExecDidNotStart:
+		// Nothing ran, so the row says which prerequisite was missing in
+		// the outcome field itself — a word, not only the del the row is
+		// drawn in — and a dash where the duration would be. The
+		// operating system's words and the one thing still possible are
+		// the body, wrapped because the second half is a sentence
+		// (docs/interface/principles.md#fold-never-hide).
+		// See docs/capabilities/containment.md#a-command-that-never-started-names-what-it-needed.
+		row.State = components.ActivityFailed
+		row.Outcome = components.OutcomeDidNotStart
+		if word := rc.Account; word != "" {
+			row.Outcome += " · " + word
+		}
+		row.Duration = components.NoDuration
+		if width > 0 {
+			row.Detail = m.detailLines(result, width)
+			result = ""
+		}
+	case ended.Outcome == tools.ExecDidNotComplete:
+		// It ran and nobody could read how it ended. Not `stopped`,
+		// which is the reader's own cancel, and not `killed`, which
+		// would name a signal nobody saw.
+		row.State = components.ActivityFailed
+		row.Outcome = components.OutcomeDidNotComplete
+	case e.end.outcome == components.OutcomeCancelled:
+		// The reader stopped it themselves, so the row is as quiet as
+		// their refusal is: ⊘ and dim, not ✗ and del. Nothing broke —
+		// they changed their mind while it was running
+		// (docs/interface/principles.md#two-denials-are-not-one-denial).
+		// The duration stays: unlike a call that was never put, this one
+		// ran, and how long for is why they stopped it.
+		row.State = components.ActivityDenied
+		row.Outcome = components.OutcomeCancelled
+	case e.end.outcome != "":
+		// The ceiling, or a signal from outside the session. Neither is
+		// the reader's doing and neither did what it was asked to, so
+		// both are breaks — with the number that qualifies the word in
+		// the account field beside it.
+		row.State = components.ActivityFailed
+		row.Outcome, row.Allowed = e.end.outcome, e.end.account
+	case e.exitCode != 0:
+		row.State = components.ActivityFailed
+		row.Outcome = components.OutcomeExit(e.exitCode)
+	default:
+		row.Outcome = components.OutcomeOK
+	}
+	// A `!!` run's output never joined the conversation, and the
+	// outcome is where the row says so (bang.go).
+	if e.localRun {
+		row.Outcome += " · " + components.OutcomeLocal
+	}
+	// A command the reader typed that ran in the sandbox container says so
+	// in the outcome, because the outcome is the field that never gives
+	// way to the pane: a reader scrolling back finds which machine it ran
+	// on at any width (run.go).
+	if e.ranIn != "" {
+		row.Outcome += " · " + e.ranIn
+	}
+	// What the command left in the tree that the session now holds as
+	// its work, so a reader scrolling back sees which command a file
+	// came from without opening the close (cmdwork.go).
+	if e.recorded != "" {
+		row.Outcome += " · " + e.recorded
+	}
+	return result
+}
+
 // activityRowDetail is the same row told whether the step around it has its
 // detail open, and how wide the pane it is going into is. Collapsed rows
 // never show output; focus-mode expansion opens the wider in-place window,
@@ -372,72 +446,7 @@ func (m Model) activityRowDetail(e entry, stepDetail bool, width int) components
 	row.Kind, row.Verb = activityKind(rc.Kind), rc.Verb
 	if e.kind == entryCommand {
 		row.Target = rc.Subject
-		ended := rc.Ended
-		switch {
-		case ended.Outcome == tools.ExecDidNotStart:
-			// Nothing ran, so the row says which prerequisite was missing in
-			// the outcome field itself — a word, not only the del the row is
-			// drawn in — and a dash where the duration would be. The
-			// operating system's words and the one thing still possible are
-			// the body, wrapped because the second half is a sentence
-			// (docs/interface/principles.md#fold-never-hide).
-			// See docs/capabilities/containment.md#a-command-that-never-started-names-what-it-needed.
-			row.State = components.ActivityFailed
-			row.Outcome = components.OutcomeDidNotStart
-			if word := rc.Account; word != "" {
-				row.Outcome += " · " + word
-			}
-			row.Duration = components.NoDuration
-			if width > 0 {
-				row.Detail = m.detailLines(result, width)
-				result = ""
-			}
-		case ended.Outcome == tools.ExecDidNotComplete:
-			// It ran and nobody could read how it ended. Not `stopped`,
-			// which is the reader's own cancel, and not `killed`, which
-			// would name a signal nobody saw.
-			row.State = components.ActivityFailed
-			row.Outcome = components.OutcomeDidNotComplete
-		case e.end.outcome == components.OutcomeCancelled:
-			// The reader stopped it themselves, so the row is as quiet as
-			// their refusal is: ⊘ and dim, not ✗ and del. Nothing broke —
-			// they changed their mind while it was running
-			// (docs/interface/principles.md#two-denials-are-not-one-denial).
-			// The duration stays: unlike a call that was never put, this one
-			// ran, and how long for is why they stopped it.
-			row.State = components.ActivityDenied
-			row.Outcome = components.OutcomeCancelled
-		case e.end.outcome != "":
-			// The ceiling, or a signal from outside the session. Neither is
-			// the reader's doing and neither did what it was asked to, so
-			// both are breaks — with the number that qualifies the word in
-			// the account field beside it.
-			row.State = components.ActivityFailed
-			row.Outcome, row.Allowed = e.end.outcome, e.end.account
-		case e.exitCode != 0:
-			row.State = components.ActivityFailed
-			row.Outcome = components.OutcomeExit(e.exitCode)
-		default:
-			row.Outcome = components.OutcomeOK
-		}
-		// A `!!` run's output never joined the conversation, and the
-		// outcome is where the row says so (bang.go).
-		if e.localRun {
-			row.Outcome += " · " + components.OutcomeLocal
-		}
-		// A command the reader typed that ran in the sandbox container says so
-		// in the outcome, because the outcome is the field that never gives
-		// way to the pane: a reader scrolling back finds which machine it ran
-		// on at any width (run.go).
-		if e.ranIn != "" {
-			row.Outcome += " · " + e.ranIn
-		}
-		// What the command left in the tree that the session now holds as
-		// its work, so a reader scrolling back sees which command a file
-		// came from without opening the close (cmdwork.go).
-		if e.recorded != "" {
-			row.Outcome += " · " + e.recorded
-		}
+		result = m.commandRowOutcome(&row, e, rc, result, width)
 	} else {
 		// A search's place goes dim behind its pattern, so the column reads
 		// as one question asked somewhere
