@@ -3450,12 +3450,18 @@ Each kind's heading counts its files, and the line under the list always says
 how many files and kinds are below the window and above it. A kind with more
 files than the list holds says how many it did not list. A directory past the
 bound trust's own walk stops at says so on its kind and under the list:
-what lies past it is neither listed nor held, and an accept of it is an
-accept of files nobody was shown.
+what lies past it is not listed, and the kind does not load until the
+directory is smaller, whatever is answered. A kind that does not load says
+so on its heading.
 
 What trust records is not always all that loads, and the rows say where it is
-not, behind the risk mark. A link is recorded as the link, but whatever reads
-it follows it, so a link says that what it points at loads and is not covered.
+not, behind the risk mark. A link is recorded as the link, and says what the
+session now does with it: one that lands inside another covered path says
+where, and that its target is digested under its own name; any other link, a
+dangling one, or a file that is not a regular file says that its kind does
+not load until it is fixed, in the sentence the start screen uses, and sorts
+first. The review marks a file refused from the same judgement the loaders
+use, never a rule of its own.
 A command that is a file in the checkout says that the file's content is not
 covered. An agent profile names the prompt file it reads when it loads, which
 is not reviewed. A settings file the loader would refuse whole says, above

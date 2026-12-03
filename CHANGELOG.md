@@ -97,6 +97,9 @@ Releases before v0.23.6 are in the GitHub release notes.
 - A YAML file `query` cannot parse is reported at the line and column of the
   error, where it used to name the line its enclosing construct started on.
 - The prompt fits one more word on a line before it wraps.
+- The trust review says what a link, a special file or a directory past the
+  walk's bound now does: a link into another covered path says it loads there,
+  and anything else says its kind does not load.
 
 ### Fixed
 

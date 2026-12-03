@@ -20,9 +20,9 @@ hooks · 1 file
 ❯ new      .shhh/hooks.json
              $ deploy · Stop → ./scripts/deploy.sh --api-key *** https://ci:***@ci.example.com/hook?token=***&env=***
                ⚠ runs a file in this checkout whose content trust does not cover
-skills · 4097 files · ⚠ the walk stopped at 4096 files: what lies past them is neither listed nor held
+skills · 4097 files · ⚠ this kind does not load: the walk stopped at 4096 files, what lies past them is not listed, and a smaller…
   new      .shhh/skills → /opt/shared/skills/release · a link
-             ⚠ a link to /opt/shared/skills/release: what it points at loads and is not covered by trust
+             ⚠ this kind does not load until it is fixed: .shhh/skills is a link to /opt/shared/skills/release, outside what trus…
   new      .claude/skills/bulk/f00000.md
   new      .claude/skills/bulk/f00001.md
   new      .claude/skills/bulk/f00002.md
@@ -32,7 +32,7 @@ skills · 4097 files · ⚠ the walk stopped at 4096 files: what lies past them 
   new      .claude/skills/bulk/f00006.md
 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 4089 more files below in 1 kind
-⚠ the walk stopped at 4096 files: what lies past them is neither listed nor held
+⚠ the kind that stopped does not load: the walk stopped at 4096 files, what lies past them is not listed, and a smaller directory…
 accept 4098 files in 2 kinds? · [y] yes · [esc] back — nothing accepted
 
 ── ansi ────────────────────────────────────────────────────
@@ -46,9 +46,9 @@ Nothing here has loaded. 4098 files in 2 kinds would load if you accept.
 ␛[38;5;254m❯␛[m ␛[38;5;254mnew     ␛[m .shhh/hooks.json
              ␛[38;5;254m$␛[m deploy · Stop → ./scripts/deploy.sh --api-key *** https://ci:***@ci.example.com/hook?token=***&env=***
                ␛[38;5;254m⚠␛[m runs a file in this checkout whose content trust does not cover
-␛[38;5;254mskills · 4097 files · ⚠ the walk stopped at 4096 files: what lies past them is neither listed nor held␛[m
+␛[38;5;254mskills · 4097 files · ⚠ this kind does not load: the walk stopped at 4096 files, what lies past them is not listed, and a smaller…␛[m
   ␛[38;5;254mnew     ␛[m .shhh/skills → /opt/shared/skills/release · a link
-             ␛[38;5;254m⚠␛[m a link to /opt/shared/skills/release: what it points at loads and is not covered by trust
+             ␛[38;5;254m⚠␛[m this kind does not load until it is fixed: .shhh/skills is a link to /opt/shared/skills/release, outside what trus…
   ␛[38;5;254mnew     ␛[m .claude/skills/bulk/f00000.md
   ␛[38;5;254mnew     ␛[m .claude/skills/bulk/f00001.md
   ␛[38;5;254mnew     ␛[m .claude/skills/bulk/f00002.md
@@ -58,5 +58,5 @@ Nothing here has loaded. 4098 files in 2 kinds would load if you accept.
   ␛[38;5;254mnew     ␛[m .claude/skills/bulk/f00006.md
 ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m
 ␛[38;5;244m4089 more files below in 1 kind␛[m
-␛[38;5;254m⚠ the walk stopped at 4096 files: what lies past them is neither listed nor held␛[m
+␛[38;5;254m⚠ the kind that stopped does not load: the walk stopped at 4096 files, what lies past them is not listed, and a smaller directory…␛[m
 ␛[38;5;244maccept 4098 files in 2 kinds?␛[m␛[38;5;244m · ␛[m␛[38;5;254m[y]␛[m␛[38;5;244m yes␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back — nothing accepted␛[m

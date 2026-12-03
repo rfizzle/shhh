@@ -22,6 +22,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/rfizzle/shhh/internal/covered"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/ui/trustreview/kinds"
 )
@@ -111,6 +112,14 @@ type File struct {
 	// Link is the target of a path that is a symlink; links are listed and
 	// never followed.
 	Link string
+	// Into is the covered path a link lands in, where the loaders follow it
+	// and trust digests what it reaches under that path's own names.
+	Into string
+	// Refused is the sentence the start screen says for a file that keeps its
+	// whole kind from loading: a link that lands outside what trust covers, a
+	// dangling one, a file that is not a regular file. It comes from the trust
+	// reading's refusals and covered.Inside, never a second rule.
+	Refused string
 	// Size is the file's length in bytes.
 	Size int64
 	// Entries are what the file declares, one line each, in the order the
@@ -186,8 +195,11 @@ type Group struct {
 	More int
 	// Capped says a directory of this kind holds more than the walk reads:
 	// what lies past the bound is neither listed nor held by trust, so an
-	// accept would load files nobody was shown.
+	// accept would load files nobody was shown. The kind does not load.
 	Capped bool
+	// NotLoaded says the kind does not load whatever the person answers: a
+	// refused file in it, or a walk that stopped at the bound.
+	NotLoaded bool
 }
 
 // Count is every file the kind holds, listed or not.
@@ -257,6 +269,7 @@ func Build(root string, t project.Trust, before map[string]Before) Reading {
 		for _, f := range files {
 			seen[f.Rel] = true
 			f.Kind = kind
+			r.judge(&f, kind, t)
 			switch {
 			case f.Problem != "":
 				// A directory the walk could not read, or a path that is not
@@ -291,12 +304,36 @@ func Build(root string, t project.Trust, before map[string]Before) Reading {
 		}
 		slices.SortStableFunc(files, func(a, b File) int { return runsFirst(a, b) })
 		g := Group{Kind: kind, Files: files, Capped: cappedKind[kind]}
+		g.NotLoaded = g.Capped || slices.Contains(t.Refused(), kind) ||
+			slices.ContainsFunc(files, func(f File) bool { return f.Refused != "" })
 		if len(files) > maxListed {
 			g.Files, g.More = files[:maxListed], len(files)-maxListed
 		}
 		r.Groups = append(r.Groups, g)
 	}
 	return r
+}
+
+// judge says whether f keeps its kind from loading, from the trust reading's
+// refusals, which are what the loaders ask; and, for a link, where it lands.
+func (r Reading) judge(f *File, kind project.Kind, t project.Trust) {
+	plain := covered.Plain(f.Rel)
+	for _, ref := range t.Refusals {
+		if ref.Kind == kind && ref.Path == plain {
+			f.Refused = ref.Why
+			break
+		}
+	}
+	if f.Link == "" {
+		return
+	}
+	into, err := covered.Inside(r.Root, project.ResourceNames(), filepath.Join(r.Root, filepath.FromSlash(f.Rel)))
+	switch {
+	case err != nil && f.Refused == "":
+		f.Refused = err.Error()
+	case err == nil:
+		f.Into = into
+	}
 }
 
 // mark decides what f did since the checkout was accepted, and whether it
@@ -464,7 +501,7 @@ func walk(root, rel string) (files []File, capped bool) {
 // a writer the checkout controls.
 func regular(rel string, info fs.FileInfo) File {
 	if !info.Mode().IsRegular() {
-		return File{Rel: rel, Problem: "not a regular file · not read"}
+		return File{Rel: rel, Problem: "not a regular file · not read", Refused: covered.Plain(rel) + " is not a regular file"}
 	}
 	return File{Rel: rel, Size: info.Size()}
 }
@@ -483,9 +520,8 @@ func runsFirst(a, b File) int {
 }
 
 // runs reports whether any of the file's entries starts a program or
-// reaches a server, or the file is a link: every loader follows a link, so
-// what it points at loads and trust, which records only the link, does not
-// cover it. It sorts with what runs for that reason.
+// reaches a server, or the file is refused: a refused file holds its whole
+// kind back, so it is what the person sees first.
 func (f File) runs() bool {
-	return f.Link != "" || slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Runs || e.Remote })
+	return f.Refused != "" || slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Runs || e.Remote })
 }

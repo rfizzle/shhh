@@ -178,7 +178,7 @@ func (s *Screen) View(width int) string {
 	out = append(out, rule(width), paint(components.Palette.Status, components.Clip(fold, width)))
 	if s.Reading.Capped {
 		// Its own line under the counts, so neither clips the other.
-		out = append(out, paint(components.Palette.Accent, components.Clip("⚠ "+cappedWords(), width)))
+		out = append(out, paint(components.Palette.Accent, components.Clip("⚠ "+cappedWords("the kind that stopped"), width)))
 	}
 	out = append(out, components.HintRows(offers, width)...)
 	return strings.Join(out, "\n")
@@ -213,8 +213,11 @@ func (s *Screen) list(width int) ([]string, string) {
 	n := 0
 	for _, g := range r.Groups {
 		heading := string(g.Kind) + " · " + plural(g.Count(), "file")
-		if g.Capped {
-			heading += " · ⚠ " + cappedWords()
+		switch {
+		case g.Capped:
+			heading += " · ⚠ " + cappedWords("this kind")
+		case g.NotLoaded:
+			heading += " · ⚠ does not load"
 		}
 		add(paint(components.Palette.Info, components.Clip(heading, width)), rowInfo{file: -1})
 		for range g.Files {
@@ -320,8 +323,8 @@ func (s *Screen) fileRows(f *File, focused bool, width int) []string {
 		head += " · no before kept"
 	}
 	out := []string{components.Clip(head, width)}
-	if f.Link != "" {
-		out = append(out, components.Clip("             "+linkWarning(f.Link), width))
+	if w := f.landing(); w != "" {
+		out = append(out, components.Clip("             "+w, width))
 	}
 	const shown = 3
 	for i, e := range f.Entries {
@@ -340,17 +343,31 @@ func (s *Screen) fileRows(f *File, focused bool, width int) []string {
 // noteRow is an entry's warning behind the risk mark.
 func noteRow(note string) string { return paint(components.Palette.Accent, "⚠") + " " + note }
 
-// linkWarning is what a link row says, behind the risk mark: every loader
-// follows a link, so what it points at loads, and trust records the link and
-// not its target, so a later edit there moves nothing it holds.
-func linkWarning(target string) string {
-	return paint(components.Palette.Accent, "⚠") + " a link to " + cleanField(target) +
-		": what it points at loads and is not covered by trust"
+// linkWarning is what a refused file's row says, behind the risk mark: the
+// sentence the start screen uses, and that its kind does not load until it is
+// fixed.
+func linkWarning(refused string) string {
+	return paint(components.Palette.Accent, "⚠") + " this kind does not load until it is fixed: " + cleanField(refused)
 }
 
-// cappedWords is what a kind whose walk stopped at the bound says.
-func cappedWords() string {
-	return "the walk stopped at " + strconv.Itoa(maxWalk) + " files: what lies past them is neither listed nor held"
+// landing is what a refused file or a link says under its row, or nothing: a
+// link the loaders follow says where it lands and that trust digests the
+// target under its own name.
+func (f File) landing() string {
+	switch {
+	case f.Refused != "":
+		return linkWarning(f.Refused)
+	case f.Into != "":
+		return "a link to " + cleanField(f.Link) + ": loads " + cleanField(f.Into) + ", which trust digests under its own name"
+	}
+	return ""
+}
+
+// cappedWords is what a kind whose walk stopped at the bound says; kind is
+// how the line refers to it.
+func cappedWords(kind string) string {
+	return kind + " does not load: the walk stopped at " + strconv.Itoa(maxWalk) +
+		" files, what lies past them is not listed, and a smaller directory lifts it"
 }
 
 // entryGlyph is the activity table's mark for what an entry does: $ for a

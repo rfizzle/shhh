@@ -343,27 +343,8 @@ func TestReading_TheWalkStopsAtTheFingerprintsBound(t *testing.T) {
 	}
 	s := New(untrusted)
 	s.SetSize(0, 20)
-	if v := s.View(200); strings.Count(v, "the walk stopped at 4096 files: what lies past them is neither listed nor held") != 2 {
+	if v := s.View(200); strings.Count(v, " does not load: the walk stopped at 4096 files, what lies past them is not listed") != 2 || !untrusted.Groups[0].NotLoaded {
 		t.Errorf("the stop is not said on the kind and under the list:\n%s", v)
-	}
-}
-
-// A link is listed with what is true of it: what it points at loads and
-// trust does not cover it. It sorts with what runs.
-func TestReading_ALinkSaysItIsNotCovered(t *testing.T) {
-	root := seed(t, map[string]string{".shhh/skills/a/SKILL.md": "---\ndescription: a\n---\n"})
-	if err := os.Symlink("/opt/x", filepath.Join(root, ".shhh/skills/z")); err != nil {
-		t.Fatal(err)
-	}
-	s := New(Build(root, project.ReadTrust(root, nil), nil))
-	if s.files[0].Rel != ".shhh/skills/z" {
-		t.Errorf("the link is not first: %s", s.files[0].Rel)
-	}
-	v := s.View(200)
-	s.open = true
-	v += s.View(200)
-	if strings.Count(v, "⚠ a link to /opt/x: what it points at loads and is not covered by trust") != 2 || strings.Contains(v, "not followed") {
-		t.Errorf("link wording:\n%s", v)
 	}
 }
 

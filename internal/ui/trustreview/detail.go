@@ -19,8 +19,8 @@ const wrapMark = "…"
 // much it left.
 func (s *Screen) detail(f *File, width int) []string {
 	var out []string
-	if f.Link != "" {
-		out = append(out, hardWrap(linkWarning(f.Link), width, "", wrapMark+" ")...)
+	if w := f.landing(); w != "" {
+		out = append(out, hardWrap(w, width, "", wrapMark+" ")...)
 	}
 	if f.Problem != "" {
 		out = append(out, hardWrap(f.Problem, width, "", wrapMark+" ")...)
