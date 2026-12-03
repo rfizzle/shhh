@@ -170,16 +170,37 @@ func (r Router) Irreplaceable(c Call) string {
 	return radius.Destroys(c.Command, r.where(c.InDir)).Refusal()
 }
 
-// Unproven is what a call's command destroys that the rule above could not
-// resolve — a variable, a substitution, a glob — read against the same place,
-// so a surface that lifts the safety table's flat refusal can keep refusing
-// what nobody proved is not an irreplaceable target.
+// Disposable is what a run whose machine is disposable still refuses a
+// call's command for, beyond the rules every surface asks: the clause after
+// "command denied (", and true, or false where nothing does. The run's scope
+// holds the root, so nothing else keeps a command off these:
+//   - a write or delete under shhh's own files or the deny mask, held to the
+//     check the editor is held to (tools.RefuseSecret);
+//   - a delete whose target the destroy rule could not resolve — a variable,
+//     a substitution, a glob, targets fed on stdin — since that rule refuses
+//     only what it can prove;
+//   - a write whose path the shell builds, or that is relative to a
+//     directory an earlier command moved to.
+//
 // See docs/capabilities/headless.md#a-throwaway-machine-can-be-said-so.
-func (r Router) Unproven(c Call) []string {
+func (r Router) Disposable(c Call) (string, bool) {
 	if c.Command == "" || c.Write || c.Host != "" {
-		return nil
+		return "", false
 	}
-	return radius.Destroys(c.Command, r.where(c.InDir)).Unresolved
+	// The reading has already put the home directory's spellings into the
+	// path, and left every other expansion to UnprovenWrites below.
+	for _, p := range radius.WritePaths(c.Command) {
+		if tools.RefuseSecret(p) != nil {
+			return "reaches " + p + "); shhh's own files and the stores behind the deny mask stay refused on a disposable machine", true
+		}
+	}
+	if u := radius.Destroys(c.Command, r.where(c.InDir)).Unresolved; len(u) > 0 {
+		return "destroys " + u[0] + "); a target that cannot be read from the command stays refused on a disposable machine: name it as an absolute path", true
+	}
+	if u := radius.UnprovenWrites(c.Command); len(u) > 0 {
+		return "writes " + u[0] + "); a path that cannot be read from the command stays refused on a disposable machine: name it as an absolute path", true
+	}
+	return "", false
 }
 
 // Scratch reports whether a call's command is a delete of untracked scratch

@@ -541,16 +541,24 @@ answer there is to contain the commands instead.
 
 **What it never lifts:**
 
-- The two rows that reach past the machine: a force push, because a remote's
-  history is not this machine, and `shhh trust`, because the checkout's trust
-  is the person's answer. The model reads that this reaches past this machine
-  and nobody here can answer for it.
+- The rows that reach past the machine: a force push, because a remote's
+  history is not this machine; `shhh trust`, because the checkout's trust is
+  the person's answer; `shhh code --disposable` itself, so a command cannot
+  start a run that lifts the refusals of the one it is in, whether or not it
+  unset the session-command marker first; and SQL's `DROP` and `TRUNCATE`,
+  because the database may be on another machine. The model reads that this
+  reaches past this machine and nobody here can answer for it.
 - The targets no session destroys: the filesystem root, the home directory,
-  the workspace root and a repository's git store
+  the workspace root, a directory that holds either of them, and a
+  repository's git store
   ([`approvals-and-safety.md`](approvals-and-safety.md#some-targets-are-never-destroyed)).
   The rule refuses only what it can prove, so under the flag a delete whose
-  target it cannot resolve — a variable, a substitution, a glob — stays
-  refused, and the model is told to name the path.
+  target it cannot resolve — a variable, a substitution, a glob, targets fed
+  on stdin through `xargs` — stays refused, and the model is told to name
+  the path.
+- A write whose path the shell builds, or that is relative to a directory an
+  earlier command on the line moved to: nothing proves where it lands, so it
+  is refused and the model is told to name the path absolutely.
 - The deny mask, for a read, an edit, a command and a delete, and shhh's own
   configuration and records, which a command is kept off by the same check
   the editor is.

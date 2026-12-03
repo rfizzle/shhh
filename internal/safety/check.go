@@ -217,6 +217,17 @@ var rules = []rule{{
 	verb:   []string{"shhh", "trust"},
 	risk:   "answers this checkout's trust — only you can, in your own terminal",
 	beyond: true,
+}, {
+	// A run that says its machine is disposable lifts refusals the session
+	// that started it holds, so a session's command may not start one: the
+	// marker that refuses it is an environment variable a line can unset,
+	// and this row is what holds when it does. Any value of the flag counts.
+	// See docs/capabilities/headless.md#a-throwaway-machine-can-be-said-so.
+	name:   "shhh code --disposable",
+	verb:   []string{"shhh", "code"},
+	flags:  []flag{{words: []string{"--disposable"}}},
+	risk:   "starts a run that lifts this session's refusals — only you can, in your own terminal",
+	beyond: true,
 }}
 
 // selfName is the name this binary was installed under, read as `shhh` by
@@ -237,15 +248,18 @@ var patterns = []struct {
 	name string
 	re   *regexp.Regexp
 	risk string
+	// beyond is the Warning's Beyond: a statement in SQL may be run against
+	// a database on another machine, and the text cannot say which.
+	beyond bool
 }{
-	{"> /dev/sd", regexp.MustCompile(`>\s*/dev/sd[a-z]`), "overwrites a raw block device"},
-	{"> /dev/nvme", regexp.MustCompile(`>\s*/dev/nvme`), "overwrites a raw block device"},
-	{"fork bomb", regexp.MustCompile(`\b:(){ :\|:& };:`), "fork bomb — will crash the system"},
-	{"drop", regexp.MustCompile(`(?i)\bdrop\s+(database|table)\b`), "drops a database or table — data loss is permanent"},
-	{"truncate", regexp.MustCompile(`(?i)\btruncate\s+table\b`), "truncates a table — all rows will be deleted"},
-	{"> /etc/passwd", regexp.MustCompile(`\b>\s*/etc/passwd\b`), "overwrites system password file"},
-	{"curl | sh", regexp.MustCompile(`\bcurl\b.*\|\s*(sudo\s+)?(ba)?sh\b`), "pipes remote content to shell — executes untrusted code"},
-	{"wget | sh", regexp.MustCompile(`\bwget\b.*\|\s*(sudo\s+)?(ba)?sh\b`), "pipes remote content to shell — executes untrusted code"},
+	{"> /dev/sd", regexp.MustCompile(`>\s*/dev/sd[a-z]`), "overwrites a raw block device", false},
+	{"> /dev/nvme", regexp.MustCompile(`>\s*/dev/nvme`), "overwrites a raw block device", false},
+	{"fork bomb", regexp.MustCompile(`\b:(){ :\|:& };:`), "fork bomb — will crash the system", false},
+	{"drop", regexp.MustCompile(`(?i)\bdrop\s+(database|table)\b`), "drops a database or table — data loss is permanent", true},
+	{"truncate", regexp.MustCompile(`(?i)\btruncate\s+table\b`), "truncates a table — all rows will be deleted", true},
+	{"> /etc/passwd", regexp.MustCompile(`\b>\s*/etc/passwd\b`), "overwrites system password file", false},
+	{"curl | sh", regexp.MustCompile(`\bcurl\b.*\|\s*(sudo\s+)?(ba)?sh\b`), "pipes remote content to shell — executes untrusted code", false},
+	{"wget | sh", regexp.MustCompile(`\bwget\b.*\|\s*(sudo\s+)?(ba)?sh\b`), "pipes remote content to shell — executes untrusted code", false},
 }
 
 // Check reports the dangerous shapes in a command, at most one per line: the
@@ -318,7 +332,7 @@ func lineFindings(line string) []Warning {
 	}
 	for _, p := range patterns {
 		if p.re.MatchString(line) {
-			out = append(out, Warning{Pattern: p.name, Risk: p.risk})
+			out = append(out, Warning{Pattern: p.name, Risk: p.risk, Beyond: p.beyond})
 		}
 	}
 	// Last, because the rows above name the same act more precisely where

@@ -797,7 +797,8 @@ no card is drawn, no earlier batch approval reaches it and no classifier is
 paid to think about it. A session, an unattended run, a served session and
 every sub-agent refuse it through the same function. A working scope that
 holds the filesystem root leaves nothing outside it, and the other five
-targets stand; the deny mask is asked of every target, wherever it lies.
+targets stand, joined by any directory that holds the home directory or the
+workspace root; the deny mask is asked of every target, wherever it lies.
 
 It is a rule and not a grade because a grade would have to be believed. A
 model's sense of how risky a command is was never calibrated, and it is read

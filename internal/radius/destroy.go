@@ -375,6 +375,9 @@ func (r *destroyReader) operands(args []token, skip int, follow bool) {
 		}
 	}
 	if skip >= len(ops) {
+		// Nothing on the line is what it destroys: xargs or a loop hands it
+		// targets, and that is not a command pointed at nothing.
+		r.unresolved("takes its targets from somewhere the line does not say")
 		return
 	}
 	for _, t := range ops[skip:] {
@@ -607,7 +610,14 @@ func (r *destroyReader) expand(t token) (string, bool) {
 		}
 		return t.text, true
 	}
-	if r.where.Home == "" || strings.ContainsAny(t.raw, `'\`) {
+	return homeWord(t, r.where.Home)
+}
+
+// homeWord is the path a non-literal word names where it spells the home
+// directory as `~`, `$HOME` or `${HOME}` and nothing else expands, and false
+// for every other word.
+func homeWord(t token, home string) (string, bool) {
+	if home == "" || t.raw == "" || strings.ContainsAny(t.raw, `'\`) {
 		return "", false
 	}
 	s := strings.ReplaceAll(t.raw, `"`, "")
@@ -625,7 +635,7 @@ func (r *destroyReader) expand(t token) (string, bool) {
 	if rest != "" && !strings.HasPrefix(rest, "/") || strings.ContainsAny(rest, "$`*?[~(){}") {
 		return "", false
 	}
-	return r.where.Home + rest, true
+	return home + rest, true
 }
 
 // resolved classifies one target at an absolute (not yet cleaned) path.
@@ -698,6 +708,17 @@ func (r *destroyReader) irreplaceable(p string, whole bool) string {
 	if !whole {
 		return ""
 	}
+	// A directory that holds the home directory or the workspace root takes
+	// it down with it. Outside a scope that was outside the scope already; a
+	// scope that holds the root holds the ancestors too, so they are named.
+	if r.where.Scope != nil {
+		if home != "" && encloses(p, home) {
+			return "a directory that holds your home directory"
+		}
+		if root, err := physical(r.where.Root); err == nil && r.where.Root != "" && encloses(p, root) {
+			return "a directory that holds the workspace root"
+		}
+	}
 	if _, ok := sandbox.GitStoreOf(p); ok {
 		return "a repository's git store"
 	}
@@ -705,6 +726,11 @@ func (r *destroyReader) irreplaceable(p string, whole bool) string {
 		return "a repository, git store and all"
 	}
 	return ""
+}
+
+// encloses reports whether dir is a strict ancestor of p.
+func encloses(dir, p string) bool {
+	return dir != p && strings.HasPrefix(p, strings.TrimSuffix(dir, string(filepath.Separator))+string(filepath.Separator))
 }
 
 // linked reports whether a symlink stands between where the command runs and

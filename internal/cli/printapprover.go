@@ -528,21 +528,14 @@ func (r headlessApproval) admitCommand(tc llm.ToolCall, call permission.Classifi
 		return how.denied + strings.Join(safe.Risks, "; ") + "); " + safe.Refusal
 	}
 	if r.opts.disposable {
-		if p := disposableReach(command); p != "" {
+		if why, refused := r.rules.Disposable(approval.CallOf(tc.Name, call)); refused {
 			r.refuse(tc, command, observe.ReasonSafety)
-			return how.denied + "reaches " + p + "); shhh's own files and the stores behind the deny mask stay refused on a disposable machine"
+			return how.denied + why
 		}
 	}
 	byFlag, flagReason := headlessCommandFlags(r.opts, r.allowlist, command)
 	action := call.Action
 	if safe.Lifted {
-		// The irreplaceable rule refuses only what it can prove, and leaves
-		// the rest to the row lifted here; so a target it could not read
-		// stays refused.
-		if unproven := r.rules.Unproven(approval.CallOf(tc.Name, call)); len(unproven) > 0 {
-			r.refuse(tc, command, observe.ReasonSafety)
-			return how.denied + "destroys " + unproven[0] + "); a target that cannot be read from the command stays refused on a disposable machine: name it as a path"
-		}
 		byFlag, flagReason = r.opts.yes, observe.ReasonHeadlessDisposable
 		action.SafetyFlagged = false
 	}

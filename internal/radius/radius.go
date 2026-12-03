@@ -100,6 +100,15 @@ type Command struct {
 	// root is the directory a relative path in the command is measured from.
 	// Empty means the process's own working directory.
 	root string
+	// home is the home directory a redirect spelled `~`, `$HOME` or
+	// `${HOME}` names.
+	home string
+	// moved is whether an earlier command on the line changed directory, so
+	// a relative path no longer means root.
+	moved bool
+	// unproven are the write targets nobody proved: a path the shell builds,
+	// and a relative path after a change of directory (UnprovenWrites).
+	unproven []string
 }
 
 // Resolve reads a command and reports what it would touch. It never runs
@@ -135,6 +144,7 @@ func WritePaths(command string) []string {
 
 func resolve(root, command string, describe bool) Command {
 	c := Command{describe: describe, root: root}
+	c.home, _ = os.UserHomeDir()
 	for _, w := range safety.Check(command) {
 		c.Risks = append(c.Risks, w.Risk)
 	}
@@ -401,9 +411,13 @@ var interpreters = map[string]bool{
 // resolveSegment accounts for one command in the chain, adding what it writes
 // and naming what it could not account for.
 func (c *Command) resolveSegment(seg segment) {
-	toks, redirects := takeRedirects(tokenize(seg.text))
+	toks, redirects, built := takeRedirects(tokenize(seg.text), c.home)
 	for _, t := range redirects {
-		c.add(t)
+		c.write(t)
+	}
+	for _, w := range built {
+		c.unresolved("the shell builds the path " + w + " is written to")
+		c.unproven = append(c.unproven, w)
 	}
 	// A shell flow word opens the command behind it, and the verb after
 	// `then` is the one whose radius the card names — the reading the safety
@@ -423,6 +437,9 @@ func (c *Command) resolveSegment(seg segment) {
 		return
 	}
 	verb := path.Base(head.text)
+	if changesDir[verb] {
+		c.moved = true
+	}
 	if reachesNetwork(verb, toks[1:]) {
 		c.Net = true
 	}
@@ -447,6 +464,26 @@ func (c *Command) resolveSegment(seg segment) {
 		return
 	}
 	c.unresolved("shhh cannot tell what " + verb + " writes")
+}
+
+// UnprovenWrites names each path a command writes that the reading could not
+// prove: one the shell builds, and one relative to a directory an earlier
+// command on the line moved to. A surface that has nothing else holding a
+// command's writes — a run whose scope is the whole filesystem — refuses
+// these rather than taking an unknown for somewhere harmless.
+// See docs/capabilities/headless.md#a-throwaway-machine-can-be-said-so.
+func UnprovenWrites(command string) []string {
+	return Outline(command).unproven
+}
+
+// write records a write target, and notes it as unproven where an earlier
+// command moved the directory a relative path is read from. The target is
+// still recorded, so every reader that had it keeps it.
+func (c *Command) write(p string) {
+	if c.moved && !filepath.IsAbs(p) {
+		c.unproven = append(c.unproven, p)
+	}
+	c.add(p)
 }
 
 // resolveVerb applies one verb's operand rule.
@@ -476,9 +513,10 @@ func (c *Command) resolveVerb(verb string, rule operandRule, rest []token) {
 	for _, t := range operands {
 		if !t.literal {
 			c.unresolved("the shell expands " + t.text + " before " + verb + " sees it")
+			c.unproven = append(c.unproven, t.text)
 			continue
 		}
-		c.add(t.text)
+		c.write(t.text)
 	}
 }
 
@@ -490,9 +528,10 @@ func (c *Command) resolveDD(rest []token) {
 		}
 		if !t.literal {
 			c.unresolved("dd writes to a path the shell expands")
+			c.unproven = append(c.unproven, t.text)
 			return
 		}
-		c.add(strings.TrimPrefix(t.text, "of="))
+		c.write(strings.TrimPrefix(t.text, "of="))
 		return
 	}
 	c.unresolved("dd names no of= target shhh can read from the command")
@@ -500,8 +539,10 @@ func (c *Command) resolveDD(rest []token) {
 
 // takeRedirects pulls `>`/`>>` targets out of a segment's tokens: they are
 // writes whatever the command in front of them is. The remaining tokens are
-// the command itself.
-func takeRedirects(toks []token) (rest []token, writes []string) {
+// the command itself. A target spelled through the home directory is the
+// path it names; any other the shell builds is returned in built, since a
+// write nobody can read the path of is not a write to nowhere.
+func takeRedirects(toks []token, home string) (rest []token, writes, built []string) {
 	for i := 0; i < len(toks); i++ {
 		t := toks[i]
 		op, target := splitRedirect(t.text)
@@ -521,11 +562,16 @@ func takeRedirects(toks []token) (rest []token, writes []string) {
 			continue
 		}
 		if !t.literal {
+			if p, ok := homeWord(t, home); ok {
+				writes = append(writes, p)
+			} else {
+				built = append(built, target)
+			}
 			continue
 		}
 		writes = append(writes, target)
 	}
-	return rest, writes
+	return rest, writes, built
 }
 
 // splitRedirect recognizes an output redirection token and separates it from

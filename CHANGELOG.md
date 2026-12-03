@@ -161,6 +161,12 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Security
 
+- A command that writes through `> ~/…`, `> $HOME/…` or `> ${HOME}/…` is now
+  read as writing that path, so the working scope and the deny mask refuse it
+  where they refused the same path spelled out; such a redirect was missed
+  before. A redirect to any other path the shell builds is shown as
+  unresolved on the approval card. A command that starts `shhh code
+  --disposable` is always a flagged command.
 - A trusted checkout no longer loads what trust never read: a link under its
   skills, profiles, suites or other declared files that points out of what
   trust covers or passes outside the checkout, a pipe or other special file,

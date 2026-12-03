@@ -61,7 +61,7 @@ func (f disposableFixture) scope(t *testing.T, opts printOpts) *scope.Scope {
 	if sc == nil {
 		t.Fatalf("scope: %v", problems)
 	}
-	for _, d := range disposableDirs(nil, opts) {
+	for _, d := range permission.DisposableDirs(nil, opts.disposable) {
 		if _, err := sc.Add(d); err != nil {
 			t.Fatalf("add %s: %v", d, err)
 		}
@@ -83,7 +83,7 @@ func disposableApprover(t *testing.T, f disposableFixture, opts printOpts, round
 		rules:     unattendedRules(config.Config{}, f.scope(t, opts), ""),
 		run:       fakeRun(ran),
 		record:    func(d, why string) { *verdicts = append(*verdicts, verdict{d, why}) },
-		redirects: printRedirects(opts, f.ws, round),
+		redirects: permission.PrintRedirects(opts.disposable, f.ws, round),
 	}
 	if edit != nil {
 		edit(&r)
@@ -195,11 +195,11 @@ func TestDisposable_ThePremiseRefusalsAreLiftedWithTheFlag(t *testing.T) {
 			t.Errorf("verdict %d = %v, want %v", i, verdicts[i], want[i])
 		}
 	}
-	if got := disposableDirs(nil, offOpts); len(got) != 0 {
+	if got := permission.DisposableDirs(nil, false); len(got) != 0 {
 		t.Errorf("without the flag the run adds %v to its scope", got)
 	}
 	given := []string{f.other}
-	if got := disposableDirs(given, onOpts); len(got) != 2 || got[1] != string(filepath.Separator) || len(given) != 1 {
+	if got := permission.DisposableDirs(given, true); len(got) != 2 || got[1] != string(filepath.Separator) || len(given) != 1 {
 		t.Errorf("with the flag the run adds %v, want the root after what it was given", got)
 	}
 }
@@ -485,15 +485,8 @@ func TestDisposable_RefusedWhereItCannotBeHonoured(t *testing.T) {
 // its machine is disposable, the record and both JSON shapes carry it, and a
 // run without the flag says none of it.
 func TestDisposable_IsShownAndRecorded(t *testing.T) {
-	var line strings.Builder
-	disposableNotice(&line, onOpts)
-	if !strings.HasPrefix(line.String(), "» disposable:") || strings.Count(line.String(), "\n") != 1 {
-		t.Errorf("notice = %q", line.String())
-	}
-	var none strings.Builder
-	disposableNotice(&none, offOpts)
-	if none.Len() != 0 {
-		t.Errorf("a run without the flag said %q", none.String())
+	if n := permission.DisposableNotice; !strings.HasPrefix(n, "» disposable:") || strings.Contains(n, "\n") {
+		t.Errorf("notice = %q", n)
 	}
 
 	said := commandEnvironmentBlock(commandEnvironment{Ceiling: time.Minute, Disposable: true})
@@ -527,5 +520,46 @@ func TestDisposable_IsShownAndRecorded(t *testing.T) {
 	stream.closed(observe.Pos{Turn: 1}, observe.TurnDone, 0, "", nil, llm.Usage{}, nil, headlessHandles{}, nil)
 	if !strings.Contains(lines.String(), `"disposable":true`) {
 		t.Errorf("the close line does not say so: %s", lines.String())
+	}
+}
+
+// The ways a disposable run reached what it never lifts, each refused under
+// the flag through the approver a -p run builds; the self-escalation and the
+// redirect under a home-directory spelling are refused with the flag off too.
+func TestDisposable_NeverLifted_TheReachesAReviewFound(t *testing.T) {
+	f := newDisposableFixture(t)
+	own := filepath.Join(f.base, "data", "shhh")
+	ssh := filepath.Join(f.home, ".ssh")
+	for _, d := range []string{own, ssh} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	escalations := []string{
+		"unset SHHH_SESSION_COMMAND; shhh code -p --yes --disposable x",
+		"env -u SHHH_SESSION_COMMAND shhh code -p --yes --disposable x",
+		"true && shhh code -p --yes --disposable x",
+	}
+	on := append([]string{
+		"rm -rf " + filepath.Join(f.ws, ".."),
+		"rm -rf " + filepath.Dir(f.home),
+		"echo " + f.home + " | xargs rm -rf",
+		"find " + f.base + " -print0 | xargs -0 rm -rf",
+		"psql -h db.internal -c 'DROP TABLE users'",
+		"cd " + own + " && echo x > shhh.db",
+		"echo x > $XDG_DATA_HOME/shhh/x",
+		"echo x > ~/.ssh/authorized_keys",
+	}, escalations...)
+	for _, command := range on {
+		resolve, ran, _ := disposableApprover(t, f, onOpts, nil, nil)
+		if got := resolve(execCall(command)); !strings.HasPrefix(got, "error:") || len(*ran) != 0 {
+			t.Errorf("under the flag %q ran: %q", command, got)
+		}
+	}
+	for _, command := range append([]string{"echo x > ~/.ssh/authorized_keys", "echo x > ${HOME}/.ssh/authorized_keys"}, escalations...) {
+		resolve, ran, _ := disposableApprover(t, f, offOpts, nil, nil)
+		if got := resolve(execCall(command)); !strings.HasPrefix(got, "error:") || len(*ran) != 0 {
+			t.Errorf("without the flag %q ran: %q", command, got)
+		}
 	}
 }
