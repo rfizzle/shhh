@@ -145,6 +145,11 @@ Releases before v0.23.6 are in the GitHub release notes.
   start screen, `/status` and `shhh doctor` name the path and why. A skills
   directory below the checkout root is not loaded and is named.
   `.claude/skills` linked to `.agents/skills` still loads.
+- A checkout's agent profile can no longer take its prompt from a file outside
+  what trust covers: a `prompt_file` that is not a regular file inside
+  `.shhh/agents` or another path trust covers stops the session
+  naming the profile, and the trust review says whether each one is covered.
+  Your own profiles still point anywhere.
 - `shhh todo run` runs its quality checks inside the sandbox, in each lane's
   own copy and at a checkpoint, held to your allowed hosts like the run's
   commands; a host without a sandbox runs them as before.

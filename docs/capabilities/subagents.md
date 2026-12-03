@@ -1220,6 +1220,16 @@ was wrong with it. The alternative — skipping it — is a role that quietly
 went missing, and the model would be told a smaller set of roles than the
 person wrote, with no way for either to notice.
 
+A profile may keep its prompt in another file, named by `prompt_file`. In
+your own profile that file can be anywhere. In a checkout's profile it has to
+be a regular file inside a path [trust covers](approvals-and-safety.md#a-link-loads-only-into-what-trust-covers),
+`.shhh/agents` or `.shhh/prompts` for example, reached through no link that
+leaves the checkout, because the file's text becomes the agent's instructions
+and trust only read what it covers. A profile whose `prompt_file` is anywhere
+else does not load, so the session stops naming the profile and the file;
+move the prompt under `.shhh/agents` or write it in the profile. The trust
+review says for each `prompt_file` whether it is covered.
+
 A profile edited from the [agent manager](../interface/surfaces.md#the-agent-manager)
 is the running session's, not the next one's: the file is read again when the
 editor closes or the drafter's save lands, through the same registration a

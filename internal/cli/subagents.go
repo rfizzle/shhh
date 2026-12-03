@@ -117,7 +117,7 @@ func loadAgentProfilesIn(cwd string, projectScoped bool) (*agentProfiles, error)
 	// do (docs/capabilities/subagents.md#a-profile-is-a-file). They are read
 	// from the trust root, the directory the answer digested.
 	if t := projectTrust(); projectScoped && t.Loads(project.KindAgents) && t.Root != "" {
-		defs, err = config.LoadAgentsFrom(append([]string{filepath.Join(t.Root, ".shhh", "agents")}, config.AgentDirs()...)...)
+		defs, err = loadCheckoutAgents(t.Root)
 	} else {
 		defs, err = config.LoadAgents()
 	}

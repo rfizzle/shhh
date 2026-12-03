@@ -133,11 +133,20 @@ allowed-tools: Bash(git:*) Read`, "Extract PDF text. Use when: the user mentions
 	}
 }
 
-// An agent profile names the prompt_file it would read, and does not read it.
-func TestRead_AProfileNamesItsPromptFile(t *testing.T) {
-	es, _, err := Read(project.KindAgents, ".shhh/agents/w.toml", []byte("description = \"d\"\nprompt_file = \"/etc/w.md\"\n"), nil)
-	if err != nil || !strings.Contains(texts(es), "prompt_file: /etc/w.md · read when the profile loads, not reviewed") {
-		t.Errorf("entries = %q, err %v", texts(es), err)
+// An agent profile names the prompt_file it would read, does not read it, and
+// says whether trust covers it.
+func TestRead_AProfileSaysWhetherItsPromptFileIsCovered(t *testing.T) {
+	for _, tc := range []struct{ promptFile, want string }{
+		{"/etc/w.md", "prompt_file: /etc/w.md · resolves outside what trust covers: the profile will not load"},
+		{"../../README.md", "prompt_file: README.md · resolves outside what trust covers: the profile will not load"},
+		{"../../docs/w.md", "prompt_file: docs/w.md · resolves outside what trust covers: the profile will not load"},
+		{"w.md", "prompt_file: .shhh/agents/w.md · inside .shhh/agents, covered"},
+		{"../prompts/w.md", "prompt_file: .shhh/prompts/w.md · inside .shhh/prompts, covered"},
+	} {
+		es, _, err := Read(project.KindAgents, ".shhh/agents/w.toml", []byte("description = \"d\"\nprompt_file = \""+tc.promptFile+"\"\n"), nil)
+		if err != nil || !strings.Contains(texts(es), tc.want) {
+			t.Errorf("%s: entries = %q, err %v", tc.promptFile, texts(es), err)
+		}
 	}
 }
 

@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -227,10 +228,28 @@ func toolchainEntries(data []byte) ([]Entry, error) {
 	return out, nil
 }
 
+// promptFileCovered says whether a profile's prompt_file lies inside a
+// covered path, judged on the words alone: promptFile is the path the loader
+// resolved against the profile's directory, so a relative one is stated from
+// the checkout, and an absolute one is never taken for covered. The session's
+// loader does the real judging, through every link, so a file this calls
+// covered can still be refused there, and one it calls outside never loads.
+// See docs/capabilities/subagents.md#a-profile-is-a-file.
+func promptFileCovered(promptFile string) string {
+	if !path.IsAbs(promptFile) {
+		p := path.Clean(filepath.ToSlash(promptFile))
+		for _, c := range project.ResourceNames() {
+			if p == c || strings.HasPrefix(p, c+"/") {
+				return "inside " + c + ", covered"
+			}
+		}
+	}
+	return "resolves outside what trust covers: the profile will not load"
+}
+
 // profileEntries is one agent profile, through the loader's own parser. A
-// prompt_file is not read: it is another file, maybe outside the checkout,
-// whose text becomes the agent's instructions, so it is named and said not
-// to be reviewed.
+// prompt_file is not read: it is another file whose text becomes the agent's
+// instructions, so it is named and said whether trust covers it.
 func profileEntries(rel string, data []byte) ([]Entry, error) {
 	var promptFile string
 	def, err := config.ReadAgentFile(rel, data, func(p string) ([]byte, error) {
@@ -254,7 +273,7 @@ func profileEntries(rel string, data []byte) ([]Entry, error) {
 		}
 	}
 	if promptFile != "" {
-		e.Detail = append(e.Detail, "prompt_file: "+promptFile+" · read when the profile loads, not reviewed")
+		e.Detail = append(e.Detail, "prompt_file: "+promptFile+" · "+promptFileCovered(promptFile))
 	}
 	return []Entry{e}, nil
 }

@@ -411,6 +411,14 @@ func LoadAgentsFor(dir string) (map[string]AgentDefinition, error) {
 // profile that silently failed to load is a spawn that quietly gets the
 // wrong tools.
 func LoadAgentsFrom(dirs ...string) (map[string]AgentDefinition, error) {
+	return LoadAgentsFromWith(func(_, prompt string) ([]byte, error) { return os.ReadFile(prompt) }, dirs...)
+}
+
+// LoadAgentsFromWith is LoadAgentsFrom with readPrompt reading each
+// prompt_file: it is handed the profile's path and the prompt's resolved
+// path, so a caller can judge a profile from one directory differently from
+// one in another.
+func LoadAgentsFromWith(readPrompt func(profile, prompt string) ([]byte, error), dirs ...string) (map[string]AgentDefinition, error) {
 	out := map[string]AgentDefinition{}
 	for _, dir := range dirs {
 		entries, err := os.ReadDir(dir)
@@ -425,7 +433,11 @@ func LoadAgentsFrom(dirs ...string) (map[string]AgentDefinition, error) {
 				continue
 			}
 			path := filepath.Join(dir, e.Name())
-			def, err := LoadAgentFile(path)
+			data, err := os.ReadFile(path)
+			if err != nil {
+				return nil, fmt.Errorf("agent profile %s: %w", path, err)
+			}
+			def, err := ReadAgentFile(path, data, func(prompt string) ([]byte, error) { return readPrompt(path, prompt) })
 			if err != nil {
 				return nil, err
 			}
