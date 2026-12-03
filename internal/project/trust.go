@@ -148,12 +148,28 @@ type Trust struct {
 // Refusal is one thing the answer cannot cover — a link out of what trust
 // covers, a special file, a directory past the walk's bound — which keeps its
 // whole kind from loading while the rest of the checkout loads. Trusting
-// again does not lift it. Why is the sentence every surface says.
+// again does not lift it. Why is the sentence every surface says. A Refusal
+// with no Kind is a note: a path no kind reads, named and refusing nothing.
 // See docs/capabilities/approvals-and-safety.md#a-link-loads-only-into-what-trust-covers.
 type Refusal struct {
 	Kind Kind
 	Path string
 	Why  string
+}
+
+// FirstRefusals is the first refusal of each kind, the notes counted as one
+// kind, in the order they were met, and how many more there are. A checkout
+// names every refused path and may hold thousands, so a surface says one
+// sentence per kind and the count.
+func (t Trust) FirstRefusals() (first []Refusal, more int) {
+	for _, r := range t.Refusals {
+		if slices.ContainsFunc(first, func(f Refusal) bool { return f.Kind == r.Kind }) {
+			more++
+			continue
+		}
+		first = append(first, r)
+	}
+	return first, more
 }
 
 // Loads reports whether the checkout's kind may load: the answer allows it
@@ -350,15 +366,19 @@ func (t Trust) KindUnchanged(kind Kind) bool {
 	if !t.Loads(kind) {
 		return false
 	}
-	w := walk{root: t.Root, kind: kind}
+	// The whole reading again, not the kind's paths alone: a link's digest is
+	// its target string, so a landing refused since moves no digest of the
+	// kind holding the link, and only a fresh judgement sees it.
+	_, _, paths, _, w := fingerprint(t.Root)
+	if refusesKind(w.refused(), kind) {
+		return false
+	}
 	for _, res := range resources {
 		if res.Kind != kind {
 			continue
 		}
 		for _, rel := range res.Paths {
-			ph := sha256.New()
-			w.hashPath(ph, rel)
-			if hex.EncodeToString(ph.Sum(nil)[:16]) != t.PathDigests[rel] {
+			if paths[rel] != t.PathDigests[rel] {
 				return false
 			}
 		}
@@ -460,7 +480,7 @@ type walk struct {
 // refuse records that path, met while reading the current kind, keeps it
 // from loading.
 func (w *walk) refuse(path, why string) {
-	rel := relSlash(w.root, path)
+	rel := covered.Plain(relSlash(w.root, path))
 	w.refusals = append(w.refusals, Refusal{Kind: w.kind, Path: rel, Why: rel + " " + why})
 }
 
@@ -468,14 +488,14 @@ func (w *walk) refuse(path, why string) {
 // lands inside another covered path that is not itself a link, whose files
 // the walk digests under their own names. An error judging it refuses.
 func (w *walk) link(path, target string) {
-	rel := relSlash(w.root, path)
+	rel := covered.Plain(relSlash(w.root, path))
 	into, err := covered.Inside(w.root, ResourceNames(), path)
 	if err != nil {
 		w.refusals = append(w.refusals, Refusal{Kind: w.kind, Path: rel, Why: err.Error()})
 		return
 	}
 	w.links = append(w.links, Refusal{Kind: w.kind, Path: rel,
-		Why: rel + " is a link to " + target + ", inside " + into + ", which does not load"})
+		Why: rel + " is a link to " + covered.Plain(target) + ", inside " + into + ", which does not load"})
 	w.into = append(w.into, kindOf(into))
 }
 

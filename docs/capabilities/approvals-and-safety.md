@@ -1443,10 +1443,15 @@ were never shown. So what a loader would read through a link was never
 covered, and the reading at the start of every session judges each one it
 meets under a covered path. A link loads only where it lands inside another
 covered path of the same checkout that is not itself a link, whose files are
-covered under their own names: `.claude/skills` pointing at `.agents/skills`
-keeps working, and an edit through it holds the checkout like any other.
-Every other link — out of the checkout, to a file in it that trust does not
-cover, or to nothing — keeps its whole kind from loading. So does anything
+covered under their own names, and where every link on the way stays inside
+the checkout: `.claude/skills` pointing at `.agents/skills` keeps working, and
+an edit through it holds the checkout like any other. A hop through a
+directory outside the checkout is refused even when it leads back in, because
+whoever owns that directory can point it elsewhere while a session runs, and
+no digest would move. Every other link — out of the checkout, to a file in it
+that trust does not cover, or to nothing — keeps its whole kind from loading,
+and a project skill activated mid-session is judged again, so a landing that
+stopped loading holds it. So does anything
 that is neither a file, a directory nor a link (a pipe, which would stop the
 session waiting for a writer, is never opened), a directory holding more than
 the 4,096 files the reading walks, and a link into a kind that does not load.
@@ -1454,16 +1459,20 @@ the 4,096 files the reading walks, and a link into a kind that does not load.
 The rest of the checkout loads. The kind that does not is named, in one
 sentence that says which path and why, the same words on the start screen
 (`skills not loaded`, the sentence under it), in `/status`, in the line before
-a headless run, and on the doctor's trust row with the fix; the model is told
-the kind and the sentence, as it is told what was held back. Trusting again
+a headless run, and on the doctor's trust row with the fix. The paths and the
+targets are the checkout's own text, so each surface says one sentence per
+kind and how many more, with control characters taken out and a long name
+cut; the model is told the kind and its first path, never where a link
+points, as it is told what was held back. Trusting again
 does not lift it — there is nothing to accept — and fixing the path does: make
 it a real file or directory, or link the other way. One stray link holding a
 whole kind is the cost of judging once, where every door already reads the
 checkout, rather than in each loader.
 
-The project's skills are the checkout root's three directories, and a skills
-directory between the working directory and the root holds the kind the same
-way ([`skills.md`](skills.md#where-skills-live)).
+The project's skills are the checkout root's three directories. A skills
+directory between the working directory and the root is not loaded and is
+named once, without holding the root's skills
+([`skills.md`](skills.md#where-skills-live)).
 
 ### The review before the session
 

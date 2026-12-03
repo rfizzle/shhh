@@ -30,9 +30,9 @@ func TestProjectRootsAreTheTrustRootsOnly(t *testing.T) {
 }
 
 // A session opened in a package that carries its own skills, below the
-// checkout root, loads none of the checkout's: the reading names the
-// package's directory once, and the kind is refused like any other the
-// answer cannot cover.
+// checkout root, loads the root's, which trust digested, and not the
+// package's: the reading names the package's directory once, as a note that
+// refuses no kind.
 func TestASubDirectorysSkillsDoNotLoad(t *testing.T) {
 	repo := t.TempDir()
 	for _, dir := range []string{".git", ".agents/skills/root-skill", "pkg/.agents/skills/pkg-skill"} {
@@ -58,15 +58,16 @@ func TestASubDirectorysSkillsDoNotLoad(t *testing.T) {
 	read.Granted = true
 	projectTrust = func() project.Trust { return read }
 
-	want := project.Refusal{Kind: project.KindSkills, Path: "pkg/.agents/skills",
+	want := project.Refusal{Path: "pkg/.agents/skills",
 		Why: "pkg/.agents/skills is below the checkout root, which trust does not cover"}
-	if !slices.Contains(read.Refusals, want) || read.Loads(project.KindSkills) {
+	if !slices.Contains(read.Refusals, want) || !read.Loads(project.KindSkills) || len(read.Refused()) != 0 {
 		t.Errorf("refusals = %+v", read.Refusals)
 	}
 	cat := loadSkills()
-	for _, name := range []string{"root-skill", "pkg-skill"} {
-		if _, ok := cat.Find(name); ok {
-			t.Errorf("%s loaded", name)
-		}
+	if _, ok := cat.Find("root-skill"); !ok {
+		t.Error("the root's skills did not load")
+	}
+	if _, ok := cat.Find("pkg-skill"); ok {
+		t.Error("the package's skills loaded")
 	}
 }

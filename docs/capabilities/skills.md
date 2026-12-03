@@ -40,8 +40,8 @@ A project's skills travel with the checkout, under `.shhh/skills/`, or the
 cross-harness `.agents/skills/` and `.claude/skills/`, at the checkout's root
 — the nearest directory holding `.shhh/`, else the repository root. Those three
 are what trust covers, so a skills directory in a package between the working
-directory and the root is not loaded: it is named, and the checkout's skills
-do not load in that session
+directory and the root is not loaded and is named once, on the start screen
+and the doctor's trust row; the root's skills still load
 ([`approvals-and-safety.md`](approvals-and-safety.md#a-link-loads-only-into-what-trust-covers)).
 A package in a monorepo that wants skills of its own gives itself a `.shhh/`
 directory, which makes it the root for a session opened inside it, trusted on

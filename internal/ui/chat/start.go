@@ -540,12 +540,12 @@ func trustNote(t Trust) (components.StartNote, bool) {
 		// Trusted, and a kind the answer could not cover: the first sentence
 		// names the path to fix, and /status lists the rest.
 		// See docs/capabilities/approvals-and-safety.md#a-link-loads-only-into-what-trust-covers.
-		kinds, why := t.notLoaded()
+		names, why, more := t.notLoaded()
 		detail := why[0]
-		if len(why) > 1 {
-			detail += fmt.Sprintf(" · %d more", len(why)-1)
+		if n := len(why) - 1 + more; n > 0 {
+			detail += fmt.Sprintf(" · %d more", n)
 		}
-		return components.StartNote{Label: "trust", Value: strings.Join(kinds, ", ") + " not loaded", Detail: detail}, true
+		return components.StartNote{Label: "trust", Value: strings.Join(names, ", ") + " not loaded", Detail: detail}, true
 	case t.withholding():
 		return components.StartNote{
 			Label: "trust", Value: "withheld",

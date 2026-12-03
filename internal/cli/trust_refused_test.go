@@ -32,18 +32,18 @@ func TestARefusedKindIsNamedOnEverySurface(t *testing.T) {
 		t.Errorf("doctor = %+v", f)
 	}
 	block := trustPromptBlock(tr, false)
-	for _, want := range []string{"declares skills that this session did not load, because " + why +
+	for _, want := range []string{"declares skills that this session did not load, because trust cannot cover .shhh/skills/x among its skills" +
 		", and such a file does not load until it is a regular file inside what trust covers"} {
 		if !strings.Contains(block, want) {
 			t.Errorf("the block lacks %q:\n%s", want, block)
 		}
 	}
-	if strings.Contains(block, "has not trusted") || strings.Contains(block, "ordinary commands") {
+	if strings.Contains(block, "has not trusted") || strings.Contains(block, "ordinary commands") || strings.Contains(block, "/etc") {
 		t.Errorf("the block misstates what was held back:\n%s", block)
 	}
 	// Held or untrusted, nothing loads anyway, and the refusal is not the news.
 	tr.Granted = false
-	if notLoaded(tr) != nil || doctorTrust(tr, true).Outcome != "untrusted" {
+	if names, _, _ := notLoaded(tr); names != nil || doctorTrust(tr, true).Outcome != "untrusted" {
 		t.Error("an untrusted checkout reported a refusal")
 	}
 }

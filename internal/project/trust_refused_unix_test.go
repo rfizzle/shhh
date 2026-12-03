@@ -94,6 +94,26 @@ func TestALinkIntoARefusedKindIsRefused(t *testing.T) {
 	}
 }
 
+// A link's digest is its target string, so a landing that becomes refused
+// while a session runs moves no digest of the kind that holds the link: the
+// kind re-read mid-session is held all the same.
+func TestALandingRefusedMidSessionHoldsTheKind(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, ".shhh/agents/d/SKILL.md", "---\nname: d\n---\n")
+	link(t, root, ".shhh/skills/d", "../agents/d")
+	tr := trusted(root)
+	if !tr.Loads(KindSkills) || !tr.KindUnchanged(KindSkills) {
+		t.Fatalf("refusals = %+v", tr.Refusals)
+	}
+	if err := os.Remove(filepath.Join(root, ".shhh/agents/d/SKILL.md")); err != nil {
+		t.Fatal(err)
+	}
+	link(t, root, ".shhh/agents/d/SKILL.md", "/etc/hosts")
+	if tr.KindUnchanged(KindSkills) {
+		t.Error("a skill read through a link into a refused kind is accepted mid-session")
+	}
+}
+
 // A pipe under a covered path is digested as what it is and never opened:
 // opening one waits for a writer the checkout controls. Its kind does not
 // load.

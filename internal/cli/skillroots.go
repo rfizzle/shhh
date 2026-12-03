@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/rfizzle/agentcore/skill"
+	"github.com/rfizzle/shhh/internal/covered"
 	"github.com/rfizzle/shhh/internal/project"
 )
 
@@ -44,10 +45,12 @@ func projectSkillRoots(root string) []skill.Root {
 	return out
 }
 
-// belowRoot refuses the checkout's skills once for each skills directory
-// between cwd and the trust root: trust does not digest it, and a session
-// that loaded the root's skills beside one it silently skipped would leave
-// the person asking where it went.
+// belowRoot is a note for each skills directory between cwd and the trust
+// root: trust does not digest it, so it is not loaded, and a session that
+// loaded the root's skills beside one it silently skipped would leave the
+// person asking where it went. A note refuses no kind: the root's skills,
+// which trust did digest, load, so a dependency's own skills directory under
+// node_modules does not turn them off.
 // See docs/capabilities/skills.md#where-skills-live.
 func belowRoot(cwd, root string) []project.Refusal {
 	var out []project.Refusal
@@ -57,8 +60,8 @@ func belowRoot(cwd, root string) []project.Refusal {
 				continue
 			}
 			rel, _ := filepath.Rel(root, filepath.Join(dir, name))
-			rel = filepath.ToSlash(rel)
-			out = append(out, project.Refusal{Kind: project.KindSkills, Path: rel,
+			rel = covered.Plain(filepath.ToSlash(rel))
+			out = append(out, project.Refusal{Path: rel,
 				Why: rel + " is below the checkout root, which trust does not cover"})
 		}
 	}

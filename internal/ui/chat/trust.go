@@ -12,7 +12,7 @@ package chat
 // docs/capabilities/approvals-and-safety.md#a-checkout-declares-what-it-runs.
 
 import (
-	"slices"
+	"fmt"
 	"strings"
 
 	"github.com/rfizzle/shhh/internal/permission"
@@ -115,16 +115,19 @@ func (t Trust) refusal(kind project.Kind) string {
 	return ""
 }
 
-// notLoaded is the kinds the refusals keep out, in the order they were met,
-// and each sentence.
-func (t Trust) notLoaded() (kinds, why []string) {
-	for _, r := range t.Refusals {
-		if !slices.Contains(kinds, string(r.Kind)) {
-			kinds = append(kinds, string(r.Kind))
+// notLoaded is what the refusals keep out — each kind, and a note's path —
+// in the order they were met, one sentence each, and how many more the
+// checkout named: it can name thousands, and the screen is not its to fill.
+func (t Trust) notLoaded() (names, why []string, more int) {
+	first, more := project.Trust{Refusals: t.Refusals}.FirstRefusals()
+	for _, r := range first {
+		name := string(r.Kind)
+		if name == "" {
+			name = r.Path
 		}
-		why = append(why, r.Why)
+		names, why = append(names, name), append(why, r.Why)
 	}
-	return kinds, why
+	return names, why, more
 }
 
 // joinAnd is a list inside a sentence rather than in a column.
@@ -158,8 +161,11 @@ func (t Trust) status() string {
 			joinAnd(t.Withheld) + " are not in this session.\n" +
 			"/trust accepts the change from the next session on; /trust off withdraws the answer."
 	}
-	if kinds, why := t.notLoaded(); len(kinds) > 0 {
-		return "Not loaded\n" + strings.Join(why, ".\n") + ".\nSo this checkout's " + joinAnd(kinds) +
+	if names, why, more := t.notLoaded(); len(names) > 0 {
+		if more > 0 {
+			why = append(why, fmt.Sprintf("and %d more", more))
+		}
+		return "Not loaded\n" + strings.Join(why, ".\n") + ".\nSo this checkout's " + joinAnd(names) +
 			" are not in this session, and /trust does not change it: fixing the path does."
 	}
 	if !t.withholding() {

@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -129,5 +130,23 @@ func TestARefusedKindIsNamedNotDropped(t *testing.T) {
 		"So this checkout's quality suites and skills are not in this session, and /trust does not change it: fixing the path does."
 	if got := tr.status(); got != want {
 		t.Errorf("status = %q", got)
+	}
+}
+
+// Thousands of refused paths are one sentence per kind and a count, on the
+// row and in /status.
+func TestManyRefusalsStayBoundedOnScreen(t *testing.T) {
+	tr := Trust{Granted: true}
+	for i := range 3000 {
+		p := fmt.Sprintf(".shhh/skills/l%04d", i)
+		tr.Refusals = append(tr.Refusals, project.Refusal{Kind: project.KindSkills, Path: p, Why: p + " is a link to ../gone, which is not there"})
+	}
+	status := tr.status()
+	note, _ := trustNote(tr)
+	if len(status) > 600 || !strings.Contains(status, "and 2999 more") {
+		t.Errorf("status is %d bytes: %.300s", len(status), status)
+	}
+	if !strings.HasSuffix(note.Detail, "· 2999 more") {
+		t.Errorf("row = %+v", note)
 	}
 }
