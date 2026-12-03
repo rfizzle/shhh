@@ -21,7 +21,6 @@ enough detail to say no.
 $ brew install --cask rfizzle/tap/shhh                 # macOS; the release also generates its Linux install
 $ sudo dpkg -i shhh_<version>_linux_<amd64|arm64>.deb  # Debian, Ubuntu
 $ sudo rpm -i shhh_<version>_linux_<amd64|arm64>.rpm   # Fedora, RHEL, SUSE
-$ scoop bucket add rfizzle https://github.com/rfizzle/scoop-bucket && scoop install shhh  # Windows
 $ go install github.com/rfizzle/shhh/cmd/shhh@latest
 ```
 
@@ -41,7 +40,9 @@ checks work; its sandbox image is then named by that tag
 (`ghcr.io/rfizzle/shhh-sandbox:vX.Y.Z`), which is not digest-pinned, so
 `shhh doctor` shows it and `sandbox.container_image` needs the digest.
 
-On Windows, download the release archive for your architecture from
+On Windows, WSL is the better way to run shhh: it is the Linux build there,
+with bubblewrap containing every command. For a native install, download the
+release archive for your architecture from
 [GitHub Releases](https://github.com/rfizzle/shhh/releases) and put
 `shhh.exe` on `PATH`. From source, `make build` in a clone.
 

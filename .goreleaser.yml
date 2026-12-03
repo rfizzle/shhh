@@ -75,19 +75,6 @@ nfpms:
       - src: THIRD_PARTY_LICENSES
         dst: /usr/share/doc/shhh/THIRD_PARTY_LICENSES
 
-# Scoop for Windows: a manifest in a bucket repository, which is all it needs.
-# Skipped, not failed, when the bucket's token is not set.
-scoops:
-  - repository:
-      owner: rfizzle
-      name: scoop-bucket
-      token: "{{ .Env.SCOOP_BUCKET_TOKEN }}"
-    name: shhh
-    homepage: https://github.com/rfizzle/shhh
-    description: Natural language to shell commands
-    license: MIT
-    skip_upload: '{{ if isEnvSet "SCOOP_BUCKET_TOKEN" }}false{{ else }}true{{ end }}'
-
 # The darwin binaries are signed with the Developer ID certificate and
 # notarized through the App Store Connect API, on this runner, with no macOS
 # machine: Quill does both for a bare binary. Enabled only where the secrets
