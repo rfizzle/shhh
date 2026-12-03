@@ -11,7 +11,7 @@ import (
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/covered"
 	"github.com/rfizzle/shhh/internal/persona"
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // maxPromptFile bounds a prompt_file read from a checkout: a prompt is
@@ -24,7 +24,7 @@ const maxPromptFile = 1 << 20
 // resolves into a covered path. A profile of the person's own points at any
 // file, as it always has.
 // See docs/capabilities/subagents.md#a-profile-is-a-file.
-func loadCheckoutAgents(t project.Trust) (map[string]config.AgentDefinition, error) {
+func loadCheckoutAgents(t trust.Trust) (map[string]config.AgentDefinition, error) {
 	return config.LoadAgentsFromWith(func(profile, prompt string) ([]byte, error) {
 		return promptReader(t, profile)(prompt)
 	}, append([]string{filepath.Join(t.Root, ".shhh", "agents")}, config.AgentDirs()...)...)
@@ -33,7 +33,7 @@ func loadCheckoutAgents(t project.Trust) (map[string]config.AgentDefinition, err
 // loadProfileFile and openProfile read one profile again, after an edit or to
 // start one, by the same reader as the first load: a checkout's profile can be
 // retargeted by a pull while a session runs.
-func loadProfileFile(t project.Trust, path string) (config.AgentDefinition, error) {
+func loadProfileFile(t trust.Trust, path string) (config.AgentDefinition, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return config.AgentDefinition{}, plainErr("agent profile "+path, err)
@@ -41,14 +41,14 @@ func loadProfileFile(t project.Trust, path string) (config.AgentDefinition, erro
 	return config.ReadAgentFile(path, data, promptReader(t, path))
 }
 
-func openProfile(t project.Trust, path string) (*persona.Source, error) {
+func openProfile(t trust.Trust, path string) (*persona.Source, error) {
 	return persona.OpenWith(path, promptReader(t, path))
 }
 
 // promptReader is the reader for a profile's prompt_file: plain for a profile
 // in one of the person's own directories, judged for any other, which is the
 // checkout's.
-func promptReader(t project.Trust, profile string) func(string) ([]byte, error) {
+func promptReader(t trust.Trust, profile string) func(string) ([]byte, error) {
 	if slices.Contains(config.AgentDirs(), filepath.Dir(profile)) {
 		return os.ReadFile
 	}
@@ -62,10 +62,10 @@ func promptReader(t project.Trust, profile string) func(string) ([]byte, error) 
 // link swapped between the judging and the read names a different file and is
 // refused rather than read, so the bytes taken are the bytes judged. The read
 // is bounded, from the same handle.
-func readCoveredPrompt(t project.Trust, prompt string) ([]byte, error) {
+func readCoveredPrompt(t trust.Trust, prompt string) ([]byte, error) {
 	refused := errors.New(covered.Plain(prompt) + " resolves outside what trust covers; move it under .shhh/agents or write the prompt inline")
 	judge := func() error {
-		at, err := covered.Inside(t.Root, project.ResourceNames(), prompt)
+		at, err := covered.Inside(t.Root, trust.ResourceNames(), prompt)
 		if err != nil || t.RefusesPath(at) {
 			return refused
 		}

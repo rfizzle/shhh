@@ -21,6 +21,8 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
+
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // Toolchain is a checkout's declaration as read: every entry checked, the
@@ -57,14 +59,14 @@ const maxToolchainBytes = 64 << 10
 // dropped. A declaration that silently lost a line would prepare an image
 // without the tool the line was for, and the first anyone would hear of it
 // is a check failing inside the container.
-func LoadToolchain(t Trust) (Toolchain, bool, error) {
+func LoadToolchain(t trust.Trust) (Toolchain, bool, error) {
 	return LoadToolchainWith(t, t.Accepts)
 }
 
 // LoadToolchainWith is LoadToolchain with the question asked of the bytes
 // put by the caller: the trust answer's own (Trust.Accepts), or a caller's
 // stated one.
-func LoadToolchainWith(t Trust, accepts func(rel, path string, data []byte) bool) (Toolchain, bool, error) {
+func LoadToolchainWith(t trust.Trust, accepts func(rel, path string, data []byte) bool) (Toolchain, bool, error) {
 	// The answer first, the kind after: a declaration that is not a regular
 	// file — the one thing that refuses this kind — says so below, which the
 	// doctor's toolchain row reads, rather than reading as no declaration.
@@ -88,7 +90,7 @@ func LoadToolchainWith(t Trust, accepts func(rel, path string, data []byte) bool
 	if info.Size() > maxToolchainBytes {
 		return Toolchain{}, false, fmt.Errorf("%s is %d bytes; a declaration is at most %d", ToolchainFile, info.Size(), maxToolchainBytes)
 	}
-	if !t.Loads(KindToolchain) {
+	if !t.Loads(trust.KindToolchain) {
 		return Toolchain{}, false, nil
 	}
 	data, err := os.ReadFile(path)

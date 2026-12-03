@@ -8,10 +8,10 @@ import (
 
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/evidence"
-	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/quality"
 	"github.com/rfizzle/shhh/internal/sandbox"
 	"github.com/rfizzle/shhh/internal/subagent/worktree"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // writableAt reports whether argv grants write access to dir itself.
@@ -99,7 +99,7 @@ func TestQualityGate_ABadSandboxSettingOpensNoGate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	withProjectTrust(t, project.Trust{Root: "/repo", Granted: true})
+	withProjectTrust(t, trust.Trust{Root: "/repo", Granted: true})
 	cfg := config.Config{Sandbox: config.SandboxConfig{Profile: "no-such-profile"}}
 	if gate := openQualityGate(cfg, evidence.NewReducer(store), nil, false); gate != nil {
 		t.Fatal("a gate that cannot be contained was opened")

@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // contextFilenames are the recognized project-context files, in precedence
@@ -39,11 +41,11 @@ var contextFilenames = []string{filepath.Join(".shhh", "project.md"), "AGENTS.md
 const (
 	StateDir       = ".shhh"
 	ContextFile    = ".shhh/project.md"
-	ConfigFile     = ".shhh/config.toml"
-	HooksFile      = ".shhh/hooks.json"
-	PromptsDir     = ".shhh/prompts"
-	TodoProfileDir = ".shhh/todo/profile"
-	ToolchainFile  = ".shhh/toolchain.toml"
+	ConfigFile     = trust.ConfigFile
+	HooksFile      = trust.HooksFile
+	PromptsDir     = trust.PromptsDir
+	TodoProfileDir = trust.TodoProfileDir
+	ToolchainFile  = trust.ToolchainFile
 )
 
 // Root is the directory a checkout's shhh state belongs to: the nearest

@@ -7,15 +7,15 @@ import (
 	"testing"
 
 	"github.com/rfizzle/shhh/internal/config"
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // trustFor is the answer for a trusted checkout at root with the kinds
 // named refused.
-func trustFor(root string, refused ...project.Kind) project.Trust {
-	t := project.Trust{Root: root, Granted: true}
+func trustFor(root string, refused ...trust.Kind) trust.Trust {
+	t := trust.Trust{Root: root, Granted: true}
 	for _, k := range refused {
-		t.Refusals = append(t.Refusals, project.Refusal{Kind: k, Why: "refused for the test"})
+		t.Refusals = append(t.Refusals, trust.Refusal{Kind: k, Why: "refused for the test"})
 	}
 	return t
 }
@@ -30,7 +30,7 @@ func TestLoadCheckoutAgents_APromptFileInARefusedKindIsNotRead(t *testing.T) {
 	if _, err := loadCheckoutAgents(trustFor(root)); err != nil {
 		t.Fatalf("with nothing refused: %v", err)
 	}
-	_, err := loadCheckoutAgents(trustFor(root, project.KindSkills))
+	_, err := loadCheckoutAgents(trustFor(root, trust.KindSkills))
 	if err == nil || !strings.Contains(err.Error(), "resolves outside what trust covers") {
 		t.Fatalf("err = %v, want the sentence", err)
 	}

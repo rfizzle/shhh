@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // TrustGatedPath reports whether a write to path lands on a file the
@@ -20,7 +20,7 @@ import (
 // every mode that writes, and the change it makes waits for them to accept
 // it before a session loads it.
 // See docs/capabilities/approvals-and-safety.md#a-write-to-what-trust-covers-is-always-asked.
-func TrustGatedPath(root, path string) (project.Kind, bool) {
+func TrustGatedPath(root, path string) (trust.Kind, bool) {
 	path = strings.TrimSpace(path)
 	if path == "" {
 		return "", false
@@ -33,7 +33,7 @@ func TrustGatedPath(root, path string) (project.Kind, bool) {
 	}
 	lexical := filepath.Clean(path)
 	for _, p := range []string{lexical, followLinks(lexical)} {
-		if kind, ok := project.GatedKind(p); ok {
+		if kind, ok := trust.GatedKind(p); ok {
 			return kind, true
 		}
 	}

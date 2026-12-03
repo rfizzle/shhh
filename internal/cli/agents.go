@@ -13,7 +13,7 @@ import (
 
 	"github.com/rfizzle/shhh/internal/cli/report"
 	"github.com/rfizzle/shhh/internal/config"
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 	"github.com/rfizzle/shhh/internal/ui/components"
 	"github.com/spf13/cobra"
@@ -66,7 +66,7 @@ func agentsListing(cwd string) (report.Report, error) {
 	if err != nil {
 		return report.Report{}, err
 	}
-	withheld := slices.Contains(projectTrust().Withheld(), project.KindAgents)
+	withheld := slices.Contains(projectTrust().Withheld(), trust.KindAgents)
 	return agentsReport(profiles.roles(cwd), withheld), nil
 }
 

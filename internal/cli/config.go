@@ -21,6 +21,7 @@ import (
 	"github.com/rfizzle/shhh/internal/resolve"
 	"github.com/rfizzle/shhh/internal/sandbox"
 	"github.com/rfizzle/shhh/internal/subagent"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 	"github.com/rfizzle/shhh/internal/ui/components"
 	"github.com/rfizzle/shhh/internal/ui/keys"
@@ -248,7 +249,7 @@ func layerProjectConfig(cfg config.Config, dir string) (config.Config, config.Pr
 		return cfg, config.Project{}, nil
 	}
 	path := config.ProjectFileAt(dir)
-	if path == "" || !projectTrust().Loads(project.KindSettings) {
+	if path == "" || !projectTrust().Loads(trust.KindSettings) {
 		return cfg, config.Project{}, nil
 	}
 	return config.LayerProject(cfg, path)
@@ -266,7 +267,7 @@ func layerAcceptedProjectConfig(cfg config.Config, dir string, last *[]byte) (co
 	}
 	path := config.ProjectPath(dir)
 	// A refused kind is never opened, so a pipe there cannot stop the turn.
-	if t := projectTrust(); t.Loads(project.KindSettings) {
+	if t := projectTrust(); t.Loads(trust.KindSettings) {
 		if data, err := os.ReadFile(path); err == nil && coveredAccepts(t, project.ConfigFile, path, data) {
 			*last = data
 		}

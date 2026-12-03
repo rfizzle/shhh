@@ -30,6 +30,7 @@ import (
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/prompt"
 	"github.com/rfizzle/shhh/internal/storage"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 	"github.com/rfizzle/shhh/internal/ui/components"
 	"github.com/spf13/cobra"
@@ -101,7 +102,7 @@ func mcpRoot() string {
 func mcpOptions(cfg config.Config, readOnlyOnly bool) mcp.Options {
 	t := projectTrust()
 	opts := mcp.Options{
-		Project:      mcp.ProjectTrust{Granted: t.Loads(project.KindServers)},
+		Project:      mcp.ProjectTrust{Granted: t.Loads(trust.KindServers)},
 		ReadOnlyOnly: readOnlyOnly,
 	}
 	if cfg.MCPEnvMaskEnabled() {
@@ -723,7 +724,7 @@ func mcpFinding(r mcp.Report, root string, db *storage.DB) doctor.Finding {
 // trusted: what that one server would run, and that the answer covers the
 // rest of what the checkout declares. The `shhh mcp` row and the session's
 // tools screen both ask it.
-func mcpTrustPrompt(t project.Trust, d mcp.Definition) string {
+func mcpTrustPrompt(t trust.Trust, d mcp.Definition) string {
 	return "Trust " + shortPath(t.Root) + "? " + d.Name + " starts from " + d.Source +
 		" and runs " + d.Target() + " as you, along with everything else the checkout declares."
 }

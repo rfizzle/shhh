@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // The screen names what the checkout was not allowed to load, and offers the
@@ -53,7 +53,7 @@ func TestStartScreenNamesTheFilesAHeldCheckoutChanged(t *testing.T) {
 	if strings.Contains(screen, "withheld") {
 		t.Errorf("a held checkout read as an untrusted one:\n%s", screen)
 	}
-	if !(Trust{Withheld: []string{string(project.KindGate)}}).withholds(project.KindGate) {
+	if !(Trust{Withheld: []string{string(trust.KindGate)}}).withholds(trust.KindGate) {
 		t.Error("the gate is in the list and was not found")
 	}
 }
@@ -112,9 +112,9 @@ func TestTrustCommandGoesToTheSessionsAnswer(t *testing.T) {
 // gate is absent, and /status lists every sentence and that /trust does not
 // lift them.
 func TestARefusedKindIsNamedNotDropped(t *testing.T) {
-	tr := Trust{Granted: true, Refusals: []project.Refusal{
-		{Kind: project.KindGate, Path: ".shhh/quality.json", Why: ".shhh/quality.json is not a regular file"},
-		{Kind: project.KindSkills, Path: ".shhh/skills/x", Why: ".shhh/skills/x is a link to /etc, outside what trust covers"},
+	tr := Trust{Granted: true, Refusals: []trust.Refusal{
+		{Kind: trust.KindGate, Path: ".shhh/quality.json", Why: ".shhh/quality.json is not a regular file"},
+		{Kind: trust.KindSkills, Path: ".shhh/skills/x", Why: ".shhh/skills/x is a link to /etc, outside what trust covers"},
 	}}
 	note, ok := trustNote(tr)
 	if !ok || note.Value != "quality suites, skills not loaded" || note.Detail != ".shhh/quality.json is not a regular file · 1 more" {
@@ -139,7 +139,7 @@ func TestManyRefusalsStayBoundedOnScreen(t *testing.T) {
 	tr := Trust{Granted: true}
 	for i := range 3000 {
 		p := fmt.Sprintf(".shhh/skills/l%04d", i)
-		tr.Refusals = append(tr.Refusals, project.Refusal{Kind: project.KindSkills, Path: p, Why: p + " is a link to ../gone, which is not there"})
+		tr.Refusals = append(tr.Refusals, trust.Refusal{Kind: trust.KindSkills, Path: p, Why: p + " is a link to ../gone, which is not there"})
 	}
 	status := tr.status()
 	note, _ := trustNote(tr)

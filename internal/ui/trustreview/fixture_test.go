@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // store is a recorded trust answer, keyed the way the real one is.
@@ -76,11 +77,11 @@ func seed(t *testing.T, files map[string]string) string {
 // stands: what the store keeps once the person has trusted it.
 func accepted(t *testing.T, root string, files map[string]string) (store, map[string]Before) {
 	t.Helper()
-	tr := project.ReadTrust(root, nil)
+	tr := trust.ReadTrust(root, nil)
 	before := map[string]Before{}
 	for rel, body := range files {
 		p := filepath.Join(root, filepath.FromSlash(rel))
-		before[rel] = Before{Digest: project.ContentDigest(p, []byte(body)), Content: []byte(body)}
+		before[rel] = Before{Digest: trust.ContentDigest(p, []byte(body)), Content: []byte(body)}
 	}
 	return store{root: tr.DigestNames()}, before
 }

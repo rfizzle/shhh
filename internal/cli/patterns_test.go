@@ -11,8 +11,8 @@ import (
 
 	"github.com/rfizzle/agentcore/skill"
 	"github.com/rfizzle/llm"
-	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/storage"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 )
 
@@ -172,7 +172,7 @@ func TestPatternsHost_PreviewsWritesAndDeclinesTheProposalItIsGiven(t *testing.T
 	// A skill is saved only into a checkout that allows its own skills.
 	root := trustedRoot(t, map[string]string{".shhh/config.toml": "# why\n[behavior]\ndefault_mode = \"manual\"\n"})
 	was := projectTrust
-	projectTrust = func() project.Trust { return readTrustAt(t, root) }
+	projectTrust = func() trust.Trust { return readTrustAt(t, root) }
 	t.Cleanup(func() { projectTrust = was })
 	settings := filepath.Join(root, ".shhh", "config.toml")
 	h := patternsHost{db: db, root: root, declineRoot: root, project: "p", trusted: true}.chat()
@@ -226,7 +226,7 @@ func TestPatternsHost_PreviewsWritesAndDeclinesTheProposalItIsGiven(t *testing.T
 func TestAnAcceptedSkillProposalIsTrustedAsTheOneFileItWrote(t *testing.T) {
 	root := trustedRoot(t, map[string]string{".shhh/skills/old/SKILL.md": "---\nname: old\n---\n"})
 	was := projectTrust
-	projectTrust = func() project.Trust { return readTrustAt(t, root) }
+	projectTrust = func() trust.Trust { return readTrustAt(t, root) }
 	t.Cleanup(func() { projectTrust = was })
 	h := patternsHost{db: fixtureStore(t), root: root, declineRoot: root, project: "p", trusted: true}.chat()
 	draft := func(name string) chat.Proposal {
@@ -279,7 +279,7 @@ func TestAProposalNotReadToItsEndIsWrittenAndHeld(t *testing.T) {
 	for _, kind := range []string{storage.ProposalSkill, storage.ProposalAllowlist} {
 		root := trustedRoot(t, map[string]string{".shhh/config.toml": "[behavior]\n"})
 		was := projectTrust
-		projectTrust = func() project.Trust { return readTrustAt(t, root) }
+		projectTrust = func() trust.Trust { return readTrustAt(t, root) }
 		t.Cleanup(func() { projectTrust = was })
 		h := patternsHost{db: fixtureStore(t), root: root, declineRoot: root, project: "p", trusted: true}.chat()
 		p := chat.Proposal{Kind: kind, Key: "k", Entry: "go test",

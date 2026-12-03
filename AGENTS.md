@@ -125,7 +125,8 @@ internal/
   safety/          command danger analysis
   radius/          blast-radius analysis
   web/             fetch and search, host policy, the sources ledger
-  project/         checkout survey, instruction files, trust
+  project/         checkout survey, instruction files
+  trust/           what a checkout may make a session load: the record and its digests
   structural/      external tools, and the read-only and write git verbs
   hostgit/         how shhh runs git on the host
   observe/         the session record's contract and closed vocabularies

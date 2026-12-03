@@ -21,22 +21,22 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/term"
 
-	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/storage"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/trustreview"
 )
 
 // Waiting reports whether a checkout has something for the review to show:
 // a held one, or one nobody trusted that declares anything. A trusted,
 // unchanged checkout and one that declares nothing have nothing to review.
-func Waiting(t project.Trust) bool {
+func Waiting(t trust.Trust) bool {
 	return t.Root != "" && (t.Held() || (!t.Granted && len(t.Present) > 0))
 }
 
 // AtRoot reports whether dir is the checkout's root. A session opened below
 // it reads skills from directories trust does not cover, so the review, which
 // shows only what trust covers, is not offered there.
-func AtRoot(t project.Trust, dir string) bool {
+func AtRoot(t trust.Trust, dir string) bool {
 	wd, err := filepath.Abs(dir)
 	return err == nil && filepath.Clean(wd) == filepath.Clean(t.Root)
 }
@@ -53,7 +53,7 @@ type Store interface {
 // reading's builder, the screen's host and the recording of an accept.
 type Door struct {
 	Open   func() (Store, error)
-	Build  func(string, project.Trust, map[string]trustreview.Before) trustreview.Reading
+	Build  func(string, trust.Trust, map[string]trustreview.Before) trustreview.Reading
 	Show   func(*trustreview.Screen) (trustreview.Answer, error)
 	Accept func(trustreview.Reading) error
 }
@@ -65,7 +65,7 @@ type Door struct {
 // what stopped the review or refused the accept, and never leaves anything
 // recorded. The store is closed before the screen is up: a session opens its
 // own once the review is answered.
-func (d Door) Review(t project.Trust, honourDecline bool) (done bool, err error) {
+func (d Door) Review(t trust.Trust, honourDecline bool) (done bool, err error) {
 	db, err := d.Open()
 	if err != nil {
 		return false, NotRun(err)
@@ -105,7 +105,7 @@ func (d Door) Answered(reading trustreview.Reading, answer trustreview.Answer) (
 // the same Answered the door uses, so an accept passes the same check and
 // goes through the same recording. A decline already remembered is not
 // honoured: the person asked to see it.
-func (d Door) Pane(t project.Trust) (*trustreview.Screen, func(trustreview.Answer) (bool, error), error) {
+func (d Door) Pane(t trust.Trust) (*trustreview.Screen, func(trustreview.Answer) (bool, error), error) {
 	db, err := d.Open()
 	if err != nil {
 		return nil, nil, NotRun(err)
@@ -204,8 +204,8 @@ func fitsIn(width, height int) error {
 // Reading builds the review's reading with build, against the stored copy of
 // what was last accepted. A reading that cannot be built is an error, never a
 // crash.
-func Reading(build func(string, project.Trust, map[string]trustreview.Before) trustreview.Reading,
-	t project.Trust, kept map[string]storage.TrustedFile) (r trustreview.Reading, err error) {
+func Reading(build func(string, trust.Trust, map[string]trustreview.Before) trustreview.Reading,
+	t trust.Trust, kept map[string]storage.TrustedFile) (r trustreview.Reading, err error) {
 	defer func() {
 		if p := recover(); p != nil {
 			err = fmt.Errorf("the reading could not be built: %v", p)
@@ -221,9 +221,9 @@ func Reading(build func(string, project.Trust, map[string]trustreview.Before) tr
 // Counts is what an accept without the review took, one line a kind with
 // its count, from the files it covered.
 func Counts(files []storage.TrustedFile) []string {
-	counts := map[project.Kind]int{}
+	counts := map[trust.Kind]int{}
 	for _, f := range files {
-		if kind, ok := project.GatedKind(f.Path); ok {
+		if kind, ok := trust.GatedKind(f.Path); ok {
 			counts[kind]++
 		}
 	}
@@ -246,7 +246,7 @@ func Counts(files []storage.TrustedFile) []string {
 // listed still holds the bytes it showed, read again here; a listed file the
 // review did not read in full refuses rather than passing on the
 // fingerprint alone.
-func Verify(r trustreview.Reading, now project.Trust) error {
+func Verify(r trustreview.Reading, now trust.Trust) error {
 	if r.Capped {
 		return ErrNotAllShown
 	}
@@ -300,7 +300,7 @@ func stillShown(r trustreview.Reading, f trustreview.File) error {
 	}
 	defer fh.Close()
 	data, err := io.ReadAll(io.LimitReader(fh, maxRead+1))
-	if err != nil || project.ContentDigest(path, data) != shown {
+	if err != nil || trust.ContentDigest(path, data) != shown {
 		return ErrMoved
 	}
 	return nil

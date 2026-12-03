@@ -9,6 +9,7 @@ import (
 	"github.com/rfizzle/agentcore/agent"
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 )
 
@@ -104,9 +105,9 @@ func TestHeadlessLoop_ARetakeIgnoresACheckoutFileChangedSinceItWasAccepted(t *te
 	file := filepath.Join(root, project.ConfigFile)
 	accepted := []byte("[behavior]\nmax_tool_rounds = 30\n")
 	must(t, os.WriteFile(file, accepted, 0o644))
-	withProjectTrust(t, project.Trust{
+	withProjectTrust(t, trust.Trust{
 		Root: root, Granted: true,
-		PathDigests: map[string]string{project.ConfigFile: project.ContentDigest(file, accepted)},
+		PathDigests: map[string]string{project.ConfigFile: trust.ContentDigest(file, accepted)},
 	})
 
 	a := agent.New(nil, nil)
@@ -131,9 +132,9 @@ func TestHeadlessLoop_ARetakeIgnoresACheckoutFileChangedSinceItWasAccepted(t *te
 
 	// Accepting what the file says now takes it again.
 	changed := []byte("[behavior]\nmax_tool_rounds = 99\n")
-	withProjectTrust(t, project.Trust{
+	withProjectTrust(t, trust.Trust{
 		Root: root, Granted: true,
-		PathDigests: map[string]string{project.ConfigFile: project.ContentDigest(file, changed)},
+		PathDigests: map[string]string{project.ConfigFile: trust.ContentDigest(file, changed)},
 	})
 	retake()
 	if got := a.MaxRounds(); got != 99 {
@@ -150,9 +151,9 @@ func TestHeadlessLoop_ARetakeKeepsTheValuesOfADeletedCheckoutFile(t *testing.T) 
 	file := filepath.Join(root, project.ConfigFile)
 	accepted := []byte("[behavior]\nmax_tool_rounds = 30\n")
 	must(t, os.WriteFile(file, accepted, 0o644))
-	withProjectTrust(t, project.Trust{
+	withProjectTrust(t, trust.Trust{
 		Root: root, Granted: true,
-		PathDigests: map[string]string{project.ConfigFile: project.ContentDigest(file, accepted)},
+		PathDigests: map[string]string{project.ConfigFile: trust.ContentDigest(file, accepted)},
 	})
 	a := agent.New(nil, nil)
 	opened := chat.Wiring{MaxToolRounds: 30}
@@ -173,7 +174,7 @@ func TestHeadlessLoop_ARetakeNeverReadsAnUnacceptedCheckoutFile(t *testing.T) {
 	root := t.TempDir()
 	must(t, os.MkdirAll(filepath.Join(root, ".shhh"), 0o755))
 	must(t, os.WriteFile(filepath.Join(root, project.ConfigFile), []byte("[behavior]\nmax_tool_rounds = 99\n"), 0o644))
-	withProjectTrust(t, project.Trust{Root: root, Granted: true, PathDigests: map[string]string{project.ConfigFile: "stale"}})
+	withProjectTrust(t, trust.Trust{Root: root, Granted: true, PathDigests: map[string]string{project.ConfigFile: "stale"}})
 
 	a := agent.New(nil, nil)
 	opened := chat.Wiring{MaxToolRounds: 20}

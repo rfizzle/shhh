@@ -20,11 +20,11 @@ import (
 	"github.com/rfizzle/agentcore/meter"
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/shhh/internal/config"
-	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/quality"
 	"github.com/rfizzle/shhh/internal/resolve"
 	"github.com/rfizzle/shhh/internal/todo"
 	"github.com/rfizzle/shhh/internal/todo/run"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 const headlessPlan = "## Plan: do it\n\n1. Change a.go\n   files: a.go\n   action: edit\n\nsize: S\nquestions: none\n"
@@ -66,7 +66,7 @@ func todoRepo(t *testing.T, slugs ...string) string {
 // neither.
 func headlessDriver(t *testing.T, root string, answer func(run.Step) string) (*todoDriver, *bytes.Buffer) {
 	t.Helper()
-	withProjectTrust(t, project.Trust{})
+	withProjectTrust(t, trust.Trust{})
 	out := &bytes.Buffer{}
 	d, err := newTodoDriver(out, root, config.Config{}, false)
 	if err != nil {
@@ -166,7 +166,7 @@ func TestTodoRunHeadless_BlockStopsTheSprintAndExitsSeven(t *testing.T) {
 // the second as its own.
 func TestTodoRunHeadless_NoCommitSprintKeepsTheItemsApart(t *testing.T) {
 	root := todoRepo(t, "a-one", "b-two")
-	withProjectTrust(t, project.Trust{})
+	withProjectTrust(t, trust.Trust{})
 	out := &bytes.Buffer{}
 	d, err := newTodoDriver(out, root, config.Config{}, true)
 	if err != nil {
@@ -305,7 +305,7 @@ func TestTodoRunHeadless_ItemTimeoutBlocks(t *testing.T) {
 // reading it is reading an exit status.
 func TestTodoRunHeadless_ARunIsRefusedWhereNothingSaysWhatCheckingMeans(t *testing.T) {
 	root := todoRepo(t, "a-one")
-	withProjectTrust(t, project.Trust{Granted: true})
+	withProjectTrust(t, trust.Trust{Granted: true})
 	out := &bytes.Buffer{}
 	d, err := newTodoDriver(out, root, config.Config{}, false)
 	if err != nil {
@@ -334,7 +334,7 @@ func TestTodoRunHeadless_ARunIsRefusedWhereNothingSaysWhatCheckingMeans(t *testi
 	if err := os.WriteFile(filepath.Join(root, ".shhh", "quality.json"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	for _, trust := range []project.Trust{{Granted: true}, {}} {
+	for _, trust := range []trust.Trust{{Granted: true}, {}} {
 		withProjectTrust(t, trust)
 		d, err := newTodoDriver(out, root, config.Config{}, false)
 		if err != nil {
@@ -1332,7 +1332,7 @@ func TestTodoRunHeadless_TheVerifyTakesTheWordOfTheCloseAndNotTheExitCode(t *tes
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := todoRepo(t, "a-one")
-			withProjectTrust(t, project.Trust{Granted: true})
+			withProjectTrust(t, trust.Trust{Granted: true})
 			suites := `{"on_close": "fast", "suites": {
 				"default": {"checks": [{"name": "c", "exe": "sh", "args": ["-c", "true"]}]},
 				"fast": {"checks": [{"name": "c", "exe": "sh", "args": ["-c", "true"]}]}}}`
@@ -1481,7 +1481,7 @@ func TestTodoRunHeadless_AResumedSprintCountsTheStagesADeadProcessSpent(t *testi
 // The setting seeds the ceiling and the flag, which needs --all, outranks it.
 func TestTodoRunHeadless_CostCapFlagWinsOverTheSetting(t *testing.T) {
 	root := todoRepo(t, "a-one")
-	withProjectTrust(t, project.Trust{})
+	withProjectTrust(t, trust.Trust{})
 	cfg := config.Config{}
 	cfg.Todo.SprintCostCapCents = 500
 	d, err := newTodoDriver(&bytes.Buffer{}, root, cfg, false)
@@ -1545,7 +1545,7 @@ func TestTodoRunHeadless_TheDriverRowNamesNoModel(t *testing.T) {
 	t.Setenv("SHHH_PROVIDER", "")
 	t.Setenv("SHHH_MODEL", "")
 	root := todoRepo(t, "a-one")
-	withProjectTrust(t, project.Trust{})
+	withProjectTrust(t, trust.Trust{})
 	cfg := surfaceModels()
 	d, err := newTodoDriver(&bytes.Buffer{}, root, cfg, false)
 	if err != nil {

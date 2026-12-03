@@ -30,6 +30,7 @@ import (
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/storage"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 	"github.com/rfizzle/shhh/internal/ui/components"
 	"github.com/spf13/cobra"
@@ -53,7 +54,7 @@ var projectTrust = heldProjectTrust
 // something has asked.
 var trustHeld struct {
 	mu   sync.Mutex
-	read *project.Trust
+	read *trust.Trust
 	// told marks that a session in this process has already filled in the
 	// digests the row was kept without. `shhh serve` opens many sessions
 	// over one held reading, and one write is enough.
@@ -61,7 +62,7 @@ var trustHeld struct {
 }
 
 // heldProjectTrust answers from what was already read, reading once.
-func heldProjectTrust() project.Trust {
+func heldProjectTrust() trust.Trust {
 	trustHeld.mu.Lock()
 	defer trustHeld.mu.Unlock()
 	if trustHeld.read == nil {
@@ -105,19 +106,19 @@ func changeTold() bool {
 // skills directories between the working directory and the root are refused
 // here, where the working directory is known, and before the reading is held,
 // so every surface names them from the one reading.
-func readProjectTrust() project.Trust {
+func readProjectTrust() trust.Trust {
 	dir := workingDir()
 	cwd, err := filepath.Abs(dir)
 	if dir == "" || err != nil {
-		return project.Trust{}
+		return trust.Trust{}
 	}
 	root := project.Root(cwd)
-	var t project.Trust
+	var t trust.Trust
 	if db, err := openStore(); err != nil {
 		// No store is no record of an answer, which reads as no answer.
-		t = project.ReadTrust(root, nil)
+		t = trust.ReadTrust(root, nil)
 	} else {
-		t = project.ReadTrust(root, db)
+		t = trust.ReadTrust(root, db)
 		_ = db.Close()
 	}
 	t.Refusals = append(t.Refusals, belowRoot(cwd, root)...)
@@ -132,7 +133,7 @@ func readProjectTrust() project.Trust {
 // The confirmation is one row — the root and the kinds that load — because
 // it is a receipt. The paths behind each kind are the doctor's trust row's to
 // list, and the way back is on `shhh trust --help` and that row's fix.
-func setProjectTrust(db *storage.DB, t project.Trust, trust bool) (report.Row, error) {
+func setProjectTrust(db *storage.DB, t trust.Trust, trust bool) (report.Row, error) {
 	if db == nil {
 		return report.Row{}, errors.New("the local store is unavailable, so trust cannot be recorded")
 	}
@@ -169,7 +170,7 @@ func setProjectTrust(db *storage.DB, t project.Trust, trust bool) (report.Row, e
 
 // trustKinds is the detail of a trust confirmation: the kinds the checkout
 // declares, spelled as the doctor's trust row spells them.
-func trustKinds(t project.Trust) string {
+func trustKinds(t trust.Trust) string {
 	if present := kindNames(t.Present); len(present) > 0 {
 		return strings.Join(present, " · ")
 	}
@@ -254,7 +255,7 @@ func ownSettingsWrite(dir string, write func() error) error {
 // session started (sessionCommandEnv) never moves it.
 // See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
 func acceptOwnWrite(root, path string, shown []byte, write func() error) error {
-	rel, covered := project.CoveredFile(root, path)
+	rel, covered := trust.CoveredFile(root, path)
 	if !covered {
 		return write()
 	}
@@ -284,7 +285,7 @@ func ownDirWrite(root, rel string, shown []byte, write func() (string, error)) e
 	var wrote string
 	// The copy is of the one file saved: the bytes read now, which must be the
 	// ones the directory's digests were taken of.
-	keep := func(project.Trust) (storage.TrustedFile, bool) {
+	keep := func(trust.Trust) (storage.TrustedFile, bool) {
 		sub, err := filepath.Rel(dir, wrote)
 		if err != nil {
 			return storage.TrustedFile{}, false
@@ -298,7 +299,7 @@ func ownDirWrite(root, rel string, shown []byte, write func() (string, error)) e
 			return storage.TrustedFile{}, false
 		}
 		file := rel + "/" + filepath.ToSlash(sub)
-		return keptBytes(file, project.ContentDigest(wrote, data), data), true
+		return keptBytes(file, trust.ContentDigest(wrote, data), data), true
 	}
 	return acceptOwnChange(root, rel, dir, nil, func() error {
 		path, err := write()
@@ -348,7 +349,7 @@ func dirDigests(dir string) map[string]string {
 // acceptOwnChange is the rule acceptOwnWrite states, for the covered path rel.
 // Where confirm is given it must also say yes, after the record was read and
 // before it is stamped.
-func acceptOwnChange(root, rel, path string, shown []byte, write func() error, keep func(project.Trust) (storage.TrustedFile, bool), confirm ...func() bool) error {
+func acceptOwnChange(root, rel, path string, shown []byte, write func() error, keep func(trust.Trust) (storage.TrustedFile, bool), confirm ...func() bool) error {
 	if fromSession() {
 		return write()
 	}
@@ -357,18 +358,18 @@ func acceptOwnChange(root, rel, path string, shown []byte, write func() error, k
 		return write()
 	}
 	defer db.Close()
-	before := project.ReadTrust(root, db)
+	before := trust.ReadTrust(root, db)
 	if err := write(); err != nil {
 		return err
 	}
 	if !before.Allows() {
 		return nil
 	}
-	after := project.ReadTrust(root, db)
+	after := trust.ReadTrust(root, db)
 	if !slices.Equal(after.ChangedFiles, []string{rel}) {
 		return nil
 	}
-	if shown != nil && after.PathDigests[rel] != project.ContentDigest(path, shown) {
+	if shown != nil && after.PathDigests[rel] != trust.ContentDigest(path, shown) {
 		return nil
 	}
 	for _, ok := range confirm {
@@ -399,7 +400,7 @@ func cardTrust(t *chat.Trust) {
 	}
 	t.CardAccepts = func(path string) (accepts, others bool) {
 		root := projectTrust().Root
-		if _, ok := project.CoveredFile(root, abs(path)); !ok {
+		if _, ok := trust.CoveredFile(root, abs(path)); !ok {
 			return false, false
 		}
 		db, err := openStore()
@@ -407,7 +408,7 @@ func cardTrust(t *chat.Trust) {
 			return false, false
 		}
 		defer db.Close()
-		now := project.ReadTrust(root, db)
+		now := trust.ReadTrust(root, db)
 		switch {
 		case now.Allows():
 			return true, false
@@ -481,7 +482,7 @@ func joinAnd(names []string) string {
 }
 
 // kindNames is a list of resource kinds as a sentence says them.
-func kindNames(kinds []project.Kind) []string {
+func kindNames(kinds []trust.Kind) []string {
 	out := make([]string, 0, len(kinds))
 	for _, k := range kinds {
 		out = append(out, string(k))
@@ -527,18 +528,18 @@ func trustManager(db *storage.DB) func(args []string) string {
 // session. The kinds named are the ones the checkout holds, in the words the
 // confirmation row already used for them.
 // See docs/capabilities/approvals-and-safety.md#a-checkout-declares-what-it-runs.
-func trustTakesEffect(t project.Trust, trust bool) string {
+func trustTakesEffect(t trust.Trust, granted bool) string {
 	// A held checkout was trusted when the session started, so the suites
 	// and skills it built then read the record again as they run: an accept
 	// puts the files the person saw into force at once. What was assembled
 	// at the start (hooks, servers, agent profiles, wordings, settings) waits.
-	if trust && t.Held() {
+	if granted && t.Held() {
 		return "its quality suites and skills, the toolchain declaration and any backlog run started now take the accepted files at once; " +
 			"its hooks, MCP servers, agent profiles, wordings and settings load from the next session."
 	}
-	var later []project.Kind
+	var later []trust.Kind
 	for _, k := range t.Present {
-		if k != project.KindToolchain {
+		if k != trust.KindToolchain {
 			later = append(later, k)
 		}
 	}
@@ -548,11 +549,11 @@ func trustTakesEffect(t project.Trust, trust bool) string {
 	}
 	// Every kind is a plural noun but the backlog profile, and "everything
 	// else" is singular.
-	plural := len(later) > 1 || (len(later) == 1 && later[0] != project.KindProfile)
+	plural := len(later) > 1 || (len(later) == 1 && later[0] != trust.KindProfile)
 	verb := map[[2]bool]string{
 		{true, true}: " load", {true, false}: " loads",
 		{false, true}: " stop loading", {false, false}: " stops loading",
-	}[[2]bool{trust, plural}]
+	}[[2]bool{granted, plural}]
 	return "this session reads the toolchain declaration again now, and a backlog run started now follows the answer; " + rest + verb + " from the next session."
 }
 
@@ -575,7 +576,7 @@ func chatTrust(db *storage.DB, resume string) chat.Trust {
 // text is not the checkout's to fill. Nothing for a checkout held or
 // untrusted, where nothing it declares loads anyway.
 // See docs/capabilities/approvals-and-safety.md#a-link-loads-only-into-what-trust-covers.
-func notLoaded(t project.Trust) (names, why []string, first []project.Refusal) {
+func notLoaded(t trust.Trust) (names, why []string, first []trust.Refusal) {
 	if !t.Allows() {
 		return nil, nil, nil
 	}
@@ -595,7 +596,7 @@ func notLoaded(t project.Trust) (names, why []string, first []project.Refusal) {
 
 // refusalFix is the doctor's remedy for one refusal, read off the sentence's
 // own ending so the two cannot name different causes.
-func refusalFix(r project.Refusal) string {
+func refusalFix(r trust.Refusal) string {
 	switch {
 	case strings.HasSuffix(r.Why, "is not a regular file"):
 		return "make " + r.Path + " a regular file"
@@ -636,14 +637,14 @@ func trustStartupNote() string {
 // one act that accepts the change. The model is told the same files and that
 // the decision is the person's (trustPromptBlock).
 // See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
-func heldNotice(t project.Trust) string {
+func heldNotice(t trust.Trust) string {
 	return heldWhy(t) + ", so nothing it declares loads until you accept the change"
 }
 
 // heldWhy is why a held checkout is held, in the person's words: the files
 // that moved, or — where the answer carried no digests to compare — that it
 // was recorded before changes were tracked.
-func heldWhy(t project.Trust) string {
+func heldWhy(t trust.Trust) string {
 	if t.Unrecorded {
 		return "your trust in this checkout was recorded before changes were tracked"
 	}
@@ -660,7 +661,7 @@ func heldWhy(t project.Trust) string {
 // withholding exists for. conversation is a session that runs no commands,
 // which is told nothing about checking its work with one.
 // See docs/capabilities/approvals-and-safety.md#the-model-is-told-what-was-held-back.
-func trustPromptBlock(t project.Trust, conversation bool) string {
+func trustPromptBlock(t trust.Trust, conversation bool) string {
 	// A refused kind is named with its first path and never a link's target:
 	// both are the checkout's own words, and the target is the one it chose.
 	withheld, refused := t.Withheld(), []string{}
@@ -699,7 +700,7 @@ func trustPromptBlock(t project.Trust, conversation bool) string {
 	b.WriteString("# Project trust\nThis checkout declares " + joinAnd(kindNames(withheld)) +
 		" that this session did not load, " + why + ". " +
 		"Where the project's instructions mention them, they describe things this session does not have: do not look for them or ask for them")
-	if !conversation && slices.Contains(withheld, project.KindGate) {
+	if !conversation && slices.Contains(withheld, trust.KindGate) {
 		b.WriteString("; check your work with ordinary commands instead, which are approved like any other")
 	}
 	b.WriteString(". Whether to trust the checkout is the user's decision, and they have already been told what was held back; do not ask them to trust it or suggest how.")
@@ -723,7 +724,7 @@ func probeTrust(context.Context, config.Config) doctor.Finding {
 // nothing are both fine and say so; a checkout waiting on the person is `⊘`
 // with what it is holding back, because withholding is a diagnostic and
 // never a fault — the session started, with less in it.
-func doctorTrust(t project.Trust, offer bool) doctor.Finding {
+func doctorTrust(t trust.Trust, offer bool) doctor.Finding {
 	names := t.WithheldNames()
 	refusedNames, refusedWhy, first := notLoaded(t)
 	switch {
@@ -777,7 +778,7 @@ func doctorTrust(t project.Trust, offer bool) doctor.Finding {
 		return doctor.Finding{Subject: "trusted", Detail: detail, Outcome: "ok"}
 	case len(names) == 0:
 		return doctor.Finding{
-			Subject: "declares nothing that runs", Detail: strings.Join(project.ResourceNames(), " · "),
+			Subject: "declares nothing that runs", Detail: strings.Join(trust.ResourceNames(), " · "),
 			Outcome: "empty", State: components.DoctorSkipped,
 		}
 	}
@@ -801,7 +802,7 @@ func doctorTrust(t project.Trust, offer bool) doctor.Finding {
 
 // trustApply is the doctor's offer taken: the answer recorded at the
 // digests the row was read at.
-func trustApply(project.Trust) func() ([]string, error) {
+func trustApply(trust.Trust) func() ([]string, error) {
 	return func() ([]string, error) {
 		db, err := openStore()
 		if err != nil {

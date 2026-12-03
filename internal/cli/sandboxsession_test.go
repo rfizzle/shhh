@@ -17,9 +17,9 @@ import (
 
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/process"
-	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/sandbox"
 	"github.com/rfizzle/shhh/internal/scope"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
@@ -77,7 +77,7 @@ var helperAnswers = "echo 'shhh-sandbox-exec " + sandbox.HelperVersion + "'"
 func sandboxTestSetup(t *testing.T) (config.Config, *scope.Scope, string) {
 	t.Helper()
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
-	withProjectTrust(t, project.Trust{Root: t.TempDir()})
+	withProjectTrust(t, trust.Trust{Root: t.TempDir()})
 	ws := t.TempDir()
 	sc, errs := scope.New(ws)
 	if len(errs) > 0 {

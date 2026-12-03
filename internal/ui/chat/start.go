@@ -25,6 +25,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/sidejobs"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/components"
 	"github.com/rfizzle/shhh/internal/ui/keys"
 )
@@ -466,11 +467,11 @@ func startNotes(info StartInfo) []components.StartNote {
 	// A withheld gate is not an absent one, and saying "not configured"
 	// about a checkout that configured one and was not trusted to run it
 	// would send the reader to write a file that is already there.
-	case info.Trust.refusal(project.KindGate) != "":
-		gate.Value, gate.Detail = "not loaded", info.Trust.refusal(project.KindGate)
-	case info.Trust.withholds(project.KindGate) && info.Trust.held():
+	case info.Trust.refusal(trust.KindGate) != "":
+		gate.Value, gate.Detail = "not loaded", info.Trust.refusal(trust.KindGate)
+	case info.Trust.withholds(trust.KindGate) && info.Trust.held():
 		gate.Value, gate.Detail = "held", "the checkout changed since you trusted it"
-	case info.Trust.withholds(project.KindGate):
+	case info.Trust.withholds(trust.KindGate):
 		gate.Value, gate.Detail = "withheld", "this checkout is not trusted to run its own checks"
 	case info.Gate.Err != "":
 		gate.Value, gate.Detail = "unreadable", info.Gate.Err

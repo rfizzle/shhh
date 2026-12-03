@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/rfizzle/shhh/internal/config"
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
@@ -27,8 +27,8 @@ func aCheckout(t *testing.T, text string) string {
 // trusting states this process's answer for one checkout.
 func trusting(t *testing.T, root string, granted bool) {
 	t.Helper()
-	withProjectTrust(t, project.Trust{
-		Root: root, Granted: granted, Present: []project.Kind{project.KindSettings},
+	withProjectTrust(t, trust.Trust{
+		Root: root, Granted: granted, Present: []trust.Kind{trust.KindSettings},
 	})
 }
 
@@ -67,7 +67,7 @@ func TestLoadLayeredConfig_AnUntrustedCheckoutsFileIsWithheld(t *testing.T) {
 	if cfg.Provider.Model != "gpt-4o" || proj.Loaded() {
 		t.Fatalf("an untrusted checkout's settings were read: %+v %+v", cfg.Provider, proj)
 	}
-	if names := projectTrust().WithheldNames(); len(names) != 1 || names[0] != string(project.KindSettings) {
+	if names := projectTrust().WithheldNames(); len(names) != 1 || names[0] != string(trust.KindSettings) {
 		t.Fatalf("the settings file is not among what the checkout withholds: %v", names)
 	}
 }

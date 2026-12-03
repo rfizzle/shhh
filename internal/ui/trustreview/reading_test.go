@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/keys"
 )
 
@@ -40,7 +41,7 @@ func texts(es []Entry) string {
 // is still digested; what each kind reads is the kinds package's table.
 func TestReading_ABrokenFileSaysWhyAndStillCounts(t *testing.T) {
 	root := seed(t, map[string]string{project.HooksFile: `{"hooks":`})
-	r := Build(root, project.ReadTrust(root, nil), nil)
+	r := Build(root, trust.ReadTrust(root, nil), nil)
 	f := file(t, r, project.HooksFile)
 	if !strings.HasPrefix(f.Problem, "will not parse: ") || len(f.Entries) != 0 {
 		t.Errorf("broken file: problem %q, entries %q", f.Problem, texts(f.Entries))
@@ -54,12 +55,12 @@ func TestReading_ABrokenFileSaysWhyAndStillCounts(t *testing.T) {
 // names, and within a kind the files and the entries that start a program.
 func TestReading_WhatRunsIsListedFirst(t *testing.T) {
 	root := seed(t, checkout)
-	r := Build(root, project.ReadTrust(root, nil), nil)
-	var kinds []project.Kind
+	r := Build(root, trust.ReadTrust(root, nil), nil)
+	var kinds []trust.Kind
 	for _, g := range r.Groups {
 		kinds = append(kinds, g.Kind)
 	}
-	want := slices.DeleteFunc(slices.Clone(Order), func(k project.Kind) bool { return k == project.KindProfile })
+	want := slices.DeleteFunc(slices.Clone(Order), func(k trust.Kind) bool { return k == trust.KindProfile })
 	if !slices.Equal(kinds, want) {
 		t.Errorf("kinds = %v, want %v", kinds, want)
 	}
@@ -73,7 +74,7 @@ func TestReading_WhatRunsIsListedFirst(t *testing.T) {
 // named and never shown, in the list and in the opened file.
 func TestReading_SecretsAreNamedNeverShown(t *testing.T) {
 	root := seed(t, checkout)
-	s := New(Build(root, project.ReadTrust(root, nil), nil))
+	s := New(Build(root, trust.ReadTrust(root, nil), nil))
 	var views []string
 	for i := range s.files {
 		s.focus, s.open = i, false
@@ -103,7 +104,7 @@ func TestReading_Marks(t *testing.T) {
 	if err := os.Remove(filepath.Join(root, ".shhh/prompts/standards.md")); err != nil {
 		t.Fatal(err)
 	}
-	tr := project.ReadTrust(root, trusted)
+	tr := trust.ReadTrust(root, trusted)
 	marks := func(r Reading) map[string]string {
 		out := map[string]string{}
 		for _, g := range r.Groups {
@@ -140,7 +141,7 @@ func TestReading_Marks(t *testing.T) {
 	}
 	// Untrusted, everything there is new: the checkout's eight, one skill
 	// added and one wording removed.
-	if got := marks(Build(root, project.ReadTrust(root, nil), before)); got[".shhh/quality.json"] != "new" || len(got) != 8 {
+	if got := marks(Build(root, trust.ReadTrust(root, nil), before)); got[".shhh/quality.json"] != "new" || len(got) != 8 {
 		t.Errorf("untrusted: %v", got)
 	}
 }
@@ -156,7 +157,7 @@ func TestReading_ALinkIsComparedByItsTarget(t *testing.T) {
 	trusted, before := accepted(t, root, map[string]string{".shhh/skills/a/SKILL.md": "---\ndescription: a\n---\n"})
 	before[".shhh/skills/b"] = Before{Digest: linkDigest("/etc")}
 	write(t, root, ".shhh/skills/a/SKILL.md", "---\ndescription: moved\n---\n")
-	r := Build(root, project.ReadTrust(root, trusted), before)
+	r := Build(root, trust.ReadTrust(root, trusted), before)
 	if r.Files() != 1 {
 		t.Errorf("an unchanged link is listed: %+v", r.Groups)
 	}
@@ -166,7 +167,7 @@ func TestReading_ALinkIsComparedByItsTarget(t *testing.T) {
 	if err := os.Symlink("/var", link); err != nil {
 		t.Fatal(err)
 	}
-	r = Build(root, project.ReadTrust(root, trusted), before)
+	r = Build(root, trust.ReadTrust(root, trusted), before)
 	if f := file(t, r, ".shhh/skills/b"); f.Mark != MarkChanged || r.Links[f.Rel] != "/var" {
 		t.Errorf("a re-pointed link: %+v", f)
 	}
@@ -188,7 +189,7 @@ func mapsEqual(a, b map[string]string) bool {
 // the same bytes, so an accept can be held to exactly what was shown.
 func TestReading_CarriesTheDigestOfWhatItShowed(t *testing.T) {
 	root := seed(t, checkout)
-	tr := project.ReadTrust(root, nil)
+	tr := trust.ReadTrust(root, nil)
 	r := Build(root, tr, nil)
 	for _, rel := range []string{project.HooksFile, ".mcp.json", ".shhh/quality.json", project.ConfigFile, project.ToolchainFile} {
 		if r.Shown[rel] == "" || r.Shown[rel] != tr.PathDigests[rel] {
@@ -218,7 +219,7 @@ func TestReading_ListsWhatTheFingerprintSaw(t *testing.T) {
 	if err := os.Symlink("/etc", filepath.Join(root, ".shhh/skills/link")); err != nil {
 		t.Fatal(err)
 	}
-	r := Build(root, project.ReadTrust(root, nil), nil)
+	r := Build(root, trust.ReadTrust(root, nil), nil)
 	var listed []string
 	for _, g := range r.Groups {
 		for _, f := range g.Files {
@@ -232,7 +233,7 @@ func TestReading_ListsWhatTheFingerprintSaw(t *testing.T) {
 		}
 		rel, _ := filepath.Rel(root, p)
 		rel = filepath.ToSlash(rel)
-		for _, name := range project.ResourceNames() {
+		for _, name := range trust.ResourceNames() {
 			if rel == name || strings.HasPrefix(rel, name+"/") {
 				covered = append(covered, rel)
 			}
@@ -247,7 +248,7 @@ func TestReading_ListsWhatTheFingerprintSaw(t *testing.T) {
 	if r.Links[".shhh/skills/link"] != "/etc" {
 		t.Errorf("the link is not listed as a link: %v", r.Links)
 	}
-	was, _ := project.Fingerprint(root)
+	was, _ := trust.Fingerprint(root)
 	for _, rel := range listed {
 		if rel == ".shhh/skills/link" {
 			continue
@@ -255,13 +256,13 @@ func TestReading_ListsWhatTheFingerprintSaw(t *testing.T) {
 		p := filepath.Join(root, filepath.FromSlash(rel))
 		old, _ := os.ReadFile(p)
 		write(t, root, rel, string(old)+" ")
-		if now, _ := project.Fingerprint(root); now == was {
+		if now, _ := trust.Fingerprint(root); now == was {
 			t.Errorf("the fingerprint did not see %s", rel)
 		}
 		write(t, root, rel, string(old))
 	}
 	write(t, root, "src/main.go", "package other\n")
-	if now, _ := project.Fingerprint(root); now != was {
+	if now, _ := trust.Fingerprint(root); now != was {
 		t.Errorf("a file the review does not list moved the fingerprint")
 	}
 }
@@ -274,10 +275,10 @@ func TestReading_Bounds(t *testing.T) {
 		files[fmt.Sprintf(".shhh/prompts/w%04d.md", i)] = "x"
 	}
 	root := seed(t, files)
-	r := Build(root, project.ReadTrust(root, nil), nil)
+	r := Build(root, trust.ReadTrust(root, nil), nil)
 	var prompts Group
 	for _, g := range r.Groups {
-		if g.Kind == project.KindPrompts {
+		if g.Kind == trust.KindPrompts {
 			prompts = g
 		}
 	}
@@ -294,7 +295,7 @@ func TestReading_Bounds(t *testing.T) {
 		files[fmt.Sprintf(".shhh/skills/s/f%02d.txt", i)] = strings.Repeat("x", maxRead)
 	}
 	wholeRoot := seed(t, files)
-	whole := Build(wholeRoot, project.ReadTrust(wholeRoot, nil), nil)
+	whole := Build(wholeRoot, trust.ReadTrust(wholeRoot, nil), nil)
 	if last := file(t, whole, fmt.Sprintf(".shhh/skills/s/f%02d.txt", maxReadTotal/maxRead)); !strings.HasPrefix(last.Problem, "not read: ") {
 		t.Errorf("the file past the total was read: %q", last.Problem)
 	}
@@ -310,7 +311,7 @@ func TestReading_Bounds(t *testing.T) {
 func TestReading_AnOpenedFileCountsWhatItDoesNotDraw(t *testing.T) {
 	body := strings.Repeat("abcdefg\n", maxShow/8) + strings.Repeat("z", 100)
 	root := seed(t, map[string]string{".shhh/prompts/big.md": body})
-	s := New(Build(root, project.ReadTrust(root, nil), nil))
+	s := New(Build(root, trust.ReadTrust(root, nil), nil))
 	s.Update(press(keys.Screen.Take))
 	if v := s.View(110); !strings.Contains(v, "… 100 more bytes past what the review shows") {
 		t.Errorf("the cut is not counted:\n%s", v[len(v)-400:])
@@ -328,11 +329,11 @@ func TestReading_TheWalkStopsAtTheFingerprintsBound(t *testing.T) {
 	trusted, before := accepted(t, root, files)
 	before[".shhh/skills/s/zz-kept.txt"] = Before{Digest: "d", Content: []byte("y")}
 	write(t, root, ".shhh/skills/s/f00000.txt", "moved")
-	r := Build(root, project.ReadTrust(root, trusted), before)
+	r := Build(root, trust.ReadTrust(root, trusted), before)
 	if r.Files() != 1 || file(t, r, ".shhh/skills/s/f00000.txt").Mark != MarkChanged {
 		t.Errorf("past the bound: %d files, %+v", r.Files(), r.Groups)
 	}
-	untrusted := Build(root, project.ReadTrust(root, nil), nil)
+	untrusted := Build(root, trust.ReadTrust(root, nil), nil)
 	if untrusted.Files() != maxWalk {
 		t.Errorf("untrusted lists %d, want the bound %d", untrusted.Files(), maxWalk)
 	}
@@ -357,7 +358,7 @@ func TestReading_AChangeOnlyInMarksIsNeverInvisible(t *testing.T) {
 	root := seed(t, files)
 	trusted, before := accepted(t, root, files)
 	write(t, root, ".shhh/prompts/p.md", now)
-	s := New(Build(root, project.ReadTrust(root, trusted), before))
+	s := New(Build(root, trust.ReadTrust(root, trusted), before))
 	s.open = true
 	v := s.View(110)
 	if !strings.Contains(v, "differs from its pair only in characters shown as marks") || strings.Contains(v, "the shown text is the same") {
@@ -379,7 +380,7 @@ func TestReading_AnUnreadableDirectoryIsNotARemoval(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
-	r := Build(root, project.ReadTrust(root, trusted), before)
+	r := Build(root, trust.ReadTrust(root, trusted), before)
 	f := file(t, r, ".shhh/skills/a")
 	if !strings.Contains(f.Problem, "cannot be read") || r.Files() != 1 {
 		t.Errorf("unreadable: %+v", r.Groups)
@@ -393,7 +394,7 @@ func TestReading_NestedSecretsAreNotShown(t *testing.T) {
 		project.ConfigFile: "servers = [{name = \"a\", token = \"tok-123\"}]\n",
 		".mcp.json":        `{"mcpServers": {"x": {"type": "http", "url": "https://me:pw-456@example.com/mcp"}}}`,
 	})
-	s := New(Build(root, project.ReadTrust(root, nil), nil))
+	s := New(Build(root, trust.ReadTrust(root, nil), nil))
 	var all string
 	for i := range s.files {
 		s.focus, s.open = i, true

@@ -40,6 +40,7 @@ import (
 	"github.com/rfizzle/shhh/internal/permission"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/todo/run"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // sessionPrompts are the wordings this session runs, as read. An empty field
@@ -345,7 +346,7 @@ func isPromptFile(path string) bool {
 // answer and report the other.
 func projectPrompts() string {
 	t := projectTrust()
-	if t.Root == "" || !t.Loads(project.KindPrompts) {
+	if t.Root == "" || !t.Loads(trust.KindPrompts) {
 		return ""
 	}
 	return filepath.Join(t.Root, filepath.FromSlash(project.PromptsDir))

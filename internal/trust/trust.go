@@ -1,4 +1,9 @@
-package project
+// Package trust holds what a checkout is allowed to make a session load: the
+// record of the person's answer, the digests of every file it covers, and the
+// held, accepted and refused states read from them. It owns the paths of the
+// files a checkout keeps under its shhh directory that the answer covers, so
+// the survey package can name them without this one importing it.
+package trust
 
 // What a checkout is allowed to make a session load. A clone arrives with
 // files that name skills to activate, personas to spawn, check commands to
@@ -59,6 +64,17 @@ const (
 	KindPrompts   Kind = "wordings"
 	KindProfile   Kind = "backlog profile"
 	KindToolchain Kind = "toolchain"
+)
+
+// The paths of the files a checkout keeps under its shhh directory that the
+// answer covers, relative to the checkout. The survey package names them
+// again as its own, under the same names.
+const (
+	ConfigFile     = ".shhh/config.toml"
+	HooksFile      = ".shhh/hooks.json"
+	PromptsDir     = ".shhh/prompts"
+	TodoProfileDir = ".shhh/todo/profile"
+	ToolchainFile  = ".shhh/toolchain.toml"
 )
 
 // resource is one kind and the paths, relative to the root, it is read from.

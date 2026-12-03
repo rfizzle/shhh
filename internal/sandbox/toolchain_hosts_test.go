@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // A checkout's toolchain declaration reads its hosts with a copy of this
@@ -31,7 +32,7 @@ func TestTheToolchainReadsHostsAsTheProxyDoes(t *testing.T) {
 		}
 		// The grammar is what is compared, so the bytes are accepted as the
 		// answer covering them would.
-		tc, _, declErr := project.LoadToolchainWith(project.Trust{Root: root, Granted: true},
+		tc, _, declErr := project.LoadToolchainWith(trust.Trust{Root: root, Granted: true},
 			func(string, string, []byte) bool { return true })
 		proxy, proxyErr := ParseHosts([]string{h})
 		if (declErr == nil) != (proxyErr == nil) {

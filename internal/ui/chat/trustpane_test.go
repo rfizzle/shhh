@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/golden"
 	"github.com/rfizzle/shhh/internal/ui/keys"
 	"github.com/rfizzle/shhh/internal/ui/trustreview"
@@ -32,7 +33,7 @@ func paneReading(t *testing.T) trustreview.Reading {
 			t.Fatal(err)
 		}
 	}
-	r := trustreview.Build(root, project.ReadTrust(root, nil), nil)
+	r := trustreview.Build(root, trust.ReadTrust(root, nil), nil)
 	r.Root = "~/src/webapp"
 	return r
 }

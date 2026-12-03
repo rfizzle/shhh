@@ -13,6 +13,7 @@ import (
 	"github.com/rfizzle/shhh/internal/permission"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/quality"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // writeFile puts body at rel under root, making the directories above it.
@@ -35,7 +36,7 @@ const trustedSuites = `{"suites":{"default":{"checks":[{"name":"t","exe":"./chec
 func readingAt(t *testing.T, root string) {
 	t.Helper()
 	back := projectTrust
-	projectTrust = func() project.Trust {
+	projectTrust = func() trust.Trust {
 		trustHeld.mu.Lock()
 		defer trustHeld.mu.Unlock()
 		if trustHeld.read == nil {
@@ -43,7 +44,7 @@ func readingAt(t *testing.T, root string) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			read := project.ReadTrust(root, db)
+			read := trust.ReadTrust(root, db)
 			_ = db.Close()
 			trustHeld.read = &read
 		}
@@ -196,7 +197,7 @@ func TestSlashTrustRecordsTheTreeAsItIsNow(t *testing.T) {
 		t.Fatal(err)
 	}
 	trustManager(db)(nil)
-	if tr := project.ReadTrust(root, db); !tr.Allows() {
+	if tr := trust.ReadTrust(root, db); !tr.Allows() {
 		t.Errorf("/trust recorded a tree other than the one standing: %v", tr.ChangedFiles)
 	}
 	_ = db.Close()

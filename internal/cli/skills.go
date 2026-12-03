@@ -15,7 +15,7 @@ import (
 	"github.com/rfizzle/agentcore/skill"
 	"github.com/rfizzle/shhh/internal/cli/report"
 	"github.com/rfizzle/shhh/internal/config"
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/spf13/cobra"
 )
 
@@ -31,7 +31,7 @@ import (
 // as though the repository had written nothing.
 func loadSkills() *skill.Catalog {
 	t := projectTrust()
-	return skill.Load(skillRoots(t.Root, config.SkillDirs(), t.Loads(project.KindSkills)), builtinSkillFS)
+	return skill.Load(skillRoots(t.Root, config.SkillDirs(), t.Loads(trust.KindSkills)), builtinSkillFS)
 }
 
 // heldSkills wraps the skill tool so a project skill is not activated once
@@ -58,7 +58,7 @@ func heldSkills(c *skill.Catalog, next func(context.Context, string, json.RawMes
 
 // skillsUnchanged is the question heldSkills asks, a variable so a test that
 // states an answer rather than recording one can state this half too.
-var skillsUnchanged = func(t project.Trust) bool { return t.KindUnchanged(project.KindSkills) }
+var skillsUnchanged = func(t trust.Trust) bool { return t.KindUnchanged(trust.KindSkills) }
 
 // skillsListing is the /skills answer and the `shhh skills` output: every
 // skill with its scope and where it was read from, then the diagnostics.

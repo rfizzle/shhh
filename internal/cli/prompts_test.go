@@ -11,6 +11,7 @@ import (
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/todo/run"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // writeWording puts one wording in the test's own directory and returns its
@@ -272,15 +273,15 @@ func TestLoadPrompts_ACheckoutsFileBeatsTheUserFile(t *testing.T) {
 // The wordings a checkout may hand a session are behind its trust answer,
 // the way every other file it declares is.
 func TestProjectPrompts_IsBehindTrust(t *testing.T) {
-	withProjectTrust(t, project.Trust{Root: "/repo"})
+	withProjectTrust(t, trust.Trust{Root: "/repo"})
 	if got := projectPrompts(); got != "" {
 		t.Fatalf("an untrusted checkout must hand over no wordings, got %q", got)
 	}
-	withProjectTrust(t, project.Trust{Root: "/repo", Granted: true})
+	withProjectTrust(t, trust.Trust{Root: "/repo", Granted: true})
 	if got := projectPrompts(); got != filepath.Join("/repo", filepath.FromSlash(project.PromptsDir)) {
 		t.Fatalf("a trusted checkout's wordings = %q", got)
 	}
-	withProjectTrust(t, project.Trust{Granted: true})
+	withProjectTrust(t, trust.Trust{Granted: true})
 	if got := projectPrompts(); got != "" {
 		t.Fatalf("no checkout is no directory to read, got %q", got)
 	}

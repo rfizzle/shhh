@@ -11,6 +11,7 @@ import (
 
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/storage"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/trustreview"
 )
 
@@ -32,7 +33,7 @@ func anUntrustedReading(t *testing.T) (string, trustreview.Reading) {
 	root := t.TempDir()
 	write(t, root, project.HooksFile, `{}`)
 	write(t, root, ".shhh/skills/a/SKILL.md", "---\nname: a\ndescription: d\n---\nbody\n")
-	return root, trustreview.Build(root, project.ReadTrust(root, nil), nil)
+	return root, trustreview.Build(root, trust.ReadTrust(root, nil), nil)
 }
 
 // An accept passes only where the tree reads as the review read it, every
@@ -63,7 +64,7 @@ func TestVerifyHoldsTheAcceptToWhatWasShown(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			root, r := anUntrustedReading(t)
 			tc.edit(t, root, &r)
-			if err := Verify(r, project.ReadTrust(root, nil)); !errors.Is(err, tc.want) {
+			if err := Verify(r, trust.ReadTrust(root, nil)); !errors.Is(err, tc.want) {
 				t.Errorf("Verify = %v, want %v", err, tc.want)
 			}
 		})
@@ -76,12 +77,12 @@ func TestVerifyHoldsALinkToItsTarget(t *testing.T) {
 	if err := os.Symlink("elsewhere", filepath.Join(root, ".mcp.json")); err != nil {
 		t.Skip(err)
 	}
-	r := trustreview.Build(root, project.ReadTrust(root, nil), nil)
-	if err := Verify(r, project.ReadTrust(root, nil)); err != nil {
+	r := trustreview.Build(root, trust.ReadTrust(root, nil), nil)
+	if err := Verify(r, trust.ReadTrust(root, nil)); err != nil {
 		t.Fatalf("an unchanged link refused: %v", err)
 	}
 	r.Links[".mcp.json"] = "somewhere"
-	if err := Verify(r, project.ReadTrust(root, nil)); !errors.Is(err, ErrMoved) {
+	if err := Verify(r, trust.ReadTrust(root, nil)); !errors.Is(err, ErrMoved) {
 		t.Errorf("a link that moved = %v", err)
 	}
 }
@@ -132,16 +133,16 @@ func TestTheRefusalsAndTheCountsSayWhatHappened(t *testing.T) {
 }
 
 func TestWaiting(t *testing.T) {
-	present := []project.Kind{project.KindHooks}
+	present := []trust.Kind{trust.KindHooks}
 	for _, tc := range []struct {
-		t    project.Trust
+		t    trust.Trust
 		want bool
 	}{
-		{project.Trust{Root: "/r", Present: present}, true},
-		{project.Trust{Root: "/r", Granted: true, Present: present, Changed: present}, true},
-		{project.Trust{Root: "/r", Granted: true, Present: present}, false},
-		{project.Trust{Root: "/r"}, false},
-		{project.Trust{Present: present}, false},
+		{trust.Trust{Root: "/r", Present: present}, true},
+		{trust.Trust{Root: "/r", Granted: true, Present: present, Changed: present}, true},
+		{trust.Trust{Root: "/r", Granted: true, Present: present}, false},
+		{trust.Trust{Root: "/r"}, false},
+		{trust.Trust{Present: present}, false},
 	} {
 		if got := Waiting(tc.t); got != tc.want {
 			t.Errorf("Waiting(%+v) = %v", tc.t, got)

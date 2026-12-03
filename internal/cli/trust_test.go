@@ -14,8 +14,8 @@ import (
 	"github.com/rfizzle/shhh/internal/cli/report"
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/evidence"
-	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/storage"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
@@ -30,25 +30,25 @@ func (s trustStore) ProjectTrusted(root string) (map[string]string, bool) {
 // trustedAsItStands is the checkout under root trusted at its files as they
 // are now, the reading a session would take of a checkout the person had
 // just trusted.
-func trustedAsItStands(root string) project.Trust {
-	return project.ReadTrust(root, trustStore{root: project.ReadTrust(root, nil).DigestNames()})
+func trustedAsItStands(root string) trust.Trust {
+	return trust.ReadTrust(root, trustStore{root: trust.ReadTrust(root, nil).DigestNames()})
 }
 
 // withProjectTrust states this process's answer for the length of one test,
 // so a case can be about what the answer does rather than about writing a
 // checkout and a store to imply one.
-func withProjectTrust(t *testing.T, answer project.Trust) {
+func withProjectTrust(t *testing.T, answer trust.Trust) {
 	t.Helper()
 	back := projectTrust
-	projectTrust = func() project.Trust { return answer }
+	projectTrust = func() trust.Trust { return answer }
 	t.Cleanup(func() { projectTrust = back })
 	// A stated answer with no reading behind it covers whatever the files
 	// say when they are read: the test is about what the answer does, not
 	// about the digests a recorded one would carry.
 	if answer.Allows() && answer.PathDigests == nil {
 		backAccepts, backSkills := coveredAccepts, skillsUnchanged
-		coveredAccepts = func(project.Trust, string, string, []byte) bool { return true }
-		skillsUnchanged = func(project.Trust) bool { return true }
+		coveredAccepts = func(trust.Trust, string, string, []byte) bool { return true }
+		skillsUnchanged = func(trust.Trust) bool { return true }
 		t.Cleanup(func() { coveredAccepts, skillsUnchanged = backAccepts, backSkills })
 	}
 }
@@ -64,11 +64,11 @@ func TestQualityGateIsWithheldUntilTheCheckoutIsTrusted(t *testing.T) {
 	}
 	red := evidence.NewReducer(store)
 
-	withProjectTrust(t, project.Trust{Root: "/repo", Present: []project.Kind{project.KindGate}})
+	withProjectTrust(t, trust.Trust{Root: "/repo", Present: []trust.Kind{trust.KindGate}})
 	if gate := openQualityGate(config.Config{}, red, nil, false); gate != nil {
 		t.Fatal("an untrusted checkout's suites are loaded")
 	}
-	withProjectTrust(t, project.Trust{Root: "/repo", Granted: true})
+	withProjectTrust(t, trust.Trust{Root: "/repo", Granted: true})
 	if gate := openQualityGate(config.Config{}, red, nil, false); gate == nil {
 		t.Fatal("a trusted checkout has its gate")
 	}
@@ -107,13 +107,13 @@ func TestSetProjectTrustRecordsAndWithdrawsTheAnswer(t *testing.T) {
 	}
 	defer func() { _ = db.Close() }()
 
-	answer := project.Trust{Root: "/repo", Fingerprint: "fp1", Present: []project.Kind{project.KindSkills, project.KindGate},
-		Digests: map[project.Kind]string{project.KindGate: "d1"}}
+	answer := trust.Trust{Root: "/repo", Fingerprint: "fp1", Present: []trust.Kind{trust.KindSkills, trust.KindGate},
+		Digests: map[trust.Kind]string{trust.KindGate: "d1"}}
 	trusted, err := setProjectTrust(db, answer, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if kinds, ok := db.ProjectTrusted("/repo"); !ok || kinds[string(project.KindGate)] != "d1" {
+	if kinds, ok := db.ProjectTrusted("/repo"); !ok || kinds[string(trust.KindGate)] != "d1" {
 		t.Fatalf("recorded = %v %v", kinds, ok)
 	}
 	untrusted, err := setProjectTrust(db, answer, false)
@@ -171,8 +171,8 @@ func TestTrustReplyNamesWhatIsReadNowAndWhatWaits(t *testing.T) {
 	defer func() { _ = db.Close() }()
 	t.Cleanup(forgetProjectTrust)
 
-	answer := project.Trust{Root: "/repo", Fingerprint: "fp1",
-		Present: []project.Kind{project.KindSkills, project.KindGate, project.KindServers, project.KindToolchain}}
+	answer := trust.Trust{Root: "/repo", Fingerprint: "fp1",
+		Present: []trust.Kind{trust.KindSkills, trust.KindGate, trust.KindServers, trust.KindToolchain}}
 	withProjectTrust(t, answer)
 	manage := trustManager(db)
 
@@ -186,7 +186,7 @@ func TestTrustReplyNamesWhatIsReadNowAndWhatWaits(t *testing.T) {
 	}
 
 	// A checkout declaring only its toolchain still names both halves.
-	withProjectTrust(t, project.Trust{Root: "/repo", Present: []project.Kind{project.KindToolchain}})
+	withProjectTrust(t, trust.Trust{Root: "/repo", Present: []trust.Kind{trust.KindToolchain}})
 	if got := manage(nil); !strings.HasSuffix(got, "a backlog run started now follows the answer; "+
 		"everything else it declares loads from the next session.") {
 		t.Errorf("/trust over a toolchain alone said %q", got)
@@ -204,7 +204,7 @@ func TestRecordingTrustDropsTheHeldReading(t *testing.T) {
 	}
 	defer func() { _ = db.Close() }()
 
-	answer := project.Trust{Root: "/repo", Fingerprint: "fp1", Present: []project.Kind{project.KindSkills}}
+	answer := trust.Trust{Root: "/repo", Fingerprint: "fp1", Present: []trust.Kind{trust.KindSkills}}
 	hold := func() {
 		t.Helper()
 		trustHeld.mu.Lock()
@@ -247,7 +247,7 @@ func TestRecordingTrustDropsTheHeldReading(t *testing.T) {
 // Withholding is a diagnostic. The doctor's row is a skip with the list on
 // it, never a failure, because the session started — with less in it.
 func TestDoctorTrustReadsAsADiagnostic(t *testing.T) {
-	held := project.Trust{Root: "/repo", Present: []project.Kind{project.KindSkills, project.KindAgents}}
+	held := trust.Trust{Root: "/repo", Present: []trust.Kind{trust.KindSkills, trust.KindAgents}}
 	f := doctorTrust(held, true)
 	if f.State != components.DoctorSkipped {
 		t.Fatalf("withholding read as %v rather than a diagnostic", f.State)
@@ -262,20 +262,20 @@ func TestDoctorTrustReadsAsADiagnostic(t *testing.T) {
 	// An edited checkout is held: the row names the file that moved, says
 	// nothing loads, and offers the one answer that accepts it.
 	edited := held
-	edited.Granted, edited.Changed, edited.ChangedFiles = true, []project.Kind{project.KindSkills}, []string{".agents/skills"}
+	edited.Granted, edited.Changed, edited.ChangedFiles = true, []trust.Kind{trust.KindSkills}, []string{".agents/skills"}
 	if f := doctorTrust(edited, true); f.Outcome != "changed" || f.State != components.DoctorSkipped ||
 		f.Apply == nil || !strings.Contains(f.Consequence, ".agents/skills") || !strings.Contains(f.Consequence, "nothing it declares loads") {
 		t.Errorf("an edited checkout reads as %+v", f)
 	}
-	if f := doctorTrust(project.Trust{Root: "/repo", Granted: true}, true); f.Outcome != "ok" {
+	if f := doctorTrust(trust.Trust{Root: "/repo", Granted: true}, true); f.Outcome != "ok" {
 		t.Errorf("a trusted checkout reads as %q", f.Outcome)
 	}
 	// A repository that declares nothing has nothing to withhold, and a
 	// warning on every empty checkout is a warning nobody reads.
-	if f := doctorTrust(project.Trust{Root: "/repo"}, true); f.Action != "" {
+	if f := doctorTrust(trust.Trust{Root: "/repo"}, true); f.Action != "" {
 		t.Errorf("an empty checkout was offered trust: %+v", f)
 	}
-	if f := doctorTrust(project.Trust{}, true); f.Outcome != "empty" {
+	if f := doctorTrust(trust.Trust{}, true); f.Outcome != "empty" {
 		t.Errorf("outside a project = %+v", f)
 	}
 }
@@ -283,12 +283,12 @@ func TestDoctorTrustReadsAsADiagnostic(t *testing.T) {
 // The session says once, before it starts, what the checkout was holding
 // back — the headless run has no screen to read it off later.
 func TestTrustStartupNoteNamesWhatIsMissing(t *testing.T) {
-	withProjectTrust(t, project.Trust{Root: "/repo", Present: []project.Kind{project.KindServers}})
+	withProjectTrust(t, trust.Trust{Root: "/repo", Present: []trust.Kind{trust.KindServers}})
 	note := trustStartupNote()
 	if !strings.Contains(note, "MCP servers") || !strings.Contains(note, "`shhh trust`") {
 		t.Errorf("note = %q", note)
 	}
-	withProjectTrust(t, project.Trust{Root: "/repo", Granted: true, Present: []project.Kind{project.KindServers}})
+	withProjectTrust(t, trust.Trust{Root: "/repo", Granted: true, Present: []trust.Kind{trust.KindServers}})
 	if note := trustStartupNote(); note != "" {
 		t.Errorf("a trusted checkout still complained: %q", note)
 	}
@@ -296,13 +296,13 @@ func TestTrustStartupNoteNamesWhatIsMissing(t *testing.T) {
 
 // readTrustAt is what a session's first ask would read in the checkout at
 // root, held the way that ask holds it, without changing directory.
-func readTrustAt(t *testing.T, root string) project.Trust {
+func readTrustAt(t *testing.T, root string) trust.Trust {
 	t.Helper()
 	db, err := openStore()
 	if err != nil {
 		t.Fatal(err)
 	}
-	read := project.ReadTrust(root, db)
+	read := trust.ReadTrust(root, db)
 	_ = db.Close()
 	trustHeld.mu.Lock()
 	trustHeld.read = &read
@@ -348,7 +348,7 @@ func TestAnEditedCheckoutIsHeldUntilTheChangeIsAccepted(t *testing.T) {
 		t.Errorf("the first session after the edit said %q", note)
 	}
 	if chat := chatTrust(nil, ""); !slices.Equal(chat.Changed, []string{".shhh/quality.json"}) ||
-		!slices.Equal(chat.Withheld, []string{string(project.KindGate)}) || chat.Granted {
+		!slices.Equal(chat.Withheld, []string{string(trust.KindGate)}) || chat.Granted {
 		t.Errorf("the start screen was handed %+v", chat)
 	}
 	restampProjectTrust()
@@ -389,7 +389,7 @@ func TestAnEditedCheckoutIsHeldUntilTheChangeIsAccepted(t *testing.T) {
 	if openQualityGate(config.Config{}, nil, nil, false) != nil {
 		t.Error("`shhh trust off` left the gate registered")
 	}
-	if _, ok := first.Digests[project.KindGate]; !ok {
+	if _, ok := first.Digests[trust.KindGate]; !ok {
 		t.Error("the reading carried no digest for the kind it named")
 	}
 }
@@ -496,14 +496,14 @@ func TestTrustCommandTakesOffAndNothingElse(t *testing.T) {
 // The doctor's trust row in each standing it can report: trusted, trusted and
 // held because its files changed since, and not answered for.
 func TestDoctorTrustRowGolden(t *testing.T) {
-	present := []project.Kind{project.KindSkills, project.KindGate}
+	present := []trust.Kind{trust.KindSkills, trust.KindGate}
 	checks := []components.DoctorCheck{
-		doctor.Check("trust", doctorTrust(project.Trust{Root: "/repo", Granted: true, Present: present}, true), 0),
-		doctor.Check("trust", doctorTrust(project.Trust{Root: "/repo", Granted: true, Present: present,
-			Changed: []project.Kind{project.KindGate}, ChangedFiles: []string{".shhh/quality.json"}}, true), 0),
-		doctor.Check("trust", doctorTrust(project.Trust{Root: "/repo", Present: present}, true), 0),
-		doctor.Check("trust", doctorTrust(project.Trust{Root: "/repo", Granted: true, Present: present,
-			Refusals: []project.Refusal{{Kind: project.KindSkills, Path: ".shhh/skills/x",
+		doctor.Check("trust", doctorTrust(trust.Trust{Root: "/repo", Granted: true, Present: present}, true), 0),
+		doctor.Check("trust", doctorTrust(trust.Trust{Root: "/repo", Granted: true, Present: present,
+			Changed: []trust.Kind{trust.KindGate}, ChangedFiles: []string{".shhh/quality.json"}}, true), 0),
+		doctor.Check("trust", doctorTrust(trust.Trust{Root: "/repo", Present: present}, true), 0),
+		doctor.Check("trust", doctorTrust(trust.Trust{Root: "/repo", Granted: true, Present: present,
+			Refusals: []trust.Refusal{{Kind: trust.KindSkills, Path: ".shhh/skills/x",
 				Why: ".shhh/skills/x is a link to /etc, outside what trust covers"}}}, true), 0),
 	}
 	assertReportGolden(t, "doctor.trust", doctor.ReportOf("shhh doctor", "check", "checks", checks).Render(80))
@@ -514,7 +514,7 @@ func TestDoctorTrustRowGolden(t *testing.T) {
 // for — and it is told not to press for trust, which is the person's answer.
 // See docs/capabilities/approvals-and-safety.md#the-model-is-told-what-was-held-back.
 func TestTrustPromptBlockNamesWhatWasHeldBackAndNotHowToUndoIt(t *testing.T) {
-	held := project.Trust{Root: "/checkout", Present: []project.Kind{project.KindSkills, project.KindGate}}
+	held := trust.Trust{Root: "/checkout", Present: []trust.Kind{trust.KindSkills, trust.KindGate}}
 	block := trustPromptBlock(held, false)
 	for _, want := range []string{"# Project trust", "skills and quality suites", "ordinary commands", "do not ask them to trust it"} {
 		if !strings.Contains(block, want) {
@@ -527,13 +527,13 @@ func TestTrustPromptBlockNamesWhatWasHeldBackAndNotHowToUndoIt(t *testing.T) {
 	if got := trustPromptBlock(held, true); strings.Contains(got, "ordinary commands") {
 		t.Errorf("a conversation runs no commands and is not told to check with one:\n%s", got)
 	}
-	if got := trustPromptBlock(project.Trust{Root: "/checkout", Granted: true, Present: held.Present}, false); got != "" {
+	if got := trustPromptBlock(trust.Trust{Root: "/checkout", Granted: true, Present: held.Present}, false); got != "" {
 		t.Errorf("a trusted checkout withholds nothing and says nothing, got:\n%s", got)
 	}
 	// A held checkout is told why in its own words — the files that moved —
 	// and still not how to accept them.
-	moved := project.Trust{Root: "/checkout", Granted: true, Present: held.Present,
-		Changed: []project.Kind{project.KindHooks}, ChangedFiles: []string{".shhh/hooks.json"}}
+	moved := trust.Trust{Root: "/checkout", Granted: true, Present: held.Present,
+		Changed: []trust.Kind{trust.KindHooks}, ChangedFiles: []string{".shhh/hooks.json"}}
 	got := trustPromptBlock(moved, false)
 	for _, want := range []string{".shhh/hooks.json changed since the user trusted the checkout", "user's decision"} {
 		if !strings.Contains(got, want) {
@@ -545,8 +545,8 @@ func TestTrustPromptBlockNamesWhatWasHeldBackAndNotHowToUndoIt(t *testing.T) {
 	}
 	// A change that removed the only declared file leaves nothing to
 	// withhold, and the model is still told the change waits on the user.
-	removed := project.Trust{Root: "/checkout", Granted: true,
-		Changed: []project.Kind{project.KindHooks}, ChangedFiles: []string{".shhh/hooks.json"}}
+	removed := trust.Trust{Root: "/checkout", Granted: true,
+		Changed: []trust.Kind{trust.KindHooks}, ChangedFiles: []string{".shhh/hooks.json"}}
 	if got := trustPromptBlock(removed, false); !strings.Contains(got, ".shhh/hooks.json changed since the user trusted the checkout") ||
 		strings.Contains(got, "/trust") {
 		t.Errorf("a held checkout with nothing left told the model:\n%s", got)

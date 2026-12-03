@@ -38,6 +38,7 @@ import (
 	"github.com/rfizzle/shhh/internal/structural"
 	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/tools"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 	"github.com/rfizzle/shhh/internal/web"
 	"github.com/spf13/cobra"
@@ -341,11 +342,11 @@ func TestTheSessionsGateIsTheOneAChildIsOffered(t *testing.T) {
 	}
 	for _, tc := range []struct {
 		name    string
-		trust   project.Trust
+		trust   trust.Trust
 		offered bool
 	}{
-		{"untrusted", project.Trust{Root: "/repo", Present: []project.Kind{project.KindGate}}, false},
-		{"trusted", project.Trust{Root: "/repo", Granted: true}, true},
+		{"untrusted", trust.Trust{Root: "/repo", Present: []trust.Kind{trust.KindGate}}, false},
+		{"trusted", trust.Trust{Root: "/repo", Granted: true}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			withProjectTrust(t, tc.trust)

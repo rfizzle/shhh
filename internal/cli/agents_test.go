@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // agentsProject is a repository carrying one profile of its own.
@@ -28,7 +28,7 @@ func TestAgentsListingMarksAnOlderProfile(t *testing.T) {
 	root := agentsProject(t)
 	must(t, os.WriteFile(filepath.Join(root, ".shhh", "agents", "critic.toml"),
 		[]byte("description = \"reads a diff and argues\"\nprompt = \"You are a critic. Argue.\"\n"), 0o644))
-	withProjectTrust(t, project.Trust{Root: root, Granted: true, Present: []project.Kind{project.KindAgents}})
+	withProjectTrust(t, trust.Trust{Root: root, Granted: true, Present: []trust.Kind{trust.KindAgents}})
 	r, err := agentsListing(root)
 	if err != nil {
 		t.Fatal(err)
@@ -48,7 +48,7 @@ func TestAgentsListingMarksAnOlderProfile(t *testing.T) {
 // each row naming where it came from.
 func TestAgentsListsTheProjectProfileBesideTheBuiltIns(t *testing.T) {
 	root := agentsProject(t)
-	withProjectTrust(t, project.Trust{Root: root, Granted: true, Present: []project.Kind{project.KindAgents}})
+	withProjectTrust(t, trust.Trust{Root: root, Granted: true, Present: []trust.Kind{trust.KindAgents}})
 
 	r, err := agentsListing(root)
 	if err != nil {
@@ -85,7 +85,7 @@ func TestAgentsListsTheProjectProfileBesideTheBuiltIns(t *testing.T) {
 // listing says so rather than looking as though the repository wrote none.
 func TestAgentsWithholdsAnUntrustedProjectProfile(t *testing.T) {
 	root := agentsProject(t)
-	withProjectTrust(t, project.Trust{Root: root, Present: []project.Kind{project.KindAgents}})
+	withProjectTrust(t, trust.Trust{Root: root, Present: []trust.Kind{trust.KindAgents}})
 
 	r, err := agentsListing(root)
 	if err != nil {

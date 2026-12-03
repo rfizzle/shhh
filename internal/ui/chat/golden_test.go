@@ -51,6 +51,7 @@ import (
 	"github.com/rfizzle/shhh/internal/todo"
 	"github.com/rfizzle/shhh/internal/todo/run"
 	"github.com/rfizzle/shhh/internal/tools"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/components"
 	"github.com/rfizzle/shhh/internal/ui/golden"
 	"github.com/rfizzle/shhh/internal/ui/keys"
@@ -1531,7 +1532,7 @@ func TestGolden_StartScreen(t *testing.T) {
 					Changed: []string{".shhh/quality.json"}}
 			})},
 			{Label: "trusted · one kind not loaded", View: build(func(i *StartInfo) {
-				i.Trust = Trust{Granted: true, Refusals: []project.Refusal{{Kind: project.KindSkills, Path: ".shhh/skills/x",
+				i.Trust = Trust{Granted: true, Refusals: []trust.Refusal{{Kind: trust.KindSkills, Path: ".shhh/skills/x",
 					Why: ".shhh/skills/x is a link to /etc, outside what trust covers"}}}
 			})},
 			{Label: "the checkout brought its own settings and its own wordings", View: build(func(i *StartInfo) {

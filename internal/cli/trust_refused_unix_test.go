@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // A checkout can hold thousands of refused paths, each named by the checkout:
@@ -24,7 +24,7 @@ func TestManyRefusalsStayBounded(t *testing.T) {
 		must(t, os.Symlink(fmt.Sprintf("../gone-%04d-%s", i, strings.Repeat("x", 100)), filepath.Join(dir, fmt.Sprintf("l%04d", i))))
 	}
 	must(t, os.Symlink("../nowhere", filepath.Join(root, ".shhh", "agents", "a.toml")))
-	tr := project.ReadTrust(root, nil)
+	tr := trust.ReadTrust(root, nil)
 	tr.Root, tr.Granted = root, true
 	if len(tr.Refusals) != 3001 {
 		t.Fatalf("refusals = %d", len(tr.Refusals))

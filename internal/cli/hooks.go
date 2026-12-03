@@ -33,6 +33,7 @@ import (
 	"github.com/rfizzle/shhh/internal/shell"
 	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/tools"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 )
 
@@ -48,7 +49,7 @@ func hookSet(cfg config.Config) *hook.Set {
 	projectFile := ""
 	// The root and the answer about it come from the same reading, so a
 	// session cannot load a checkout's hooks under one and report the other.
-	if t := projectTrust(); t.Root != "" && t.Loads(project.KindHooks) {
+	if t := projectTrust(); t.Root != "" && t.Loads(trust.KindHooks) {
 		projectFile = filepath.Join(t.Root, filepath.FromSlash(project.HooksFile))
 	}
 	set := hook.Load(cfg.Hooks.Entries, config.WritePath(), projectFile)

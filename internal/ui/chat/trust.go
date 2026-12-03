@@ -16,7 +16,7 @@ import (
 	"strings"
 
 	"github.com/rfizzle/shhh/internal/permission"
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
@@ -48,7 +48,7 @@ type Trust struct {
 	// past the walk's bound — each keeping its kind from loading. Trusting
 	// again does not lift one; fixing the path does.
 	// See docs/capabilities/approvals-and-safety.md#a-link-loads-only-into-what-trust-covers.
-	Refusals []project.Refusal
+	Refusals []trust.Refusal
 	// Review is what the trust review at this session's start ended in, where
 	// it ended without loading anything for a reason the person has to hear:
 	// the line said before the session is under its screen.
@@ -96,7 +96,7 @@ func (t Trust) withholding() bool { return len(t.Withheld) > 0 }
 func (t Trust) held() bool { return len(t.Changed) > 0 }
 
 // withholds reports whether one kind of resource is in the withheld list.
-func (t Trust) withholds(kind project.Kind) bool {
+func (t Trust) withholds(kind trust.Kind) bool {
 	for _, name := range t.Withheld {
 		if name == string(kind) {
 			return true
@@ -106,7 +106,7 @@ func (t Trust) withholds(kind project.Kind) bool {
 }
 
 // refusal is the first sentence refusing kind, and "" where it loads.
-func (t Trust) refusal(kind project.Kind) string {
+func (t Trust) refusal(kind trust.Kind) string {
 	for _, r := range t.Refusals {
 		if r.Kind == kind {
 			return r.Why
@@ -119,7 +119,7 @@ func (t Trust) refusal(kind project.Kind) string {
 // in the order they were met, one sentence each, and how many more the
 // checkout named: it can name thousands, and the screen is not its to fill.
 func (t Trust) notLoaded() (names, why []string, more int) {
-	first, more := project.Trust{Refusals: t.Refusals}.FirstRefusals()
+	first, more := trust.Trust{Refusals: t.Refusals}.FirstRefusals()
 	for _, r := range first {
 		name := string(r.Kind)
 		if name == "" {
@@ -203,7 +203,7 @@ func (m Model) trustGated(req *approvalRequest) string {
 // trustGatedNote is that row for a write of one kind whose yes accepts
 // nothing: a child's, a directory's file, an edit across files, or a
 // checkout nobody trusted.
-func trustGatedNote(kind project.Kind) string {
+func trustGatedNote(kind trust.Kind) string {
 	return "writes this checkout's " + string(kind) + " · next session waits for /trust"
 }
 

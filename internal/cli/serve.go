@@ -44,7 +44,6 @@ import (
 	"github.com/rfizzle/shhh/internal/nudge"
 	"github.com/rfizzle/shhh/internal/observe"
 	"github.com/rfizzle/shhh/internal/permission"
-	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/prompt"
 	"github.com/rfizzle/shhh/internal/resolve"
 	"github.com/rfizzle/shhh/internal/rpc"
@@ -54,6 +53,7 @@ import (
 	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/tools"
 	"github.com/rfizzle/shhh/internal/tree"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 	"github.com/spf13/cobra"
 )
@@ -327,7 +327,7 @@ type serveLoop struct {
 // session holds, not one its hooks, servers, profiles, skills and wordings
 // load under an older answer.
 // See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
-func serveSessionTrust() project.Trust {
+func serveSessionTrust() trust.Trust {
 	forgetProjectTrust()
 	return projectTrust()
 }

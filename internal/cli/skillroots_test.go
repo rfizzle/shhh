@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/rfizzle/agentcore/skill"
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // The project's skill roots are the trust root's three directories, and
@@ -56,11 +56,11 @@ func TestASubDirectorysSkillsDoNotLoad(t *testing.T) {
 	workingDir = func() string { return pkg }
 	read := readProjectTrust()
 	read.Granted = true
-	projectTrust = func() project.Trust { return read }
+	projectTrust = func() trust.Trust { return read }
 
-	want := project.Refusal{Path: "pkg/.agents/skills",
+	want := trust.Refusal{Path: "pkg/.agents/skills",
 		Why: "pkg/.agents/skills is below the checkout root, which trust does not cover"}
-	if !slices.Contains(read.Refusals, want) || !read.Loads(project.KindSkills) || len(read.Refused()) != 0 {
+	if !slices.Contains(read.Refusals, want) || !read.Loads(trust.KindSkills) || len(read.Refused()) != 0 {
 		t.Errorf("refusals = %+v", read.Refusals)
 	}
 	cat := loadSkills()

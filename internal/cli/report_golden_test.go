@@ -27,6 +27,7 @@ import (
 	"github.com/rfizzle/shhh/internal/memory"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/storage"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/components"
 	"github.com/rfizzle/shhh/internal/ui/keys"
 )
@@ -79,7 +80,7 @@ func TestReportGoldens(t *testing.T) {
 	// The checkout's confirmation says whether its files are read, which is
 	// this process's trust answer: stated, so the fixture does not depend on
 	// the store of the machine it runs on.
-	withProjectTrust(t, project.Trust{})
+	withProjectTrust(t, trust.Trust{})
 	for _, c := range []struct {
 		name string
 		body string

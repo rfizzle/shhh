@@ -10,6 +10,7 @@ import (
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/todo/run"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // aProfileDir writes a profile directory holding a shortest-possible profile
@@ -105,12 +106,12 @@ func TestBacklogProfile_AnUntrustedCheckoutsProfileIsWithheld(t *testing.T) {
 	pointConfigAt(t, "")
 	root := t.TempDir()
 	aProfileDir(t, filepath.Join(root, filepath.FromSlash(project.TodoProfileDir)), "reading-theirs", "reading")
-	withProjectTrust(t, project.Trust{Root: root, Present: []project.Kind{project.KindProfile}})
+	withProjectTrust(t, trust.Trust{Root: root, Present: []trust.Kind{trust.KindProfile}})
 
 	if got := backlogProfileFor(config.Config{}); got.name() != "code" {
 		t.Fatalf("an untrusted checkout's profile was read: %+v %v", got.words, got.err)
 	}
-	if note := trustStartupNote(); !strings.Contains(note, string(project.KindProfile)) {
+	if note := trustStartupNote(); !strings.Contains(note, string(trust.KindProfile)) {
 		t.Fatalf("the withheld list does not name the profile: %q", note)
 	}
 }

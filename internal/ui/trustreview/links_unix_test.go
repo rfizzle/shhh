@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // A link the loaders follow says where it lands and that trust digests the
@@ -38,7 +38,7 @@ func TestReading_ALinkSaysWhatNowHappens(t *testing.T) {
 			if err := os.Symlink(c.target(root), filepath.Join(root, ".shhh/skills/z")); err != nil {
 				t.Fatal(err)
 			}
-			r := Build(root, project.ReadTrust(root, nil), nil)
+			r := Build(root, trust.ReadTrust(root, nil), nil)
 			f := file(t, r, ".shhh/skills/z")
 			if (f.Refused == "") != c.loads {
 				t.Fatalf("refused = %q, loads want %v", f.Refused, c.loads)
@@ -57,7 +57,7 @@ func TestReading_ALinkSaysWhatNowHappens(t *testing.T) {
 			}
 			var skills Group
 			for _, g := range r.Groups {
-				if g.Kind == project.KindSkills {
+				if g.Kind == trust.KindSkills {
 					skills = g
 				}
 			}

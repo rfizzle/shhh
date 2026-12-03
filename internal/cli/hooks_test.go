@@ -18,6 +18,7 @@ import (
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/sandbox"
 	"github.com/rfizzle/shhh/internal/subagent"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
@@ -113,11 +114,11 @@ func TestHookSet_ReadsTheCheckoutOnlyWhenItIsTrusted(t *testing.T) {
 	var cfg config.Config
 	cfg.Hooks.Entries = map[string]hook.Entry{"mine": {Event: hook.PostTool, Command: "mine"}}
 
-	withProjectTrust(t, project.Trust{Root: root})
+	withProjectTrust(t, trust.Trust{Root: root})
 	if got := hookSet(cfg).Len(); got != 1 {
 		t.Fatalf("an untrusted checkout contributes nothing, got %d hooks", got)
 	}
-	withProjectTrust(t, project.Trust{Root: root, Granted: true})
+	withProjectTrust(t, trust.Trust{Root: root, Granted: true})
 	if got := hookSet(cfg).Len(); got != 2 {
 		t.Fatalf("a trusted checkout's hooks should load, got %d", got)
 	}

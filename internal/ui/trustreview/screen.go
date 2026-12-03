@@ -9,7 +9,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/components"
 	"github.com/rfizzle/shhh/internal/ui/keys"
 )
@@ -271,7 +271,7 @@ func (s *Screen) list(width int) ([]string, string) {
 // heading (file -1), or a kind's count of files it does not list (more).
 type rowInfo struct {
 	file int
-	kind project.Kind
+	kind trust.Kind
 	more int
 }
 
@@ -281,7 +281,7 @@ type rowInfo struct {
 func foldWords(info []rowInfo, top, end int) string {
 	count := func(rows []rowInfo) (int, int) {
 		files := 0
-		seen, kinds := map[int]bool{}, map[project.Kind]bool{}
+		seen, kinds := map[int]bool{}, map[trust.Kind]bool{}
 		for _, ri := range rows {
 			switch {
 			case ri.more > 0:

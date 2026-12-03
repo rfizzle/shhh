@@ -8,6 +8,7 @@ import (
 
 	"github.com/rfizzle/shhh/internal/cli/report"
 	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/trustreview"
 )
 
@@ -54,7 +55,7 @@ func TestTheSessionsReviewIsTheDoorsReview(t *testing.T) {
 // assembled from: a held checkout's suites and skills were built at the
 // start and read the record as they run; an untrusted one's were not built.
 func TestTheClosingLineSaysWhatIsInForceNow(t *testing.T) {
-	held := project.Trust{Granted: true, Changed: []project.Kind{project.KindGate}, Present: []project.Kind{project.KindGate}}
+	held := trust.Trust{Granted: true, Changed: []trust.Kind{trust.KindGate}, Present: []trust.Kind{trust.KindGate}}
 	if !held.Held() {
 		t.Fatal("the fixture is not held")
 	}
@@ -100,7 +101,7 @@ func TestTheSessionsReviewIsNothingWhereNothingWaits(t *testing.T) {
 	pointConfigAt(t, "")
 	root := t.TempDir()
 	standIn(t, root)
-	withProjectTrust(t, project.Trust{Root: root, Granted: true, Present: []project.Kind{project.KindHooks}})
+	withProjectTrust(t, trust.Trust{Root: root, Granted: true, Present: []trust.Kind{trust.KindHooks}})
 	if review := sessionReview("")(); review.Screen != nil || review.Say != "" {
 		t.Errorf("a trusted, unchanged checkout offered a review: %+v", review)
 	}

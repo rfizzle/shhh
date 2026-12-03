@@ -23,7 +23,7 @@ import (
 	"strings"
 
 	"github.com/rfizzle/shhh/internal/covered"
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/trustreview/kinds"
 )
 
@@ -58,7 +58,7 @@ func (m Mark) Word() string {
 // path the copy has no row for is a file whose before was not kept, never a
 // file that was added: whether a path is new is the trust record's to say.
 type Before struct {
-	// Digest is project.ContentDigest of the accepted bytes, or, for a path
+	// Digest is trust.ContentDigest of the accepted bytes, or, for a path
 	// that was a link, linkDigest of its target.
 	Digest string
 	// Content is the accepted bytes, or nil where none were kept (a file
@@ -76,10 +76,10 @@ func linkDigest(target string) string {
 // Order is the kinds in the order the review lists them: what runs a command
 // first, then what widens what runs, then what is read. A hostile checkout
 // cannot put a harmless kind above a hook by how its files are named.
-var Order = []project.Kind{
-	project.KindHooks, project.KindServers, project.KindGate, project.KindToolchain,
-	project.KindSettings, project.KindAgents, project.KindSkills, project.KindPrompts,
-	project.KindProfile,
+var Order = []trust.Kind{
+	trust.KindHooks, trust.KindServers, trust.KindGate, trust.KindToolchain,
+	trust.KindSettings, trust.KindAgents, trust.KindSkills, trust.KindPrompts,
+	trust.KindProfile,
 }
 
 // The bounds a reading keeps to. A checkout decides how many files it holds
@@ -104,7 +104,7 @@ const (
 type File struct {
 	// Rel is the path from the checkout root, with forward slashes.
 	Rel  string
-	Kind project.Kind
+	Kind trust.Kind
 	Mark Mark
 	// NoBefore says the file changed and no copy of what was accepted was
 	// kept, so the detail shows only what would load.
@@ -146,7 +146,7 @@ type Entry = kinds.Entry
 // summarise fills f's entries from the bytes it was read as, or from the
 // kept copy for a file that is gone, and cleans every word of them. A file
 // that will not parse says why and still counts.
-func (f *File) summarise(refused []project.Kind) {
+func (f *File) summarise(refused []trust.Kind) {
 	data, was := f.now, f.was
 	if data == nil {
 		data, was = f.was, nil
@@ -189,7 +189,7 @@ func sizeWords(n int64) string {
 
 // Group is one kind's files.
 type Group struct {
-	Kind  project.Kind
+	Kind  trust.Kind
 	Files []File
 	// More is how many files past maxListed the kind holds and does not list.
 	More int
@@ -217,7 +217,7 @@ type Reading struct {
 	// Before says a kept copy of what was accepted was there to compare.
 	Before bool
 	Groups []Group
-	// Shown is project.ContentDigest of the bytes each regular file was read
+	// Shown is trust.ContentDigest of the bytes each regular file was read
 	// as, keyed by Rel. A file listed and not read (over the bounds) is
 	// absent, and is held to the fingerprint alone.
 	Shown map[string]string
@@ -245,7 +245,7 @@ func (r Reading) Files() int {
 // An untrusted checkout lists every file as new. A held one lists what moved:
 // against the kept copy file by file, or, without one, every file of each
 // path trust named as moved, marked changed with no before.
-func Build(root string, t project.Trust, before map[string]Before) Reading {
+func Build(root string, t trust.Trust, before map[string]Before) Reading {
 	r := Reading{
 		Root: root, Fingerprint: t.Fingerprint, Untrusted: !t.Granted,
 		Before: len(before) > 0 && t.Granted && !t.Unrecorded,
@@ -256,10 +256,10 @@ func Build(root string, t project.Trust, before map[string]Before) Reading {
 		return r
 	}
 	budget := maxReadTotal
-	byKind := map[project.Kind][]File{}
-	cappedKind := map[project.Kind]bool{}
-	for _, rel := range project.ResourceNames() {
-		kind, _ := project.GatedKind(rel)
+	byKind := map[trust.Kind][]File{}
+	cappedKind := map[trust.Kind]bool{}
+	for _, rel := range trust.ResourceNames() {
+		kind, _ := trust.GatedKind(rel)
 		if !r.Untrusted && !r.Before && !slices.Contains(t.ChangedFiles, rel) {
 			continue
 		}
@@ -316,7 +316,7 @@ func Build(root string, t project.Trust, before map[string]Before) Reading {
 
 // judge says whether f keeps its kind from loading, from the trust reading's
 // refusals, which are what the loaders ask; and, for a link, where it lands.
-func (r Reading) judge(f *File, kind project.Kind, t project.Trust) {
+func (r Reading) judge(f *File, kind trust.Kind, t trust.Trust) {
 	plain := covered.Plain(f.Rel)
 	for _, ref := range t.Refusals {
 		if ref.Kind == kind && ref.Path == plain {
@@ -327,7 +327,7 @@ func (r Reading) judge(f *File, kind project.Kind, t project.Trust) {
 	if f.Link == "" {
 		return
 	}
-	into, err := covered.Inside(r.Root, project.ResourceNames(), filepath.Join(r.Root, filepath.FromSlash(f.Rel)))
+	into, err := covered.Inside(r.Root, trust.ResourceNames(), filepath.Join(r.Root, filepath.FromSlash(f.Rel)))
 	switch {
 	case err != nil && f.Refused == "":
 		f.Refused = err.Error()
@@ -370,7 +370,7 @@ func (r Reading) mark(f *File, before map[string]Before) bool {
 
 // removed is each file the kept copy holds under rel that the walk did not
 // find, leaving out what lies under a directory it could not read.
-func (r Reading) removed(rel string, kind project.Kind, before map[string]Before, seen map[string]bool, unreadable []string) []File {
+func (r Reading) removed(rel string, kind trust.Kind, before map[string]Before, seen map[string]bool, unreadable []string) []File {
 	var out []File
 	if r.Untrusted {
 		return nil
@@ -418,7 +418,7 @@ func (r Reading) read(f *File, budget *int) {
 	f.Size = int64(len(data))
 	// A path that stopped being a regular file between the read and the
 	// digest has no digest, and an accept is held to the fingerprint alone.
-	if d := project.ContentDigest(path, data); d != "" {
+	if d := trust.ContentDigest(path, data); d != "" {
 		r.Shown[f.Rel] = d
 	}
 	f.now = data

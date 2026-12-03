@@ -15,8 +15,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/storage"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // The bounds on what is kept. The store holds the same two content bounds and
@@ -38,9 +38,9 @@ const (
 // The walk is a second read of the tree, so it is kept only if the tree still
 // fingerprints as t does: a copy that could disagree with its record is worse
 // than none, and none reads as "no before kept".
-func coveredCopy(t project.Trust) []storage.TrustedFile {
+func coveredCopy(t trust.Trust) []storage.TrustedFile {
 	files := walkCovered(t.Root)
-	if now, _ := project.Fingerprint(t.Root); now != t.Fingerprint {
+	if now, _ := trust.Fingerprint(t.Root); now != t.Fingerprint {
 		return nil
 	}
 	return files
@@ -60,7 +60,7 @@ func walkCovered(root string) []storage.TrustedFile {
 			out = append(out, f)
 		}
 	}
-	for _, rel := range project.ResourceNames() {
+	for _, rel := range trust.ResourceNames() {
 		abs := filepath.Join(root, filepath.FromSlash(rel))
 		info, err := os.Lstat(abs)
 		switch {
@@ -90,7 +90,7 @@ func walkCovered(root string) []storage.TrustedFile {
 }
 
 // copyOf is one file as the answer takes it, and false for what is neither a
-// regular file nor a link. The digest is the one project.ContentDigest gives
+// regular file nor a link. The digest is the one trust.ContentDigest gives
 // the same bytes, taken in the one read the content is taken in. budget is the
 // content still allowed for the checkout.
 func copyOf(abs, rel string, budget *int) (storage.TrustedFile, bool) {
@@ -152,8 +152,8 @@ func (c *cappedBuffer) Write(p []byte) (int, error) {
 // It says no when what is there does not digest to what the record holds, so
 // a file that moved again between the record's reading and this one is never
 // recorded as accepted.
-func ownFileCopy(rel, path string, shown []byte) func(project.Trust) (storage.TrustedFile, bool) {
-	return func(after project.Trust) (storage.TrustedFile, bool) {
+func ownFileCopy(rel, path string, shown []byte) func(trust.Trust) (storage.TrustedFile, bool) {
+	return func(after trust.Trust) (storage.TrustedFile, bool) {
 		data := shown
 		if data == nil {
 			var err error
@@ -161,7 +161,7 @@ func ownFileCopy(rel, path string, shown []byte) func(project.Trust) (storage.Tr
 				return storage.TrustedFile{}, false
 			}
 		}
-		digest := project.ContentDigest(path, data)
+		digest := trust.ContentDigest(path, data)
 		if digest == "" || digest != after.PathDigests[rel] {
 			return storage.TrustedFile{}, false
 		}

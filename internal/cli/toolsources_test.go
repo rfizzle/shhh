@@ -7,7 +7,7 @@ import (
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/lsp"
 	"github.com/rfizzle/shhh/internal/mcp"
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/components"
 	"github.com/rfizzle/shhh/internal/web"
 )
@@ -16,7 +16,7 @@ import (
 // listing's own words for what it reaches, what not being up costs and what
 // would fix it — so the block, the screen and /mcp's listing say one thing.
 func TestMCPScreenSourcesAreTheRailsReadingInTheListingsWords(t *testing.T) {
-	withProjectTrust(t, project.Trust{Root: "/repo"})
+	withProjectTrust(t, trust.Trust{Root: "/repo"})
 	ts := mcp.FromReports([]mcp.Report{
 		{Definition: mcp.Definition{Name: "docs", Scope: mcp.ScopeUser, Transport: mcp.TransportStdio, Command: "docs-mcp"},
 			Status: mcp.StatusConnected, Server: &mcp.Server{Tools: []mcp.Tool{{Name: "docs__search", Remote: "search"}}}},
@@ -51,7 +51,7 @@ func TestMCPScreenSourcesAreTheRailsReadingInTheListingsWords(t *testing.T) {
 	if got[0].Offer != components.ToolsOfferNone || got[2].Offer != components.ToolsOfferNone {
 		t.Error("a user server offers the checkout's answer")
 	}
-	if got[1].Offer != components.ToolsOfferTrust || got[1].Ask != mcpTrustPrompt(project.Trust{Root: "/repo"}, ts.Reports()[1].Definition) {
+	if got[1].Offer != components.ToolsOfferTrust || got[1].Ask != mcpTrustPrompt(trust.Trust{Root: "/repo"}, ts.Reports()[1].Definition) {
 		t.Errorf("the untrusted project server offers %d asking %q", got[1].Offer, got[1].Ask)
 	}
 	if d := got[3]; d.Group != components.ToolsUnloaded || !strings.Contains(d.Source.Note, "Bad Name") {
@@ -60,7 +60,7 @@ func TestMCPScreenSourcesAreTheRailsReadingInTheListingsWords(t *testing.T) {
 
 	// Once the checkout is trusted the same row offers the withdrawal, and
 	// where nothing can record an answer no row offers one.
-	withProjectTrust(t, project.Trust{Root: "/repo", Granted: true})
+	withProjectTrust(t, trust.Trust{Root: "/repo", Granted: true})
 	if s := mcpScreenSources(ts, nil, "/repo", true)[1]; s.Offer != components.ToolsOfferDistrust || !strings.Contains(s.Ask, "Withdraw trust") {
 		t.Errorf("a trusted checkout's server offers %d asking %q", s.Offer, s.Ask)
 	}

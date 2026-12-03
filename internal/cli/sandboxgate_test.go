@@ -10,10 +10,10 @@ import (
 	"testing"
 
 	"github.com/rfizzle/shhh/internal/config"
-	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/quality"
 	"github.com/rfizzle/shhh/internal/sandbox"
 	"github.com/rfizzle/shhh/internal/scope"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 func writeGateSuite(t *testing.T, ws, exe string, args ...string) {
@@ -40,7 +40,7 @@ func writeGateSuite(t *testing.T, ws, exe string, args ...string) {
 func TestGateRunsInTheSandboxContainer(t *testing.T) {
 	log := fakeSandboxEngine(t, helperAnswers)
 	cfg, sc, ws := sandboxTestSetup(t)
-	withProjectTrust(t, project.Trust{Root: ws, Granted: true})
+	withProjectTrust(t, trust.Trust{Root: ws, Granted: true})
 
 	gate := openQualityGate(cfg, nil, sc, true)
 	if gate == nil {
@@ -106,7 +106,7 @@ func TestGateRunsInTheSandboxContainer(t *testing.T) {
 // wrap, and the result's words are the host's.
 func TestGateContainmentUnchangedWithoutSandbox(t *testing.T) {
 	ws := t.TempDir()
-	withProjectTrust(t, project.Trust{Root: ws, Granted: true})
+	withProjectTrust(t, trust.Trust{Root: ws, Granted: true})
 	sc, errs := scope.New(ws)
 	if len(errs) > 0 {
 		t.Fatalf("scope: %v", errs)

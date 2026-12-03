@@ -17,7 +17,7 @@ import (
 	"github.com/rfizzle/shhh/internal/cli/trustgate"
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/logs"
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 	"github.com/rfizzle/shhh/internal/ui/components"
 	"github.com/rfizzle/shhh/internal/ui/trustreview"
@@ -121,7 +121,7 @@ func runChatPasses(cmd *cobra.Command, args []string, session chatSession, build
 // reviewAt is the review of t through this process's store and screen
 // (trustgate.Door), with the receipt of an accept. A process a session
 // started answers nothing, here as anywhere.
-func reviewAt(t project.Trust, honourDecline bool) (done bool, row report.Row, err error) {
+func reviewAt(t trust.Trust, honourDecline bool) (done bool, row report.Row, err error) {
 	switch {
 	case fromSession():
 		return false, row, errTrustFromSession
@@ -190,7 +190,7 @@ func sessionReview(resume string) func() chat.TrustReview {
 // recorded, what takes effect now and what waits for the next session (t is
 // the standing before the accept, which says whether the checkout was held),
 // and how to pick the conversation up in a new one.
-func reviewClosing(row report.Row, t project.Trust, resume string) string {
+func reviewClosing(row report.Row, t trust.Trust, resume string) string {
 	return trustLine(row) + " — " + trustTakesEffect(t, true) +
 		" To pick this conversation up in a new session, quit and run `" + resume + "`."
 }

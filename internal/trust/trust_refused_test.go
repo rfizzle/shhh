@@ -1,4 +1,4 @@
-package project
+package trust
 
 import (
 	"fmt"

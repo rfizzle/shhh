@@ -6,13 +6,35 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/rfizzle/shhh/internal/trust"
 )
+
+// write puts one file in the checkout, making the directories above it.
+func write(t *testing.T, root, rel, body string) {
+	t.Helper()
+	path := filepath.Join(root, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// store is a recorded answer, keyed the way the real one is.
+type store map[string]map[string]string
+
+func (s store) ProjectTrusted(root string) (map[string]string, bool) {
+	digests, ok := s[root]
+	return digests, ok
+}
 
 // trusted is a checkout the person has answered for.
 // trusted is the checkout under root trusted as it stands at the call: the
 // answer records what its files say now.
-func trusted(root string) Trust {
-	return ReadTrust(root, store{root: ReadTrust(root, store{}).DigestNames()})
+func trusted(root string) trust.Trust {
+	return trust.ReadTrust(root, store{root: trust.ReadTrust(root, store{}).DigestNames()})
 }
 
 // A declaration in a checkout nobody has answered for is not read at all —
@@ -22,8 +44,8 @@ func TestAnUntrustedToolchainIsWithheldAndNamed(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, ToolchainFile, "install = [\"go install example.com/x@latest\"]\n")
 
-	tr := ReadTrust(root, store{})
-	if !slices.Equal(tr.Withheld(), []Kind{KindToolchain}) {
+	tr := trust.ReadTrust(root, store{})
+	if !slices.Equal(tr.Withheld(), []trust.Kind{trust.KindToolchain}) {
 		t.Fatalf("withheld = %v", tr.Withheld())
 	}
 	if !slices.Contains(tr.WithheldNames(), "toolchain") {
@@ -33,7 +55,7 @@ func TestAnUntrustedToolchainIsWithheldAndNamed(t *testing.T) {
 	if ok || err != nil || tc.Digest != "" {
 		t.Errorf("an untrusted declaration loaded: %+v, %v, %v", tc, ok, err)
 	}
-	if _, ok, err := LoadToolchain(Trust{}); ok || err != nil {
+	if _, ok, err := LoadToolchain(trust.Trust{}); ok || err != nil {
 		t.Errorf("the zero trust loaded: %v, %v", ok, err)
 	}
 }
@@ -41,14 +63,14 @@ func TestAnUntrustedToolchainIsWithheldAndNamed(t *testing.T) {
 // The file is one of the paths the answer covers, and an edit to it is the
 // kind it names.
 func TestTheToolchainIsInTheAnsweredSet(t *testing.T) {
-	if !slices.Contains(ResourceNames(), ToolchainFile) {
-		t.Fatalf("%s is not in %v", ToolchainFile, ResourceNames())
+	if !slices.Contains(trust.ResourceNames(), ToolchainFile) {
+		t.Fatalf("%s is not in %v", ToolchainFile, trust.ResourceNames())
 	}
 	root := t.TempDir()
-	first := ReadTrust(root, store{})
+	first := trust.ReadTrust(root, store{})
 	answered := store{root: first.DigestNames()}
 	write(t, root, ToolchainFile, "check = [\"golangci-lint\"]\n")
-	if tr := ReadTrust(root, answered); !slices.Equal(tr.Changed, []Kind{KindToolchain}) {
+	if tr := trust.ReadTrust(root, answered); !slices.Equal(tr.Changed, []trust.Kind{trust.KindToolchain}) {
 		t.Errorf("writing the declaration changed %v", tr.Changed)
 	}
 }

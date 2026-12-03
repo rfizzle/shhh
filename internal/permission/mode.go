@@ -11,9 +11,9 @@ import (
 	"strings"
 
 	"github.com/rfizzle/shhh/internal/logs"
-	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/prompt"
 	"github.com/rfizzle/shhh/internal/tools"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/web"
 )
 
@@ -1032,7 +1032,7 @@ func (p ModePolicy) decide(a Action) (Decision, string) {
 // off the action rather than set on it, so every door that asks this policy
 // gets it from the paths it already fills in.
 // See docs/capabilities/approvals-and-safety.md#a-write-to-what-trust-covers-is-always-asked.
-func TrustGated(a Action) (project.Kind, bool) {
+func TrustGated(a Action) (trust.Kind, bool) {
 	if a.Kind != ActionEdit {
 		return "", false
 	}

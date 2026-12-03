@@ -22,8 +22,8 @@ import (
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/permission"
 	"github.com/rfizzle/shhh/internal/persona"
-	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/subagent"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 )
 
@@ -116,7 +116,7 @@ func loadAgentProfilesIn(cwd string, projectScoped bool) (*agentProfiles, error)
 	// that could add one would be a clone choosing what a spawned agent may
 	// do (docs/capabilities/subagents.md#a-profile-is-a-file). They are read
 	// from the trust root, the directory the answer digested.
-	if t := projectTrust(); projectScoped && t.Loads(project.KindAgents) && t.Root != "" {
+	if t := projectTrust(); projectScoped && t.Loads(trust.KindAgents) && t.Root != "" {
 		defs, err = loadCheckoutAgents(t)
 	} else {
 		defs, err = config.LoadAgents()

@@ -13,8 +13,8 @@ import (
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/persona"
-	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/subagent"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // A role edited from the manager is read back through the registration a
@@ -217,7 +217,7 @@ func TestAProfileSaveRefusalReadsTrustAgain(t *testing.T) {
 	must(t, os.WriteFile(filepath.Join(root, ".shhh", "hooks.json"), []byte(`{}`), 0o644))
 
 	was := projectTrust
-	projectTrust = func() project.Trust {
+	projectTrust = func() trust.Trust {
 		trustHeld.mu.Lock()
 		held := trustHeld.read
 		trustHeld.mu.Unlock()
@@ -246,7 +246,7 @@ func TestAProjectProfileSaveGoesThroughTrust(t *testing.T) {
 	standIn(t, root)
 	// The checkout's standing as the store holds it now, read at each ask.
 	was := projectTrust
-	projectTrust = func() project.Trust { return readTrustAt(t, root) }
+	projectTrust = func() trust.Trust { return readTrustAt(t, root) }
 	t.Cleanup(func() { projectTrust = was })
 
 	agents := &agentProfiles{profiles: subagent.BuiltinProfiles(), definitions: map[string]config.AgentDefinition{}}

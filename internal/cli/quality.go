@@ -18,6 +18,7 @@ import (
 	"github.com/rfizzle/shhh/internal/storage"
 	"github.com/rfizzle/shhh/internal/subagent/worktree"
 	"github.com/rfizzle/shhh/internal/todo"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // openQualityGate builds the session's quality-gate runner: suites
@@ -40,7 +41,7 @@ func openQualityGate(cfg config.Config, red *evidence.Reducer, sc *scope.Scope, 
 	// checkout gets no runner and no quality_gate tool at all, rather than a
 	// tool that refuses when the model calls it: a registered tool is a
 	// promise, and the withheld list is where this is reported.
-	if !projectTrust().Loads(project.KindGate) {
+	if !projectTrust().Loads(trust.KindGate) {
 		return nil
 	}
 	ws, err := os.Getwd()
@@ -87,13 +88,13 @@ func openQualityGate(cfg config.Config, red *evidence.Reducer, sc *scope.Scope, 
 // coveredAccepts is the question every live read of a covered file asks:
 // the trust answer's own. It is a variable so a test that states an answer
 // rather than recording one (withProjectTrust) can state this half too.
-var coveredAccepts = func(t project.Trust, rel, path string, data []byte) bool {
+var coveredAccepts = func(t trust.Trust, rel, path string, data []byte) bool {
 	return t.Accepts(rel, path, data)
 }
 
 // loadToolchain is the checkout's toolchain declaration under the answer t,
 // read through coveredAccepts.
-func loadToolchain(t project.Trust) (project.Toolchain, bool, error) {
+func loadToolchain(t trust.Trust) (project.Toolchain, bool, error) {
 	return project.LoadToolchainWith(t, func(rel, path string, data []byte) bool {
 		return coveredAccepts(t, rel, path, data)
 	})

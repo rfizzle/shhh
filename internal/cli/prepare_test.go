@@ -12,6 +12,7 @@ import (
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/runner"
 	"github.com/rfizzle/shhh/internal/sandbox"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
@@ -29,7 +30,7 @@ func writeDeclaration(t *testing.T, decl string) project.Toolchain {
 	if err := os.WriteFile(path, []byte(decl), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	withProjectTrust(t, project.Trust{Root: root, Granted: true})
+	withProjectTrust(t, trust.Trust{Root: root, Granted: true})
 	// A reading puts shhh's toolchain directory on the captured commands'
 	// PATH, under a cache of the test's own.
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(root, "cache"))
@@ -80,7 +81,7 @@ func TestASandboxRunStartsFromTheBaseOnlyWhereNothingIsDeclared(t *testing.T) {
 	if _, err := preparedImage(context.Background(), eng, spec, nil, store); err == nil || !strings.Contains(err.Error(), "@latest") {
 		t.Errorf("a declaration that does not load started a run: %v", err)
 	}
-	withProjectTrust(t, project.Trust{Root: t.TempDir()})
+	withProjectTrust(t, trust.Trust{Root: t.TempDir()})
 	if id, err := preparedImage(context.Background(), eng, spec, nil, store); err != nil || id != "" {
 		t.Errorf("an untrusted checkout prepared %q, %v", id, err)
 	}

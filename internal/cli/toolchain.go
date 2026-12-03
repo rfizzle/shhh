@@ -25,6 +25,7 @@ import (
 	"github.com/rfizzle/shhh/internal/sandbox"
 	"github.com/rfizzle/shhh/internal/shell"
 	"github.com/rfizzle/shhh/internal/tools"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
@@ -262,7 +263,7 @@ func installEnv(r toolchainReading) []string {
 // probeToolchain is the doctor's reading of the declaration.
 func probeToolchain(context.Context, config.Config) doctor.Finding {
 	t := projectTrust()
-	return doctorToolchain(openToolchain(), slices.Contains(t.Withheld(), project.KindToolchain))
+	return doctorToolchain(openToolchain(), slices.Contains(t.Withheld(), trust.KindToolchain))
 }
 
 // doctorToolchain is that reading: nothing declared is nothing to check, a

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // A pipe under a covered path is listed and never opened: opening one waits
@@ -17,7 +17,7 @@ func TestReading_APipeIsListedNotOpened(t *testing.T) {
 	root := seed(t, map[string]string{".shhh/prompts/a.md": "a"})
 	// The trust reading is taken first: the fingerprint's own walk opens
 	// what it finds, which is not this package's to change.
-	tr := project.ReadTrust(root, nil)
+	tr := trust.ReadTrust(root, nil)
 	if err := syscall.Mkfifo(filepath.Join(root, ".shhh/prompts/p.md"), 0o644); err != nil {
 		t.Skip("no fifo here:", err)
 	}

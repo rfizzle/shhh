@@ -11,6 +11,7 @@ import (
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/quality"
 	"github.com/rfizzle/shhh/internal/storage"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // keptCopy is the copy the store holds for the checkout under root.
@@ -36,7 +37,7 @@ func wantKept(t *testing.T, root, rel, body string) {
 		t.Errorf("copy of %s = %q, want %q", rel, f.Content, body)
 	}
 	path := filepath.Join(root, filepath.FromSlash(rel))
-	if want := project.ContentDigest(path, []byte(body)); f.Digest != want {
+	if want := trust.ContentDigest(path, []byte(body)); f.Digest != want {
 		t.Errorf("digest of %s = %q, want %q", rel, f.Digest, want)
 	}
 }
@@ -116,7 +117,7 @@ func TestTheCopyIsBoundedAndNeverTruncated(t *testing.T) {
 	if f.Content != nil {
 		t.Errorf("a file past the cap kept %d bytes", len(f.Content))
 	}
-	if want := project.ContentDigest(filepath.Join(root, ".shhh/skills/big/SKILL.md"), []byte(big)); f.Digest != want {
+	if want := trust.ContentDigest(filepath.Join(root, ".shhh/skills/big/SKILL.md"), []byte(big)); f.Digest != want {
 		t.Errorf("a file past the cap lost its digest: %q, want %q", f.Digest, want)
 	}
 	total, kept := 0, 0
@@ -155,7 +156,7 @@ func TestACopiedFilesDigestIsTheRecordsDigest(t *testing.T) {
 	if len(files) != 1 {
 		t.Fatalf("walked %d files", len(files))
 	}
-	if want := project.ReadTrust(root, nil).PathDigests[quality.ConfigRelPath]; files[0].Digest != want {
+	if want := trust.ReadTrust(root, nil).PathDigests[quality.ConfigRelPath]; files[0].Digest != want {
 		t.Errorf("digest = %q, record's = %q", files[0].Digest, want)
 	}
 }
@@ -165,7 +166,7 @@ func TestACopiedFilesDigestIsTheRecordsDigest(t *testing.T) {
 func TestACopyThatCouldDisagreeWithItsRecordIsNotKept(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, root, project.HooksFile, `{}`)
-	read := project.ReadTrust(root, nil)
+	read := trust.ReadTrust(root, nil)
 	writeFile(t, root, project.HooksFile, `{"changed":true}`)
 	if got := coveredCopy(read); got != nil {
 		t.Errorf("a copy was kept of a tree that moved: %+v", got)
@@ -183,7 +184,7 @@ func TestARestampKeepsTheCopy(t *testing.T) {
 	must(t, err)
 	// A record from before digests were kept per path: the kinds, no paths, and
 	// no copy.
-	read := project.ReadTrust(root, nil)
+	read := trust.ReadTrust(root, nil)
 	kinds := map[string]string{}
 	for k, d := range read.Digests {
 		kinds[string(k)] = d

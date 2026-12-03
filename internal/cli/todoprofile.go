@@ -27,6 +27,7 @@ import (
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/todo"
 	"github.com/rfizzle/shhh/internal/todo/run"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // todoProfileDirName is what a person's profiles are kept under, beside their
@@ -190,7 +191,7 @@ func userProfileDir(name string) string {
 // answer and report the other.
 func projectTodoProfile() string {
 	t := projectTrust()
-	if t.Root == "" || !t.Loads(project.KindProfile) {
+	if t.Root == "" || !t.Loads(trust.KindProfile) {
 		return ""
 	}
 	dir := filepath.Join(t.Root, filepath.FromSlash(project.TodoProfileDir))

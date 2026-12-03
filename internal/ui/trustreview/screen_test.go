@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/keys"
 )
 
@@ -14,7 +14,7 @@ import (
 // goes back to the list rather than leaving.
 func TestScreen_AnswersThreeWaysAndNoMore(t *testing.T) {
 	root := seed(t, checkout)
-	r := Build(root, project.ReadTrust(root, nil), nil)
+	r := Build(root, trust.ReadTrust(root, nil), nil)
 	for _, c := range []struct {
 		name  string
 		press []keys.Binding
@@ -50,7 +50,7 @@ func TestScreen_AnswersThreeWaysAndNoMore(t *testing.T) {
 // nothing: a prompt typed as shhh starts cannot accept or skip the review.
 func TestScreen_TypeAheadAnswersNothing(t *testing.T) {
 	root := seed(t, checkout)
-	s := New(Build(root, project.ReadTrust(root, nil), nil))
+	s := New(Build(root, trust.ReadTrust(root, nil), nil))
 	for _, b := range []keys.Binding{keys.Screen.Apply, keys.Confirm.Yes, keys.TrustReview.Skip} {
 		if done, _ := s.Update(press(b)); done || s.armed {
 			t.Fatalf("%q answered before the screen was drawn", keys.Shown(b))
@@ -76,7 +76,7 @@ func TestScreen_TypeAheadAnswersNothing(t *testing.T) {
 func TestScreen_AnArmedAcceptIsDisarmedByAnyOtherKey(t *testing.T) {
 	root := seed(t, checkout)
 	for _, b := range []keys.Binding{keys.Screen.Quit, keys.Screen.Move, keys.Screen.Apply, keys.TrustReview.Skip, keys.Screen.Take} {
-		s := settled(New(Build(root, project.ReadTrust(root, nil), nil)))
+		s := settled(New(Build(root, trust.ReadTrust(root, nil), nil)))
 		s.Update(press(keys.Screen.Apply))
 		if v := s.View(110); !strings.Contains(v, "accept 8 files in 8 kinds?") || !strings.Contains(v, "[y] yes") {
 			t.Fatalf("the armed foot:\n%s", v)
@@ -93,7 +93,7 @@ func TestScreen_AnArmedAcceptIsDisarmedByAnyOtherKey(t *testing.T) {
 // Moving walks the files, and the opened file is the one under the pointer.
 func TestScreen_OpensTheFileUnderThePointer(t *testing.T) {
 	root := seed(t, checkout)
-	s := New(Build(root, project.ReadTrust(root, nil), nil))
+	s := New(Build(root, trust.ReadTrust(root, nil), nil))
 	s.Update(pressKey(keys.Screen.Move.Keys()[1]))
 	s.Update(press(keys.Screen.Take))
 	if v := s.View(110); !strings.Contains(v, "· MCP servers · .mcp.json · new") {
@@ -104,7 +104,7 @@ func TestScreen_OpensTheFileUnderThePointer(t *testing.T) {
 // An opened file is paged and says where in it the page is.
 func TestScreen_AnOpenFileIsPaged(t *testing.T) {
 	root := seed(t, map[string]string{".shhh/prompts/long.md": strings.Repeat("line\n", 100)})
-	s := New(Build(root, project.ReadTrust(root, nil), nil))
+	s := New(Build(root, trust.ReadTrust(root, nil), nil))
 	s.SetSize(0, 20)
 	s.Update(press(keys.Screen.Take))
 	if v := s.View(80); !strings.Contains(v, "lines 1–14 of 103 · 89 more lines below") {

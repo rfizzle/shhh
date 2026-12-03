@@ -15,6 +15,7 @@ import (
 	"github.com/rfizzle/shhh/internal/runner"
 	"github.com/rfizzle/shhh/internal/sandbox"
 	"github.com/rfizzle/shhh/internal/tools"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
@@ -40,7 +41,7 @@ func declaredCheckout(t *testing.T, hosts string) (root, dir string) {
 	if err := os.WriteFile(path, []byte(decl), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	withProjectTrust(t, project.Trust{Root: root, Granted: true})
+	withProjectTrust(t, trust.Trust{Root: root, Granted: true})
 	t.Cleanup(func() { runner.SetPathAfter("") })
 	dir, err := sandbox.ToolchainDir()
 	if err != nil {
@@ -246,9 +247,9 @@ func TestTheCardIsHandedWhatTheInstallWillDo(t *testing.T) {
 // yet, and each of those acts moves the count it is read again at.
 func TestTheSessionReadsTheDeclarationAgainOnceItMoves(t *testing.T) {
 	root, _ := declaredCheckout(t, "")
-	answer := project.Trust{Root: root}
-	withProjectTrust(t, project.Trust{})
-	projectTrust = func() project.Trust { return answer }
+	answer := trust.Trust{Root: root}
+	withProjectTrust(t, trust.Trust{})
+	projectTrust = func() trust.Trust { return answer }
 
 	tc := toolchainCard(openToolchain(), config.Config{}, noMechanism, "")
 	if len(tc.Declared) != 0 || tc.Reread == nil || tc.Moved == nil {

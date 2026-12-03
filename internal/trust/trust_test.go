@@ -1,4 +1,4 @@
-package project
+package trust
 
 import (
 	"os"
@@ -25,6 +25,12 @@ type store map[string]map[string]string
 func (s store) ProjectTrusted(root string) (map[string]string, bool) {
 	digests, ok := s[root]
 	return digests, ok
+}
+
+// trusted is the checkout under root trusted as it stands at the call: the
+// answer records what its files say now.
+func trusted(root string) Trust {
+	return ReadTrust(root, store{root: ReadTrust(root, store{}).DigestNames()})
 }
 
 // An answer is about what the checkout's declared files said when it was

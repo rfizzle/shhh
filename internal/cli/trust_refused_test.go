@@ -8,12 +8,13 @@ import (
 
 	"github.com/rfizzle/agentcore/skill"
 	"github.com/rfizzle/shhh/internal/project"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // refusedSkills is a trusted checkout whose skills the reading refused.
-func refusedSkills(root string) project.Trust {
-	return project.Trust{Root: root, Granted: true, Present: []project.Kind{project.KindSkills, project.KindGate},
-		Refusals: []project.Refusal{{Kind: project.KindSkills, Path: ".shhh/skills/x",
+func refusedSkills(root string) trust.Trust {
+	return trust.Trust{Root: root, Granted: true, Present: []trust.Kind{trust.KindSkills, trust.KindGate},
+		Refusals: []trust.Refusal{{Kind: trust.KindSkills, Path: ".shhh/skills/x",
 			Why: ".shhh/skills/x is a link to /etc, outside what trust covers"}}}
 }
 
@@ -60,7 +61,7 @@ func TestSkillRootsPassNoProjectRootWhenRefused(t *testing.T) {
 			t.Errorf("a refused kind loaded %s", s.Name)
 		}
 	}
-	if roots := skillRoots(root, nil, refusedSkills(root).Loads(project.KindSkills)); len(roots) == 0 || roots[0].Scope == skill.ScopeProject {
+	if roots := skillRoots(root, nil, refusedSkills(root).Loads(trust.KindSkills)); len(roots) == 0 || roots[0].Scope == skill.ScopeProject {
 		t.Errorf("roots = %+v", roots)
 	}
 }
@@ -77,7 +78,7 @@ func TestProfilesAreReadFromTheTrustRoot(t *testing.T) {
 	if got := project.Root(pkg); got != pkg {
 		t.Fatalf("root = %s", got)
 	}
-	withProjectTrust(t, project.Trust{Root: pkg, Granted: true, Present: []project.Kind{project.KindAgents}})
+	withProjectTrust(t, trust.Trust{Root: pkg, Granted: true, Present: []trust.Kind{trust.KindAgents}})
 	profiles, err := loadAgentProfilesIn(pkg, true)
 	if err != nil {
 		t.Fatal(err)

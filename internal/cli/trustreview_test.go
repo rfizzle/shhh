@@ -18,6 +18,7 @@ import (
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/resolve"
 	"github.com/rfizzle/shhh/internal/todo"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/components"
 	"github.com/rfizzle/shhh/internal/ui/trustreview"
 )
@@ -27,7 +28,7 @@ import (
 func TestTheReviewHostPassesNoPasteOrMouse(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, root, project.HooksFile, `{}`)
-	s := trustgate.Settle(trustreview.New(trustreview.Build(root, project.ReadTrust(root, nil), nil)))
+	s := trustgate.Settle(trustreview.New(trustreview.Build(root, trust.ReadTrust(root, nil), nil)))
 	answered := false
 	host := newScreenModel[trustreview.Answer](s, 80, func(done bool, _ trustreview.Answer) tea.Cmd {
 		answered = answered || done
@@ -75,7 +76,7 @@ func answering(t *testing.T, answer trustreview.Answer, err error, do func()) *r
 	t.Helper()
 	c := &reviewCounts{}
 	backBuild, backRun := buildReading, runReview
-	buildReading = func(root string, tr project.Trust, before map[string]trustreview.Before) trustreview.Reading {
+	buildReading = func(root string, tr trust.Trust, before map[string]trustreview.Before) trustreview.Reading {
 		c.builds++
 		return trustreview.Build(root, tr, before)
 	}
@@ -130,19 +131,19 @@ func dataDirEmpty(t *testing.T) bool {
 // no reading, no screen and no store opened, beyond what the start already
 // read.
 func TestTheReviewIsNotShownWhereNothingWaits(t *testing.T) {
-	present := []project.Kind{project.KindHooks}
+	present := []trust.Kind{trust.KindHooks}
 	for _, tc := range []struct {
 		name     string
-		trust    project.Trust
+		trust    trust.Trust
 		terminal bool
 		session  bool
 		disabled bool
 	}{
-		{"trusted and unchanged", project.Trust{Granted: true, Present: present}, true, false, false},
-		{"declares nothing", project.Trust{}, true, false, false},
-		{"not a terminal", project.Trust{Present: present}, false, false, false},
-		{"started by a session", project.Trust{Present: present}, true, true, false},
-		{"the setting is on", project.Trust{Present: present}, true, false, true},
+		{"trusted and unchanged", trust.Trust{Granted: true, Present: present}, true, false, false},
+		{"declares nothing", trust.Trust{}, true, false, false},
+		{"not a terminal", trust.Trust{Present: present}, false, false, false},
+		{"started by a session", trust.Trust{Present: present}, true, true, false},
+		{"the setting is on", trust.Trust{Present: present}, true, false, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			pointConfigAt(t, "")
@@ -321,7 +322,7 @@ func TestAReviewThatFailsIsOneLine(t *testing.T) {
 		t.Errorf("shhh trust with a failed review: %v", err)
 	}
 	backBuild := buildReading
-	buildReading = func(string, project.Trust, map[string]trustreview.Before) trustreview.Reading { panic("broken") }
+	buildReading = func(string, trust.Trust, map[string]trustreview.Before) trustreview.Reading { panic("broken") }
 	t.Cleanup(func() { buildReading = backBuild })
 	if done, _, err := reviewAt(projectTrust(), true); done || err == nil || !strings.Contains(err.Error(), "could not be built") {
 		t.Errorf("a reading that panicked: done %v, %v", done, err)

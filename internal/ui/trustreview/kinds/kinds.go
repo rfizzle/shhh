@@ -30,6 +30,7 @@ import (
 	"github.com/rfizzle/shhh/internal/mcp"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/quality"
+	"github.com/rfizzle/shhh/internal/trust"
 )
 
 // Entry is one thing a file declares.
@@ -51,31 +52,31 @@ type Entry struct {
 // reviewer is shown by name only, so its raw bytes are not to be shown. A
 // file of a kind with nothing to summarise (a script beside a skill) has no
 // entries and no error.
-func Read(kind project.Kind, rel string, data, was []byte, refused ...project.Kind) (entries []Entry, withhold bool, err error) {
+func Read(kind trust.Kind, rel string, data, was []byte, refused ...trust.Kind) (entries []Entry, withhold bool, err error) {
 	switch kind {
-	case project.KindHooks:
+	case trust.KindHooks:
 		entries, err = hookEntries(data)
-	case project.KindServers:
+	case trust.KindServers:
 		withhold = true
 		entries, err = serverEntries(data)
-	case project.KindGate:
+	case trust.KindGate:
 		entries, err = suiteEntries(data)
-	case project.KindToolchain:
+	case trust.KindToolchain:
 		entries, err = toolchainEntries(data)
-	case project.KindSettings:
+	case trust.KindSettings:
 		withhold = true
 		entries, err = settingEntries(data, was)
-	case project.KindAgents:
+	case trust.KindAgents:
 		if strings.HasSuffix(rel, ".toml") {
 			entries, err = profileEntries(rel, data, refused)
 		}
-	case project.KindSkills:
+	case trust.KindSkills:
 		if path.Base(rel) == "SKILL.md" {
 			entries, err = skillEntries(data)
 		}
-	case project.KindPrompts:
+	case trust.KindPrompts:
 		entries = []Entry{{Text: "wording " + strings.TrimSuffix(path.Base(rel), path.Ext(rel))}}
-	case project.KindProfile:
+	case trust.KindProfile:
 		if path.Base(rel) == "profile.toml" {
 			entries, err = backlogEntries(data)
 		}
@@ -237,14 +238,14 @@ func toolchainEntries(data []byte) ([]Entry, error) {
 // A path in a kind the reading refuses is outside: what is there was not all
 // digested.
 // See docs/capabilities/subagents.md#a-profile-is-a-file.
-func promptFileCovered(promptFile string, refused []project.Kind) string {
+func promptFileCovered(promptFile string, refused []trust.Kind) string {
 	if !path.IsAbs(promptFile) {
 		p := path.Clean(filepath.ToSlash(promptFile))
-		var t project.Trust
+		var t trust.Trust
 		for _, k := range refused {
-			t.Refusals = append(t.Refusals, project.Refusal{Kind: k})
+			t.Refusals = append(t.Refusals, trust.Refusal{Kind: k})
 		}
-		for _, c := range project.ResourceNames() {
+		for _, c := range trust.ResourceNames() {
 			if (p == c || strings.HasPrefix(p, c+"/")) && !t.RefusesPath(c) {
 				return "inside " + c + ", covered"
 			}
@@ -256,7 +257,7 @@ func promptFileCovered(promptFile string, refused []project.Kind) string {
 // profileEntries is one agent profile, through the loader's own parser. A
 // prompt_file is not read: it is another file whose text becomes the agent's
 // instructions, so it is named and said whether trust covers it.
-func profileEntries(rel string, data []byte, refused []project.Kind) ([]Entry, error) {
+func profileEntries(rel string, data []byte, refused []trust.Kind) ([]Entry, error) {
 	var promptFile string
 	def, err := config.ReadAgentFile(rel, data, func(p string) ([]byte, error) {
 		promptFile = p
