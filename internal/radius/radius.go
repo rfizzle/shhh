@@ -144,7 +144,11 @@ func WritePaths(command string) []string {
 
 func resolve(root, command string, describe bool) Command {
 	c := Command{describe: describe, root: root}
-	c.home, _ = os.UserHomeDir()
+	// A line that assigns HOME has a home nobody here can read, so none of
+	// its home spellings is expanded (over-read: any `HOME=` counts).
+	if !strings.Contains(command, "HOME=") {
+		c.home, _ = os.UserHomeDir()
+	}
 	for _, w := range safety.Check(command) {
 		c.Risks = append(c.Risks, w.Risk)
 	}
@@ -381,7 +385,7 @@ var writeVerbs = map[string]operandRule{
 // argPrefixes are the words a command line can start with that are not the
 // command: an environment prefix, or a privilege escalation. The verb behind
 // them is the one whose radius matters.
-var argPrefixes = map[string]bool{"sudo": true, "doas": true, "command": true, "nohup": true, "time": true}
+var argPrefixes = map[string]bool{"sudo": true, "doas": true, "command": true, "builtin": true, "nohup": true, "time": true}
 
 // escalators are the prefixes among those that change who the command runs
 // as. `nohup` moves a process; `sudo` moves the privilege, and that is the
@@ -418,6 +422,13 @@ func (c *Command) resolveSegment(seg segment) {
 	for _, w := range built {
 		c.unresolved("the shell builds the path " + w + " is written to")
 		c.unproven = append(c.unproven, w)
+	}
+	// A subshell's parenthesis or a group's brace is punctuation, not part of
+	// the verb, as the destruction reading takes it: `(cd x && …)` is a cd.
+	if len(toks) > 0 {
+		if toks[0].text = strings.TrimLeft(toks[0].text, "({"); toks[0].text == "" {
+			toks = toks[1:]
+		}
 	}
 	// A shell flow word opens the command behind it, and the verb after
 	// `then` is the one whose radius the card names — the reading the safety

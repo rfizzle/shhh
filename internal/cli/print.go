@@ -581,10 +581,7 @@ func runPrintSession(cmd *cobra.Command, args []string, session chatSession, opt
 	if err := headlessFlagCheck(session); err != nil {
 		return err
 	}
-	if opts.disposable {
-		fmt.Fprintln(os.Stderr, permission.DisposableNotice)
-	}
-	session.addDirs = permission.DisposableDirs(session.addDirs, opts.disposable)
+	session.addDirs = disposableStart(session.addDirs, opts)
 	// What this run wrote is read off the calls that wrote it, where a
 	// session hands in its changeset; it is named before the toolset because
 	// the git stager reads it, and it is the same list the tree reading
@@ -848,7 +845,7 @@ func runPrintSession(cmd *cobra.Command, args []string, session chatSession, opt
 		mcpTools:     session.mcpTools,
 		structTools:  session.structural,
 		un:           unattended{sup: sup, judge: judge, at: obs.pos, conversation: conversationReads(session.conversation, rules.DenyHosts)},
-		redirects:    permission.PrintRedirects(opts.disposable, workingDir(), a.RoundSeq),
+		redirects:    printRedirects(opts, a.RoundSeq),
 	})
 	// The gated tier is where an unattended run circles: the test command
 	// that fails the same way every round, the edit a policy refuses every

@@ -484,7 +484,10 @@ the first two through the same standing rules a session's screen asks
 ([one assembly, two doors](approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow)); a
 directory outside the working scope, or one only a person may put in it, is
 refused after a yes rather than before it, because a model judging one call is
-not who widens what a run may reach. `auto` is the only mode these surfaces
+not who widens what a run may reach. A command's redirect to a path under
+the home directory, spelled `~`, `$HOME` or `${HOME}`, is read as that path,
+so where it lies outside the working scope the run refuses it as it refuses
+any other write there. `auto` is the only mode these surfaces
 take: the other three exist to decide which calls stop to ask a person, which
 is not a question with an answer here.
 

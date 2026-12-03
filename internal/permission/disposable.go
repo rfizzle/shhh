@@ -3,7 +3,6 @@ package permission
 import (
 	"errors"
 	"fmt"
-	"path/filepath"
 
 	"github.com/rfizzle/shhh/internal/safety"
 )
@@ -61,26 +60,6 @@ func (h DisposableHost) Refusal() error {
 const DisposableNotice = "» disposable: this machine is treated as a throwaway container — the working scope is the whole filesystem " +
 	"and commands the safety rules flag are answered by the run's flags; the deny mask, shhh's own files, what trust covers, " +
 	"`shhh trust`, a force push and another disposable run stay refused"
-
-// DisposableDirs is the directories a run adds to its working scope: the
-// ones it was given, and on a disposable machine the filesystem root, granted
-// the way a person's --add-dir / is.
-func DisposableDirs(dirs []string, disposable bool) []string {
-	if !disposable {
-		return dirs
-	}
-	return append(append([]string(nil), dirs...), string(filepath.Separator))
-}
-
-// PrintRedirects is a print run's memory of the commands it answered with
-// the editor. A disposable run has none, so an edit written as a command runs
-// the first time it is sent.
-func PrintRedirects(disposable bool, workspace string, round func() int) *Redirects {
-	if disposable {
-		return nil
-	}
-	return NewRedirects(workspace, round)
-}
 
 // unattendedRefusal is the clause a safety-flagged command is refused with
 // in a run with nobody to ask, after the risks it matched.

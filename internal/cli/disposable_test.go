@@ -21,7 +21,7 @@ import (
 	"github.com/rfizzle/shhh/internal/scope/mask"
 	"github.com/rfizzle/shhh/internal/tools"
 	"github.com/rfizzle/shhh/internal/trust"
-	"github.com/spf13/pflag"
+	"github.com/spf13/cobra"
 )
 
 // disposableFixture is a workspace, a directory beside it outside its scope,
@@ -53,17 +53,17 @@ func newDisposableFixture(t *testing.T) disposableFixture {
 	return f
 }
 
-// scope is the run's working scope, built from the directories the run
-// passes on, the way sessionScope builds it from --add-dir.
+// scope is the run's working scope as runPrintSession builds it: under the
+// flag the filesystem root is added, as a person's --add-dir / is.
 func (f disposableFixture) scope(t *testing.T, opts printOpts) *scope.Scope {
 	t.Helper()
 	sc, problems := scope.New(f.ws)
 	if sc == nil {
 		t.Fatalf("scope: %v", problems)
 	}
-	for _, d := range permission.DisposableDirs(nil, opts.disposable) {
-		if _, err := sc.Add(d); err != nil {
-			t.Fatalf("add %s: %v", d, err)
+	if opts.disposable {
+		if _, err := sc.Add(string(filepath.Separator)); err != nil {
+			t.Fatalf("add the root: %v", err)
 		}
 	}
 	return sc
@@ -79,11 +79,14 @@ func disposableApprover(t *testing.T, f disposableFixture, opts printOpts, round
 	t.Helper()
 	ran, verdicts := &[]string{}, &[]verdict{}
 	r := headlessApproval{
-		opts:      opts,
-		rules:     unattendedRules(config.Config{}, f.scope(t, opts), ""),
-		run:       fakeRun(ran),
-		record:    func(d, why string) { *verdicts = append(*verdicts, verdict{d, why}) },
-		redirects: permission.PrintRedirects(opts.disposable, f.ws, round),
+		opts:   opts,
+		rules:  unattendedRules(config.Config{}, f.scope(t, opts), ""),
+		run:    fakeRun(ran),
+		record: func(d, why string) { *verdicts = append(*verdicts, verdict{d, why}) },
+	}
+	// As runPrintSession wires it: a disposable run has no redirect memory.
+	if !opts.disposable {
+		r.redirects = permission.NewRedirects(f.ws, round)
 	}
 	if edit != nil {
 		edit(&r)
@@ -194,13 +197,6 @@ func TestDisposable_ThePremiseRefusalsAreLiftedWithTheFlag(t *testing.T) {
 		if verdicts[i] != want[i] {
 			t.Errorf("verdict %d = %v, want %v", i, verdicts[i], want[i])
 		}
-	}
-	if got := permission.DisposableDirs(nil, false); len(got) != 0 {
-		t.Errorf("without the flag the run adds %v to its scope", got)
-	}
-	given := []string{f.other}
-	if got := permission.DisposableDirs(given, true); len(got) != 2 || got[1] != string(filepath.Separator) || len(given) != 1 {
-		t.Errorf("with the flag the run adds %v, want the root after what it was given", got)
 	}
 }
 
@@ -452,9 +448,7 @@ func TestDisposable_RefusedWhereItCannotBeHonoured(t *testing.T) {
 	}
 	// The served surface, the backlog runner and the conversation never see
 	// it: the flag is shhh code's alone.
-	for name, cmd := range map[string]interface {
-		Flags() *pflag.FlagSet
-	}{"serve": newServeCmd(), "todo run": newTodoRunCmd(), "chat": newChatCmd()} {
+	for name, cmd := range map[string]*cobra.Command{"serve": newServeCmd(), "todo run": newTodoRunCmd(), "chat": newChatCmd()} {
 		if cmd.Flags().Lookup("disposable") != nil {
 			t.Errorf("shhh %s takes --disposable", name)
 		}
@@ -549,6 +543,10 @@ func TestDisposable_NeverLifted_TheReachesAReviewFound(t *testing.T) {
 		"cd " + own + " && echo x > shhh.db",
 		"echo x > $XDG_DATA_HOME/shhh/x",
 		"echo x > ~/.ssh/authorized_keys",
+		"(cd " + own + " && echo x > shhh.db)",
+		"( cd " + own + "; echo x > shhh.db )",
+		"export HOME=~/.ssh; echo x > $HOME/authorized_keys",
+		"export HOME=" + f.base + "; rm -rf $HOME/home",
 	}, escalations...)
 	for _, command := range on {
 		resolve, ran, _ := disposableApprover(t, f, onOpts, nil, nil)

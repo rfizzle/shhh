@@ -111,7 +111,13 @@ func (d Destruction) ProvenInside(root string) bool {
 // the answers come from the text, from stat-ing the paths it names, and from
 // asking git where a repository keeps its store.
 func Destroys(command string, where Where) Destruction {
-	r := destroyReader{where: where, known: where.Dir != ""}
+	r := destroyReader{where: where, known: where.Dir != "", spelled: where.Home}
+	// A line that assigns HOME has a home nobody here can read: its home
+	// spellings are unproven, while the home directory named as a path is
+	// still the home directory.
+	if strings.Contains(command, "HOME=") {
+		r.spelled = ""
+	}
 	// `rm${IFS}-rf${IFS}/` is `rm -rf /` once the shell has split it, and
 	// the safety table reads it that way too.
 	r.line(safety.ExpandIFS(command), 0)
@@ -125,6 +131,9 @@ type destroyReader struct {
 	// known is whether a relative path still means Where.Dir: a `cd`
 	// anywhere earlier in the line ends that.
 	known bool
+	// spelled is the home directory `~`, `$HOME` and `${HOME}` expand to,
+	// empty where the line assigns HOME.
+	spelled string
 	// subst is how deep the reading is inside a command substitution, whose
 	// words are not operands of the command around it.
 	subst int
@@ -610,32 +619,7 @@ func (r *destroyReader) expand(t token) (string, bool) {
 		}
 		return t.text, true
 	}
-	return homeWord(t, r.where.Home)
-}
-
-// homeWord is the path a non-literal word names where it spells the home
-// directory as `~`, `$HOME` or `${HOME}` and nothing else expands, and false
-// for every other word.
-func homeWord(t token, home string) (string, bool) {
-	if home == "" || t.raw == "" || strings.ContainsAny(t.raw, `'\`) {
-		return "", false
-	}
-	s := strings.ReplaceAll(t.raw, `"`, "")
-	var rest string
-	switch {
-	case t.raw[0] == '~' && (s == "~" || strings.HasPrefix(s, "~/")):
-		rest = s[1:]
-	case strings.HasPrefix(s, "${HOME}"):
-		rest = s[len("${HOME}"):]
-	case strings.HasPrefix(s, "$HOME"):
-		rest = s[len("$HOME"):]
-	default:
-		return "", false
-	}
-	if rest != "" && !strings.HasPrefix(rest, "/") || strings.ContainsAny(rest, "$`*?[~(){}") {
-		return "", false
-	}
-	return home + rest, true
+	return homeWord(t, r.spelled)
 }
 
 // resolved classifies one target at an absolute (not yet cleaned) path.
@@ -726,11 +710,6 @@ func (r *destroyReader) irreplaceable(p string, whole bool) string {
 		return "a repository, git store and all"
 	}
 	return ""
-}
-
-// encloses reports whether dir is a strict ancestor of p.
-func encloses(dir, p string) bool {
-	return dir != p && strings.HasPrefix(p, strings.TrimSuffix(dir, string(filepath.Separator))+string(filepath.Separator))
 }
 
 // linked reports whether a symlink stands between where the command runs and

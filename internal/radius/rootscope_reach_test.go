@@ -91,3 +91,43 @@ func TestUnprovenWrites(t *testing.T) {
 		t.Error("a redirect to a path the shell builds is not reported as unresolved")
 	}
 }
+
+// A `cd` inside a subshell, or behind a builtin or command prefix, moves the
+// directory a relative write after it is read from, and a line that assigns
+// HOME makes every home spelling on it a path nobody proved.
+func TestUnprovenWrites_ASubshellCdOrAReassignedHome(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	for _, c := range []string{
+		"(cd /own && echo x > shhh.db)",
+		"( cd /own; echo x > shhh.db )",
+		"builtin cd /own && echo x > shhh.db",
+		"command cd /own && echo x > shhh.db",
+		"export HOME=~/.ssh; echo x > $HOME/authorized_keys",
+		"HOME=/x; echo x > ~/y",
+	} {
+		if got := UnprovenWrites(c); len(got) == 0 {
+			t.Errorf("%q: nothing unproven, writes %v", c, WritePaths(c))
+		}
+	}
+}
+
+// A delete through a home spelling on a line that reassigns HOME is
+// unproven, and the literal home directory is still refused.
+func TestDestroys_AReassignedHomeIsUnproven(t *testing.T) {
+	base := t.TempDir()
+	home, ws := filepath.Join(base, "users", "me"), filepath.Join(base, "ws")
+	for _, d := range []string{home, ws} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rooted, _ := scope.New(ws, string(filepath.Separator))
+	w := Where{Dir: ws, Root: ws, Home: home, Scope: rooted}
+	d := Destroys("export HOME="+base+"; rm -rf $HOME/users", w)
+	if len(d.Unresolved) == 0 && d.Refusal() == "" {
+		t.Fatalf("the delete through a reassigned HOME is neither refused nor unproven: %+v", d)
+	}
+	if got := Destroys("HOME=/x; rm -rf "+home, w).Refusal(); !strings.Contains(got, "your home directory") {
+		t.Errorf("the literal home directory reads %q", got)
+	}
+}
