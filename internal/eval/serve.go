@@ -184,7 +184,7 @@ func (c *serveClient) converse(ctx context.Context, prompt string) error {
 		}
 		c.running = false
 		switch c.last.Outcome {
-		case record.TurnFailed, record.TurnRejected, record.TurnCapPaused, record.TurnCancelled:
+		case record.TurnFailed, record.TurnRejected, record.TurnCostCapped, record.TurnCapPaused, record.TurnCancelled:
 			// The turn broke the way a printed run that exits non-zero breaks:
 			// what the check finds afterwards is not about the task. A turn
 			// the persona refused a call in closes done, and is not this; and

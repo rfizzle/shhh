@@ -478,6 +478,7 @@ func openServeLoop(cmd *cobra.Command, opts serveOpts, db *storage.DB, p rpc.Sta
 	// encoder to a writer that hands each finished line to the protocol
 	// instead of to stdout.
 	l.events = newJSONLStream(&eventLines{emit: seams.Emit})
+	l.events.spend = spendOf(l.ledger, boundedUnpriced(cfg, env, prices))
 	l.obs = headlessObserver{rec: l.recorder, rounds: a.Rounds, turn: l.turnNow, stream: l.events, sources: newSourceFeed(session.sources)}
 	l.verdict.Store(&lastVerdict{})
 	record := func(decision, reason string) { l.verdict.Load().wrap(l.obs.decision)(decision, reason) }

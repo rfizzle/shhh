@@ -150,7 +150,7 @@ func assembleSession(cmd *cobra.Command, session *chatSession, opts assemblyOpts
 	a.caches = newCacheKeeper(a.db, a.ledger)
 	a.closers = append(a.closers, a.caches.keep)
 
-	a.env, err = buildSessionEnv(cmd, *session, a.ledger)
+	a.env, err = buildSessionEnv(cmd, *session, a.ledger, a.prices)
 	if err != nil {
 		return nil, err
 	}

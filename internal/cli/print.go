@@ -108,6 +108,11 @@ const (
 	// exactly as wrong in an hour, and sending a caller off to wait out a
 	// typo is what this separates out.
 	exitRejected = 8
+	// exitCostCapped is the run that stopped on provider.cost_cap_cents.
+	// Nothing failed at the provider and nothing about the request was
+	// wrong: a retry spends the same money again, so it cannot share 4's
+	// instruction to come back later.
+	exitCostCapped = 9
 )
 
 // errHeadlessRefused is the exit-6 run stated in words, for the stderr line
@@ -138,6 +143,8 @@ func headlessExitCode(outcome string, gateFailed, refused bool) int {
 		return exitProvider
 	case observe.TurnRejected:
 		return exitRejected
+	case observe.TurnCostCapped:
+		return exitCostCapped
 	}
 	switch {
 	case gateFailed:
@@ -759,6 +766,13 @@ func runPrintSession(cmd *cobra.Command, args []string, session chatSession, opt
 	if opts.output == outputJSONL {
 		events = newJSONLStream(os.Stdout)
 	}
+	// What the cap cannot see is said once, up front, and again in the close.
+	bounded := boundedUnpriced(cfg, env, prices)
+	noteUnpricedBounded(cfg, env.provName, bounded)
+	runSpend := spendOf(ledger, bounded)
+	if events != nil {
+		events.spend = runSpend
+	}
 	obs := headlessObserver{rec: recorder, rounds: a.Rounds, stream: events, sources: newSourceFeed(session.sources)}
 	// The reading a run closes on is not waited for, so it can land after
 	// the loop has returned — and a one-shot has nowhere to put it by then:
@@ -1082,7 +1096,7 @@ func runPrintSession(cmd *cobra.Command, args []string, session chatSession, opt
 			// check above refused it, so what is quoted is never half a value.
 			truncated: h.TruncatedReply() && shape == nil,
 			usage:     usage, gate: closing.state(), written: own.paths(), sources: session.sources.List(),
-			left: left, err: out,
+			spend: runSpend(), left: left, err: out,
 		}); err != nil {
 			return err
 		}
@@ -1506,6 +1520,8 @@ func headlessTurnOutcome(err error) string {
 		return observe.TurnCapPaused
 	case errors.Is(err, agent.ErrInterrupted):
 		return observe.TurnCancelled
+	case isCostCap(err):
+		return observe.TurnCostCapped
 	case providerRefusedRequest(err):
 		return observe.TurnRejected
 	}

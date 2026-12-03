@@ -64,6 +64,15 @@ def summarise(agent_dir: Path) -> dict[str, Any]:
                 for key in ("error", "error_class", "session"):
                     if event.get(key):
                         out[key] = event[key]
+                # The close line states the run's cost as the session billed
+                # it, request by request, so it is the first answer; the
+                # record export below is read only where the stream has none.
+                usage = event.get("usage")
+                if isinstance(usage, dict) and usage.get("cost") is not None:
+                    out["cost_usd"] = round(float(usage["cost"]), 4)
+                spend = event.get("spend")
+                if isinstance(spend, dict) and spend.get("unpriced"):
+                    out["unpriced"] = spend["unpriced"]
         out["rounds"] = rounds
 
     observe = agent_dir / OBSERVE
@@ -78,7 +87,8 @@ def summarise(agent_dir: Path) -> dict[str, Any]:
         if roots:
             out["tokens_in"] = sum(int(s.get("tokens_in") or 0) for s in roots)
             out["tokens_out"] = sum(int(s.get("tokens_out") or 0) for s in roots)
-            out["cost_usd"] = round(sum(float(s.get("est_cost") or 0) for s in roots), 4)
+            if "cost_usd" not in out:
+                out["cost_usd"] = round(sum(float(s.get("est_cost") or 0) for s in roots), 4)
             out["outcome"] = roots[-1].get("outcome")
             out["children"] = len(sessions) - len(roots)
     if "tokens_in" not in out and "stream_tokens_in" in out:

@@ -47,6 +47,15 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Changed
 
+- A headless run that stops on `provider.cost_cap_cents` now exits 9 with
+  `error_class` `cost cap`, where it exited 4 like a provider outage, so a
+  script can tell it from a stall it should retry. This adds an exit code to
+  the documented set. The cap now also refuses a request whose prompt alone
+  would carry the spend past it, instead of letting that request finish.
+- `--output json` and the `jsonl` close line carry a `spend` object: the run's
+  cost per model and the calls no price covered, with the bounded calls on an
+  unpriced model named on stderr at the start of a capped run. The cap is still
+  per process, so a resumed run starts again from zero.
 - A model whose price steps up with a long prompt now shows both prices and
   where the second begins in `shhh providers` (and as `long_context` in
   `--json`). A session with a request billed at the higher rate says

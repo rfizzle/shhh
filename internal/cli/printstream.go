@@ -23,6 +23,7 @@ import (
 	"github.com/rfizzle/shhh/internal/hook"
 	"github.com/rfizzle/shhh/internal/observe"
 	"github.com/rfizzle/shhh/internal/quality"
+	"github.com/rfizzle/shhh/internal/spendreport"
 	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/tools"
 	"github.com/rfizzle/shhh/internal/tree"
@@ -360,6 +361,9 @@ func failureClass(err error) string {
 	if errors.As(err, &miss) {
 		return errorClassSchema
 	}
+	if isCostCap(err) {
+		return errorClassCostCap
+	}
 	return ""
 }
 
@@ -437,9 +441,12 @@ type jsonTranscript struct {
 	// actually read — a URL the answer cites that no fetch row answered for
 	// is cited and not read. It is absent for a run that read nothing.
 	// See docs/capabilities/headless.md#a-run-says-what-it-read.
-	Sources  []jsonSource  `json:"sources,omitempty"`
-	Usage    jsonUsage     `json:"usage"`
-	Messages []jsonMessage `json:"messages"`
+	Sources []jsonSource `json:"sources,omitempty"`
+	Usage   jsonUsage    `json:"usage"`
+	// Spend is the run's cost per model and the calls no price covered.
+	// See docs/capabilities/headless.md#what-the-run-says-it-spent.
+	Spend    *spendreport.Report `json:"spend,omitempty"`
+	Messages []jsonMessage       `json:"messages"`
 
 	answer json.RawMessage
 }
@@ -589,6 +596,8 @@ type jsonRun struct {
 	written   []string
 	// sources is the run's sources ledger, oldest row first.
 	sources []web.Source
+	// spend is what the run cost, per model.
+	spend *spendreport.Report
 	// left is where the run can be picked up from: the slot, the record row
 	// and the command.
 	left headlessHandles
@@ -631,6 +640,7 @@ func writeJSONTranscript(w io.Writer, r jsonRun) error {
 		Resume:    r.left.resume,
 		Sources:   jsonSources(r.sources),
 		Usage:     usageOf(r.usage),
+		Spend:     r.spend,
 		Messages:  jsonMessages(r.messages),
 		answer:    r.answer,
 	}
@@ -660,6 +670,9 @@ type jsonlStream struct {
 	// callbacks the way it already dispatches its calls.
 	mu  sync.Mutex
 	enc *json.Encoder
+	// spend reads the run's cost per model for the close line, and is nil
+	// where nothing keeps one.
+	spend func() *spendreport.Report
 }
 
 func newJSONLStream(w io.Writer) *jsonlStream {
@@ -717,6 +730,9 @@ type jsonEvent struct {
 	// vocabulary and belongs to a result line; these are two vocabularies
 	// and the field each is named on is which one it is.
 	ErrorClass string `json:"error_class,omitempty"`
+	// Spend belongs to the close line: the run's cost per model, and the
+	// calls no price covered.
+	Spend *spendreport.Report `json:"spend,omitempty"`
 	// Chat, Session and Resume belong to the close line too, and say the
 	// same three things the transcript's do: the slot the conversation was
 	// left in, the record row, and the command that opens it again. A reader
@@ -941,6 +957,9 @@ func (s *jsonlStream) closed(at observe.Pos, outcome string, code int, final str
 	ev := jsonEvent{Kind: observe.EventClose, Turn: at.Turn, Round: at.Round,
 		Outcome: outcome, Exit: &code, Final: final, Usage: &priced,
 		Chat: left.chat, Session: left.session, Resume: left.resume, answer: answer}
+	if s.spend != nil {
+		ev.Spend = s.spend()
+	}
 	if err != nil {
 		ev.Error, ev.ErrorClass = err.Error(), failureClass(err)
 	}

@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/rfizzle/agentcore/meter"
 	"github.com/spf13/cobra"
 )
 
@@ -21,6 +22,21 @@ import (
 // provider that stopped answering, and both leave the run with a 4.
 // See docs/capabilities/headless.md#an-answer-can-be-held-to-a-schema.
 const errorClassSchema = "schema"
+
+// errorClassCostCap is the word both JSON shapes put on `error_class` for a
+// run that stopped because it reached provider.cost_cap_cents. It is shhh's
+// own refusal and no provider's failure, so it is named apart from the
+// provider's classes, and a script that retries on a stall must not retry it.
+// See docs/capabilities/headless.md#the-exit-code-is-the-contract.
+const errorClassCostCap = "cost cap"
+
+// isCostCap reports whether the run ended on the spend cap, whether the
+// ledger refused the request after the fact or the floor check refused it
+// before it was sent.
+func isCostCap(err error) bool {
+	_, ok := meter.AsCap(err)
+	return ok
+}
 
 // schemaKeywords are the keywords the validator checks, and annotations are
 // the ones it may read past because they say nothing about what is valid.

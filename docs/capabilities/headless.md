@@ -42,6 +42,7 @@ meaning it, and a script can branch on it without reading a word of output.
 | `6` | A call was refused | Policy denied the last approval the run asked for, so it did not do what it was asked. Re-run with `--yes`, or with `--allow` for the command shapes you meant to permit |
 | `7` | A backlog item blocked | `shhh todo run` only. The item was worked as far as it could go and stopped with the evidence written on it; the work so far is in the tree, uncommitted. Read the item, settle what it names, and reopen it |
 | `8` | The provider refused the request | Not a stall — the request itself was objected to: a key that was not taken, an account with nothing left on it, a model id the endpoint does not serve, a request past the window. Asking again unchanged gets the same answer. Fix what was named and re-run |
+| `9` | The spend cap was reached | `provider.cost_cap_cents` stopped the run, with `error_class` `cost cap`. Nothing failed at the provider and nothing about the request was wrong, so retrying spends the same money again. Raise the cap, or read what the run cost and decide ([below](#what-the-cap-does-not-bound)); the conversation is saved and can be continued, with a fresh cap |
 
 `4` and `8` are the same event to a person and opposite instructions to a
 script. Both are a run that ended on the provider, and the difference is
@@ -51,6 +52,14 @@ back later is the right move; `8` is a request the provider would refuse
 again just as it stands, so a script that retries it burns its schedule on a
 typo. A failure the classification has no name for stays `4`, because
 "unclassified" is not evidence that anything about the request was wrong.
+
+`9` is neither of them. The provider did not stop and did not object: shhh
+stopped sending because the run reached the spend it was told to stay under.
+It took a code of its own, and the class `cost cap` on `error_class`, because
+the two instructions a script has for a provider ending are both wrong for it:
+waiting does not lower the spend, and fixing the request does not either. The
+record files such a turn as `cost-capped`, and the status is read off that
+word like the others.
 
 An answer that missed its schema twice is a `4` as well, with `schema` as
 its class rather than a provider's. It is a turn that failed, which is what
@@ -295,6 +304,55 @@ same way. A served session carries the same `source` line on its client's
 stream, because what a client is sent is the line `--output jsonl` prints
 ([below](#something-else-can-drive-it)). The model is told nothing about any
 of it: the ledger has no tool, and this is a reading of the ledger.
+
+### What the run says it spent
+
+Both shapes state the run's cost, not only its tokens. The close line of the
+stream and the transcript each carry a `spend` object: `cost` in dollars (the
+figure `usage.cost` already gives, each request at the rate its own prompt
+fell in, and absent where nothing was priced), then `models`, one row per
+model with its requests, token counts and its own `cost`, and `unpriced`, the
+calls the price table had no price for, each with its model, how many
+requests and why (`no price`, or `plan` for a request a plan paid for and no
+price applies to). A script accounting for a night of runs adds `cost`; one
+that wants to know whether the cap could see everything reads `unpriced`.
+The cap is configured in cents and compared against `cost` as dollars.
+
+`bounded_unpriced` names the models the run's bounded calls (the classifier,
+the readings, the title) are sent to that have no price, whether or not one of
+them has run. A capped run whose bounded calls are on such a model says so
+once on stderr as it starts, because spend nothing can price is spend the cap
+cannot stop and that should never be silent.
+
+The fields are additions: every reader of the shapes written before them reads
+the same bytes plus a field it ignores, and `usage.cost` keeps its meaning. A
+served session's close line carries the same object. The model is told nothing
+about any of it.
+
+### What the cap does not bound
+
+`provider.cost_cap_cents` is checked at two places. Before a request is sent,
+the session's own requests are refused when the spend so far plus the least
+the request can cost (its prompt at the model's input rate, or at the
+long-context input rate where the prompt reaches the model's threshold)
+already reaches the cap. At the gate every request passes through, a request
+is refused once the recorded spend has reached the cap. Both refusals end the
+run as a [cost cap](#the-exit-code-is-the-contract), not as an outage.
+
+What remains over the cap is one request's output, plus any bounded call
+running at the same moment: the answer is unknowable until the provider
+reports it, and a classifier or reading started before the cap was reached
+finishes. The prompt is estimated from the text the request carries and not
+counted, the request's tool definitions are left out, and a cached prompt is
+priced at the full input rate in the check, so it can stop a run slightly
+before the bill would have. A model with no price cannot be dollar-capped at
+all, which is what `unpriced` above says.
+
+**The cap belongs to the process.** The ledger is held in memory and starts at
+zero, so a run resumed with `--continue` or `--resume` has the whole cap to
+spend again, whatever the conversation it picked up had already cost. A
+script that wants one budget across resumes keeps the sum itself from the
+`cost` each run states.
 
 ## The stream is the record as it happens
 

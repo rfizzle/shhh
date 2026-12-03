@@ -694,9 +694,13 @@ limit, not a property of a model.
 reached it, the gate refuses every later model request. The request that
 crosses the amount can finish — its output cost is unknowable until the
 provider reports it — but no later request, including an auxiliary one, can
-add more spend. A model with no pricing row remains visible as tokens and is
-not falsely treated as zero dollars, so it cannot be dollar-capped until its
-price is known.
+add more spend. The session's own requests are also checked before they are
+sent: one whose prompt alone, at the model's input rate, would carry the spend
+past the cap is not sent. A model with no pricing row remains visible as
+tokens and is not falsely treated as zero dollars, so it cannot be
+dollar-capped until its price is known; a headless run says so for its bounded
+calls. What a run does when it reaches the cap, and what overshoot is left, is
+in [`headless.md`](headless.md#what-the-cap-does-not-bound).
 
 ## The prompt prefix is paid for once
 

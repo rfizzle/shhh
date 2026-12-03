@@ -167,6 +167,13 @@ const (
 	// whatever broke it, so a population read across surfaces should read
 	// the two together.
 	TurnRejected = "rejected"
+	// TurnCostCapped is the turn that ended because the run had reached
+	// provider.cost_cap_cents: shhh itself stopped sending, and no provider
+	// failed or objected. It is its own word because it is neither a wait
+	// worth sitting out nor a typo to fix, and a script that retried it would
+	// spend the same money again.
+	// See docs/capabilities/headless.md#the-exit-code-is-the-contract.
+	TurnCostCapped = "cost-capped"
 )
 
 // Signal codes for Observer.Signal. Each names the thing that fired; the

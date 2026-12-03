@@ -13,6 +13,7 @@ import (
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/llm/capability"
 	llmeffort "github.com/rfizzle/llm/effort"
+	"github.com/rfizzle/llm/pricing"
 	"github.com/rfizzle/shhh/internal/ask"
 	"github.com/rfizzle/shhh/internal/cli/report"
 	"github.com/rfizzle/shhh/internal/config"
@@ -21,6 +22,7 @@ import (
 	"github.com/rfizzle/shhh/internal/prompt"
 	"github.com/rfizzle/shhh/internal/resolve"
 	"github.com/rfizzle/shhh/internal/shell"
+	"github.com/rfizzle/shhh/internal/spendlimit"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 	"github.com/spf13/cobra"
 )
@@ -215,7 +217,7 @@ func (e *sessionEnv) addBuiltPrompt(block string) {
 	}
 }
 
-func buildSessionEnv(cmd *cobra.Command, session chatSession, ledger *meter.Ledger) (*sessionEnv, error) {
+func buildSessionEnv(cmd *cobra.Command, session chatSession, ledger *meter.Ledger, prices *pricing.Table) (*sessionEnv, error) {
 	// --require-sandbox is folded in here rather than where containment is
 	// built, because it is not only containment that reads it: a sub-agent's
 	// command path asks the config too, and a flag that reached one builder
@@ -376,6 +378,13 @@ func buildSessionEnv(cmd *cobra.Command, session chatSession, ledger *meter.Ledg
 		// The gate is re-applied per request rather than once at startup,
 		// because [k] and [p] can swap the provider underneath the session
 		// and a gate wrapped around the old one would stop billing.
+		// And a request whose own prompt would carry the spend past the cap
+		// is not sent, where the gate below only refuses the one after it
+		// (docs/capabilities/headless.md#what-the-cap-does-not-bound).
+		if sErr := spendlimit.Check(ledger, prices, int64(cfg.Provider.CostCapCents), active.Name(), opts.Model, msgs); sErr != nil {
+			cancel()
+			return nil, nil, sErr
+		}
 		ev, sErr := ledger.For(active, meter.SourceAgent).StreamCompletion(ctx, msgs, opts)
 		if sErr != nil {
 			cancel()

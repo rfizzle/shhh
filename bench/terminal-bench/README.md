@@ -125,11 +125,14 @@ shhh code -p --output jsonl --max-rounds 150 --yes --provider P --model M < inst
 `provider.cost_cap_cents = 500` is written into each container's config. Each
 trial is a fresh container and so a fresh shhh session, and the cap covers
 every request the session makes, its small-model calls and children
-included. After priced spend reaches the cap the next request is refused; the
-request that crosses it is allowed to finish, so one task can pass 500 cents
-by at most one request. Five tasks, `-k 1`, `--max-retries 0`: at most five
-sessions, so the run's total is at most 2,500 cents plus five such requests.
-The adapter refuses to start a model the cap cannot price.
+included. After priced spend reaches the cap the next request is refused, and
+a request whose own prompt would carry the spend past it is not sent. What
+is left is one request's output, plus any bounded call running beside it, so
+one task can pass 500 cents by about that much
+(`docs/capabilities/headless.md#what-the-cap-does-not-bound`). Five tasks,
+`-k 1`, `--max-retries 0`: at most five sessions, so the run's total is at
+most 2,500 cents plus five such overshoots. The adapter refuses to start a
+model the cap cannot price.
 
 The scripted check shows the cap working without a provider:
 
@@ -142,7 +145,8 @@ PYTHONPATH=bench/terminal-bench harbor run -d terminal-bench/terminal-bench-2-1 
 ```
 
 Its first request is priced at $14.31, the second is refused with
-`LLM cost cap of $5.00 reached (spent $14.31)`, and shhh exits 4.
+`LLM cost cap of $5.00 reached (spent $14.31)`, and shhh exits 9 with
+`error_class` `cost cap`.
 
 ## What a trial leaves
 
@@ -150,7 +154,9 @@ In each trial's `agent/` directory: `shhh.jsonl` (the stream),
 `shhh.stderr.txt` (activity and notices), `shhh.exit` (shhh's own status;
 the Harbor exec always exits 0 so a refusal or a capped run is still graded
 and never retried by Harbor's error patterns), `shhh-observe.json` (`shhh
-observe export`: tokens and `est_cost` in US dollars per session) and
+observe export`: tokens and `est_cost` in US dollars per session; the
+collector takes a run's cost from the close line of the stream and falls
+back to this) and
 `shhh.wall`. Harbor's `result.json` beside it has the verifier's reward and
 the timings; `shhh_collect.py` joins the two.
 
