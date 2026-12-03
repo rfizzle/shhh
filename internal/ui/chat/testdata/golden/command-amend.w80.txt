@@ -41,6 +41,6 @@
 ␛[38;5;214m│␛[m ␛[38;5;248m[y] run it once␛[m␛[38;5;245m · ␛[m␛[38;5;248m[n] deny␛[m␛[38;5;245m · ␛[m␛[38;5;248m[a] allow "npm test" without asking␛[m         ␛[38;5;214m│␛[m
 ␛[38;5;214m│␛[m ␛[38;5;248m[enter] full view␛[m                        ␛[38;5;245mthese letters go into the field␛[m ␛[38;5;214m│␛[m
 ␛[38;5;214m│␛[m ␛[38;5;245m┄ edit the command␛[m                                                       ␛[38;5;214m│␛[m
-␛[38;5;214m│␛[m   ␛[38;5;245m␛[m␛[38;5;252mnpm test -- --runInBand␛[m ␛[38;5;252m                                              ␛[m ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m   ␛[38;5;245m␛[m␛[38;5;252mnpm test -- --runInBand␛[m␛[38;5;252m ␛[m␛[38;5;252m                                              ␛[m ␛[38;5;214m│␛[m
 ␛[38;5;214m│␛[m ␛[38;5;103m[enter]␛[m␛[38;5;245m run this line␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m keeps waiting — the original line stays␛[m    ␛[38;5;214m│␛[m
 ␛[38;5;214m╰──────────────────────────────────────────────────────────────────────────╯␛[m

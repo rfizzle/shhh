@@ -1077,17 +1077,15 @@ func decodeYAML(path string, r io.Reader, each func(any) error) error {
 			return nil
 		}
 		if err != nil {
-			// The YAML parser reports a line and no column — the line
-			// of the construct the error was found in — so that is what
-			// the error can say.
-			var pe *yaml.ParserError
-			if errors.As(err, &pe) {
-				return parseError(path, pe.Line, 0, pe.Message)
+			// The YAML reader says where an error is; the first one is the
+			// one a person fixes first.
+			var le *yaml.LoadError
+			var les *yaml.LoadErrors
+			if errors.As(err, &les) && len(les.Errors) > 0 {
+				le = les.Errors[0]
 			}
-			var te *yaml.TypeError
-			if errors.As(err, &te) && len(te.Errors) > 0 {
-				ue := te.Errors[0]
-				return parseError(path, ue.Line, ue.Column, ue.Err.Error())
+			if le != nil || errors.As(err, &le) {
+				return parseError(path, le.Mark.Line, le.Mark.Column, le.Message)
 			}
 			return fmt.Errorf("%s: cannot parse: %w", path, err)
 		}

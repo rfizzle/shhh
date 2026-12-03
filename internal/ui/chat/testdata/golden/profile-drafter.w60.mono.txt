@@ -170,7 +170,7 @@ test-writer — adds table-driven tests for a package and run…
 
   ┄ what to change in Method — the other seven are sent as
   fixed context
-  ┃ run go vet as well, and stop at the first failing     
+  ┃ run go vet as well, and stop at the first failing file
 
   Report ⚠ empty · the drafter left it; a report is required
 
@@ -573,7 +573,7 @@ $  a shell command
 
   ␛[38;5;244m┄ what to change in Method — the other seven are sent as␛[m
   ␛[38;5;244mfixed context␛[m
-  ␛[38;5;254m␛[38;5;244m┃ ␛[m␛[m␛[38;5;254mrun go vet as well, and stop at the first failing ␛[m␛[38;5;254m    ␛[m
+  ␛[38;5;254m␛[38;5;244m┃ ␛[m␛[m␛[38;5;254mrun go vet as well, and stop at the first failing file␛[m␛[38;5;254m␛[m
 
   ␛[38;5;254mReport␛[m ␛[38;5;254m⚠ empty · the drafter left it; a report is required␛[m
 

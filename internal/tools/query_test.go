@@ -219,7 +219,7 @@ func TestQuery_ErrorsSayWhere(t *testing.T) {
 		{"json", "broken.json", "{\n  \"a\": 1,\n  \"b\" 2\n}", "broken.json:3:7:"},
 		{"json cut off", "cut.json", "{\n  \"a\": [1,\n", "cut.json:3:1:"},
 		{"jsonl", "broken.jsonl", "{\"a\":1}\n{\"a\" 2}\n", "broken.jsonl:2:6:"},
-		{"yaml", "broken.yaml", "a: 1\nb: [1, 2\nc: 3\n", "broken.yaml:1: cannot parse: did not find expected ','"},
+		{"yaml", "broken.yaml", "a: 1\nb: [1, 2\nc: 3\n", "broken.yaml:3:2: cannot parse: did not find expected ','"},
 		{"toml", "broken.toml", "a = 1\nb = = 2\n", "broken.toml:2:5:"},
 		{"xml", "broken.xml", "<a>\n  <b></c>\n</a>", "broken.xml:2:"},
 		{"csv", "broken.csv", "a,b\n1,\"x\"y\n", "broken.csv:2:"},

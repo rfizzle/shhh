@@ -94,6 +94,9 @@ Releases before v0.23.6 are in the GitHub release notes.
   which models charge more past a context size; a request on such a model is
   costed at the rate it was billed. Standard prices moved for gpt-5.6 and the
   Gemini `-latest` aliases.
+- A YAML file `query` cannot parse is reported at the line and column of the
+  error, where it used to name the line its enclosing construct started on.
+- The prompt fits one more word on a line before it wraps.
 
 ### Fixed
 
