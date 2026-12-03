@@ -106,7 +106,8 @@ Releases before v0.23.6 are in the GitHub release notes.
 - `--add-dir /` now puts the whole filesystem in the working scope instead of
   being accepted and ignored, and a command that destroys a path behind the
   containment deny mask is refused wherever that path is, not only under the
-  home directory.
+  home directory. A checkout's `behavior.scope_dirs` cannot name a sensitive
+  directory such as `/`; that grant stays yours.
 - The evaluation harness reports each run's cost as the session billed it,
   request by request, so a run past a model's long-context threshold is no
   longer reported at the standard rate; a run with no billed cost is shown as

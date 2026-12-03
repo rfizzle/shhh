@@ -164,6 +164,40 @@ func TestScopePromptBlockForAGrantOfTheRootNamesTheWholeFilesystem(t *testing.T)
 	}
 }
 
+// The real classes, not a stand-in: a checkout's settings naming the root
+// are refused, one naming a sibling directory load, and the person's own file
+// keeps granting the root.
+func TestACheckoutCannotGrantTheRootThroughScopeDirs(t *testing.T) {
+	write := func(dir, text string) string {
+		t.Helper()
+		path := filepath.Join(dir, ".shhh", "config.toml")
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	repo := t.TempDir()
+	if _, _, err := config.LayerProject(config.Config{}, write(repo, "[behavior]\nscope_dirs = [\"/\"]\n")); err == nil ||
+		!strings.Contains(err.Error(), "behavior.scope_dirs is not read from the project file") {
+		t.Fatalf("a checkout naming / in scope_dirs = %v, want a refusal", err)
+	}
+	other := t.TempDir()
+	cfg, _, err := config.LayerProject(config.Config{}, write(other, "[behavior]\nscope_dirs = [\"../shared\"]\n"))
+	if err != nil || len(cfg.Behavior.ScopeDirs) != 1 {
+		t.Fatalf("a checkout naming a sibling directory = %v, %v", cfg.Behavior.ScopeDirs, err)
+	}
+	user := filepath.Join(t.TempDir(), "config.toml")
+	if err := os.WriteFile(user, []byte("[behavior]\nscope_dirs = [\"/\"]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if cfg, err := config.LoadFrom(user); err != nil || len(cfg.Behavior.ScopeDirs) != 1 {
+		t.Fatalf("the person's own scope_dirs = [/] = %v, %v", cfg.Behavior.ScopeDirs, err)
+	}
+}
+
 func TestSandboxPolicyAcceptsAGrantOfTheRoot(t *testing.T) {
 	if _, err := sandboxPolicy(config.Config{}, string(filepath.Separator)); err != nil {
 		t.Fatalf("sandboxPolicy with a root grant = %v", err)

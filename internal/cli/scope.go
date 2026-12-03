@@ -17,6 +17,16 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// A checkout's behavior.scope_dirs may name an ordinary directory and never a
+// sensitive one; the config package cannot import the scope that says which.
+// See docs/capabilities/containment.md#two-classes-of-directory-never-come-along.
+func init() {
+	config.ScopeDirClass = func(dir string) (bool, string) {
+		class, reason := scope.Classify(dir)
+		return class == scope.Ordinary, reason
+	}
+}
+
 // sessionScope builds a session's working scope: the directory the
 // session was opened in, plus the directories config and --add-dir put beside
 // it. A directory named on the command line that cannot be granted fails the

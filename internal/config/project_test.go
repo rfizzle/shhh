@@ -69,6 +69,7 @@ default_mode = "auto"
 // take away commands that have nothing to do with this repository — or, on
 // the deny list, take away a refusal the person holds everywhere.
 func TestLayerProject_TheCommandListsUnionAndScopeDirsAreRooted(t *testing.T) {
+	useScopeClasses(t)
 	path := writeProject(t, `
 [behavior]
 command_allowlist = ["go test", "ls"]

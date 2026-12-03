@@ -227,6 +227,9 @@ func LayerProjectData(cfg Config, path string, data []byte) (Config, Project, er
 		return cfg, Project{}, err
 	}
 	root := filepath.Dir(filepath.Dir(path))
+	if err := sensitiveScopeDirs(path, root, over.Behavior.ScopeDirs); err != nil {
+		return cfg, Project{}, err
+	}
 	proj := Project{Path: path, Display: relativeToRoot(root, path)}
 	for _, k := range meta.Keys() {
 		key := k.String()
@@ -243,6 +246,36 @@ func LayerProjectData(cfg Config, path string, data []byte) (Config, Project, er
 	}
 	return cfg, proj, nil
 }
+
+// sensitiveScopeDirs refuses a checkout that grants a directory the scope
+// calls sensitive or refused: the filesystem root, the home directory, shhh's
+// own stores. Naming one is a grant only the person makes, in their own file or
+// with /add-dir; a checkout the person merely trusted must not widen the
+// working scope past what a trusted checkout could always reach.
+// See docs/capabilities/containment.md#two-classes-of-directory-never-come-along.
+func sensitiveScopeDirs(path, root string, dirs []string) error {
+	for _, dir := range rootedDirs(root, dirs) {
+		// With no classifier registered nothing can say a directory is
+		// ordinary, so none is: the grant stays the person's.
+		ordinary, reason := false, "nothing here can tell what it is"
+		if ScopeDirClass != nil {
+			ordinary, reason = ScopeDirClass(dir)
+		}
+		if !ordinary {
+			return &ProjectKeyError{Path: path, User: WritePath(), Keys: []ProjectKey{{
+				Key:    "behavior.scope_dirs",
+				Reason: dir + " is sensitive (" + reason + "), and only you grant that",
+			}}}
+		}
+	}
+	return nil
+}
+
+// ScopeDirClass says whether a directory is an ordinary one a checkout may
+// put in the working scope, and otherwise why not. The scope package holds the
+// classes and cannot be imported here, so the CLI registers the answer once at
+// start-up, before any file is read.
+var ScopeDirClass func(dir string) (ordinary bool, reason string)
 
 // refusedKeys collects what the file may not set, one entry per refusal
 // rather than per line: a `[sandbox]` with three keys under it is one

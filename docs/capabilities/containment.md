@@ -66,7 +66,10 @@ finish what the scope allows and say which directory the next run needs with
   and never by the classifier. For a credential store the grant is also what
   makes it readable at all. A grant of the filesystem root is one of these:
   it puts the whole filesystem in scope, so nothing is outside it and no
-  directory is left to ask for, and the model is told so.
+  directory is left to ask for, and the model is told so. A checkout's
+  `behavior.scope_dirs` may name an ordinary directory and never a sensitive
+  one: the checkout's settings are refused whole, like any key it may not set,
+  and the person grants it in their own file or with `/add-dir`.
 
 The second class is the interesting one. It exists because "can be granted"
 and "can be granted without a human" are different questions, and a mode that
