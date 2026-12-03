@@ -61,6 +61,7 @@ const (
 	ReasonClassifierFailed      = record.ReasonClassifierFailed
 	ReasonHeadlessYes           = record.ReasonHeadlessYes
 	ReasonHeadlessDefault       = record.ReasonHeadlessDefault
+	ReasonHeadlessDisposable    = record.ReasonHeadlessDisposable
 	ReasonOther                 = record.ReasonOther
 	TurnDone                    = record.TurnDone
 	TurnCancelled               = record.TurnCancelled

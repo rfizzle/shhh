@@ -170,6 +170,18 @@ func (r Router) Irreplaceable(c Call) string {
 	return radius.Destroys(c.Command, r.where(c.InDir)).Refusal()
 }
 
+// Unproven is what a call's command destroys that the rule above could not
+// resolve — a variable, a substitution, a glob — read against the same place,
+// so a surface that lifts the safety table's flat refusal can keep refusing
+// what nobody proved is not an irreplaceable target.
+// See docs/capabilities/headless.md#a-throwaway-machine-can-be-said-so.
+func (r Router) Unproven(c Call) []string {
+	if c.Command == "" || c.Write || c.Host != "" {
+		return nil
+	}
+	return radius.Destroys(c.Command, r.where(c.InDir)).Unresolved
+}
+
 // Scratch reports whether a call's command is a delete of untracked scratch
 // inside the workspace, read against the same place Irreplaceable reads it.
 // See docs/capabilities/approvals-and-safety.md#severity-moves-the-default.

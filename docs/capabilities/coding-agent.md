@@ -389,7 +389,9 @@ never stand between the model and an edit none of the spellings fits, so the
 same line sent again — the same after trimming, for the rest of the session —
 runs as it always did, its row marked `after a redirect`. A different line
 that is also an edit is answered again. The reader's own `/run` and `!` are
-never answered this way, and a child, which is not asked, runs every line.
+never answered this way, and a child, which is not asked, runs every line. A
+print run that says its machine is disposable is not answered this way either
+([`headless.md`](headless.md#a-throwaway-machine-can-be-said-so)).
 The sibling rule for a command that cannot finish is in
 [containment](containment.md#a-command-that-will-not-finish-is-not-waited-on-forever).
 

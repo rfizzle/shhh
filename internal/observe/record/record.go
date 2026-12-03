@@ -138,6 +138,11 @@ const (
 	// the default refused.
 	ReasonHeadlessYes     = "headless-yes"
 	ReasonHeadlessDefault = "headless-default"
+	// ReasonHeadlessDisposable is a command the safety table flagged that
+	// --yes answered because the run said its machine is disposable, so the
+	// record can count how often the setting changed an answer
+	// (docs/capabilities/headless.md#a-throwaway-machine-can-be-said-so).
+	ReasonHeadlessDisposable = "headless-disposable"
 	// ReasonOther is a policy reason the map above does not name.
 	ReasonOther = "other"
 )

@@ -23,7 +23,6 @@ import (
 	"github.com/rfizzle/shhh/internal/quality"
 	"github.com/rfizzle/shhh/internal/radius"
 	"github.com/rfizzle/shhh/internal/receipt"
-	"github.com/rfizzle/shhh/internal/safety"
 	"github.com/rfizzle/shhh/internal/scope"
 	"github.com/rfizzle/shhh/internal/structural"
 	"github.com/rfizzle/shhh/internal/subagent"
@@ -196,8 +195,9 @@ type headlessApproval struct {
 }
 
 // headlessApprover resolves approval-gated tool calls without a prompt:
-// policy decides. Safety-flagged commands are always denied — there is no
-// human to confirm them in a headless run. Approved results run through the
+// policy decides. Safety-flagged commands are denied — there is no human to
+// confirm them in a headless run — unless the run says its machine is
+// disposable, and then only the rows that reach past it are. Approved results run through the
 // reduction pipeline (red is nil-safe) like every other tool result. Each
 // verdict is reported to record (nil-safe) as a content-free decision event.
 //
@@ -518,16 +518,35 @@ func (r headlessApproval) admitCommand(tc llm.ToolCall, call permission.Classifi
 		r.refuse(tc, command, refusal.Code)
 		return refusal.Result
 	}
-	if warnings := safety.Check(command); len(warnings) > 0 {
-		risks := make([]string, 0, len(warnings))
-		for _, w := range warnings {
-			risks = append(risks, w.Risk)
-		}
+	// A run that says its machine is disposable has the rows that stay on
+	// it answered by --yes or the judge, and not by the allowlist: a shape
+	// a person wrote down never covered a flagged command.
+	// See docs/capabilities/headless.md#a-throwaway-machine-can-be-said-so.
+	safe := permission.UnattendedSafety(command, r.opts.disposable)
+	if len(safe.Risks) > 0 {
 		r.refuse(tc, command, observe.ReasonSafety)
-		return how.denied + strings.Join(risks, "; ") + "); safety-flagged commands require interactive approval"
+		return how.denied + strings.Join(safe.Risks, "; ") + "); " + safe.Refusal
+	}
+	if r.opts.disposable {
+		if p := disposableReach(command); p != "" {
+			r.refuse(tc, command, observe.ReasonSafety)
+			return how.denied + "reaches " + p + "); shhh's own files and the stores behind the deny mask stay refused on a disposable machine"
+		}
 	}
 	byFlag, flagReason := headlessCommandFlags(r.opts, r.allowlist, command)
-	reason, took, ok := r.answer(tc, call.Action,
+	action := call.Action
+	if safe.Lifted {
+		// The irreplaceable rule refuses only what it can prove, and leaves
+		// the rest to the row lifted here; so a target it could not read
+		// stays refused.
+		if unproven := r.rules.Unproven(approval.CallOf(tc.Name, call)); len(unproven) > 0 {
+			r.refuse(tc, command, observe.ReasonSafety)
+			return how.denied + "destroys " + unproven[0] + "); a target that cannot be read from the command stays refused on a disposable machine: name it as a path"
+		}
+		byFlag, flagReason = r.opts.yes, observe.ReasonHeadlessDisposable
+		action.SafetyFlagged = false
+	}
+	reason, took, ok := r.answer(tc, action,
 		byFlag, flagReason, how.noun, "commands by default (run with --yes or --allow)")
 	if !ok {
 		return reason

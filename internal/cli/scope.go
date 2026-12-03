@@ -215,6 +215,8 @@ type commandEnvironment struct {
 	// supervisor has nowhere to put one, so the two say different things
 	// about the same number.
 	Backgrounds bool
+	// Disposable is a run that said its machine is a throwaway container.
+	Disposable bool
 }
 
 // offersCommands reports whether a surface registered the tool the command
@@ -250,6 +252,13 @@ func commandEnvironmentBlock(e commandEnvironment) string {
 	case e.Mechanism == "":
 		b.WriteString("Nothing contains the commands you run: they run on this machine as the user, with the user's filesystem and the user's network. " +
 			"The working scope above is the only boundary, and it is enforced when the call is approved rather than by the machine.")
+		if e.Disposable {
+			// See docs/capabilities/headless.md#a-throwaway-machine-can-be-said-so.
+			b.WriteString(" This machine is disposable: it exists for this run and is discarded after it, so a recursive delete or another command " +
+				"the safety rules flag is put to this run's approval like any other command rather than refused for want of a person. " +
+				"A force push is still refused, because a remote is not this machine. " +
+				"The task's own files are still the work; destroy only what the task needs destroyed.")
+		}
 	default:
 		fmt.Fprintf(&b, "Commands you run are contained by %s", e.Mechanism)
 		if e.Profile != "" {

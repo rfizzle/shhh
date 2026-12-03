@@ -392,6 +392,8 @@ type runSettings struct {
 	// and recording the model it would have used is recording a setting
 	// that was not in force.
 	summary, classifier bool
+	// disposable is a run under --disposable.
+	disposable bool
 }
 
 // sessionSettings is the allowlist: every config value the record keeps
@@ -423,6 +425,7 @@ func sessionSettings(cfg config.Config, run runSettings) storage.AgentSettings {
 		// with no mechanism runs anything at all — a cohort worth telling
 		// apart (docs/capabilities/containment.md#containment-can-be-required).
 		AgentsRequireSandbox: cfg.AgentsRequireSandboxEnabled(),
+		Disposable:           run.disposable,
 	}
 	if run.summary {
 		out.SummaryModel = modelOr(cfg.Summary.Model, run.model)

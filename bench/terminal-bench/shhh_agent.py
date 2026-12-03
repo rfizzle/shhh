@@ -6,7 +6,7 @@ task's own verifier in the same container. This adapter is the agent half.
 It copies a linux shhh binary built from this checkout into the container
 (build.sh), writes shhh's configuration there, and runs
 
-    shhh code -p --output jsonl --max-rounds 150 --yes --provider P --model M
+    shhh code -p --output jsonl --max-rounds 150 --yes --provider P --model M --disposable
 
 on the instruction in the task's working directory. The README beside this
 file is the procedure and says why each flag is what it is.
@@ -98,6 +98,13 @@ class ShhhOptions(InstalledAgentOptions):
         "Default: every api_key_env the profile names.",
     )
     max_rounds: int = Field(default=150, description="--max-rounds for the run.")
+    disposable: bool = Field(
+        default=True,
+        description="Pass --disposable: the task container is the containment, so "
+        "commands the safety rules flag are answered by --yes and the working scope "
+        "is the whole filesystem. A force push, `shhh trust`, the targets no session "
+        "destroys, the deny mask, shhh's own files and what trust covers stay refused.",
+    )
     add_dirs: str = Field(
         default="",
         description="Comma-separated directories passed as --add-dir, widening the "
@@ -405,6 +412,8 @@ class ShhhAgent(BaseInstalledAgent):
             "--provider", self._provider_name(),
             "--model", self._model(),
         ]
+        if self._opts.disposable:
+            flags.append("--disposable")
         for d in filter(None, (s.strip() for s in self._opts.add_dirs.split(","))):
             flags += ["--add-dir", d]
         shhh = f"{REMOTE_BIN} code -p {shlex.join(flags)}"

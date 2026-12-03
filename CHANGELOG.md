@@ -8,6 +8,15 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Added
 
+- `shhh code -p --yes --disposable` says the run is inside a throwaway
+  container that is itself the containment: the whole filesystem is in scope,
+  commands the safety rules flag are answered by `--yes` or `--mode auto`,
+  and `sed -i` runs the first time. A force push, `shhh trust`, the
+  filesystem root, your home directory, the workspace root, git stores, the
+  deny mask, shhh's own files and what trust covers stay refused. The flag is
+  refused where a containment mechanism is available, with `--sandbox` or
+  `--require-sandbox`, and from a session's own command; the Terminal-Bench
+  adapter passes it by default.
 - A gateway profile can declare a model's long-context price with
   `cost = { ..., long = { from = 200000, input = 6, output = 22.5 } }`, and
   `shhh providers` warns when a flat price you declared removes a step the

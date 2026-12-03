@@ -141,6 +141,9 @@ type AgentSettings struct {
 	// writer's commands had to run contained, refused where nothing could
 	// contain them.
 	AgentsRequireSandbox bool `json:"agents_require_sandbox"`
+	// Disposable is a run that said its machine is a throwaway container,
+	// with the refusals that lifts (docs/capabilities/headless.md#a-throwaway-machine-can-be-said-so).
+	Disposable bool `json:"disposable"`
 	// ClassifierModel is the model auto mode's classifier asks, empty on a
 	// surface that has none.
 	ClassifierModel string `json:"classifier_model,omitempty"`

@@ -109,7 +109,7 @@ var agentSplitColumns = []string{
 	"mode", "reasoning", "max_rounds",
 	"summary_model", "summary_interval", "summary_enabled",
 	"classifier_model", "classifier_backend", "sandbox_profile",
-	"item", "stage", "check_in_interval", "agents_require_sandbox",
+	"item", "stage", "check_in_interval", "agents_require_sandbox", "disposable",
 }
 
 // AgentSplitKeys lists what a comparison can split on, for the flag that

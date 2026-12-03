@@ -439,7 +439,8 @@ not one ([`coding-agent.md`](coding-agent.md#nobody-to-ask)).
 Everything else is a gated call, and a gated call has answers that do not need
 a person. `--yes` and `--allow` are the standing ones, the default is a
 refusal, and a safety-flagged command is refused whatever the flags say
-([`approvals-and-safety.md`](approvals-and-safety.md)). What sits between "no
+([`approvals-and-safety.md`](approvals-and-safety.md)), unless the run says
+its machine is disposable ([below](#a-throwaway-machine-can-be-said-so)). What sits between "no
 to everything the flags did not name" and "yes to everything" is auto mode,
 below.
 
@@ -491,6 +492,79 @@ A served session takes the same flag, and it means the same thing — the
 classifier answers, and no card is put to a client. That is the shape for a
 server started beside something that is not watching it; left off, a client
 answers every gated call one at a time, which is the ordinary way to drive one.
+
+## A throwaway machine can be said so
+
+Some refusals exist only because nobody is there to answer for the machine a
+run is on. Inside a container that is itself the containment — a benchmark's
+task image, a CI job's throwaway runner — there is nothing on the machine to
+protect beyond the task, and those refusals stop work that was the task: a
+recursive delete of a build directory, a file outside the task's directory, an
+edit made with `sed -i`. `shhh code --print --disposable` says so, in one flag.
+
+**It is a statement about the machine, not a wider `--yes`.** `--yes` answers
+gated calls and is spent on surfaces that work on a person's real tree: every
+backlog stage, every served client, every child. Folding "there is nothing
+here to protect" into it would widen every script that already passes it, so
+the flag stands apart and takes effect only beside `--yes` or `--mode auto`;
+without one of them nothing it lifts would be answered, and it is a usage
+error rather than a no-op. It has no configuration key and no environment
+variable: a key would make every print run on the machine disposable, and a
+variable would be inherited by every command, hook and stage the run starts.
+It exists only on `shhh code`; a served session, a backlog run, a conversation
+and a child never see it.
+
+**It is refused where the machine is not what it says.** The run does not
+start, and one sentence says why, where a containment mechanism is available
+(bubblewrap that can run, or Seatbelt — a Mac always has it), under
+`--sandbox`, `--require-sandbox` or `sandbox.require`, and from a command a
+session started. The mechanism check is the one false positive worth naming:
+a disposable virtual machine with a working bubblewrap is refused, and the
+answer there is to contain the commands instead.
+
+**What it lifts:**
+
+- The working scope is the whole filesystem: the run grants the root the way
+  a person's `--add-dir /` does, so nothing is outside it
+  ([`containment.md`](containment.md#two-classes-of-directory-never-come-along)).
+  A child of the run inherits that scope, as a child inherits any scope
+  ([`subagents.md`](subagents.md#a-child-inherits-its-scope-not-more)); its
+  own safety-table answer is unchanged.
+- A command the safety table flags is answered by `--yes`, or judged by the
+  classifier under `--mode auto`, instead of refused for want of a person.
+  The allowlist answers none of them. A yes from `--yes` is recorded as
+  `headless-disposable`, so the record can count how often the setting
+  changed an answer.
+- An edit written as a command runs the first time it is sent, instead of
+  being answered with the editor
+  ([`coding-agent.md`](coding-agent.md#the-built-in-tools-come-before-the-shell)).
+
+**What it never lifts:**
+
+- The two rows that reach past the machine: a force push, because a remote's
+  history is not this machine, and `shhh trust`, because the checkout's trust
+  is the person's answer. The model reads that this reaches past this machine
+  and nobody here can answer for it.
+- The targets no session destroys: the filesystem root, the home directory,
+  the workspace root and a repository's git store
+  ([`approvals-and-safety.md`](approvals-and-safety.md#some-targets-are-never-destroyed)).
+  The rule refuses only what it can prove, so under the flag a delete whose
+  target it cannot resolve — a variable, a substitution, a glob — stays
+  refused, and the model is told to name the path.
+- The deny mask, for a read, an edit, a command and a delete, and shhh's own
+  configuration and records, which a command is kept off by the same check
+  the editor is.
+- A write to what the checkout's trust covers, the session-command marker,
+  the secret scrub, a held checkout loading nothing, the deny lists, and auto
+  mode's classifier failing closed: a classifier that cannot answer still
+  refuses.
+
+**It is said and recorded.** The run's first line on stderr names the
+setting and what stays refused. The model is told, beside what its commands
+run under, that the machine is disposable and that a force push is still
+refused. The session's record carries it as a setting a comparison can split
+on ([`sessions-and-memory.md`](sessions-and-memory.md#what-a-session-ran-under)),
+and `--output json` and the stream's close line say `"disposable": true`.
 
 ## A run can delegate
 

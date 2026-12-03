@@ -712,7 +712,10 @@ calls the classifier may answer for, and the classifier is asked only what it
 is asked about any other command. A classifier's no on one of these is still
 a card with its reason, and a classifier that failed is still a card. An
 unattended run and a sub-agent are not given the exception; a flagged command
-there keeps the answer it always had.
+there keeps the answer it always had, unless the run says its machine is
+disposable, and then every row that stays on the machine is answered by the
+run's flags or its classifier
+([`headless.md`](headless.md#a-throwaway-machine-can-be-said-so)).
 
 ## One act has many spellings
 
@@ -826,7 +829,10 @@ or, where they are untracked scratch in auto mode, to the classifier
 ([above](#severity-moves-the-default)).
 
 **It cannot be lifted**, per session or by configuration. There is no setting
-for it and no grant reaches it. A person who means it types the command
+for it and no grant reaches it. A run that says its machine is disposable
+puts the whole filesystem in its scope, so nothing is outside it, and the
+other targets stand
+([`headless.md`](headless.md#a-throwaway-machine-can-be-said-so)). A person who means it types the command
 themselves — `!` and `/run` are the person's own and never reach the policy —
 and the explanation `/permissions why` gives says so, since that reader is the
 one person it is true for.

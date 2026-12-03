@@ -743,6 +743,13 @@ var migrations = []string{
 	// column, or one the pricing table had no price for: it is never read as
 	// free, and a row from before is not re-costed when it is read back.
 	`ALTER TABLE requests ADD COLUMN est_cost REAL;`,
+
+	// Whether a run said its machine is disposable, beside the other settings
+	// it ran under, so a comparison can split on the one setting that changes
+	// which refusals an unattended run meets
+	// (docs/capabilities/headless.md#a-throwaway-machine-can-be-said-so).
+	// Nullable for the reason the other settings columns are.
+	`ALTER TABLE agent_sessions ADD COLUMN disposable INTEGER;`,
 }
 
 const (

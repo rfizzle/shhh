@@ -37,6 +37,22 @@ type Warning struct {
 	// The rows naming the root and the home directory are not marked: they
 	// are never scratch.
 	Deletes bool
+	// Beyond marks a row whose danger reaches past the machine the command
+	// runs on — a remote's history, the person's own trust answer — so a run
+	// that says its machine is disposable still refuses it
+	// (docs/capabilities/headless.md#a-throwaway-machine-can-be-said-so).
+	Beyond bool
+}
+
+// Beyond keeps the warnings whose danger reaches past this machine.
+func Beyond(ws []Warning) []Warning {
+	var out []Warning
+	for _, w := range ws {
+		if w.Beyond {
+			out = append(out, w)
+		}
+	}
+	return out
 }
 
 // flag is the spellings of one option a rule requires. A command satisfies
@@ -72,8 +88,9 @@ type rule struct {
 	// Nil means the flags are the whole of it.
 	where func(opts options) bool
 	risk  string
-	// deletes is the Warning's Deletes.
+	// deletes is the Warning's Deletes, and beyond its Beyond.
 	deletes bool
+	beyond  bool
 }
 
 // rules are the verb-shaped dangers, most specific first: Check reports the
@@ -126,6 +143,8 @@ var rules = []rule{{
 	verb:  []string{"git", "push"},
 	flags: []flag{{letters: "f", words: []string{"--force", "--force-with-lease", "--force-if-includes"}}},
 	risk:  "force push — may overwrite remote history",
+	// A remote is not this machine, so a disposable run still refuses it.
+	beyond: true,
 }, {
 	name:  "git reset --hard",
 	verb:  []string{"git", "reset"},
@@ -194,9 +213,10 @@ var rules = []rule{{
 	// as (lineFindings). A marker in a session's command environment refuses
 	// it too; this row is what still holds when the marker is unset.
 	// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
-	name: "shhh trust",
-	verb: []string{"shhh", "trust"},
-	risk: "answers this checkout's trust — only you can, in your own terminal",
+	name:   "shhh trust",
+	verb:   []string{"shhh", "trust"},
+	risk:   "answers this checkout's trust — only you can, in your own terminal",
+	beyond: true,
 }}
 
 // selfName is the name this binary was installed under, read as `shhh` by
@@ -291,7 +311,7 @@ func lineFindings(line string) []Warning {
 		}
 		for _, r := range rules {
 			if r.matches(words) {
-				out = append(out, Warning{Pattern: r.name, Risk: r.risk, Deletes: r.deletes})
+				out = append(out, Warning{Pattern: r.name, Risk: r.risk, Deletes: r.deletes, Beyond: r.beyond})
 				break
 			}
 		}

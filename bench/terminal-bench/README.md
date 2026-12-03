@@ -38,6 +38,7 @@ named by import path. Every input the adapter takes is an `--ak name=value`:
 | `provider` | the profile's name, when it holds one | `--provider` and `provider.default` |
 | `key_env` | every `api_key_env` the profile names | Name of the host variable holding the key. Its value is read when the trial runs and given to the one process that runs shhh; it is never written to a file |
 | `max_rounds` | 150 | `--max-rounds` |
+| `disposable` | true | `--disposable`: the container is the containment, so flagged commands are answered by `--yes` and the scope is the whole filesystem (see below) |
 | `cost_cap_cents` | 500 | `provider.cost_cap_cents` in the container's config; must be above 0 |
 | `cost_warning_cents` | 400 | `provider.cost_warning_cents` |
 | `add_dirs` | none | Comma-separated `--add-dir` values |
@@ -82,7 +83,7 @@ easy task, `prove-plus-comm`, was left out for its 490 MB image.
 The run inside the container is
 
 ```sh
-shhh code -p --output jsonl --max-rounds 150 --yes --provider P --model M < instruction
+shhh code -p --output jsonl --max-rounds 150 --yes --provider P --model M --disposable < instruction
 ```
 
 - **`-p`**: print mode, the headless run whose exit code is the contract
@@ -104,6 +105,18 @@ shhh code -p --output jsonl --max-rounds 150 --yes --provider P --model M < inst
   still refuses what the safety rules refuse in every mode; each refusal is a
   `decision` line in the stream with its reason, so what the run was denied
   is recorded.
+- **`--disposable`**: the task container is a throwaway machine that is itself
+  the containment, and the flag says so
+  (`docs/capabilities/headless.md`, "A throwaway machine can be said so"). The
+  working scope becomes the whole filesystem, a command the safety rules flag
+  is answered by `--yes` and recorded as `headless-disposable`, and an edit
+  made with `sed -i` runs the first time. It never lifts a force push,
+  `shhh trust`, the targets no session destroys (the filesystem root, the home
+  directory, the task's directory itself, a git store), the deny mask, shhh's
+  own files or what trust covers. The run's first stderr line names it, and
+  the exported record carries `disposable`. `--ak disposable=false` runs
+  without it. shhh refuses the flag where a containment mechanism is
+  available, so it cannot be carried to a desktop by habit.
 - **No sandbox flag, and `sandbox.require = false`.** The task container is
   the containment. Its images carry no bubblewrap, and shhh's doctor inside
   one says `no containment mechanism … [uncontained]`, so approved commands

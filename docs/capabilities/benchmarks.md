@@ -42,6 +42,14 @@ finished job into one row per task.
   a sandbox inside the container would need a container engine there; shhh's
   doctor reports the run as uncontained, which is the truth of it
   ([`containment.md`](containment.md#what-is-reported-is-what-is-in-force)).
+- **The container is said to be disposable.** The adapter passes
+  `--disposable` by default, so a task that deletes a build tree, changes a
+  file outside its working directory or edits with `sed -i` is not refused
+  what only a person could approve. A force push, `shhh trust`, the targets
+  no session destroys, the deny mask, shhh's own files and what trust covers
+  stay refused, and the setting is in each trial's record
+  ([`headless.md`](headless.md#a-throwaway-machine-can-be-said-so)). A run
+  without it is `--ak disposable=false`.
 - **A spend cap per task.** Each trial is a fresh session with its own
   `provider.cost_cap_cents`, and a model the cap cannot price is refused
   before the run starts ([`providers.md`](providers.md#spend-can-warn-and-stop)).
@@ -62,9 +70,8 @@ finished job into one row per task.
   silicon they run under emulation, which slows the verifiers, and would slow
   the agent's own builds and tests, so wall time on such a host is not
   comparable to a native one.
-- **The default scope.** A run works inside the task's working directory;
-  tasks that change other parts of the container meet shhh's working-scope
-  rules, and how often that costs a task is unmeasured.
+- **What the disposable setting buys.** How many tasks the refusals it lifts
+  were costing, against a run with `--ak disposable=false`, is unmeasured.
 
 ## Where the facts about the harness came from
 

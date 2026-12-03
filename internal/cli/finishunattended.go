@@ -150,7 +150,9 @@ func finishUnattended(cmd *cobra.Command, asm *assembly, session *chatSession, o
 	// exist for that. The declared tools its commands will not find are said
 	// beside it, as nothing anyone here can install (toolchain.go).
 	if opts.sayCommands {
-		env.addBuiltPrompt(commandEnvironmentBlock(c.said))
+		said := c.said
+		said.Disposable = opts.settings.disposable
+		env.addBuiltPrompt(commandEnvironmentBlock(said))
 		env.addBuiltPrompt(toolchainPromptBlock(c.missing, false))
 	}
 	t.run = scrubResultRunner(session.vault, c.run)
@@ -230,6 +232,7 @@ func finishUnattended(cmd *cobra.Command, asm *assembly, session *chatSession, o
 		model:      auxiliaryModel(cfg, env.provName, env.modelName),
 		summary:    cfg.HeadlessSummaryEnabled(),
 		classifier: own.classifier,
+		disposable: own.disposable,
 	}))
 	// The gate's verdict, mirroring the interactive session — and a session
 	// with nobody in front of it is the one whose verdict the record most

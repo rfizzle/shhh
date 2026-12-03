@@ -183,6 +183,10 @@ type printOpts struct {
 	// outright, and every way of not reaching a verdict is a refusal
 	// (approvals.go).
 	autoMode bool
+	// disposable is --disposable: the run says the machine it is on is a
+	// throwaway container that is itself the containment.
+	// See docs/capabilities/headless.md#a-throwaway-machine-can-be-said-so.
+	disposable bool
 	// maxRounds overrides behavior.max_tool_rounds for this run, where 0
 	// means no cap at all. maxRoundsSet tells the two zeroes apart: the flag
 	// left alone (config, then the default) and --max-rounds 0 (uncapped).
@@ -577,6 +581,8 @@ func runPrintSession(cmd *cobra.Command, args []string, session chatSession, opt
 	if err := headlessFlagCheck(session); err != nil {
 		return err
 	}
+	disposableNotice(os.Stderr, opts)
+	session.addDirs = disposableDirs(session.addDirs, opts)
 	// What this run wrote is read off the calls that wrote it, where a
 	// session hands in its changeset; it is named before the toolset because
 	// the git stager reads it, and it is the same list the tree reading
@@ -666,6 +672,7 @@ func runPrintSession(cmd *cobra.Command, args []string, session chatSession, opt
 			stage:      runStage,
 			rounds:     roundCapFor(opts.rounds(cfg)),
 			classifier: opts.autoMode,
+			disposable: opts.disposable,
 		},
 	})
 	if err != nil {
@@ -771,7 +778,7 @@ func runPrintSession(cmd *cobra.Command, args []string, session chatSession, opt
 	noteUnpricedBounded(cfg, env.provName, bounded)
 	runSpend := spendOf(ledger, bounded)
 	if events != nil {
-		events.spend = runSpend
+		events.spend, events.disposable = runSpend, opts.disposable
 	}
 	obs := headlessObserver{rec: recorder, rounds: a.Rounds, stream: events, sources: newSourceFeed(session.sources)}
 	// The reading a run closes on is not waited for, so it can land after
@@ -839,7 +846,7 @@ func runPrintSession(cmd *cobra.Command, args []string, session chatSession, opt
 		mcpTools:     session.mcpTools,
 		structTools:  session.structural,
 		un:           unattended{sup: sup, judge: judge, at: obs.pos, conversation: conversationReads(session.conversation, rules.DenyHosts)},
-		redirects:    permission.NewRedirects(workingDir(), a.RoundSeq),
+		redirects:    printRedirects(opts, workingDir(), a.RoundSeq),
 	})
 	// The gated tier is where an unattended run circles: the test command
 	// that fails the same way every round, the edit a policy refuses every
@@ -1096,7 +1103,7 @@ func runPrintSession(cmd *cobra.Command, args []string, session chatSession, opt
 			// check above refused it, so what is quoted is never half a value.
 			truncated: h.TruncatedReply() && shape == nil,
 			usage:     usage, gate: closing.state(), written: own.paths(), sources: session.sources.List(),
-			spend: runSpend(), left: left, err: out,
+			spend: runSpend(), left: left, err: out, disposable: opts.disposable,
 		}); err != nil {
 			return err
 		}

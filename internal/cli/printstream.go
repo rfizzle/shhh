@@ -445,8 +445,12 @@ type jsonTranscript struct {
 	Usage   jsonUsage    `json:"usage"`
 	// Spend is the run's cost per model and the calls no price covered.
 	// See docs/capabilities/headless.md#what-the-run-says-it-spent.
-	Spend    *spendreport.Report `json:"spend,omitempty"`
-	Messages []jsonMessage       `json:"messages"`
+	Spend *spendreport.Report `json:"spend,omitempty"`
+	// Disposable says the run was told its machine is a throwaway container,
+	// which changes what it refused; absent on every other run.
+	// See docs/capabilities/headless.md#a-throwaway-machine-can-be-said-so.
+	Disposable bool          `json:"disposable,omitempty"`
+	Messages   []jsonMessage `json:"messages"`
 
 	answer json.RawMessage
 }
@@ -602,6 +606,8 @@ type jsonRun struct {
 	// and the command.
 	left headlessHandles
 	err  error
+	// disposable is a run under --disposable.
+	disposable bool
 }
 
 // headlessHandles is where an unattended run left off, in the three forms a
@@ -630,19 +636,20 @@ func writeJSONTranscript(w io.Writer, r jsonRun) error {
 		gate = quality.ClosingNotRun
 	}
 	t := jsonTranscript{
-		Success:   r.err == nil,
-		Final:     r.final,
-		Truncated: r.truncated,
-		Gate:      string(gate),
-		Written:   r.written,
-		Chat:      r.left.chat,
-		Session:   r.left.session,
-		Resume:    r.left.resume,
-		Sources:   jsonSources(r.sources),
-		Usage:     usageOf(r.usage),
-		Spend:     r.spend,
-		Messages:  jsonMessages(r.messages),
-		answer:    r.answer,
+		Success:    r.err == nil,
+		Final:      r.final,
+		Truncated:  r.truncated,
+		Gate:       string(gate),
+		Written:    r.written,
+		Chat:       r.left.chat,
+		Session:    r.left.session,
+		Resume:     r.left.resume,
+		Sources:    jsonSources(r.sources),
+		Usage:      usageOf(r.usage),
+		Spend:      r.spend,
+		Disposable: r.disposable,
+		Messages:   jsonMessages(r.messages),
+		answer:     r.answer,
 	}
 	if r.err != nil {
 		t.Error, t.ErrorClass = r.err.Error(), failureClass(r.err)
@@ -673,6 +680,8 @@ type jsonlStream struct {
 	// spend reads the run's cost per model for the close line, and is nil
 	// where nothing keeps one.
 	spend func() *spendreport.Report
+	// disposable is a run under --disposable, which the close line says.
+	disposable bool
 }
 
 func newJSONLStream(w io.Writer) *jsonlStream {
@@ -733,6 +742,8 @@ type jsonEvent struct {
 	// Spend belongs to the close line: the run's cost per model, and the
 	// calls no price covered.
 	Spend *spendreport.Report `json:"spend,omitempty"`
+	// Disposable belongs to the close line, as the transcript's does.
+	Disposable bool `json:"disposable,omitempty"`
 	// Chat, Session and Resume belong to the close line too, and say the
 	// same three things the transcript's do: the slot the conversation was
 	// left in, the record row, and the command that opens it again. A reader
@@ -956,7 +967,7 @@ func (s *jsonlStream) closed(at observe.Pos, outcome string, code int, final str
 	priced.Cost = cost
 	ev := jsonEvent{Kind: observe.EventClose, Turn: at.Turn, Round: at.Round,
 		Outcome: outcome, Exit: &code, Final: final, Usage: &priced,
-		Chat: left.chat, Session: left.session, Resume: left.resume, answer: answer}
+		Chat: left.chat, Session: left.session, Resume: left.resume, answer: answer, Disposable: s.disposable}
 	if s.spend != nil {
 		ev.Spend = s.spend()
 	}

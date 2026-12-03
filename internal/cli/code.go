@@ -6,6 +6,7 @@ import (
 
 	"github.com/rfizzle/shhh/internal/prompt"
 	"github.com/rfizzle/shhh/internal/resolve"
+	"github.com/rfizzle/shhh/internal/sandbox"
 	"github.com/rfizzle/shhh/internal/structural"
 	"github.com/rfizzle/shhh/internal/tools"
 	"github.com/spf13/cobra"
@@ -78,6 +79,9 @@ func newCodeCmd() *cobra.Command {
 			}
 			if popts.autoMode && !headless {
 				return fmt.Errorf("--mode is for a run with nobody in front of it: pass it with --print, or use Shift+Tab and /permissions in a session")
+			}
+			if err := disposableRefusal(ConfigFrom(cmd.Context()), headless, popts, requireSandbox, sandbox.Detect); err != nil {
+				return err
 			}
 			if popts.maxRoundsSet && popts.maxRounds < 0 {
 				return fmt.Errorf("--max-rounds cannot be negative (0 removes the cap)")
@@ -154,10 +158,11 @@ func newCodeCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&popts.json, "json", false, "with --print, emit a structured JSON transcript instead of streaming text (implies --print; the same as --output json)")
 	cmd.Flags().StringVar(&popts.output, "output", "", "with --print, what the run writes: text (the answer as it is written), json (the transcript at the end) or jsonl (one event per line while it runs) (implies --print)")
 	addOutputSchemaFlag(cmd, &schemaPath)
-	cmd.Flags().BoolVar(&popts.yes, "yes", false, "with --print, auto-approve file edits and commands (safety-flagged commands stay denied)")
+	cmd.Flags().BoolVar(&popts.yes, "yes", false, "with --print, auto-approve file edits and commands (safety-flagged commands stay denied, or with --disposable are approved)")
 	cmd.Flags().StringArrayVar(&popts.allow, "allow", nil, "with --print, auto-approve commands matching this prefix (repeatable; extends the config allowlist)")
 	cmd.Flags().StringVar(&mode, "mode", "", "with --print, `auto` puts a call --yes and --allow do not answer to the permission classifier, which refuses whatever it cannot approve; auto is the only value, since a run with no terminal cannot ask (in a session, Shift+Tab and /permissions choose the mode)")
 	cmd.Flags().BoolVar(&popts.sandbox, "sandbox", false, "contain the session's commands in a disposable container sandbox (the agent and its key stay on this machine); needs a container engine and the released image, or one built from it")
+	cmd.Flags().BoolVar(&popts.disposable, "disposable", false, "with --print and --yes or --mode auto: this machine is a throwaway container that is itself the containment, so the working scope is the whole filesystem and commands the safety rules flag are answered by the flags; refused where a containment mechanism is available, under --sandbox or --require-sandbox, and from a session's command. --sandbox makes a disposable container; this says the run is already inside one")
 	cmd.Flags().BoolVar(&requireSandbox, "require-sandbox", false, "refuse the assistant's commands outright where no containment mechanism is in force, rather than running them unconfined")
 	cmd.Flags().IntVar(&popts.maxRounds, "max-rounds", 0, "cap consecutive tool-call rounds per turn (0 removes the cap, for a run left unattended; default: behavior.max_tool_rounds)")
 
