@@ -1720,7 +1720,7 @@ func (m *Model) openTurn(shown string) {
 	m.clearRetryChain()
 	m.nextTurn()
 	m.turnStarted, m.turnEnded = clock(), time.Time{}
-	m.turnOpen, m.turnOutcome = true, components.TurnDone
+	m.turnOpen, m.turnOutcome, m.turnCapped = true, components.TurnDone, false
 	m.turnTokensIn, m.turnTokensOut = 0, 0
 	// What the settings screen staged while the last turn ran is taken
 	// here, before the ceiling below is read back, so this turn runs on it.

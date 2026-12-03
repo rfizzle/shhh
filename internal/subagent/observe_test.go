@@ -12,6 +12,7 @@ import (
 	"github.com/rfizzle/agentcore/reading"
 
 	"github.com/rfizzle/agentcore/agent"
+	"github.com/rfizzle/agentcore/meter"
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/llm/failure"
 	"github.com/rfizzle/llm/pricing"
@@ -266,6 +267,22 @@ func TestChildRecordsTheRoundCapAsAPausedTurn(t *testing.T) {
 	}
 	if turns[1].outcome != observe.TurnDone || turns[1].pos.Turn != 2 {
 		t.Fatalf("unexpected second turn event: %+v", turns[1])
+	}
+}
+
+// A child whose request the spend gate refused closes its turn under the
+// cap's own word, not as a failure.
+func TestChildRecordsASpendRefusalAsACostCappedTurn(t *testing.T) {
+	env := &scriptedEnv{steps: []streamStep{{refused: &meter.CapError{Cap: 5, Spent: 5}}}}
+	rec := &testRecorder{}
+	sup := supervisorRecording(t, env, rec)
+
+	execTool(t, sup, SpawnToolName, `{"role":"researcher","task":"survey the code"}`)
+	execTool(t, sup, ReportToolName, `{"name":"researcher-1"}`)
+
+	turns := rec.of("turn")
+	if len(turns) != 1 || turns[0].outcome != observe.TurnCostCapped {
+		t.Fatalf("turns = %+v, want one cost-capped", turns)
 	}
 }
 

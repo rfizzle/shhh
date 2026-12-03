@@ -11,6 +11,7 @@ import (
 	"github.com/rfizzle/shhh/internal/observe"
 	"github.com/rfizzle/shhh/internal/permission"
 	"github.com/rfizzle/shhh/internal/storage"
+	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
 // Every hook on the contract still has a forwarder in this package that
@@ -59,6 +60,20 @@ func TestObserver_ModelReachesEveryHook(t *testing.T) {
 		if reached[i] != want[i] {
 			t.Fatalf("hook %d: expected %q, got %q", i, want[i], reached[i])
 		}
+	}
+}
+
+// A turn whose request the spend gate refused is filed under the cap's own
+// word; any other broken turn stays a failure.
+func TestTurnOutcomeCode_ACapIsNotAFailure(t *testing.T) {
+	m := Model{}
+	m.turnOutcome = components.TurnFailed
+	if got := m.turnOutcomeCode(); got != observe.TurnFailed {
+		t.Fatalf("a failed turn filed as %q", got)
+	}
+	m.turnCapped = true
+	if got := m.turnOutcomeCode(); got != observe.TurnCostCapped {
+		t.Fatalf("a capped turn filed as %q", got)
 	}
 }
 

@@ -30,6 +30,9 @@ type runningTurn struct {
 	// is how it ended.
 	turnOpen    bool
 	turnOutcome components.TurnState
+	// turnCapped marks a broken turn whose request the spend cap refused, so
+	// the record files it under its own word rather than as a failure.
+	turnCapped bool
 	// taken is what the settings screen had the session take while a turn
 	// was running, held for the next turn's start (takeStaged). Nil is
 	// nothing waiting.

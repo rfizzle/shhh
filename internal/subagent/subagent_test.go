@@ -36,6 +36,9 @@ type streamStep struct {
 	// fail, when set, is returned instead of a stream, so a test can put a
 	// child in front of a provider that never answered.
 	fail *failure.Failure
+	// refused, when set, is returned the same way: a request the spend gate
+	// would not send.
+	refused error
 	// stop is why the step's reply ended, for a test that needs an ending
 	// other than the ordinary one. The zero value is a reply the model
 	// finished, which is what every step that says nothing means.
@@ -157,6 +160,9 @@ func (s *scriptedEnv) factory() EnvFactory {
 
 			if step.fail != nil {
 				return nil, nil, step.fail
+			}
+			if step.refused != nil {
+				return nil, nil, step.refused
 			}
 			ch := make(chan llm.StreamEvent, 3)
 			if step.text != "" {

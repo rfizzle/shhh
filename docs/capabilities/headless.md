@@ -342,7 +342,8 @@ run as a [cost cap](#the-exit-code-is-the-contract), not as an outage.
 What remains over the cap is one request's output, plus any bounded call
 running at the same moment: the answer is unknowable until the provider
 reports it, and a classifier or reading started before the cap was reached
-finishes. The prompt is estimated from the text the request carries and not
+finishes. Each concurrent child agent's request meets only the
+after-the-fact gate, so each of them can add one whole request. The prompt is estimated from the text the request carries and not
 counted, the request's tool definitions are left out, and a cached prompt is
 priced at the full input rate in the check, so it can stop a run slightly
 before the bill would have. A model with no price cannot be dollar-capped at

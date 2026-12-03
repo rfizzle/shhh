@@ -252,6 +252,9 @@ func (m Model) turnOutcomeCode() string {
 	case components.TurnCancelled:
 		return observe.TurnCancelled
 	case components.TurnFailed:
+		if m.turnCapped {
+			return observe.TurnCostCapped
+		}
 		return observe.TurnFailed
 	}
 	return observe.TurnDone

@@ -10,6 +10,7 @@ import (
 	"github.com/rfizzle/agentcore/reading"
 
 	"github.com/rfizzle/agentcore/agent"
+	"github.com/rfizzle/agentcore/meter"
 	"github.com/rfizzle/agentcore/repeat"
 	"github.com/rfizzle/agentcore/retry"
 	"github.com/rfizzle/llm"
@@ -820,6 +821,8 @@ func (s *Supervisor) afterTurn(c *child, report string, err error, worktree stri
 			// distinction is the one a session already draws, and folding it
 			// into failure would count every kill as a failing turn.
 			outcome = observe.TurnCancelled
+		} else if _, capped := meter.AsCap(err); capped {
+			outcome = observe.TurnCostCapped
 		}
 		endTurn(outcome)
 		c.agent.CancelTurn()
