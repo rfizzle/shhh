@@ -120,7 +120,7 @@ func scopePromptBlock(sc *scope.Scope, grantable bool) string {
 		return "# Working scope\nThis session works in " + sc.Root() + ", and the whole filesystem is in scope: " +
 			"nothing on this machine is outside it, so no directory needs to be asked for. " +
 			"The filesystem root, the home directory, the workspace root itself, any repository's git store " +
-			"and the credential stores the containment masks are still never destroyed."
+			"and the stores behind the deny mask are still never destroyed."
 	}
 	b.WriteString("# Working scope\nThis session works in " + sc.Root())
 	for _, d := range sc.Beyond() {

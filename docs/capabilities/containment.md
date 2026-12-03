@@ -69,7 +69,11 @@ finish what the scope allows and say which directory the next run needs with
   directory is left to ask for, and the model is told so. A checkout's
   `behavior.scope_dirs` may name an ordinary directory and never a sensitive
   one: the checkout's settings are refused whole, like any key it may not set,
-  and the person grants it in their own file or with `/add-dir`.
+  and the person grants it in their own file or with `/add-dir`. Under
+  bubblewrap a grant of the root is refused when a command starts, with the
+  grant named, because a bind of `/` would show the host's `/dev` and `/proc`
+  inside the sandbox; a path behind the deny mask is still refused whatever
+  scope holds it.
 
 The second class is the interesting one. It exists because "can be granted"
 and "can be granted without a human" are different questions, and a mode that

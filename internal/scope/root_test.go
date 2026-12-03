@@ -2,8 +2,11 @@ package scope
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/rfizzle/shhh/internal/scope/mask"
 )
 
 // A grant of the filesystem root holds the whole filesystem. The comparison
@@ -27,6 +30,35 @@ func TestAGrantOfTheRootHoldsEveryPath(t *testing.T) {
 	}
 	if _, err := s.Add(t.TempDir()); !errors.Is(err, ErrAlreadyInScope) {
 		t.Errorf("adding a directory beneath a root grant = %v, want ErrAlreadyInScope", err)
+	}
+}
+
+// The deny mask is not a matter of scope: a path behind it is reported, and
+// so denied, whatever holds it. Under a root grant, or a session opened in
+// the directory that encloses the store, nothing else would catch a write.
+func TestOutsideStillReportsAMaskedDirectoryTheScopeHolds(t *testing.T) {
+	base := t.TempDir()
+	vault := filepath.Join(base, "vault")
+	if err := os.MkdirAll(vault, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	mask.SetDenyExtra([]string{vault})
+	t.Cleanup(func() { mask.SetDenyExtra(nil) })
+	ordinary := filepath.Join(base, "plain", "x")
+
+	for name, s := range map[string]*Scope{
+		"a root grant":              newScope(t, t.TempDir(), string(filepath.Separator)),
+		"a session rooted above it": newScope(t, base),
+		"a session rooted at the /": newScope(t, string(filepath.Separator)),
+	} {
+		got := s.Outside(filepath.Join(vault, "keys"), ordinary)
+		if len(got) != 1 || got[0] != resolved(t, vault) {
+			t.Errorf("%s: Outside = %v, want just the masked directory %s", name, got, vault)
+			continue
+		}
+		if class, _ := Classify(got[0]); class != Refused {
+			t.Errorf("%s: the reported directory is not refused: %v", name, class)
+		}
 	}
 }
 

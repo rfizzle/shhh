@@ -9,6 +9,7 @@ import (
 
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/scope"
+	"github.com/rfizzle/shhh/internal/scope/mask"
 	"github.com/rfizzle/shhh/internal/tools"
 )
 
@@ -151,7 +152,7 @@ func TestScopePromptBlockForAGrantOfTheRootNamesTheWholeFilesystem(t *testing.T)
 	}
 	for _, grantable := range []bool{true, false} {
 		block := scopePromptBlock(sc, grantable)
-		for _, want := range []string{root, "whole filesystem is in scope", "no directory needs to be asked for", "never destroyed"} {
+		for _, want := range []string{root, "whole filesystem is in scope", "no directory needs to be asked for", "the stores behind the deny mask are still never destroyed"} {
 			if !strings.Contains(block, want) {
 				t.Errorf("grantable=%v: the block should say %q, got:\n%s", grantable, want, block)
 			}
@@ -198,9 +199,26 @@ func TestACheckoutCannotGrantTheRootThroughScopeDirs(t *testing.T) {
 	}
 }
 
-func TestSandboxPolicyAcceptsAGrantOfTheRoot(t *testing.T) {
-	if _, err := sandboxPolicy(config.Config{}, string(filepath.Separator)); err != nil {
-		t.Fatalf("sandboxPolicy with a root grant = %v", err)
+// A root grant does not lift the deny mask for what a command writes: the
+// directory is still reported, and a headless run refuses it whatever --yes
+// says.
+func TestHeadlessScopeCheckRefusesAMaskedDirectoryUnderARootGrant(t *testing.T) {
+	vault := filepath.Join(t.TempDir(), "vault")
+	if err := os.MkdirAll(vault, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	mask.SetDenyExtra([]string{vault})
+	t.Cleanup(func() { mask.SetDenyExtra(nil) })
+	sc := testScope(t, t.TempDir())
+	if _, err := sc.Add(string(filepath.Separator)); err != nil {
+		t.Fatal(err)
+	}
+	deny, ok := headlessScopeCheck(sc, true, []string{filepath.Join(vault, "authorized_keys")})
+	if ok || !strings.Contains(deny, "cannot be granted") {
+		t.Fatalf("a write behind the mask under a root grant = %q, %v; want a refusal", deny, ok)
+	}
+	if deny, ok := headlessScopeCheck(sc, true, []string{filepath.Join(t.TempDir(), "x")}); !ok {
+		t.Fatalf("an ordinary path under a root grant was refused: %q", deny)
 	}
 }
 

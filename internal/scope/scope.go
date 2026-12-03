@@ -187,8 +187,16 @@ func (s *Scope) Outside(paths ...string) []string {
 	seen := map[string]bool{}
 	for _, p := range paths {
 		dir, err := resolveDir(p)
-		if err != nil || s.holds(dir) || seen[dir] {
+		if err != nil || seen[dir] {
 			continue
+		}
+		// What the scope holds is not outside it, except a directory behind
+		// the deny mask: that is refused whoever holds it, and a write there
+		// meets nothing else when the scope is the root or encloses the store.
+		if s.holds(dir) {
+			if class, _ := Classify(dir); class != Refused {
+				continue
+			}
 		}
 		seen[dir] = true
 		out = append(out, dir)

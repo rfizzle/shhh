@@ -696,6 +696,14 @@ func resolvePolicy(p Policy, mechanism string) (spec, error) {
 	for _, w := range p.WriteExtra {
 		addWrite(w)
 	}
+	// A bind of the root comes after the private /dev, /proc and tmpfs and
+	// puts the host's over them, so it cannot be contained: refused rather
+	// than dropped or bound.
+	// See docs/capabilities/containment.md#two-classes-of-directory-never-come-along.
+	if mechanism == "bwrap" && slices.Contains(s.write, string(filepath.Separator)) {
+		return spec{}, fmt.Errorf("wrap unsupported: the working scope holds the filesystem root, and bubblewrap cannot contain a write grant of /: " +
+			"it would show the host's /dev and /proc inside the sandbox; grant specific directories, or run without the sandbox")
+	}
 	if mechanism == "sandbox-exec" {
 		s.preferAppleGit()
 	}
