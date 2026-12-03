@@ -65,7 +65,7 @@ as a reason to relax the session boundary.
 The provider plumbing lives in `github.com/rfizzle/llm` and the generic agent
 packages in `github.com/rfizzle/agentcore`, siblings at `../llm` and
 `../agentcore`. While a change spans one of them, an untracked `go.work` at the
-checkout or worktree root (`go 1.26.9`, `use .`, then `use` the absolute path
+checkout or worktree root (`go 1.26.11`, `use .`, then `use` the absolute path
 of each sibling) joins them; the path is absolute because a worktree under
 `.claude/worktrees/` sits at a different depth. Never commit it.
 
