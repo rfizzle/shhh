@@ -493,5 +493,10 @@ func expandHome(path string) string {
 // within reports whether path is dir or inside it; both must already be
 // absolute and symlink-resolved.
 func within(path, dir string) bool {
+	// The root is the one directory that already ends in the separator, so
+	// the prefix test below would look for "//" and no path has it.
+	if dir == string(filepath.Separator) {
+		return strings.HasPrefix(path, dir)
+	}
 	return path == dir || strings.HasPrefix(path, dir+string(filepath.Separator))
 }

@@ -64,7 +64,9 @@ finish what the scope allows and say which directory the next run needs with
   hooks ([below](#the-repositorys-own-programs-are-read-only)). It can be
   granted, but only by a person answering for it — never by a permissive mode
   and never by the classifier. For a credential store the grant is also what
-  makes it readable at all.
+  makes it readable at all. A grant of the filesystem root is one of these:
+  it puts the whole filesystem in scope, so nothing is outside it and no
+  directory is left to ask for, and the model is told so.
 
 The second class is the interesting one. It exists because "can be granted"
 and "can be granted without a human" are different questions, and a mode that

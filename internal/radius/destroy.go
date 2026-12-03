@@ -688,13 +688,12 @@ func (r *destroyReader) irreplaceable(p string, whole bool) string {
 	if r.where.Scope != nil && !r.where.Scope.Contains(p) {
 		return "outside the working scope"
 	}
-	// The deny mask is a set of stores in the home directory, so only a
-	// target there is put to it; a workspace opened in the home directory
-	// is the one way such a target is inside the scope.
-	if home != "" && strings.HasPrefix(p, home+sep) {
-		if class, reason := scope.Classify(p); class == scope.Refused {
-			return reason
-		}
+	// Every target is put to the deny mask, wherever it lies: the stores
+	// are mostly in the home directory, but a person's sandbox.deny_extra
+	// names paths anywhere, and a scope that holds the filesystem root holds
+	// them too.
+	if class, reason := scope.Classify(p); class == scope.Refused {
+		return reason
 	}
 	if !whole {
 		return ""

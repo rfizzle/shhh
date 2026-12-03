@@ -143,6 +143,33 @@ func TestScopePromptBlockOnARunNobodyCanWidenNamesTheNextRun(t *testing.T) {
 	}
 }
 
+func TestScopePromptBlockForAGrantOfTheRootNamesTheWholeFilesystem(t *testing.T) {
+	root := t.TempDir()
+	sc := testScope(t, root)
+	if _, err := sc.Add(string(filepath.Separator)); err != nil {
+		t.Fatal(err)
+	}
+	for _, grantable := range []bool{true, false} {
+		block := scopePromptBlock(sc, grantable)
+		for _, want := range []string{root, "whole filesystem is in scope", "no directory needs to be asked for", "never destroyed"} {
+			if !strings.Contains(block, want) {
+				t.Errorf("grantable=%v: the block should say %q, got:\n%s", grantable, want, block)
+			}
+		}
+		for _, banned := range []string{"--add-dir", "/add-dir"} {
+			if strings.Contains(block, banned) {
+				t.Errorf("grantable=%v: nothing is outside the scope, so the block must not ask for %s:\n%s", grantable, banned, block)
+			}
+		}
+	}
+}
+
+func TestSandboxPolicyAcceptsAGrantOfTheRoot(t *testing.T) {
+	if _, err := sandboxPolicy(config.Config{}, string(filepath.Separator)); err != nil {
+		t.Fatalf("sandboxPolicy with a root grant = %v", err)
+	}
+}
+
 func TestCommandEnvironmentBlock_NetlessSaysThereIsNoNetwork(t *testing.T) {
 	block := commandEnvironmentBlock(commandEnvironment{
 		Mechanism:   "bwrap",
