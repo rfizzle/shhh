@@ -42,7 +42,7 @@ func TestLoadCheckoutAgents_ALinkedPromptFileLandsInsideOrIsRefused(t *testing.T
 	} {
 		t.Run(tc.promptFile, func(t *testing.T) {
 			writeFileIn(t, root, ".shhh/agents/p.toml", profileWith(tc.promptFile))
-			defs, err := loadCheckoutAgents(root)
+			defs, err := loadCheckoutAgents(trustFor(root))
 			switch {
 			case tc.loads && (err != nil || defs["p"].Prompt != "in prompts"):
 				t.Fatalf("defs %v, err %v", defs, err)
@@ -62,7 +62,7 @@ func TestLoadCheckoutAgents_APipeIsNotAPrompt(t *testing.T) {
 	if err := syscall.Mkfifo(filepath.Join(root, ".shhh/agents/pipe"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := loadCheckoutAgents(root); err == nil || !strings.Contains(err.Error(), "resolves outside what trust covers") {
+	if _, err := loadCheckoutAgents(trustFor(root)); err == nil || !strings.Contains(err.Error(), "resolves outside what trust covers") {
 		t.Fatalf("err = %v, want the sentence", err)
 	}
 }

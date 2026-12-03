@@ -1226,7 +1226,9 @@ be a regular file inside a path [trust covers](approvals-and-safety.md#a-link-lo
 `.shhh/agents` or `.shhh/prompts` for example, reached through no link that
 leaves the checkout, because the file's text becomes the agent's instructions
 and trust only read what it covers. A profile whose `prompt_file` is anywhere
-else does not load, so the session stops naming the profile and the file;
+else does not load, nor does one in a kind trust has refused or larger than
+1 MiB, and the same judging applies when the agent manager opens or saves the
+profile, so the session stops naming the profile and the file;
 move the prompt under `.shhh/agents` or write it in the profile. The trust
 review says for each `prompt_file` whether it is covered.
 

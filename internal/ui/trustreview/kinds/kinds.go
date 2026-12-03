@@ -51,7 +51,7 @@ type Entry struct {
 // reviewer is shown by name only, so its raw bytes are not to be shown. A
 // file of a kind with nothing to summarise (a script beside a skill) has no
 // entries and no error.
-func Read(kind project.Kind, rel string, data, was []byte) (entries []Entry, withhold bool, err error) {
+func Read(kind project.Kind, rel string, data, was []byte, refused ...project.Kind) (entries []Entry, withhold bool, err error) {
 	switch kind {
 	case project.KindHooks:
 		entries, err = hookEntries(data)
@@ -67,7 +67,7 @@ func Read(kind project.Kind, rel string, data, was []byte) (entries []Entry, wit
 		entries, err = settingEntries(data, was)
 	case project.KindAgents:
 		if strings.HasSuffix(rel, ".toml") {
-			entries, err = profileEntries(rel, data)
+			entries, err = profileEntries(rel, data, refused)
 		}
 	case project.KindSkills:
 		if path.Base(rel) == "SKILL.md" {
@@ -234,12 +234,18 @@ func toolchainEntries(data []byte) ([]Entry, error) {
 // the checkout, and an absolute one is never taken for covered. The session's
 // loader does the real judging, through every link, so a file this calls
 // covered can still be refused there, and one it calls outside never loads.
+// A path in a kind the reading refuses is outside: what is there was not all
+// digested.
 // See docs/capabilities/subagents.md#a-profile-is-a-file.
-func promptFileCovered(promptFile string) string {
+func promptFileCovered(promptFile string, refused []project.Kind) string {
 	if !path.IsAbs(promptFile) {
 		p := path.Clean(filepath.ToSlash(promptFile))
+		var t project.Trust
+		for _, k := range refused {
+			t.Refusals = append(t.Refusals, project.Refusal{Kind: k})
+		}
 		for _, c := range project.ResourceNames() {
-			if p == c || strings.HasPrefix(p, c+"/") {
+			if (p == c || strings.HasPrefix(p, c+"/")) && !t.RefusesPath(c) {
 				return "inside " + c + ", covered"
 			}
 		}
@@ -250,7 +256,7 @@ func promptFileCovered(promptFile string) string {
 // profileEntries is one agent profile, through the loader's own parser. A
 // prompt_file is not read: it is another file whose text becomes the agent's
 // instructions, so it is named and said whether trust covers it.
-func profileEntries(rel string, data []byte) ([]Entry, error) {
+func profileEntries(rel string, data []byte, refused []project.Kind) ([]Entry, error) {
 	var promptFile string
 	def, err := config.ReadAgentFile(rel, data, func(p string) ([]byte, error) {
 		promptFile = p
@@ -273,7 +279,7 @@ func profileEntries(rel string, data []byte) ([]Entry, error) {
 		}
 	}
 	if promptFile != "" {
-		e.Detail = append(e.Detail, "prompt_file: "+promptFile+" · "+promptFileCovered(promptFile))
+		e.Detail = append(e.Detail, "prompt_file: "+promptFile+" · "+promptFileCovered(promptFile, refused))
 	}
 	return []Entry{e}, nil
 }

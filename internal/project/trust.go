@@ -176,6 +176,14 @@ func (t Trust) FirstRefusals() (first []Refusal, more int) {
 // and nothing of the kind is refused. Every loader asks this.
 func (t Trust) Loads(kind Kind) bool { return t.Allows() && !refusesKind(t.Refusals, kind) }
 
+// RefusesPath reports whether rel, one of the covered paths, is read as a
+// kind the reading refuses: what it holds was not all digested, so a file
+// found there is not one the answer vouches for.
+func (t Trust) RefusesPath(rel string) bool {
+	k := kindOf(rel)
+	return k != "" && refusesKind(t.Refusals, k)
+}
+
 // Refused are the kinds with a refusal, in listing order.
 func (t Trust) Refused() []Kind {
 	var out []Kind

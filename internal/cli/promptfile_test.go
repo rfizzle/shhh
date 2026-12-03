@@ -7,7 +7,86 @@ import (
 	"testing"
 
 	"github.com/rfizzle/shhh/internal/config"
+	"github.com/rfizzle/shhh/internal/project"
 )
+
+// trustFor is the answer for a trusted checkout at root with the kinds
+// named refused.
+func trustFor(root string, refused ...project.Kind) project.Trust {
+	t := project.Trust{Root: root, Granted: true}
+	for _, k := range refused {
+		t.Refusals = append(t.Refusals, project.Refusal{Kind: k, Why: "refused for the test"})
+	}
+	return t
+}
+
+// A prompt_file that lands in a kind the reading refuses was never digested
+// there, so it is not read, though the path is a covered one.
+func TestLoadCheckoutAgents_APromptFileInARefusedKindIsNotRead(t *testing.T) {
+	homeless(t)
+	root := t.TempDir()
+	writeFileIn(t, root, ".shhh/skills/w/notes.md", "past the cap")
+	writeFileIn(t, root, ".shhh/agents/p.toml", profileWith("../skills/w/notes.md"))
+	if _, err := loadCheckoutAgents(trustFor(root)); err != nil {
+		t.Fatalf("with nothing refused: %v", err)
+	}
+	_, err := loadCheckoutAgents(trustFor(root, project.KindSkills))
+	if err == nil || !strings.Contains(err.Error(), "resolves outside what trust covers") {
+		t.Fatalf("err = %v, want the sentence", err)
+	}
+}
+
+// A project profile read again after an edit, or opened for one, is judged as
+// it is at the start; the person's own is not.
+func TestProfileReaders_JudgeAProjectProfileOnReloadAndOpen(t *testing.T) {
+	homeless(t)
+	root := t.TempDir()
+	outside := writeFileIn(t, t.TempDir(), "outside.md", "elsewhere")
+	mine := writeFileIn(t, config.AgentDirs()[0], "u.toml", profileWith(outside))
+	theirs := writeFileIn(t, root, ".shhh/agents/p.toml", profileWith(outside))
+	tr := trustFor(root)
+	if _, err := loadProfileFile(tr, theirs); err == nil || !strings.Contains(err.Error(), "resolves outside what trust covers") {
+		t.Errorf("reload of a project profile: %v", err)
+	}
+	if _, err := openProfile(tr, theirs); err == nil || !strings.Contains(err.Error(), "resolves outside what trust covers") {
+		t.Errorf("open of a project profile: %v", err)
+	}
+	if def, err := loadProfileFile(tr, mine); err != nil || def.Prompt != "elsewhere" {
+		t.Errorf("reload of a user profile: %v", err)
+	}
+	if src, err := openProfile(tr, mine); err != nil || string(src.PromptRaw) != "elsewhere" {
+		t.Errorf("open of a user profile: %v", err)
+	}
+}
+
+// The error for a prompt_file that is missing carries the checkout's path
+// with its control characters taken out.
+func TestLoadCheckoutAgents_AMissingPathIsStatedPlain(t *testing.T) {
+	homeless(t)
+	root := t.TempDir()
+	writeFileIn(t, root, ".shhh/agents/p.toml", profileWith(`gone\u001b[31m.md`))
+	_, err := loadCheckoutAgents(trustFor(root))
+	if err == nil || strings.ContainsRune(err.Error(), 0x1b) || !strings.Contains(err.Error(), "no such file") {
+		t.Fatalf("err = %q", err)
+	}
+}
+
+// A prompt past a mebibyte is refused, with the bound in the sentence.
+func TestLoadCheckoutAgents_APromptPastTheBoundIsRefused(t *testing.T) {
+	homeless(t)
+	root := t.TempDir()
+	writeFileIn(t, root, ".shhh/agents/p.toml", profileWith("big.md"))
+	big := writeFileIn(t, root, ".shhh/agents/big.md", strings.Repeat("a", 1<<20))
+	if _, err := loadCheckoutAgents(trustFor(root)); err != nil {
+		t.Fatalf("at the bound: %v", err)
+	}
+	if err := os.WriteFile(big, []byte(strings.Repeat("a", 1<<20+1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loadCheckoutAgents(trustFor(root)); err == nil || !strings.Contains(err.Error(), "1 MiB") {
+		t.Fatalf("err = %v, want the bound", err)
+	}
+}
 
 // writeFileIn writes content at the slash-separated rel under dir, making the
 // directories on the way.
@@ -61,7 +140,7 @@ func TestLoadCheckoutAgents_APromptFileMustBeCovered(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			profile := writeFileIn(t, root, ".shhh/agents/p.toml", profileWith(tc.promptFile))
-			defs, err := loadCheckoutAgents(root)
+			defs, err := loadCheckoutAgents(trustFor(root))
 			if tc.want == "" {
 				if err != nil || defs["p"].Prompt == "" {
 					t.Fatalf("defs %v, err %v", defs, err)
@@ -85,7 +164,7 @@ func TestLoadCheckoutAgents_AUserProfileMayPointAnywhere(t *testing.T) {
 	for _, dir := range config.AgentDirs() {
 		writeFileIn(t, dir, "u.toml", profileWith(outside))
 	}
-	defs, err := loadCheckoutAgents(t.TempDir())
+	defs, err := loadCheckoutAgents(trustFor(t.TempDir()))
 	if err != nil || defs["u"].Prompt != "my own words" {
 		t.Fatalf("defs %v, err %v (config %s)", defs, err, cfg)
 	}

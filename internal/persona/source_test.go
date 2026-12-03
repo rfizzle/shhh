@@ -141,6 +141,27 @@ func writeProfile(t *testing.T, name, text string) (*Source, string) {
 	return src, path
 }
 
+// OpenWith reads the prompt_file through the reader it is given, for the
+// profile's prompt and for the copy the save needs.
+func TestOpenWith_ReadsThePromptThroughTheReaderItIsGiven(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "w.toml")
+	if err := os.WriteFile(path, []byte("description = \"d\"\nprompt_file = \"w.md\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var asked []string
+	src, err := OpenWith(path, func(p string) ([]byte, error) {
+		asked = append(asked, p)
+		return []byte("from the reader"), nil
+	})
+	if err != nil || src.Def.Prompt != "from the reader" || string(src.PromptRaw) != "from the reader" || len(asked) != 2 {
+		t.Fatalf("src %+v, err %v, asked %v", src, err, asked)
+	}
+	refuse := func(string) ([]byte, error) { return nil, os.ErrPermission }
+	if _, err := OpenWith(path, refuse); err == nil {
+		t.Error("a refused prompt opened")
+	}
+}
+
 // sectioned moves a draft into the five sections the way a migration does.
 func sectioned(d Draft) Draft {
 	d.SetSection(config.SectionPurpose, "You are a critic.")

@@ -60,7 +60,7 @@ func buildPersonas(session chatSession, env *sessionEnv, agents *agentProfiles, 
 	// the file has loaded, so a file the loader refuses leaves the running
 	// role as it was.
 	register := func(path string) error {
-		def, err := config.LoadAgentFile(path)
+		def, err := loadProfileFile(projectTrust(), path)
 		if err != nil {
 			return err
 		}
@@ -111,7 +111,7 @@ func buildPersonas(session chatSession, env *sessionEnv, agents *agentProfiles, 
 		return path, register(path)
 	}
 	p.Reload = register
-	p.Open = persona.Open
+	p.Open = func(path string) (*persona.Source, error) { return openProfile(projectTrust(), path) }
 	// A profile opened from the manager is saved over its own file. A
 	// checkout's profile is saved only where it is read: in a checkout the
 	// person has trusted

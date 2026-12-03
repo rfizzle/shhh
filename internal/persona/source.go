@@ -40,12 +40,16 @@ type Source struct {
 
 // Open reads a profile file for editing on the drafter's surface. A file the
 // loader refuses is refused here in the loader's words.
-func Open(path string) (*Source, error) {
+func Open(path string) (*Source, error) { return OpenWith(path, os.ReadFile) }
+
+// OpenWith is Open with readPrompt reading the profile's prompt_file, for a
+// caller that judges where a profile's prompt may come from.
+func OpenWith(path string, readPrompt func(string) ([]byte, error)) (*Source, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	def, err := config.ReadAgentFile(path, raw, os.ReadFile)
+	def, err := config.ReadAgentFile(path, raw, readPrompt)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +61,7 @@ func Open(path string) (*Source, error) {
 	// needs the file it lives in, so that one key is read again.
 	if _, err := toml.Decode(string(raw), &keys); err == nil && keys.PromptFile != "" {
 		src.PromptPath = promptPath(path, keys.PromptFile)
-		if src.PromptRaw, err = os.ReadFile(src.PromptPath); err != nil {
+		if src.PromptRaw, err = readPrompt(src.PromptPath); err != nil {
 			return nil, err
 		}
 	}

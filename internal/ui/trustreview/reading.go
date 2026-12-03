@@ -146,7 +146,7 @@ type Entry = kinds.Entry
 // summarise fills f's entries from the bytes it was read as, or from the
 // kept copy for a file that is gone, and cleans every word of them. A file
 // that will not parse says why and still counts.
-func (f *File) summarise() {
+func (f *File) summarise(refused []project.Kind) {
 	data, was := f.now, f.was
 	if data == nil {
 		data, was = f.was, nil
@@ -154,7 +154,7 @@ func (f *File) summarise() {
 	if data == nil || f.Link != "" {
 		return
 	}
-	entries, withhold, err := kinds.Read(f.Kind, f.Rel, data, was)
+	entries, withhold, err := kinds.Read(f.Kind, f.Rel, data, was, refused...)
 	f.Withhold = withhold
 	if err != nil {
 		f.Problem = "will not parse: " + cleanField(err.Error())
@@ -286,7 +286,7 @@ func Build(root string, t project.Trust, before map[string]Before) Reading {
 			if f.Link != "" {
 				r.Links[f.Rel] = f.Link
 			}
-			f.summarise()
+			f.summarise(t.Refused())
 			byKind[kind] = append(byKind[kind], f)
 		}
 		if capped {
@@ -394,7 +394,7 @@ func (r Reading) removed(rel string, kind project.Kind, before map[string]Before
 			continue
 		}
 		f := File{Rel: p, Kind: kind, Mark: MarkRemoved, was: was.Content, NoBefore: was.Content == nil}
-		f.summarise()
+		f.summarise(nil)
 		out = append(out, f)
 	}
 	slices.SortFunc(out, func(a, b File) int { return strings.Compare(a.Rel, b.Rel) })

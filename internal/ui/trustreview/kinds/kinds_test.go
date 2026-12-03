@@ -150,6 +150,20 @@ func TestRead_AProfileSaysWhetherItsPromptFileIsCovered(t *testing.T) {
 	}
 }
 
+// A prompt_file inside a kind the reading refuses is not called covered: the
+// file was never digested, and the profile will not load.
+func TestRead_APromptFileInARefusedKindIsNotCovered(t *testing.T) {
+	data := []byte("description = \"d\"\nprompt_file = \"../skills/w.md\"\n")
+	es, _, err := Read(project.KindAgents, ".shhh/agents/w.toml", data, nil, project.KindSkills)
+	if err != nil || strings.Contains(texts(es), "covered") && !strings.Contains(texts(es), "will not load") {
+		t.Errorf("entries = %q, err %v", texts(es), err)
+	}
+	es, _, _ = Read(project.KindAgents, ".shhh/agents/w.toml", data, nil)
+	if !strings.Contains(texts(es), "inside .shhh/skills, covered") {
+		t.Errorf("with nothing refused: %q", texts(es))
+	}
+}
+
 // One key the loader refuses or does not know and nothing in the file
 // loads; the rows say so first.
 func TestRead_ASettingsFileTheLoaderRefusesSaysNothingLoads(t *testing.T) {
