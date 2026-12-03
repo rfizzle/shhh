@@ -466,6 +466,8 @@ func startNotes(info StartInfo) []components.StartNote {
 	// A withheld gate is not an absent one, and saying "not configured"
 	// about a checkout that configured one and was not trusted to run it
 	// would send the reader to write a file that is already there.
+	case info.Trust.refusal(project.KindGate) != "":
+		gate.Value, gate.Detail = "not loaded", info.Trust.refusal(project.KindGate)
 	case info.Trust.withholds(project.KindGate) && info.Trust.held():
 		gate.Value, gate.Detail = "held", "the checkout changed since you trusted it"
 	case info.Trust.withholds(project.KindGate):
@@ -534,6 +536,16 @@ func trustNote(t Trust) (components.StartNote, bool) {
 			Label: "trust", Value: "held · /trust reviews the change",
 			Detail: strings.Join(t.Changed, ", ") + " changed since you trusted it",
 		}, true
+	case len(t.Refusals) > 0:
+		// Trusted, and a kind the answer could not cover: the first sentence
+		// names the path to fix, and /status lists the rest.
+		// See docs/capabilities/approvals-and-safety.md#a-link-loads-only-into-what-trust-covers.
+		kinds, why := t.notLoaded()
+		detail := why[0]
+		if len(why) > 1 {
+			detail += fmt.Sprintf(" · %d more", len(why)-1)
+		}
+		return components.StartNote{Label: "trust", Value: strings.Join(kinds, ", ") + " not loaded", Detail: detail}, true
 	case t.withholding():
 		return components.StartNote{
 			Label: "trust", Value: "withheld",

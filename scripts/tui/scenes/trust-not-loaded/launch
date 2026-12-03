@@ -1,0 +1,4 @@
+# The person trusts a checkout whose skills directory holds a link out of it,
+# opens a session, and then the doctor. The answer is given here because no key
+# reaches outside a session.
+"$SHHH_BIN" trust --yes && "$SHHH_BIN" code; sleep 1; "$SHHH_BIN" doctor

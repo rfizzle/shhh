@@ -345,7 +345,7 @@ func isPromptFile(path string) bool {
 // answer and report the other.
 func projectPrompts() string {
 	t := projectTrust()
-	if t.Root == "" || !t.Allows() {
+	if t.Root == "" || !t.Loads(project.KindPrompts) {
 		return ""
 	}
 	return filepath.Join(t.Root, filepath.FromSlash(project.PromptsDir))

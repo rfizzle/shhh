@@ -25,16 +25,13 @@ import (
 // the list, the way a session with a file skill always was
 // (docs/capabilities/skills.md#shhh-carries-skills-of-its-own).
 //
-// An untrusted checkout contributes none of its own: the user's skills and
-// the built-ins are still there, and the withheld list on the start screen
-// says what was left out rather than letting a session look as though the
-// repository had written nothing.
+// An untrusted checkout, or one whose skills the reading refused, contributes
+// none of its own: the user's skills and the built-ins are still there, and
+// the start screen says what was left out rather than letting a session look
+// as though the repository had written nothing.
 func loadSkills() *skill.Catalog {
-	cwd := workingDir()
-	if cwd == "" {
-		cwd = "."
-	}
-	return skill.Load(skillRoots(cwd, config.SkillDirs(), projectTrust().Allows()), builtinSkillFS)
+	t := projectTrust()
+	return skill.Load(skillRoots(t.Root, config.SkillDirs(), t.Loads(project.KindSkills)), builtinSkillFS)
 }
 
 // heldSkills wraps the skill tool so a project skill is not activated once

@@ -502,6 +502,9 @@ func TestDoctorTrustRowGolden(t *testing.T) {
 		doctor.Check("trust", doctorTrust(project.Trust{Root: "/repo", Granted: true, Present: present,
 			Changed: []project.Kind{project.KindGate}, ChangedFiles: []string{".shhh/quality.json"}}, true), 0),
 		doctor.Check("trust", doctorTrust(project.Trust{Root: "/repo", Present: present}, true), 0),
+		doctor.Check("trust", doctorTrust(project.Trust{Root: "/repo", Granted: true, Present: present,
+			Refusals: []project.Refusal{{Kind: project.KindSkills, Path: ".shhh/skills/x",
+				Why: ".shhh/skills/x is a link to /etc, outside what trust covers"}}}, true), 0),
 	}
 	assertReportGolden(t, "doctor.trust", doctor.ReportOf("shhh doctor", "check", "checks", checks).Render(80))
 }

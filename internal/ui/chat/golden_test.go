@@ -1530,6 +1530,10 @@ func TestGolden_StartScreen(t *testing.T) {
 				i.Trust = Trust{Withheld: []string{"quality suites"}, Unrecorded: true,
 					Changed: []string{".shhh/quality.json"}}
 			})},
+			{Label: "trusted · one kind not loaded", View: build(func(i *StartInfo) {
+				i.Trust = Trust{Granted: true, Refusals: []project.Refusal{{Kind: project.KindSkills, Path: ".shhh/skills/x",
+					Why: ".shhh/skills/x is a link to /etc, outside what trust covers"}}}
+			})},
 			{Label: "the checkout brought its own settings and its own wordings", View: build(func(i *StartInfo) {
 				i.Project.ConfigFile = ".shhh/config.toml"
 				i.Wordings = []string{"steer", "todo_standards", "todo_review"}

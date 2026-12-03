@@ -190,7 +190,7 @@ func userProfileDir(name string) string {
 // answer and report the other.
 func projectTodoProfile() string {
 	t := projectTrust()
-	if t.Root == "" || !t.Allows() {
+	if t.Root == "" || !t.Loads(project.KindProfile) {
 		return ""
 	}
 	dir := filepath.Join(t.Root, filepath.FromSlash(project.TodoProfileDir))

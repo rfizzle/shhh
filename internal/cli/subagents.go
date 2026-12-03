@@ -22,6 +22,7 @@ import (
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/permission"
 	"github.com/rfizzle/shhh/internal/persona"
+	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 )
@@ -113,9 +114,10 @@ func loadAgentProfilesIn(cwd string, projectScoped bool) (*agentProfiles, error)
 	// An untrusted checkout keeps its own profiles to itself. A profile
 	// carries a permission set, a tool allowlist and a prompt, so a clone
 	// that could add one would be a clone choosing what a spawned agent may
-	// do (docs/capabilities/subagents.md#a-profile-is-a-file).
-	if projectScoped && projectTrust().Allows() {
-		defs, err = config.LoadAgentsFor(cwd)
+	// do (docs/capabilities/subagents.md#a-profile-is-a-file). They are read
+	// from the trust root, the directory the answer digested.
+	if t := projectTrust(); projectScoped && t.Loads(project.KindAgents) && t.Root != "" {
+		defs, err = config.LoadAgentsFrom(append([]string{filepath.Join(t.Root, ".shhh", "agents")}, config.AgentDirs()...)...)
 	} else {
 		defs, err = config.LoadAgents()
 	}

@@ -65,24 +65,26 @@ func mcpDefinitions(cfg config.Config) []mcp.Definition {
 
 // loadMCPCatalog is every server a session opened here can see.
 func loadMCPCatalog(cfg config.Config) *mcp.Catalog {
-	cwd, err := os.Getwd()
-	if err != nil {
-		cwd = "."
-	}
 	var dirs []string
 	for _, p := range config.Paths() {
 		dirs = append(dirs, filepath.Dir(p))
 	}
-	return mcp.Discover(cwd, mcpDefinitions(cfg), dirs)
+	return mcp.Discover(mcpRoot(), mcpDefinitions(cfg), dirs)
 }
 
-// mcpRoot is the repository root a project server is defined under.
+// mcpRoot is the checkout root a project server is defined under: the one
+// the trust answer is keyed on, so the files read are the files it digested.
+// Only a marked checkout carries project servers: a directory nothing marks
+// would read a catalog out of wherever the session was opened.
 func mcpRoot() string {
-	cwd, err := os.Getwd()
-	if err != nil {
+	dir := workingDir()
+	if dir == "" {
 		return ""
 	}
-	return mcp.ProjectRoot(cwd)
+	if root, found := project.RootFound(dir); found {
+		return root
+	}
+	return ""
 }
 
 // mcpOptions are a session's connect options: the checkout's standing, the
@@ -99,7 +101,7 @@ func mcpRoot() string {
 func mcpOptions(cfg config.Config, readOnlyOnly bool) mcp.Options {
 	t := projectTrust()
 	opts := mcp.Options{
-		Project:      mcp.ProjectTrust{Granted: t.Allows()},
+		Project:      mcp.ProjectTrust{Granted: t.Loads(project.KindServers)},
 		ReadOnlyOnly: readOnlyOnly,
 	}
 	if cfg.MCPEnvMaskEnabled() {

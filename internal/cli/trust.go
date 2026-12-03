@@ -18,6 +18,7 @@ import (
 	"io/fs"
 	"maps"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -100,20 +101,27 @@ func changeTold() bool {
 	return trustHeld.told
 }
 
-// readProjectTrust asks the store what was answered for this checkout.
+// readProjectTrust asks the store what was answered for this checkout. The
+// skills directories between the working directory and the root are refused
+// here, where the working directory is known, and before the reading is held,
+// so every surface names them from the one reading.
 func readProjectTrust() project.Trust {
-	cwd, err := os.Getwd()
-	if err != nil {
+	dir := workingDir()
+	cwd, err := filepath.Abs(dir)
+	if dir == "" || err != nil {
 		return project.Trust{}
 	}
 	root := project.Root(cwd)
-	db, err := openStore()
-	if err != nil {
+	var t project.Trust
+	if db, err := openStore(); err != nil {
 		// No store is no record of an answer, which reads as no answer.
-		return project.ReadTrust(root, nil)
+		t = project.ReadTrust(root, nil)
+	} else {
+		t = project.ReadTrust(root, db)
+		_ = db.Close()
 	}
-	defer db.Close()
-	return project.ReadTrust(root, db)
+	t.Refusals = append(t.Refusals, belowRoot(cwd, root)...)
+	return t
 }
 
 // setProjectTrust records or withdraws the checkout's answer and returns
@@ -554,8 +562,39 @@ func chatTrust(db *storage.DB, resume string) chat.Trust {
 	t := projectTrust()
 	ct := chat.Trust{Withheld: t.WithheldNames(), Changed: t.ChangedFiles, Unrecorded: t.Unrecorded,
 		Granted: t.Allows(), Manage: trustManager(db), Review: reviewSaid, ReviewPane: sessionReview(resume)}
+	if t.Allows() {
+		ct.Refusals = t.Refusals
+	}
 	cardTrust(&ct)
 	return ct
+}
+
+// notLoaded is the refusals of a trusted checkout as sentences, and nothing
+// for one held or untrusted, where nothing it declares loads anyway.
+// See docs/capabilities/approvals-and-safety.md#a-link-loads-only-into-what-trust-covers.
+func notLoaded(t project.Trust) []string {
+	if !t.Allows() {
+		return nil
+	}
+	out := make([]string, 0, len(t.Refusals))
+	for _, r := range t.Refusals {
+		out = append(out, r.Why)
+	}
+	return out
+}
+
+// refusalFix is the doctor's remedy for one refusal, read off the sentence's
+// own ending so the two cannot name different causes.
+func refusalFix(r project.Refusal) string {
+	switch {
+	case strings.HasSuffix(r.Why, "is not a regular file"):
+		return "make " + r.Path + " a regular file"
+	case strings.HasSuffix(r.Why, "past what trust reads"):
+		return "shrink " + r.Path + " below the bound"
+	case strings.HasSuffix(r.Why, "which trust does not cover"):
+		return "open the session at the root, or give " + path.Dir(path.Dir(r.Path)) + " its own .shhh/"
+	}
+	return "make " + r.Path + " a real file or directory, or link the other way"
 }
 
 // trustStartupNote is the line a session prints before it starts when the
@@ -571,6 +610,9 @@ func trustStartupNote() string {
 	if t.Held() {
 		return "trust: " + heldWhy(t) + ", so nothing it declares is in this session — " +
 			"/trust here or `shhh trust` reviews the change"
+	}
+	if why := notLoaded(t); len(why) > 0 {
+		return "trust: " + joinAnd(kindNames(t.Refused())) + " not loaded — " + strings.Join(why, " · ")
 	}
 	if names := t.WithheldNames(); len(names) > 0 {
 		return "trust: this checkout is not trusted, so its " + joinAnd(names) +
@@ -609,7 +651,10 @@ func heldWhy(t project.Trust) string {
 // which is told nothing about checking its work with one.
 // See docs/capabilities/approvals-and-safety.md#the-model-is-told-what-was-held-back.
 func trustPromptBlock(t project.Trust, conversation bool) string {
-	withheld := t.Withheld()
+	withheld, refused := t.Withheld(), notLoaded(t)
+	if len(refused) > 0 {
+		withheld = t.Refused()
+	}
 	if t.Held() && len(withheld) == 0 {
 		// The change was a removal and nothing is left to withhold, but a
 		// model that wrote or deleted the file still needs to hear the change
@@ -626,6 +671,8 @@ func trustPromptBlock(t project.Trust, conversation bool) string {
 	// and "has not trusted" would be false of a checkout the user did trust.
 	why := "because the user has not trusted the checkout"
 	switch {
+	case len(refused) > 0:
+		why = "because " + joinAnd(refused) + ", and such a file does not load until it is a regular file inside what trust covers"
 	case t.Held() && t.Unrecorded:
 		why = "because the user's trust in it was recorded before changes were tracked, and it loads only once the user accepts it again"
 	case t.Held():
@@ -685,6 +732,24 @@ func doctorTrust(t project.Trust, offer bool) doctor.Finding {
 				" declares loads in sessions here again, and runs as you."
 			f.Apply = trustApply(t)
 		}
+		return f
+	case len(notLoaded(t)) > 0:
+		// Trusted, and a kind the answer could not cover: there is nothing to
+		// accept, so no offer — the fix is to the path.
+		// The sentences are the consequence, which wraps, so they read whole
+		// and in the start screen's words.
+		f := doctor.Finding{
+			Subject: "trusted · " + strings.Join(kindNames(t.Refused()), ", ") + " not loaded",
+			Outcome: "not loaded", State: components.DoctorSkipped,
+			Consequence: strings.Join(notLoaded(t), "; "),
+		}
+		var paths []string
+		for _, r := range t.Refusals {
+			paths = append(paths, r.Path)
+			f.Fix = append(f.Fix, refusalFix(r))
+		}
+		f.Detail = strings.Join(paths, " · ")
+		f.FixLabel = fmt.Sprintf("show the %s", countOf(len(f.Fix), "line", "lines"))
 		return f
 	case t.Allows():
 		detail := "nothing declared yet"

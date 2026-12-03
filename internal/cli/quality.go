@@ -40,7 +40,7 @@ func openQualityGate(cfg config.Config, red *evidence.Reducer, sc *scope.Scope, 
 	// checkout gets no runner and no quality_gate tool at all, rather than a
 	// tool that refuses when the model calls it: a registered tool is a
 	// promise, and the withheld list is where this is reported.
-	if !projectTrust().Allows() {
+	if !projectTrust().Loads(project.KindGate) {
 		return nil
 	}
 	ws, err := os.Getwd()

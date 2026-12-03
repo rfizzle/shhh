@@ -234,7 +234,7 @@ func newTodoDriver(out io.Writer, root string, cfg config.Config, noCommit bool)
 	// The suites are command text out of a file that arrived with the clone
 	// and the runner spends no approval on them, so an untrusted checkout
 	// gets no gate at all rather than one that refuses when it is reached.
-	if projectTrust().Allows() {
+	if projectTrust().Loads(project.KindGate) {
 		d.gate = &quality.Runner{Workspace: root, Accept: trustAccepts(quality.ConfigRelPath)}
 		recordGateFlakes(d.gate, root, func() string { return recordedSession(d.rec) })
 		_, _, d.closeGate = onCloseGate(d.gate)

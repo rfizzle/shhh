@@ -248,7 +248,7 @@ func layerProjectConfig(cfg config.Config, dir string) (config.Config, config.Pr
 		return cfg, config.Project{}, nil
 	}
 	path := config.ProjectFileAt(dir)
-	if path == "" || !projectTrust().Allows() {
+	if path == "" || !projectTrust().Loads(project.KindSettings) {
 		return cfg, config.Project{}, nil
 	}
 	return config.LayerProject(cfg, path)
@@ -265,8 +265,11 @@ func layerAcceptedProjectConfig(cfg config.Config, dir string, last *[]byte) (co
 		return cfg, nil
 	}
 	path := config.ProjectPath(dir)
-	if data, err := os.ReadFile(path); err == nil && coveredAccepts(projectTrust(), project.ConfigFile, path, data) {
-		*last = data
+	// A refused kind is never opened, so a pipe there cannot stop the turn.
+	if t := projectTrust(); t.Loads(project.KindSettings) {
+		if data, err := os.ReadFile(path); err == nil && coveredAccepts(t, project.ConfigFile, path, data) {
+			*last = data
+		}
 	}
 	if *last == nil {
 		return cfg, nil

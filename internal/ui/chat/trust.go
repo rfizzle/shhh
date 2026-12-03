@@ -12,6 +12,7 @@ package chat
 // docs/capabilities/approvals-and-safety.md#a-checkout-declares-what-it-runs.
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/rfizzle/shhh/internal/permission"
@@ -42,6 +43,12 @@ type Trust struct {
 	// changes were tracked, so Changed is everything the checkout holds
 	// rather than what moved.
 	Unrecorded bool
+	// Refusals are what a trusted checkout declares and the answer could not
+	// cover — a link out of what trust covers, a special file, a directory
+	// past the walk's bound — each keeping its kind from loading. Trusting
+	// again does not lift one; fixing the path does.
+	// See docs/capabilities/approvals-and-safety.md#a-link-loads-only-into-what-trust-covers.
+	Refusals []project.Refusal
 	// Review is what the trust review at this session's start ended in, where
 	// it ended without loading anything for a reason the person has to hear:
 	// the line said before the session is under its screen.
@@ -98,6 +105,28 @@ func (t Trust) withholds(kind project.Kind) bool {
 	return false
 }
 
+// refusal is the first sentence refusing kind, and "" where it loads.
+func (t Trust) refusal(kind project.Kind) string {
+	for _, r := range t.Refusals {
+		if r.Kind == kind {
+			return r.Why
+		}
+	}
+	return ""
+}
+
+// notLoaded is the kinds the refusals keep out, in the order they were met,
+// and each sentence.
+func (t Trust) notLoaded() (kinds, why []string) {
+	for _, r := range t.Refusals {
+		if !slices.Contains(kinds, string(r.Kind)) {
+			kinds = append(kinds, string(r.Kind))
+		}
+		why = append(why, r.Why)
+	}
+	return kinds, why
+}
+
 // joinAnd is a list inside a sentence rather than in a column.
 func joinAnd(names []string) string {
 	switch len(names) {
@@ -128,6 +157,10 @@ func (t Trust) status() string {
 		return "Held\n" + why + ", so its " +
 			joinAnd(t.Withheld) + " are not in this session.\n" +
 			"/trust accepts the change from the next session on; /trust off withdraws the answer."
+	}
+	if kinds, why := t.notLoaded(); len(kinds) > 0 {
+		return "Not loaded\n" + strings.Join(why, ".\n") + ".\nSo this checkout's " + joinAnd(kinds) +
+			" are not in this session, and /trust does not change it: fixing the path does."
 	}
 	if !t.withholding() {
 		return ""

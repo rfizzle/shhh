@@ -3,42 +3,70 @@ package cli
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/rfizzle/agentcore/skill"
+	"github.com/rfizzle/shhh/internal/project"
 )
 
-func TestProjectRootsWalkToRepoRoot(t *testing.T) {
+// The project's skill roots are the trust root's three directories, and
+// nothing between the working directory and that root: trust digests only
+// the root's, so a package's own would load undigested.
+func TestProjectRootsAreTheTrustRootsOnly(t *testing.T) {
 	repo := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(repo, ".git"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	pkg := filepath.Join(repo, "packages", "one")
-	if err := os.MkdirAll(pkg, 0o755); err != nil {
-		t.Fatal(err)
+	roots := projectSkillRoots(repo)
+	if len(roots) != 3 {
+		t.Fatalf("got %d roots, want the root's three: %v", len(roots), roots)
 	}
-	roots := projectSkillRoots(pkg)
-	want := []string{
-		filepath.Join(pkg, ".shhh", "skills"),
-		filepath.Join(pkg, ".agents", "skills"),
-		filepath.Join(pkg, ".claude", "skills"),
-		filepath.Join(repo, "packages", "one", ".shhh", "skills"),
-	}
-	if len(roots) != 9 {
-		t.Fatalf("got %d roots, want 9 (three directories, three names each): %v", len(roots), roots)
-	}
-	for i := 0; i < 3; i++ {
-		if roots[i].Path != want[i] || roots[i].Scope != skill.ScopeProject {
-			t.Errorf("roots[%d] = %+v, want %s", i, roots[i], want[i])
+	for i, name := range dirNames {
+		if roots[i].Path != filepath.Join(repo, name) || roots[i].Scope != skill.ScopeProject {
+			t.Errorf("roots[%d] = %+v", i, roots[i])
 		}
 	}
-	if roots[8].Path != filepath.Join(repo, ".claude", "skills") {
-		t.Errorf("last root = %s; the repository root should close the walk", roots[8].Path)
-	}
+}
 
-	// Outside a repository, only cwd is scanned.
-	loose := t.TempDir()
-	if got := projectSkillRoots(loose); len(got) != 3 {
-		t.Errorf("outside a repo got %d roots, want 3: %v", len(got), got)
+// A session opened in a package that carries its own skills, below the
+// checkout root, loads none of the checkout's: the reading names the
+// package's directory once, and the kind is refused like any other the
+// answer cannot cover.
+func TestASubDirectorysSkillsDoNotLoad(t *testing.T) {
+	repo := t.TempDir()
+	for _, dir := range []string{".git", ".agents/skills/root-skill", "pkg/.agents/skills/pkg-skill"} {
+		if err := os.MkdirAll(filepath.Join(repo, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"root-skill", "pkg-skill"} {
+		dir := filepath.Join(repo, ".agents/skills", name)
+		if name == "pkg-skill" {
+			dir = filepath.Join(repo, "pkg/.agents/skills", name)
+		}
+		body := "---\nname: " + name + "\ndescription: d\n---\n"
+		if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pkg := filepath.Join(repo, "pkg")
+	was, wasTrust := workingDir, projectTrust
+	t.Cleanup(func() { workingDir, projectTrust = was, wasTrust })
+	workingDir = func() string { return pkg }
+	read := readProjectTrust()
+	read.Granted = true
+	projectTrust = func() project.Trust { return read }
+
+	want := project.Refusal{Kind: project.KindSkills, Path: "pkg/.agents/skills",
+		Why: "pkg/.agents/skills is below the checkout root, which trust does not cover"}
+	if !slices.Contains(read.Refusals, want) || read.Loads(project.KindSkills) {
+		t.Errorf("refusals = %+v", read.Refusals)
+	}
+	cat := loadSkills()
+	for _, name := range []string{"root-skill", "pkg-skill"} {
+		if _, ok := cat.Find(name); ok {
+			t.Errorf("%s loaded", name)
+		}
 	}
 }

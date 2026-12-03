@@ -37,11 +37,16 @@ load the skill again.
 ## Where skills live
 
 A project's skills travel with the checkout, under `.shhh/skills/`, or the
-cross-harness `.agents/skills/` and `.claude/skills/`, in the working
-directory or any directory above it up to the repository root — so a package
-in a monorepo can carry skills of its own. A user's skills live in the same
-three names beside the config file and in the home directory, and apply to
-every project.
+cross-harness `.agents/skills/` and `.claude/skills/`, at the checkout's root
+— the nearest directory holding `.shhh/`, else the repository root. Those three
+are what trust covers, so a skills directory in a package between the working
+directory and the root is not loaded: it is named, and the checkout's skills
+do not load in that session
+([`approvals-and-safety.md`](approvals-and-safety.md#a-link-loads-only-into-what-trust-covers)).
+A package in a monorepo that wants skills of its own gives itself a `.shhh/`
+directory, which makes it the root for a session opened inside it, trusted on
+its own. A user's skills live in the same three names beside the config file
+and in the home directory, and apply to every project.
 
 The project half of that search is not read at all until the checkout has
 been trusted, once, as a whole

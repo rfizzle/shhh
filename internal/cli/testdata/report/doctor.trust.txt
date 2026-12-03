@@ -1,4 +1,4 @@
-  shhh doctor — 3 checks
+  shhh doctor — 4 checks
 
   ✓ trust     trusted · skills · quality suites  [ok]
   ⊘ trust     held — changed since trusted · .shhh/quality.json  [changed]
@@ -11,5 +11,8 @@
       you trust it
         shhh trust   # or [a] on this row, or /trust in a session
         one answer covers the whole checkout, not one file
+  ⊘ trust     trusted · skills not loaded · .shhh/skills/x  [not loaded]
+      .shhh/skills/x is a link to /etc, outside what trust covers
+        make .shhh/skills/x a real file or directory, or link the other way
 
-  1 passed · 2 not checked
+  1 passed · 3 not checked

@@ -59,11 +59,13 @@ var ProjectFiles = []string{
 
 // Discover assembles the catalog: user-scope definitions the caller already
 // holds (from the config file), the JSON catalog in each user directory, and
-// the project files under the repository root of cwd. A project definition
+// the project files under root, the checkout's root as the caller's trust
+// reading names it, or none where root is "". The caller names it so the
+// files read are the files the answer digested. A project definition
 // shadows a user one of the same name, the precedence every other harness
 // applies and the one a person means when they copy a shared definition
 // into a checkout to change it.
-func Discover(cwd string, user []Definition, userDirs []string) *Catalog {
+func Discover(root string, user []Definition, userDirs []string) *Catalog {
 	c := &Catalog{}
 	byName := map[string]Definition{}
 	order := []string{}
@@ -96,7 +98,7 @@ func Discover(cwd string, user []Definition, userDirs []string) *Catalog {
 			add(d, &c.Diagnostics)
 		}
 	}
-	if root := ProjectRoot(cwd); root != "" {
+	if root != "" {
 		for _, rel := range ProjectFiles {
 			defs, diags := ReadJSON(filepath.Join(root, rel), ScopeProject)
 			c.Diagnostics = append(c.Diagnostics, diags...)
@@ -163,6 +165,11 @@ type jsonServer struct {
 // places reported the same broken server twice, in the same words, from
 // two files.
 func ReadJSON(path string, scope Scope) ([]Definition, []string) {
+	// A pipe or a device is never opened: opening a pipe waits for a writer
+	// the checkout controls, and the session would never start.
+	if info, err := os.Stat(path); err == nil && !info.Mode().IsRegular() {
+		return nil, []string{path + " is not a regular file"}
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {

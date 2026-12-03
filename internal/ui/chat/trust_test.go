@@ -105,3 +105,29 @@ func TestTrustCommandGoesToTheSessionsAnswer(t *testing.T) {
 		t.Errorf("a session with no answer to give said %q", out)
 	}
 }
+
+// A trusted checkout with a kind the answer could not cover names it: the row
+// says which kinds and the first sentence, the gate line says why a configured
+// gate is absent, and /status lists every sentence and that /trust does not
+// lift them.
+func TestARefusedKindIsNamedNotDropped(t *testing.T) {
+	tr := Trust{Granted: true, Refusals: []project.Refusal{
+		{Kind: project.KindGate, Path: ".shhh/quality.json", Why: ".shhh/quality.json is not a regular file"},
+		{Kind: project.KindSkills, Path: ".shhh/skills/x", Why: ".shhh/skills/x is a link to /etc, outside what trust covers"},
+	}}
+	note, ok := trustNote(tr)
+	if !ok || note.Value != "quality suites, skills not loaded" || note.Detail != ".shhh/quality.json is not a regular file · 1 more" {
+		t.Errorf("row = %+v", note)
+	}
+	info := startFixture()
+	info.Trust = tr
+	screen := startModel(t, info).renderStartScreen(110)
+	if !strings.Contains(screen, "not loaded") || strings.Contains(screen, "runs without asking") {
+		t.Errorf("the gate line does not say it was not loaded:\n%s", screen)
+	}
+	want := "Not loaded\n.shhh/quality.json is not a regular file.\n.shhh/skills/x is a link to /etc, outside what trust covers.\n" +
+		"So this checkout's quality suites and skills are not in this session, and /trust does not change it: fixing the path does."
+	if got := tr.status(); got != want {
+		t.Errorf("status = %q", got)
+	}
+}

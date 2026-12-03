@@ -135,6 +135,12 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Security
 
+- A trusted checkout no longer loads what trust never read: a link under its
+  skills, profiles, suites or other declared files that points out of what
+  trust covers, a pipe or other special file, a directory past 4,096 files,
+  or a skills directory below the checkout root keeps that one kind from
+  loading, and the start screen, `/status` and `shhh doctor` name the path
+  and why. `.claude/skills` linked to `.agents/skills` still loads.
 - `shhh todo run` runs its quality checks inside the sandbox, in each lane's
   own copy and at a checkpoint, held to your allowed hosts like the run's
   commands; a host without a sandbox runs them as before.

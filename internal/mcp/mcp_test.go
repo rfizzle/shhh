@@ -506,13 +506,8 @@ func TestDiscoverReadsFilesAndShadows(t *testing.T) {
 		"broken": {}
 	}}`)
 	write(filepath.Join(root, ".shhh", JSONFileName), `not json`)
-	sub := filepath.Join(root, "pkg", "deep")
-	if err := os.MkdirAll(sub, 0o755); err != nil {
-		t.Fatal(err)
-	}
-
 	user := []Definition{{Name: "cfg", Transport: TransportStdio, Command: "cfg-server"}}
-	c := Discover(sub, user, []string{userDir})
+	c := Discover(root, user, []string{userDir})
 
 	names := make([]string, 0, len(c.Servers))
 	for _, d := range c.Servers {

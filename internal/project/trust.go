@@ -39,6 +39,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/rfizzle/shhh/internal/covered"
 )
 
 // Kind is one class of thing a checkout can put into a session, in the words
@@ -138,6 +140,35 @@ type Trust struct {
 	// A clone with no skills and no suites has nothing to withhold, and
 	// saying otherwise would put a warning on every empty repository.
 	Present []Kind
+	// Refusals are what the reading met that no answer can cover, in the
+	// order it met them: derived on every read, never stored.
+	Refusals []Refusal
+}
+
+// Refusal is one thing the answer cannot cover — a link out of what trust
+// covers, a special file, a directory past the walk's bound — which keeps its
+// whole kind from loading while the rest of the checkout loads. Trusting
+// again does not lift it. Why is the sentence every surface says.
+// See docs/capabilities/approvals-and-safety.md#a-link-loads-only-into-what-trust-covers.
+type Refusal struct {
+	Kind Kind
+	Path string
+	Why  string
+}
+
+// Loads reports whether the checkout's kind may load: the answer allows it
+// and nothing of the kind is refused. Every loader asks this.
+func (t Trust) Loads(kind Kind) bool { return t.Allows() && !refusesKind(t.Refusals, kind) }
+
+// Refused are the kinds with a refusal, in listing order.
+func (t Trust) Refused() []Kind {
+	var out []Kind
+	for _, res := range resources {
+		if refusesKind(t.Refusals, res.Kind) {
+			out = append(out, res.Kind)
+		}
+	}
+	return out
 }
 
 // Allows reports whether the checkout's own resources may load: the person
@@ -213,7 +244,9 @@ func ReadTrust(root string, store Store) Trust {
 	if root == "" {
 		return t
 	}
-	t.Fingerprint, t.Digests, t.PathDigests, t.Present = fingerprint(root)
+	var w walk
+	t.Fingerprint, t.Digests, t.PathDigests, t.Present, w = fingerprint(root)
+	t.Refusals = w.refused()
 	if store == nil {
 		return t
 	}
@@ -303,7 +336,7 @@ func (t Trust) movedPaths(res resource, recorded map[string]string) []string {
 // what anybody answered for.
 // See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
 func (t Trust) Accepts(rel, path string, data []byte) bool {
-	if !t.Allows() {
+	if !t.Loads(kindOf(rel)) {
 		return false
 	}
 	want, ok := t.PathDigests[rel]
@@ -314,22 +347,34 @@ func (t Trust) Accepts(rel, path string, data []byte) bool {
 // answer covers it: a kind read again while a session runs — a project skill
 // activated mid-session — is held to the answer as a file read again is.
 func (t Trust) KindUnchanged(kind Kind) bool {
-	if !t.Allows() {
+	if !t.Loads(kind) {
 		return false
 	}
+	w := walk{root: t.Root, kind: kind}
 	for _, res := range resources {
 		if res.Kind != kind {
 			continue
 		}
 		for _, rel := range res.Paths {
 			ph := sha256.New()
-			hashPath(ph, filepath.Join(t.Root, filepath.FromSlash(rel)))
+			w.hashPath(ph, rel)
 			if hex.EncodeToString(ph.Sum(nil)[:16]) != t.PathDigests[rel] {
 				return false
 			}
 		}
 	}
 	return true
+}
+
+// kindOf is the kind the covered path rel is read as, or "" for a path the
+// answer does not cover.
+func kindOf(rel string) Kind {
+	for _, res := range resources {
+		if slices.Contains(res.Paths, rel) {
+			return res.Kind
+		}
+	}
+	return ""
 }
 
 // ContentDigest is the per-path digest of a regular file at path whose bytes
@@ -366,26 +411,29 @@ var absentDigest = func() string {
 // as current across an edit that replaced the command a suite runs, which is
 // the one change worth telling.
 func Fingerprint(root string) (string, []Kind) {
-	whole, _, _, present := fingerprint(root)
+	whole, _, _, present, _ := fingerprint(root)
 	return whole, present
 }
 
 // fingerprint is Fingerprint with the digest of each kind and of each path
 // beside the whole, read in the one walk: the whole is what the row has
 // always carried, the kinds are what the answer is checked against, and the
-// paths are what lets a notice name the file that changed.
-func fingerprint(root string) (string, map[Kind]string, map[string]string, []Kind) {
+// paths are what lets a notice name the file that changed. The walk is
+// returned for what it refused.
+func fingerprint(root string) (string, map[Kind]string, map[string]string, []Kind, walk) {
 	h := sha256.New()
 	digests := make(map[Kind]string, len(resources))
 	paths := make(map[string]string)
 	var present []Kind
+	w := walk{root: root}
 	for _, res := range resources {
 		kh := sha256.New()
 		found := false
+		w.kind = res.Kind
 		for _, rel := range res.Paths {
 			fmt.Fprintf(io.MultiWriter(h, kh), "\x00%s\x00", rel)
 			ph := sha256.New()
-			if hashPath(io.MultiWriter(h, kh, ph), filepath.Join(root, filepath.FromSlash(rel))) {
+			if w.hashPath(io.MultiWriter(h, kh, ph), rel) {
 				found = true
 			}
 			paths[rel] = hex.EncodeToString(ph.Sum(nil)[:16])
@@ -395,7 +443,59 @@ func fingerprint(root string) (string, map[Kind]string, map[string]string, []Kin
 			present = append(present, res.Kind)
 		}
 	}
-	return hex.EncodeToString(h.Sum(nil)[:16]), digests, paths, present
+	return hex.EncodeToString(h.Sum(nil)[:16]), digests, paths, present, w
+}
+
+// walk is one reading of the covered paths under root: the kind being read,
+// what it refused, and each link it let load with the kind it lands in. None
+// of it enters the digest stream, so no recorded answer reads differently.
+type walk struct {
+	root     string
+	kind     Kind
+	refusals []Refusal
+	links    []Refusal
+	into     []Kind
+}
+
+// refuse records that path, met while reading the current kind, keeps it
+// from loading.
+func (w *walk) refuse(path, why string) {
+	rel := relSlash(w.root, path)
+	w.refusals = append(w.refusals, Refusal{Kind: w.kind, Path: rel, Why: rel + " " + why})
+}
+
+// link judges one link met under a covered path: it loads only where it
+// lands inside another covered path that is not itself a link, whose files
+// the walk digests under their own names. An error judging it refuses.
+func (w *walk) link(path, target string) {
+	rel := relSlash(w.root, path)
+	into, err := covered.Inside(w.root, ResourceNames(), path)
+	if err != nil {
+		w.refusals = append(w.refusals, Refusal{Kind: w.kind, Path: rel, Why: err.Error()})
+		return
+	}
+	w.links = append(w.links, Refusal{Kind: w.kind, Path: rel,
+		Why: rel + " is a link to " + target + ", inside " + into + ", which does not load"})
+	w.into = append(w.into, kindOf(into))
+}
+
+// refused is the walk's refusals with each link into a refused kind refusing
+// its own: a loader following it reads the other kind's files.
+func (w walk) refused() []Refusal {
+	out := slices.Clone(w.refusals)
+	for moved := true; moved; {
+		moved = false
+		for i, l := range w.links {
+			if refusesKind(out, w.into[i]) && !refusesKind(out, l.Kind) {
+				out, moved = append(out, l), true
+			}
+		}
+	}
+	return out
+}
+
+func refusesKind(rs []Refusal, kind Kind) bool {
+	return slices.ContainsFunc(rs, func(r Refusal) bool { return r.Kind == kind })
 }
 
 // maxFingerprintFiles bounds the walk of one resource directory. It is a
@@ -404,13 +504,16 @@ func fingerprint(root string) (string, map[Kind]string, map[string]string, []Kin
 // under one would otherwise make every session start with a full walk of it.
 // Past the bound the fingerprint stops being sensitive to further files,
 // which is stated in the digest so a tree that crosses the line reads
-// differently from one that does not.
+// differently from one that does not — and the kind does not load, since
+// what lies past the bound was never covered by the answer.
 const maxFingerprintFiles = 4096
 
-// hashPath writes one resource path into the digest and reports whether
-// anything was there. A missing path is written as such: the absence is part
-// of what was read, so creating the file is a change like any other.
-func hashPath(h io.Writer, path string) bool {
+// hashPath writes one resource path, rel under the walk's root, into the
+// digest and reports whether anything was there. A missing path is written
+// as such: the absence is part of what was read, so creating the file is a
+// change like any other.
+func (w *walk) hashPath(h io.Writer, rel string) bool {
+	path := filepath.Join(w.root, filepath.FromSlash(rel))
 	info, err := os.Lstat(path)
 	switch {
 	case err != nil:
@@ -422,6 +525,13 @@ func hashPath(h io.Writer, path string) bool {
 		// the answer depend on a tree the person was never shown.
 		target, _ := os.Readlink(path)
 		fmt.Fprintf(h, "link\x00%s", target)
+		w.link(path, target)
+		return true
+	case !info.IsDir() && !info.Mode().IsRegular():
+		// A pipe, a socket or a device is never opened: opening a pipe waits
+		// for a writer the checkout controls.
+		fmt.Fprint(h, "special")
+		w.refuse(path, "is not a regular file")
 		return true
 	case !info.IsDir():
 		fmt.Fprint(h, "file")
@@ -429,7 +539,7 @@ func hashPath(h io.Writer, path string) bool {
 		return true
 	}
 	fmt.Fprint(h, "dir")
-	files := 0
+	files, capped := 0, false
 	// WalkDir reads each directory in lexical order, so the digest does not
 	// depend on how the filesystem happens to return entries.
 	_ = filepath.WalkDir(path, func(p string, d fs.DirEntry, err error) error {
@@ -443,20 +553,30 @@ func hashPath(h io.Writer, path string) bool {
 			return nil
 		}
 		if files >= maxFingerprintFiles {
+			capped = true
 			return fs.SkipAll
 		}
 		files++
 		fmt.Fprintf(h, "\x00%s\x00", relSlash(path, p))
-		if d.Type()&fs.ModeSymlink != 0 {
+		switch {
+		case d.Type()&fs.ModeSymlink != 0:
 			target, _ := os.Readlink(p)
 			fmt.Fprintf(h, "link\x00%s", target)
-			return nil
+			w.link(p, target)
+		case !d.Type().IsRegular():
+			fmt.Fprint(h, "special")
+			w.refuse(p, "is not a regular file")
+		default:
+			hashFile(h, p)
 		}
-		hashFile(h, p)
 		return nil
 	})
 	if files >= maxFingerprintFiles {
 		fmt.Fprintf(h, "\x00over %d files", maxFingerprintFiles)
+	}
+	if capped {
+		w.refuse(path, fmt.Sprintf("holds more than %d,%03d files, past what trust reads",
+			maxFingerprintFiles/1000, maxFingerprintFiles%1000))
 	}
 	return true
 }

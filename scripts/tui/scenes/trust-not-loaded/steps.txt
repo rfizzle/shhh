@@ -1,0 +1,24 @@
+# program test: none — the answer is given by the command line before any
+#   program starts, and the doctor is a second process
+#
+# A trusted checkout whose skills directory holds a link out of the checkout
+# loads everything else it declares and not its skills
+# (docs/capabilities/approvals-and-safety.md#a-link-loads-only-into-what-trust-covers).
+# The goldens are start-screen, its "trusted · one kind not loaded" panel, and
+# the doctor.trust report.
+#
+# The start screen's trust row says `skills not loaded` and the sentence under
+# it; the gate row names the suite, which loaded. Leaving the session opens
+# the doctor, whose trust row says the same sentence and how to fix it, and
+# offers no answer: trusting again does not lift a refusal. Read 01 against
+# the start-screen golden's panel and 02 against the doctor.trust report.
+setup mkdir -p .shhh/skills
+setup ln -s /etc .shhh/skills/x
+setup printf '{"suites":{"default":{"checks":[{"name":"test","exe":"./checks/unit.sh"}]}}}\n' > .shhh/quality.json
+snap 01-start "skills not loaded" ".shhh/skills/x is a link to /etc, outside what trust covers" "gate     default"
+keys C-c
+sleep 0.3
+keys C-c
+sleep 3
+snap 02-doctor "trusted · skills not loaded" ".shhh/skills/x is a link to /etc, outside what trust covers"
+keys Escape

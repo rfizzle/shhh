@@ -65,6 +65,9 @@ func LoadToolchain(t Trust) (Toolchain, bool, error) {
 // put by the caller: the trust answer's own (Trust.Accepts), or a caller's
 // stated one.
 func LoadToolchainWith(t Trust, accepts func(rel, path string, data []byte) bool) (Toolchain, bool, error) {
+	// The answer first, the kind after: a declaration that is not a regular
+	// file — the one thing that refuses this kind — says so below, which the
+	// doctor's toolchain row reads, rather than reading as no declaration.
 	if !t.Allows() || t.Root == "" {
 		return Toolchain{}, false, nil
 	}
@@ -84,6 +87,9 @@ func LoadToolchainWith(t Trust, accepts func(rel, path string, data []byte) bool
 	}
 	if info.Size() > maxToolchainBytes {
 		return Toolchain{}, false, fmt.Errorf("%s is %d bytes; a declaration is at most %d", ToolchainFile, info.Size(), maxToolchainBytes)
+	}
+	if !t.Loads(KindToolchain) {
+		return Toolchain{}, false, nil
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
