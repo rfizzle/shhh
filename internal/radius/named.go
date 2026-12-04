@@ -407,7 +407,7 @@ func spellings(raw string) []string {
 // isLetters reports whether s is a bundle of option letters.
 func isLetters(s string) bool {
 	for i := range len(s) {
-		if !(s[i] >= 'a' && s[i] <= 'z' || s[i] >= 'A' && s[i] <= 'Z') {
+		if (s[i] < 'a' || s[i] > 'z') && (s[i] < 'A' || s[i] > 'Z') {
 			return false
 		}
 	}
