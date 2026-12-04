@@ -212,6 +212,9 @@ func (t Target) Describe() string {
 type segment struct {
 	text  string
 	piped bool
+	// op is the operator that ended it (`;`, `&&`, `||`, `|`, `&`), or ""
+	// for the last.
+	op string
 }
 
 // splitSegments cuts a command line at the operators that end one command and
@@ -223,9 +226,9 @@ func splitSegments(command string) []segment {
 	var out []segment
 	var cur strings.Builder
 	piped := false
-	flush := func(next bool) {
+	flush := func(next bool, op string) {
 		if s := strings.TrimSpace(cur.String()); s != "" {
-			out = append(out, segment{text: s, piped: piped})
+			out = append(out, segment{text: s, piped: piped, op: op})
 		}
 		cur.Reset()
 		piped = next
@@ -250,28 +253,28 @@ func splitSegments(command string) []segment {
 			i++
 			cur.WriteRune(runes[i])
 		case r == '\n' || r == ';':
-			flush(false)
+			flush(false, ";")
 		case r == '&':
 			if next := peek(runes, i+1); next == '&' {
 				i++
-				flush(false)
+				flush(false, "&&")
 			} else if next == 0 || next == ' ' || next == '\t' || next == '\n' {
-				flush(false)
+				flush(false, "&")
 			} else {
 				cur.WriteRune(r)
 			}
 		case r == '|':
 			if peek(runes, i+1) == '|' {
 				i++
-				flush(false)
+				flush(false, "||")
 			} else {
-				flush(true)
+				flush(true, "|")
 			}
 		default:
 			cur.WriteRune(r)
 		}
 	}
-	flush(false)
+	flush(false, "")
 	return out
 }
 

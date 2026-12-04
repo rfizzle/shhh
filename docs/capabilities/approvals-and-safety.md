@@ -880,9 +880,11 @@ backquotes), and the directory in front of a glob: `cat ~/.ssh/*` names
 **It refuses what the line names, not what a command can reach.** A path the
 line builds is not resolved and not refused here: a variable other than the
 home directory, glued to a path or standing for one (`~/.ssh/id_rsa${X}`),
-`$'…'` quoting, `~+`, a relative path after a `cd` to anywhere but one
-existing directory the line names, or after any `cd` on a line with a pipe,
-a background `&`, `||` or a subshell (`cd ~ && cat .ssh/id_rsa` is followed),
+`$'…'` quoting, `~+`, a default such as `${HOME:-/}`, another user's home
+(`~root`, which is not behind the mask), a relative path after a `cd` to
+anywhere but one existing directory the line names, or after a `cd` in a
+pipe, in the background, in a subshell or behind `||` (`cd ~ && cat
+.ssh/id_rsa` is followed),
 a relative path in a
 process started somewhere of its own, a word no program could open (a name
 under a regular file), and one the system will not look up for you, which is

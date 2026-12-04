@@ -17,11 +17,11 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"syscall"
 
 	"github.com/rfizzle/shhh/internal/safety"
+	"github.com/rfizzle/shhh/internal/scope/mask"
 )
 
 // NamesMasked reads a command line for the paths it names and puts each,
@@ -53,9 +53,9 @@ type nameReader struct {
 	// judged beside the shell's own: a subshell's setting is not the line's,
 	// and which one a spelling meant is not read.
 	alt string
-	// plain is whether the line being read has no pipe, background, `||`
-	// or subshell, so a `cd` in it moves every command after it.
-	plain bool
+	// follow is whether a `cd` in the command being read moves the commands
+	// after it (names says when).
+	follow bool
 }
 
 // names reads each command of a line in order, and first the line inside
@@ -73,26 +73,60 @@ func (r *nameReader) names(text string, depth int) {
 			r.destroyReader = saved
 		}
 	}
-	plain := r.plain
-	r.plain = !strings.ContainsAny(strings.ReplaceAll(text, "&&", ""), "|&()")
-	defer func() { r.plain = plain }()
+	prev := ""
 	for _, seg := range splitSegments(text) {
-		for _, part := range parens(seg.text) {
+		parts := parens(seg.text)
+		// A cd moves the commands after it only where it runs in this shell
+		// and surely: not in a pipe, the background or a subshell, and not
+		// behind `||`. A command behind `||` ran where a failed one left it,
+		// so it is read with relative paths un-proved, and leaves the line as
+		// it found it unless it changes directory itself.
+		r.follow = !seg.piped && seg.op != "|" && seg.op != "&" && len(parts) == 1 && prev != "||"
+		saved := r.destroyReader
+		if prev == "||" {
+			r.known = false
+		}
+		for _, part := range parts {
 			if r.err != nil {
 				return
 			}
 			toks := tokenize(part)
 			r.namedIn(toks, depth)
 			// After a command that sets HOME, a home spelling names that
-			// home too where it is an absolute literal, and still names the
-			// shell's own, since the setting may be a subshell's. A prefix
-			// assignment is not one: it is the next command's environment,
-			// expanded after its words were.
-			if home, ok := setsHome(toks); ok && home.literal && filepath.IsAbs(home.text) {
-				r.alt = home.text
+			// home too, and still names the shell's own, since the setting
+			// may be a subshell's. A prefix assignment is not one: it is the
+			// next command's environment, expanded after its words were.
+			if home, ok := setsHome(toks); ok {
+				if v, ok := r.homeValue(home); ok {
+					r.alt = v
+				}
 			}
 		}
+		if prev == "||" {
+			if toks := tokenize(seg.text); verbAt(toks) < 0 || !changesDir[path.Base(toks[verbAt(toks)].text)] {
+				r.destroyReader = saved
+			}
+		}
+		prev = seg.op
 	}
+}
+
+// homeValue is the home a HOME= value sets, as the shell's tilde reads it:
+// an empty value is the filesystem root, and a relative literal is that path
+// from the run directory where it is known. Anything the shell builds is
+// nobody's, and ok is false.
+func (r *nameReader) homeValue(home token) (string, bool) {
+	switch {
+	case !home.literal:
+		return "", false
+	case home.text == "":
+		return "/", true
+	case filepath.IsAbs(home.text):
+		return home.text, true
+	case r.known && r.where.Dir != "":
+		return r.where.Dir + string(filepath.Separator) + home.text, true
+	}
+	return "", false
 }
 
 // declarers are the builtins that set a variable named in their operands.
@@ -148,38 +182,71 @@ func (r *nameReader) namedIn(toks []token, depth int) {
 // carry reads a carried line as the shell that runs it reads it. A
 // double-quoted `-c` was expanded by this shell first, so its `$HOME` is this
 // shell's home; the carried shell's own home is a HOME= in front of it on
-// the same command (`HOME=/ sh -c …`, `env HOME=/ sh -c …`) — the value where
-// it is an absolute literal, and nobody's otherwise. What the carried line
+// the same command (`HOME=/ sh -c …`, `env HOME=/ sh -c …`), read as
+// homeValue reads it, and nobody's otherwise. What the carried line
 // does to its directory and its home is its own.
 func (r *nameReader) carry(carried token, before []token, depth int) {
-	line := carried.text
-	if strings.HasPrefix(carried.raw, `"`) {
-		// An unescaped `$HOME` is this shell's; an escaped one reaches the
-		// carried shell as `$HOME`, which is its own.
-		if r.spelled != "" {
-			line = homeVar.ReplaceAllString(line, "${1}"+strings.ReplaceAll(r.spelled, "$", "$$"))
+	lines := []string{carried.text}
+	if body, ok := doubleQuoted(carried.raw); ok {
+		// This shell expands the line's `$HOME` before the carried shell
+		// sees it, with its own home and with a home the line set.
+		lines = []string{expandDouble(body, r.spelled)}
+		if r.alt != "" && r.alt != r.spelled {
+			lines = append(lines, expandDouble(body, r.alt))
 		}
-		line = unescapeDouble.Replace(line)
 	}
-	saved := r.destroyReader
+	saved, follow := r.destroyReader, r.follow
 	for _, t := range before {
 		if v, ok := strings.CutPrefix(t.text, "HOME="); ok {
-			r.spelled = ""
-			if t.literal && filepath.IsAbs(v) {
-				r.spelled = v
-			}
+			t.text = v
+			r.spelled, _ = r.homeValue(t)
 		}
 	}
-	r.names(line, depth+1)
-	r.destroyReader = saved
+	for _, line := range lines {
+		if r.names(line, depth+1); r.err != nil {
+			return
+		}
+	}
+	r.destroyReader, r.follow = saved, follow
 }
 
-// homeVar is an unescaped `$HOME` or `${HOME}`, and not a longer name that
-// begins HOME; the character in front of it is kept as ${1}.
-var homeVar = regexp.MustCompile(`(^|[^\\])(?:\$\{HOME\}|\$HOME\b)`)
+// doubleQuoted is the text inside a word that is one double-quoted string.
+func doubleQuoted(raw string) (string, bool) {
+	if len(raw) < 2 || raw[0] != '"' || raw[len(raw)-1] != '"' {
+		return "", false
+	}
+	return raw[1 : len(raw)-1], true
+}
 
-// unescapeDouble is what double quotes do to the backslashes in them.
-var unescapeDouble = strings.NewReplacer(`\$`, `$`, `\"`, `"`, `\\`, `\`, "\\`", "`")
+// expandDouble is what double quotes make of their text, read left to right
+// as the shell reads it: a backslash before `\`, `$`, `"` or a backquote is
+// dropped, an unescaped `$HOME` or `${HOME}` is home where one is known, and
+// everything else stays as written.
+func expandDouble(body, home string) string {
+	var b strings.Builder
+	for i := 0; i < len(body); i++ {
+		c := body[i]
+		switch {
+		case c == '\\' && i+1 < len(body) && strings.IndexByte("\\$\"`", body[i+1]) >= 0:
+			i++
+			b.WriteByte(body[i])
+		case c == '$' && home != "" && strings.HasPrefix(body[i:], "${HOME}"):
+			b.WriteString(home)
+			i += len("${HOME}") - 1
+		case c == '$' && home != "" && strings.HasPrefix(body[i:], "$HOME") && !identChar(body, i+len("$HOME")):
+			b.WriteString(home)
+			i += len("$HOME") - 1
+		default:
+			b.WriteByte(c)
+		}
+	}
+	return b.String()
+}
+
+// identChar reports whether s holds a character of a variable name at i.
+func identChar(s string, i int) bool {
+	return i < len(s) && (s[i] == '_' || s[i] >= 'a' && s[i] <= 'z' || s[i] >= 'A' && s[i] <= 'Z' || s[i] >= '0' && s[i] <= '9')
+}
 
 // changeDir follows a command that changes directory: `cd` or `pushd` to the
 // one directory the reading resolves, which exists (a bare `cd` is the home),
@@ -191,7 +258,7 @@ func (r *nameReader) changeDir(toks []token) {
 	}
 	verb, ops, known := path.Base(toks[i].text), toks[i+1:], r.known
 	r.known = false
-	if !r.plain || verb != "cd" && verb != "pushd" || len(ops) > 1 || len(ops) == 1 && strings.HasPrefix(ops[0].text, "-") {
+	if !r.follow || verb != "cd" && verb != "pushd" || len(ops) > 1 || len(ops) == 1 && strings.HasPrefix(ops[0].text, "-") {
 		return
 	}
 	dir := r.spelled
@@ -293,11 +360,28 @@ func spellings(raw string) []string {
 		if _, value, ok := strings.Cut(part, "="); ok {
 			add(value)
 		}
-		if i := strings.IndexAny(part, "/~$"); strings.HasPrefix(part, "-") && i > 0 && !strings.ContainsAny(part[:i], `'"`) {
+		if !strings.HasPrefix(part, "-") {
+			continue
+		}
+		// A quoted value glued to an option is a word of its own (`-f"/k"`,
+		// `-i"$HOME/k"`); quoted text that is not a path names nothing.
+		if q := strings.IndexAny(part, `'"`); q > 1 && isLetters(part[1:q]) {
+			add(part[q:])
+		} else if i := strings.IndexAny(part, "/~$"); i > 0 && (q < 0 || q > i) {
 			add(part[i:])
 		}
 	}
 	return out
+}
+
+// isLetters reports whether s is a bundle of option letters.
+func isLetters(s string) bool {
+	for i := range len(s) {
+		if !(s[i] >= 'a' && s[i] <= 'z' || s[i] >= 'A' && s[i] <= 'Z') {
+			return false
+		}
+	}
+	return true
 }
 
 // redirectParts cuts a word at its unquoted `<` and `>`, dropping the
@@ -427,8 +511,24 @@ func (r *nameReader) homeSpelled(raw string) (string, bool) {
 // The read tools keep their own fail-closed answer for every one.
 func unopenable(p string) bool {
 	_, err := os.Stat(p)
-	return errors.Is(err, syscall.ENOTDIR) || errors.Is(err, syscall.ELOOP) || errors.Is(err, syscall.ENAMETOOLONG) ||
-		errors.Is(err, fs.ErrPermission)
+	if errors.Is(err, fs.ErrPermission) {
+		// Unless the mask names it by itself: a deny_extra entry under a
+		// directory this user cannot search is the mask's whatever the
+		// lookup says.
+		return !maskedByName(filepath.Clean(p))
+	}
+	return errors.Is(err, syscall.ENOTDIR) || errors.Is(err, syscall.ELOOP) || errors.Is(err, syscall.ENAMETOOLONG)
+}
+
+// maskedByName reports whether p is, by name alone, a deny-mask entry or
+// under one.
+func maskedByName(p string) bool {
+	for _, d := range mask.Denied() {
+		if d = filepath.Clean(d); p == d || encloses(d, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // maxBraced bounds how many words a brace list is read as, which only lists

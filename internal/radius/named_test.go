@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/rfizzle/shhh/internal/scope/mask"
 )
 
 // The reading hands every path a line names, resolved, to the check it is
@@ -75,6 +77,14 @@ func TestNamesMasked_HandsTheCheckEveryPathTheLineNames(t *testing.T) {
 		{name: "a brace with no list in front of one", line: "cat ~/{a}/../.{ssh,x}/k", dir: ws, hands: []string{"/h/{a}/../.ssh/k"}},
 		{name: "a long brace list", line: "cat ~/.{" + strings.Repeat("a,", 70) + "ssh}/k", dir: ws, hands: []string{key}},
 		{name: "quoted text glued to an option", line: `git commit -m"copy ~/.ssh/k"`, dir: ws, handsNot: []string{key}},
+		{name: "quoted text glued to an option naming a config", line: `git commit -m"see ~/.ssh/config"`, dir: ws, handsNot: []string{"/h/.ssh/config"}},
+		{name: "a double-quoted value glued to an option", line: `tool -f"/h/.ssh/k"`, dir: ws, hands: []string{key}},
+		{name: "a single-quoted value glued to an option", line: `tool -o'/h/.ssh/k'`, dir: ws, hands: []string{key}},
+		{name: "a quoted $HOME value glued to an option", line: `ssh -i"$HOME/.ssh/k" host`, dir: ws, hands: []string{key}},
+		{name: "a quoted $HOME glued to an option", line: `tool -o"$HOME"/.ssh/k`, dir: ws, hands: []string{key}},
+		// One pass over a double-quoted -c, and the line's own home too.
+		{name: "an escaped backslash before $HOME in a double-quoted -c", line: `sh -c "cat \\$HOME/.ssh/k"`, dir: ws, hands: []string{key}},
+		{name: "a set home in a double-quoted -c", line: `HOME=/; sh -c "cat $HOME/h/.ssh/k"`, dir: ws, hands: []string{key}},
 		// A prefix assignment is the command's environment: its own words were
 		// expanded with the shell's home before it took effect.
 		{name: "a home spelling behind a HOME prefix", line: "HOME=/o cat ~/.ssh/k", dir: ws, hands: []string{key}},
@@ -208,6 +218,14 @@ func TestNamesMasked_ACdItCanResolveIsFollowed(t *testing.T) {
 		{"cd ~ | cat; cat .ssh/k", false},
 		{"cd ~ & cat .ssh/k", false},
 		{"true || cd ~; cat .ssh/k", false},
+		// Judged per cd: what else the line holds does not un-prove it.
+		{"cd ~ && cat .ssh/k | base64", true},
+		{"cd ~ && cat .ssh/k 2>&1", true},
+		{"cd ~ || exit; cat .ssh/k", true},
+		{"cd ~ && echo $(date) && cat .ssh/k", true},
+		{"(cd ~; true); cat .ssh/k", false},
+		{"cd ~ | true; cat .ssh/k", false},
+		{"cd ~ || cat .ssh/k", false},
 	} {
 		var handed []string
 		_ = NamesMasked(c.line, Where{Dir: ws, Root: ws, Home: home}, func(p string) error {
@@ -241,6 +259,53 @@ func TestNamesMasked_APermissionErrorIsNotHanded(t *testing.T) {
 	})
 	if slices.Contains(handed, dir+"/locked/x") {
 		t.Errorf("handed a path behind a permission error: %q", handed)
+	}
+}
+
+// A HOME set to a relative literal is that path from the run directory, and
+// an empty one is the filesystem root, as the shell's tilde reads them.
+func TestNamesMasked_ARelativeOrEmptyHome(t *testing.T) {
+	ws := t.TempDir()
+	for _, c := range []struct{ line, hands string }{
+		{"HOME=keys; cat ~/k", ws + "/keys/k"},
+		{"HOME=../h/.ssh sh -c 'cat ~/k'", ws + "/../h/.ssh/k"},
+		{"HOME= sh -c 'cat ~/vault/token'", "/vault/token"},
+	} {
+		var handed []string
+		_ = NamesMasked(c.line, Where{Dir: ws, Home: "/h"}, func(p string) error {
+			handed = append(handed, p)
+			return nil
+		})
+		if !slices.Contains(handed, c.hands) {
+			t.Errorf("%q did not hand %s: %q", c.line, c.hands, handed)
+		}
+	}
+}
+
+// A path behind a permission error that the mask names by itself, with no
+// lookup, is still handed: a deny_extra under a directory shhh cannot search.
+func TestNamesMasked_AMaskedPathBehindAPermissionErrorIsHanded(t *testing.T) {
+	srv := filepath.Join(t.TempDir(), "srv")
+	vault := filepath.Join(srv, "vault")
+	if err := os.MkdirAll(vault, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(srv, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(srv, 0o755) })
+	if _, err := os.Stat(vault); !errors.Is(err, os.ErrPermission) {
+		t.Skipf("this user searches a mode-0 directory (%v)", err)
+	}
+	mask.SetDenyExtra([]string{vault})
+	t.Cleanup(func() { mask.SetDenyExtra(nil) })
+	var handed []string
+	_ = NamesMasked("sudo cat "+vault+"/token", Where{Dir: "/w", Home: "/h"}, func(p string) error {
+		handed = append(handed, p)
+		return nil
+	})
+	if !slices.Contains(handed, vault+"/token") {
+		t.Errorf("a masked path behind a permission error was not handed: %q", handed)
 	}
 }
 
