@@ -172,48 +172,29 @@ func (s *Supervisor) refuseUncontained(c *child, tc llm.ToolCall) (string, bool)
 	return c.env.CommandRefusal, true
 }
 
-// refuseGitProgramPath answers a child's write to a path git runs or reads as
-// configuration with the session's refusal, filed with the safety table's.
-func refuseGitProgramPath(c *child, name string, rooted json.RawMessage, title string) (string, bool) {
-	if !tools.IsMutating(name) || !slices.ContainsFunc(tools.WrittenPaths(name, string(rooted)), func(p string) bool {
+// refusePaths answers a child's call with the session's refusal for a path
+// it names, filed with the safety table's, in the order the session asks:
+// a write to a path git runs or reads as configuration, then a command naming
+// a path the read tools refuse (approval.Router.Masked), read from the
+// child's own directory against the scope ruledAction reads. No mode, grant,
+// classifier or person answers either.
+// See docs/capabilities/approvals-and-safety.md#a-command-that-names-a-protected-path-is-refused.
+func refusePaths(c *child, name string, rooted json.RawMessage, a permission.Action, title string, added func() []string) (string, bool) {
+	var refusal approval.Refusal
+	switch {
+	case tools.IsMutating(name) && slices.ContainsFunc(tools.WrittenPaths(name, string(rooted)), func(p string) bool {
 		return tools.GitProgramPath(c.root, p)
-	}) {
+	}):
+		refusal = approval.Refusal{Result: tools.GitProgramPathResult, Reason: permission.DenyReasonGitPath}
+	case a.Kind == permission.ActionCommand && a.Command != "":
+		rules := approval.Router{Scope: childScope(c, added), Workspace: c.root}
+		refusal, _ = rules.Masked(approval.CallOf(name, permission.Classified{Tier: permission.TierCommand, Action: a}))
+	}
+	if refusal.Result == "" {
 		return "", false
 	}
 	if c.rec.Decision != nil {
 		c.rec.Decision(c.pos(), observe.DecisionDeny, observe.ReasonSafety)
-	}
-	c.appendEntry(TranscriptEntry{Kind: EntrySystem, Text: "Refused: " + title + " — " + permission.DenyReasonGitPath,
-		Result: tools.GitProgramPathResult})
-	return tools.GitProgramPathResult, true
-}
-
-// refusePaths is the two refusals a child's call gets for the paths it
-// names, in the order the session asks them: a write to a path git runs,
-// then a command naming a path the read tools refuse.
-func refusePaths(c *child, name string, rooted json.RawMessage, a permission.Action, title string, added func() []string) (string, bool) {
-	if result, refused := refuseGitProgramPath(c, name, rooted, title); refused {
-		return result, true
-	}
-	return refuseMasked(c, name, a, title, added)
-}
-
-// refuseMasked answers a child's command that names a path the read tools
-// refuse with the session's rule (approval.Router.Masked), read from the
-// child's own directory against the scope ruledAction reads, and filed with
-// the safety table's: no mode, grant, classifier or person answers it.
-// See docs/capabilities/approvals-and-safety.md#a-command-that-names-a-protected-path-is-refused.
-func refuseMasked(c *child, name string, a permission.Action, title string, added func() []string) (string, bool) {
-	if a.Kind != permission.ActionCommand || a.Command == "" {
-		return "", false
-	}
-	rules := approval.Router{Scope: childScope(c, added), Workspace: c.root}
-	refusal, refused := rules.Masked(approval.CallOf(name, permission.Classified{Tier: permission.TierCommand, Action: a}))
-	if !refused {
-		return "", false
-	}
-	if c.rec.Decision != nil {
-		c.rec.Decision(c.pos(), observe.DecisionDeny, refusal.Code)
 	}
 	c.appendEntry(TranscriptEntry{Kind: EntrySystem, Text: "Refused: " + title + " — " + refusal.Reason, Result: refusal.Result})
 	return refusal.Result, true
