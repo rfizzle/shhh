@@ -240,11 +240,13 @@ func (s *Supervisor) resolveGated(c *child, tc llm.ToolCall) string {
 	// A path git runs is refused ahead of the policy, the classifier and the
 	// card, as the session refuses it: no mode, grant or answer makes it a
 	// write the host's next git run is safe from. The path is the rooted one,
-	// read against the child's own directory.
-	if result, refused := refuseGitProgramPath(c, tc.Name, rooted, title); refused {
-		return result
+	// read against the child's own directory. So is a command naming a path
+	// the read tools refuse.
+	result, refused := refuseGitProgramPath(c, tc.Name, rooted, title)
+	if !refused {
+		result, refused = refuseMasked(c, tc.Name, action, title, s.opts.ScopeDirs)
 	}
-	if result, refused := refuseMasked(c, tc.Name, action, title, s.opts.ScopeDirs); refused {
+	if refused {
 		return result
 	}
 	policy := s.childPolicy(c)
