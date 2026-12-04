@@ -14,6 +14,7 @@ import (
 	"github.com/rfizzle/agentcore/agent"
 	"github.com/rfizzle/agentcore/secret"
 	"github.com/rfizzle/llm"
+	"github.com/rfizzle/shhh/internal/approval"
 	"github.com/rfizzle/shhh/internal/diff"
 	"github.com/rfizzle/shhh/internal/observe"
 	"github.com/rfizzle/shhh/internal/permission"
@@ -187,6 +188,27 @@ func refuseGitProgramPath(c *child, name string, rooted json.RawMessage, title s
 	return tools.GitProgramPathResult, true
 }
 
+// refuseMasked answers a child's command that names a path the read tools
+// refuse with the session's rule (approval.Router.Masked), read from the
+// child's own directory against the scope ruledAction reads, and filed with
+// the safety table's: no mode, grant, classifier or person answers it.
+// See docs/capabilities/approvals-and-safety.md#a-command-that-names-a-protected-path-is-refused.
+func refuseMasked(c *child, name string, a permission.Action, title string, added func() []string) (string, bool) {
+	if a.Kind != permission.ActionCommand || a.Command == "" {
+		return "", false
+	}
+	rules := approval.Router{Scope: childScope(c, added), Workspace: c.root}
+	refusal, refused := rules.Masked(approval.CallOf(name, permission.Classified{Tier: permission.TierCommand, Action: a}))
+	if !refused {
+		return "", false
+	}
+	if c.rec.Decision != nil {
+		c.rec.Decision(c.pos(), observe.DecisionDeny, refusal.Code)
+	}
+	c.appendEntry(TranscriptEntry{Kind: EntrySystem, Text: "Refused: " + title + " — " + refusal.Reason, Result: refusal.Result})
+	return refusal.Result, true
+}
+
 // resolveGated is the child's approval path: the child's clamped mode policy
 // decides, and anything it would ask about routes to the parent user. Every
 // verdict along the way is recorded at the codes a session records its own
@@ -220,6 +242,9 @@ func (s *Supervisor) resolveGated(c *child, tc llm.ToolCall) string {
 	// write the host's next git run is safe from. The path is the rooted one,
 	// read against the child's own directory.
 	if result, refused := refuseGitProgramPath(c, tc.Name, rooted, title); refused {
+		return result
+	}
+	if result, refused := refuseMasked(c, tc.Name, action, title, s.opts.ScopeDirs); refused {
 		return result
 	}
 	policy := s.childPolicy(c)
@@ -583,17 +608,25 @@ func ruledAction(c *child, a permission.Action, added func() []string) permissio
 	if a.Kind != permission.ActionCommand || a.Command == "" {
 		return a
 	}
-	where := radius.Where{Dir: c.root, Root: c.root}
-	if c.root != "" {
-		var dirs []string
-		if added != nil {
-			dirs = added()
-		}
-		where.Scope, _ = scope.New(c.root, dirs...)
-	}
+	where := radius.Where{Dir: c.root, Root: c.root, Scope: childScope(c, added)}
 	where.Home, _ = os.UserHomeDir()
 	a.Irreplaceable = radius.Destroys(a.Command, where).Refusal()
 	return a
+}
+
+// childScope is the scope a child's command is read against: its own
+// directory, plus what the person added to the session; nil where the child
+// has no directory of its own.
+func childScope(c *child, added func() []string) *scope.Scope {
+	if c.root == "" {
+		return nil
+	}
+	var dirs []string
+	if added != nil {
+		dirs = added()
+	}
+	sc, _ := scope.New(c.root, dirs...)
+	return sc
 }
 
 // parentCheckoutReason is why a child's command into the parent's own

@@ -179,7 +179,8 @@ const MaskedReason = "protected path"
 // path, which names no way around it, filed with the safety table's
 // refusals. Like Rule it is answered before any mode, grant, flag, allowlist
 // or judge, on every host, contained or not, because the check is the one the
-// readers make and they make it whatever the containment. A path the line
+// readers make and they make it whatever the containment. A child agent's
+// command is asked here too, from its own directory. A path the line
 // does not resolve is refused by nothing here, and neither is a here-document's
 // body, which is text and not a path the line names.
 // See docs/capabilities/approvals-and-safety.md#a-command-that-names-a-protected-path-is-refused.
