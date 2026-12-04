@@ -159,6 +159,9 @@ func TestMaskedNames_ACommandNamingAProtectedPathIsRefusedAtEveryDoor(t *testing
 		// expanded with the shell's own home.
 		{"a home spelling behind a HOME prefix", "HOME=/elsewhere cat ~/.ssh/id_rsa", key, false},
 		{"HOME= in a comment", "cat ~/.ssh/id_rsa # HOME=x", key, false},
+		// A home the line sets is judged beside the shell's own, since the
+		// setting may be a subshell's.
+		{"a home spelling after HOME is set", "HOME=/elsewhere; cat ~/.ssh/id_rsa", key, false},
 		{"an unspaced input redirect", "cat<" + key, key, false},
 		{"an unspaced output redirect", "echo k>~/.ssh/authorized_keys", filepath.Join(filepath.Dir(key), "authorized_keys"), false},
 		{"a single-quoted part", "cat ~/'.ssh'/id_rsa", key, false},
@@ -218,7 +221,6 @@ func TestMaskedNames_ALineThatNamesNoProtectedPathIsUntouched(t *testing.T) {
 		{"a glob over the home directory", "cat ~/*", inspection},
 		{"a substitution naming nothing protected", `cat "$(printf %s README.md)"`, other},
 		{"a relative path after a cd the line does not settle", "cd $D && cat keys/id_rsa", other},
-		{"a home spelling after HOME is set", "HOME=/elsewhere; cat ~/.ssh/id_rsa", other},
 		{"a word under a regular file", "echo a/b", other},
 		{"a here-document's body", "wc -l <<'EOF'\nCopy your key to ~/.ssh/authorized_keys\nEOF", other},
 		{"a quoted message", `git commit -m "document ~/.ssh/config"`, other},

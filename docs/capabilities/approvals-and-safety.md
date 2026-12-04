@@ -881,15 +881,18 @@ backquotes), and the directory in front of a glob: `cat ~/.ssh/*` names
 line builds is not resolved and not refused here: a variable other than the
 home directory, glued to a path or standing for one (`~/.ssh/id_rsa${X}`),
 `$'…'` quoting, `~+`, a relative path after a `cd` to anywhere but one
-existing directory the line names (`cd ~ && cat .ssh/id_rsa` is followed), a
-home spelling after a command that sets `HOME` in the shell (`HOME=/x;`,
-`export HOME=/x`; a `HOME=/x cmd` prefix changes only the command's
-environment, so `cmd`'s own `~` is still yours, while the line a
-`HOME=/x sh -c` carries is read with `/x` as its home), a relative path in a
+existing directory the line names, or after any `cd` on a line with a pipe,
+a background `&`, `||` or a subshell (`cd ~ && cat .ssh/id_rsa` is followed),
+a relative path in a
 process started somewhere of its own, a word no program could open (a name
 under a regular file), and one the system will not look up for you, which is
 left to the run's own answer. Short options' glued values (`-o/path`),
-`file://` paths and brace lists (`~/.{ssh,aws}/x`) are read.
+`file://` paths and brace lists (`~/.{ssh,aws}/x`) are read. After a command
+that sets `HOME` to a path (`HOME=/x;`, `export HOME=/x`), a home spelling
+is read against both that path and your own, since the setting may be a
+subshell's; a `HOME=/x cmd` prefix changes only the command's environment,
+so `cmd`'s own `~` is still yours, while the line a `HOME=/x sh -c` carries
+is read with `/x` as its home.
 Neither is a here-document's body, or the code handed to an interpreter:
 `python3 -c 'print(1)'` is as ordinary as it was. A program that opens a
 credential it is not told to — the way `curl` and `git` consult `~/.netrc` —

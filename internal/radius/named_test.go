@@ -63,8 +63,18 @@ func TestNamesMasked_HandsTheCheckEveryPathTheLineNames(t *testing.T) {
 		{name: "arithmetic", line: "echo $((1+2))", dir: ws},
 		{name: "substitutions nested past the bound", line: nestSubst("cat /h/.ssh/k", maxCarried+1), dir: ws, handsNot: []string{key}},
 		{name: "a relative path after a cd", line: "cd /h && cat .ssh/k", dir: ws, handsNot: []string{"/w/.ssh/k", key}},
-		{name: "a home spelling after HOME is reassigned", line: "HOME=/o; cat ~/.ssh/k", dir: ws, handsNot: []string{key}},
-		{name: "a home spelling after HOME is exported", line: "export HOME=/o && cat $HOME/.ssh/k", dir: ws, handsNot: []string{key}},
+		// A home set to a literal is judged as well as the shell's own, since
+		// a subshell's setting is not the line's.
+		{name: "a home spelling after HOME is reassigned", line: "HOME=/o; cat ~/.ssh/k", dir: ws, hands: []string{"/o/.ssh/k", key}},
+		{name: "a home spelling after HOME is exported", line: "export HOME=/o && cat $HOME/.ssh/k", dir: ws, hands: []string{"/o/.ssh/k", key}},
+		{name: "a home spelling after HOME is set to what the line builds", line: "HOME=$X; cat ~/.ssh/k", dir: ws, hands: []string{key}},
+		{name: "HOME set inside a carried shell", line: "sh -c 'HOME=/; cat ~/h/.ssh/k'", dir: ws, hands: []string{key}},
+		{name: "HOME set inside a subshell", line: "(HOME=/; cat ~/h/.ssh/k)", dir: ws, hands: []string{key}},
+		{name: "an escaped $HOME in a double-quoted -c", line: `HOME=/ sh -c "cat \$HOME/h/.ssh/k"`, dir: ws, hands: []string{key}},
+		{name: "a nested brace list", line: "cat ~/.{ssh,{a,b}}/k", dir: ws, hands: []string{key}},
+		{name: "a brace with no list in front of one", line: "cat ~/{a}/../.{ssh,x}/k", dir: ws, hands: []string{"/h/{a}/../.ssh/k"}},
+		{name: "a long brace list", line: "cat ~/.{" + strings.Repeat("a,", 70) + "ssh}/k", dir: ws, hands: []string{key}},
+		{name: "quoted text glued to an option", line: `git commit -m"copy ~/.ssh/k"`, dir: ws, handsNot: []string{key}},
 		// A prefix assignment is the command's environment: its own words were
 		// expanded with the shell's home before it took effect.
 		{name: "a home spelling behind a HOME prefix", line: "HOME=/o cat ~/.ssh/k", dir: ws, hands: []string{key}},
@@ -192,6 +202,12 @@ func TestNamesMasked_ACdItCanResolveIsFollowed(t *testing.T) {
 		{"cd - && cat .ssh/k", false},
 		{"cd " + filepath.Join(base, "gone") + " && cat ../h/.ssh/k", false},
 		{"sh -c 'cd ~'; cat .ssh/k", false},
+		// A cd in a subshell, a pipeline, the background or behind || may not
+		// move the line: it un-proves rather than being followed.
+		{"(cd ~); cat .ssh/k", false},
+		{"cd ~ | cat; cat .ssh/k", false},
+		{"cd ~ & cat .ssh/k", false},
+		{"true || cd ~; cat .ssh/k", false},
 	} {
 		var handed []string
 		_ = NamesMasked(c.line, Where{Dir: ws, Root: ws, Home: home}, func(p string) error {

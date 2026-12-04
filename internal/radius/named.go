@@ -49,6 +49,13 @@ type nameReader struct {
 	destroyReader
 	refused func(string) error
 	err     error
+	// alt is a home the line set HOME to as a literal, whose spellings are
+	// judged beside the shell's own: a subshell's setting is not the line's,
+	// and which one a spelling meant is not read.
+	alt string
+	// plain is whether the line being read has no pipe, background, `||`
+	// or subshell, so a `cd` in it moves every command after it.
+	plain bool
 }
 
 // names reads each command of a line in order, and first the line inside
@@ -66,22 +73,24 @@ func (r *nameReader) names(text string, depth int) {
 			r.destroyReader = saved
 		}
 	}
+	plain := r.plain
+	r.plain = !strings.ContainsAny(strings.ReplaceAll(text, "&&", ""), "|&()")
+	defer func() { r.plain = plain }()
 	for _, seg := range splitSegments(text) {
 		for _, part := range parens(seg.text) {
 			if r.err != nil {
 				return
 			}
-			r.namedIn(tokenize(part), depth)
-		}
-		// After a command that sets HOME in this shell, a home spelling
-		// names a home nobody here can read, and is unproven from then on,
-		// as the destruction reading takes it. Only a command of the line's
-		// own shell sets it: a prefix assignment is the next command's
-		// environment, expanded after its words were, and a subshell's or a
-		// carried shell's is its own. A grouped one is not followed, which
-		// over-reads toward a refusal.
-		if depth == 0 && !strings.ContainsAny(seg.text, "(){}`") && setsHome(tokenize(seg.text)) {
-			r.spelled = ""
+			toks := tokenize(part)
+			r.namedIn(toks, depth)
+			// After a command that sets HOME, a home spelling names that
+			// home too where it is an absolute literal, and still names the
+			// shell's own, since the setting may be a subshell's. A prefix
+			// assignment is not one: it is the next command's environment,
+			// expanded after its words were.
+			if home, ok := setsHome(toks); ok && home.literal && filepath.IsAbs(home.text) {
+				r.alt = home.text
+			}
 		}
 	}
 }
@@ -89,24 +98,26 @@ func (r *nameReader) names(text string, depth int) {
 // declarers are the builtins that set a variable named in their operands.
 var declarers = map[string]bool{"export": true, "declare": true, "typeset": true, "local": true, "readonly": true}
 
-// setsHome reports whether a command sets HOME in the shell that runs it: an
-// assignment standing alone, or a declaring builtin's operand.
-func setsHome(toks []token) bool {
+// setsHome is the value a command sets HOME to in the shell that runs it,
+// as an assignment standing alone or a declaring builtin's operand.
+func setsHome(toks []token) (token, bool) {
 	if len(toks) == 0 {
-		return false
+		return token{}, false
 	}
 	declared := declarers[toks[0].text]
-	home := false
+	var home token
+	set := false
 	for i, t := range toks {
 		switch {
 		case i == 0 && declared:
 		case strings.HasPrefix(t.text, "HOME="):
-			home = true
+			home, set = t, true
+			home.text = strings.TrimPrefix(t.text, "HOME=")
 		case !declared && !strings.Contains(t.text, "="):
-			return false
+			return token{}, false
 		}
 	}
-	return home
+	return home, set
 }
 
 // namedIn reads every word of one command, and the line a shell or eval in it
@@ -142,8 +153,13 @@ func (r *nameReader) namedIn(toks []token, depth int) {
 // does to its directory and its home is its own.
 func (r *nameReader) carry(carried token, before []token, depth int) {
 	line := carried.text
-	if strings.HasPrefix(carried.raw, `"`) && r.spelled != "" {
-		line = homeVar.ReplaceAllLiteralString(line, r.spelled)
+	if strings.HasPrefix(carried.raw, `"`) {
+		// An unescaped `$HOME` is this shell's; an escaped one reaches the
+		// carried shell as `$HOME`, which is its own.
+		if r.spelled != "" {
+			line = homeVar.ReplaceAllString(line, "${1}"+strings.ReplaceAll(r.spelled, "$", "$$"))
+		}
+		line = unescapeDouble.Replace(line)
 	}
 	saved := r.destroyReader
 	for _, t := range before {
@@ -158,8 +174,12 @@ func (r *nameReader) carry(carried token, before []token, depth int) {
 	r.destroyReader = saved
 }
 
-// homeVar is `$HOME` or `${HOME}`, and not a longer name that begins HOME.
-var homeVar = regexp.MustCompile(`\$\{HOME\}|\$HOME\b`)
+// homeVar is an unescaped `$HOME` or `${HOME}`, and not a longer name that
+// begins HOME; the character in front of it is kept as ${1}.
+var homeVar = regexp.MustCompile(`(^|[^\\])(?:\$\{HOME\}|\$HOME\b)`)
+
+// unescapeDouble is what double quotes do to the backslashes in them.
+var unescapeDouble = strings.NewReplacer(`\$`, `$`, `\"`, `"`, `\\`, `\`, "\\`", "`")
 
 // changeDir follows a command that changes directory: `cd` or `pushd` to the
 // one directory the reading resolves, which exists (a bare `cd` is the home),
@@ -171,7 +191,7 @@ func (r *nameReader) changeDir(toks []token) {
 	}
 	verb, ops, known := path.Base(toks[i].text), toks[i+1:], r.known
 	r.known = false
-	if verb != "cd" && verb != "pushd" || len(ops) > 1 || len(ops) == 1 && strings.HasPrefix(ops[0].text, "-") {
+	if !r.plain || verb != "cd" && verb != "pushd" || len(ops) > 1 || len(ops) == 1 && strings.HasPrefix(ops[0].text, "-") {
 		return
 	}
 	dir := r.spelled
@@ -273,7 +293,7 @@ func spellings(raw string) []string {
 		if _, value, ok := strings.Cut(part, "="); ok {
 			add(value)
 		}
-		if i := strings.IndexAny(part, "/~$"); strings.HasPrefix(part, "-") && i > 0 {
+		if i := strings.IndexAny(part, "/~$"); strings.HasPrefix(part, "-") && i > 0 && !strings.ContainsAny(part[:i], `'"`) {
 			add(part[i:])
 		}
 	}
@@ -309,11 +329,23 @@ func redirectParts(raw string) []string {
 	return append(parts, string(runes[min(start, len(runes)):]))
 }
 
-// judge resolves one spelling and puts it to refused. A spelling that is not
-// one word once the shell has read it, that expands to something unproven,
-// or that is relative where the line no longer says to what, names nothing
-// this reading can prove.
+// judge resolves one spelling and puts it to refused, with the shell's home
+// and then with a home the line set (alt).
 func (r *nameReader) judge(raw string) {
+	if r.judgeOne(raw); r.err != nil || r.alt == "" || r.alt == r.spelled {
+		return
+	}
+	spelled := r.spelled
+	r.spelled = r.alt
+	r.judgeOne(raw)
+	r.spelled = spelled
+}
+
+// judgeOne resolves one spelling and puts it to refused. A spelling that is
+// not one word once the shell has read it, that expands to something
+// unproven, or that is relative where the line no longer says to what, names
+// nothing this reading can prove.
+func (r *nameReader) judgeOne(raw string) {
 	toks := tokenize(raw)
 	if len(toks) != 1 {
 		return
@@ -321,6 +353,10 @@ func (r *nameReader) judge(raw string) {
 	p, ok := r.expand(toks[0])
 	if !ok {
 		p, ok = r.homeSpelled(raw)
+	}
+	// A literal whose braces are letters (`{a}`) is the path it spells.
+	if t := toks[0].text; !ok && toks[0].literal && !strings.ContainsAny(t, "()") && !hasBraceList(t) {
+		p, ok = t, true
 	}
 	switch {
 	case !ok:
@@ -373,7 +409,7 @@ func (r *nameReader) homeSpelled(raw string) (string, bool) {
 			return r.spelled, true
 		}
 		toks := tokenize(rest)
-		if len(toks) != 1 || !toks[0].literal || !strings.HasPrefix(toks[0].text, "/") || strings.ContainsAny(toks[0].text, "{}") {
+		if len(toks) != 1 || !toks[0].literal || !strings.HasPrefix(toks[0].text, "/") || hasBraceList(toks[0].text) {
 			// `$HOMEDIR` and `~root` are other names, and anything else
 			// expands.
 			return "", false
@@ -395,32 +431,21 @@ func unopenable(p string) bool {
 		errors.Is(err, fs.ErrPermission)
 }
 
-// maxBraced bounds how many words a brace list is read as; past it, only the
-// directory in front of the list is judged.
-const maxBraced = 64
+// maxBraced bounds how many words a brace list is read as, which only lists
+// multiplied together reach; past it, the directory in front of the first
+// list is still judged.
+const maxBraced = 1024
 
-// braces is a word with its first comma brace list expanded, each of the
-// results expanded in turn, up to limit words; nil where it has none. A
-// `${…}` is a parameter, not a list.
+// braces is a word with its first comma brace list expanded, nested lists
+// and the lists after it expanded in turn, up to limit words; nil where it
+// has none. A `${…}` is a parameter and a brace with no comma is a letter.
 func braces(raw string, limit int) []string {
-	open := -1
-	for i := 0; i < len(raw); i++ {
-		if raw[i] == '{' && (i == 0 || raw[i-1] != '$') {
-			open = i
-			break
-		}
-	}
-	end := strings.IndexByte(raw[max(open, 0):], '}')
-	if open < 0 || end < 0 {
-		return nil
-	}
-	end += open
-	inner := raw[open+1 : end]
-	if strings.ContainsAny(inner, "{") || !strings.Contains(inner, ",") {
+	open, end, alts := braceList(raw)
+	if alts == nil {
 		return nil
 	}
 	var out []string
-	for _, alt := range strings.Split(inner, ",") {
+	for _, alt := range alts {
 		w := raw[:open] + alt + raw[end+1:]
 		more := braces(w, limit-len(out))
 		if more == nil {
@@ -432,6 +457,46 @@ func braces(raw string, limit int) []string {
 		}
 	}
 	return out
+}
+
+// hasBraceList reports whether s holds a brace list the shell expands.
+func hasBraceList(s string) bool {
+	_, _, alts := braceList(s)
+	return alts != nil
+}
+
+// braceList is the first brace in raw whose words at its own depth are
+// separated by commas: where it opens and closes, and the words.
+func braceList(raw string) (open, end int, alts []string) {
+	for open = 0; open < len(raw); open++ {
+		if raw[open] != '{' || open > 0 && raw[open-1] == '$' {
+			continue
+		}
+		depth, from := 0, open+1
+		for end = open; end < len(raw); end++ {
+			switch raw[end] {
+			case '{':
+				depth++
+			case '}':
+				depth--
+			case ',':
+				if depth == 1 {
+					alts = append(alts, raw[from:end])
+					from = end + 1
+				}
+			}
+			if depth == 0 {
+				break
+			}
+		}
+		if end == len(raw) {
+			return 0, 0, nil
+		}
+		if alts != nil {
+			return open, end, append(alts, raw[from:end])
+		}
+	}
+	return 0, 0, nil
 }
 
 // globDir is the directory a word's first glob character stands in, as the
