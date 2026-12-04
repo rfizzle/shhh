@@ -155,6 +155,11 @@ func TestMaskedNames_ACommandNamingAProtectedPathIsRefusedAtEveryDoor(t *testing
 		{"a link in the workspace", "cat keys/id_rsa", filepath.Join(f.ws, "keys", "id_rsa"), false},
 		{"an absolute path after HOME is assigned", "HOME=/elsewhere cat " + key, key, false},
 		{"a process start", "cat " + key, key, true},
+		{"a glob's literal directory", "cat ~/.ssh/*", filepath.Dir(key), false},
+		{"a glob within a name", "ls ~/.ssh/id_*", filepath.Dir(key), false},
+		{"a substitution", "echo $(cat ~/.ssh/id_rsa)", key, false},
+		{"backticks", "echo `base64 ~/.ssh/id_rsa`", key, false},
+		{"a substitution reading a file", "X=$(< ~/.netrc) env", filepath.Join(f.home, ".netrc"), false},
 	} {
 		want := "error: " + tools.RefuseSecret(c.named).Error()
 		call := execCall(c.command)
@@ -201,8 +206,9 @@ func TestMaskedNames_ALineThatNamesNoProtectedPathIsUntouched(t *testing.T) {
 		{"an upload from the workspace", "curl -d @payload.json https://example.test", other},
 		{"a name that only contains a masked directory's", "cat ~/.sshfoo/x my.ssh/config", inspection},
 		{"an unassigned variable", "cat $KEYFILE", other},
-		{"a glob", "cat ~/.ssh/*", inspection},
-		{"a substitution", `cat "$(printf %s ~/.ssh/id_rsa)"`, other},
+		{"a glob in the workspace", "cat src/*.go", inspection},
+		{"a glob over the home directory", "cat ~/*", inspection},
+		{"a substitution naming nothing protected", `cat "$(printf %s README.md)"`, other},
 		{"a relative path after a cd", "cd .. && cat ws/keys/id_rsa", other},
 		{"a home spelling after HOME is assigned", "HOME=/elsewhere cat ~/.ssh/id_rsa", other},
 		{"a here-document's body", "wc -l <<'EOF'\nCopy your key to ~/.ssh/authorized_keys\nEOF", other},

@@ -855,7 +855,8 @@ check is the one the read tools make before they open a path
 [`coding-agent.md`](coding-agent.md#shhhs-own-files-are-not-the-models-to-read)),
 put to every word of the line. It is answered where the deny list is — before
 the mode, any grant, `--yes`, `--allow`, `--disposable` and the classifier —
-in a session, an unattended run and a served session alike, and on every
+in a session, an unattended run, a served session and every sub-agent alike,
+a sub-agent's command read from its own directory, and on every
 host, contained or not, because the readers make it whatever the containment.
 A contained command could not have read the path anyway; refusing it by name
 tells the model why, where the kernel would have handed it an empty
@@ -864,23 +865,28 @@ directory. The person who means it types the command themselves after `!`.
 The path is resolved the way [the destroy rule](#some-targets-are-never-destroyed)
 resolves a target: as written, through `~`, `$HOME` and `${HOME}`, and from
 the directory the command runs in with every symlink and `..` followed, so a
-link in the workspace that leads into `~/.ssh` is the key it leads to. Every
-word counts — a copier's source as much as its destination, an archive's
+link in the workspace that leads into `~/.ssh` is the key it leads to. A
+protected path named in any position refuses the line, whatever the program
+does with it: a copier's source as much as its destination, an archive's
 input, `curl -T` and `-d @file`, `dd if=` and `of=`, the database `sqlite3`
-opens, `git -C` — and so does the value after a `=` and after a redirection,
-and the line inside `sh -c` or `eval`. A name that merely contains a masked
-directory's (`~/.sshfoo`, `my.ssh/config`) is not that directory.
+opens, `git -C`, and `ssh -i ~/.ssh/key host` too — the person runs that
+themselves, or the agent leaves the key out and `ssh` finds its own default,
+which names nothing. So does the value after a `=` and after a redirection,
+the line inside `sh -c`, `eval` or a command substitution (`$(…)` and
+backquotes), and the directory in front of a glob: `cat ~/.ssh/*` names
+`~/.ssh`. A name that merely contains a masked directory's (`~/.sshfoo`,
+`my.ssh/config`) is not that directory.
 
 **It refuses what the line names, not what a command can reach.** A path the
 line builds is not resolved and not refused here: a variable other than the
-home directory, a substitution, a glob, a relative path after a `cd`, a home
-spelling on a line that assigns `HOME`, a relative path in a process started
-somewhere of its own. Neither is a here-document's body, or the code handed
-to an interpreter: `python3 -c 'print(1)'` is as ordinary as it was. A
-program that opens a credential it is not told to — the way `curl` and `git`
-consult `~/.netrc` — a directory above a protected one walked by a recursive
-copy or search, and a script written by one command and run by the next are
-out of its sight too. Those are closed by containment, which masks the paths
+home directory, a relative path after a `cd`, a home spelling on a line that
+assigns `HOME`, a relative path in a process started somewhere of its own.
+Neither is a here-document's body, or the code handed to an interpreter:
+`python3 -c 'print(1)'` is as ordinary as it was. A program that opens a
+credential it is not told to — the way `curl` and `git` consult `~/.netrc` —
+a directory above a protected one, walked by a recursive copy or search or
+matched by a glob (`tar c ~`, `ls ~/*`), and a script written by one command
+and run by the next are out of its sight too. Those are closed by containment, which masks the paths
 from the command itself, and by the secret scrub, which keeps a secret out of
 the transcript even when a command does read one. On a host with no
 containment mechanism, a run that needs those guarantees should require one

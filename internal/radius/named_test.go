@@ -46,8 +46,21 @@ func TestNamesMasked_HandsTheCheckEveryPathTheLineNames(t *testing.T) {
 		{name: "cd's own operand", line: "cd ~/.ssh && cat k", dir: ws, hands: []string{"/h/.ssh"}, handsNot: []string{"/w/k", "/h/.ssh/k"}},
 
 		{name: "an unassigned variable", line: "cat $KEY", dir: ws, handsNot: []string{key}},
-		{name: "a glob", line: "cat ~/.ssh/*", dir: ws, handsNot: []string{"/h/.ssh/*", "/h/.ssh"}},
-		{name: "a substitution", line: `cat "$(echo ~/.ssh/k)"`, dir: ws, handsNot: []string{key}},
+		{name: "a glob's literal directory", line: "cat ~/.ssh/*", dir: ws, hands: []string{"/h/.ssh"}, handsNot: []string{"/h/.ssh/*"}},
+		{name: "a glob within a name", line: "ls ~/.ssh/id_*", dir: ws, hands: []string{"/h/.ssh"}},
+		{name: "a glob a copy reads", line: "cp ~/.aws/* x", dir: ws, hands: []string{"/h/.aws"}},
+		{name: "a relative glob", line: "cat src/*.go", dir: ws, hands: []string{"/w/src"}},
+		{name: "a glob over the home directory", line: "ls ~/*", dir: ws, hands: []string{"/h"}, handsNot: []string{"/h/.ssh"}},
+		{name: "a glob after a variable", line: "cat $D/*", dir: ws, handsNot: []string{"/w/$D"}},
+		{name: "a substitution", line: "echo $(cat ~/.ssh/k)", dir: ws, hands: []string{key}},
+		{name: "a quoted substitution", line: `cat "$(echo ~/.ssh/k)"`, dir: ws, hands: []string{key}},
+		{name: "backticks", line: "echo `cat ~/.ssh/k`", dir: ws, hands: []string{key}},
+		{name: "a substitution reading a file", line: "X=$(< ~/.netrc)", dir: ws, hands: []string{"/h/.netrc"}},
+		{name: "a nested substitution", line: "echo $(echo $(cat ~/.ssh/k))", dir: ws, hands: []string{key}},
+		{name: "a substitution after an apostrophe in double quotes", line: `echo "it's $(cat ~/.ssh/k)"`, dir: ws, hands: []string{key}},
+		{name: "a single-quoted substitution", line: "echo '$(cat ~/.ssh/k)'", dir: ws, handsNot: []string{key}},
+		{name: "arithmetic", line: "echo $((1+2))", dir: ws},
+		{name: "substitutions nested past the bound", line: nestSubst("cat /h/.ssh/k", maxCarried+1), dir: ws, handsNot: []string{key}},
 		{name: "a relative path after a cd", line: "cd /h && cat .ssh/k", dir: ws, handsNot: []string{"/w/.ssh/k", key}},
 		{name: "a home spelling where HOME is assigned", line: "HOME=/o cat ~/.ssh/k", dir: ws, handsNot: []string{key}},
 		{name: "an absolute path where HOME is assigned", line: "HOME=/o cat /h/.ssh/k", dir: ws, hands: []string{key}},
@@ -86,6 +99,14 @@ func TestNamesMasked_HandsTheCheckEveryPathTheLineNames(t *testing.T) {
 func nest(line string, depth int) string {
 	for range depth {
 		line = "sh -c " + quote(line)
+	}
+	return line
+}
+
+// nestSubst wraps line in depth command substitutions.
+func nestSubst(line string, depth int) string {
+	for range depth {
+		line = "echo $(" + line + ")"
 	}
 	return line
 }
