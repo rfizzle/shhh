@@ -6,6 +6,8 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ## Unreleased
 
+## v0.24.0 - 2026-12-04
+
 ### Added
 
 - `shhh code -p --yes --disposable` says the run is inside a throwaway
