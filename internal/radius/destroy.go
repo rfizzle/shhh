@@ -320,18 +320,9 @@ func (r *destroyReader) command(words []token, depth int) {
 				r.resolved(t.text, t.text, true, true)
 			}
 		}
-	case verb == "eval" && depth < maxCarried:
-		r.carried(args, depth)
-	case shells[verb] && depth < maxCarried:
-		// `sh -c 'rm -rf /'` is the line in the quotes, run by a shell
-		// standing where this one stands.
-		for i, t := range args {
-			if strings.HasPrefix(t.text, "-") && !strings.HasPrefix(t.text, "--") && strings.Contains(t.text, "c") {
-				if i+1 < len(args) {
-					r.line(args[i+1].text, depth+1)
-				}
-				return
-			}
+	case depth < maxCarried:
+		if carried, ok := carriedBy(verb, args); ok {
+			r.line(carried.text, depth+1)
 		}
 	}
 }
@@ -339,13 +330,30 @@ func (r *destroyReader) command(words []token, depth int) {
 // shells are the interpreters whose `-c` is a line of shell.
 var shells = map[string]bool{"sh": true, "bash": true, "zsh": true, "dash": true, "ksh": true}
 
-// carried reads the words eval was handed as the line they spell.
-func (r *destroyReader) carried(args []token, depth int) {
-	parts := make([]string, len(args))
-	for i, t := range args {
-		parts[i] = t.text
+// carriedBy is the line a command carries to be run by a shell standing where
+// it stands: the words eval was handed, joined, and the word after a shell's
+// first bundle of options holding `c` (`sh -c 'rm -rf /'`). ok is false for
+// any other command, and for a shell whose `-c` has nothing after it.
+func carriedBy(verb string, args []token) (token, bool) {
+	if verb == "eval" {
+		parts := make([]string, len(args))
+		for i, t := range args {
+			parts[i] = t.text
+		}
+		return token{text: strings.Join(parts, " ")}, true
 	}
-	r.line(strings.Join(parts, " "), depth+1)
+	if !shells[verb] {
+		return token{}, false
+	}
+	for i, t := range args {
+		if strings.HasPrefix(t.text, "-") && !strings.HasPrefix(t.text, "--") && strings.Contains(t.text, "c") {
+			if i+1 < len(args) {
+				return args[i+1], true
+			}
+			return token{}, false
+		}
+	}
+	return token{}, false
 }
 
 // recursiveChange reports whether chmod, chown or chgrp was told to descend.

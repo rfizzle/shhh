@@ -85,6 +85,26 @@ func TestNamesMasked_HandsTheCheckEveryPathTheLineNames(t *testing.T) {
 		{name: "a relative path in a process of its own", line: "cat keys/k", dir: "", handsNot: []string{"/w/keys/k", "keys/k"}},
 		{name: "a quoted ~", line: `cat "~/.ssh/k"`, dir: ws, hands: []string{"/w/~/.ssh/k"}, handsNot: []string{key}},
 		{name: "an option", line: "ls -la", dir: ws, handsNot: []string{"/w/-la"}},
+		// A HOME prefix on a carried shell is that shell's home.
+		{name: "a HOME prefix on sh -c", line: "HOME=/ sh -c 'cat ~/h/.ssh/k'", dir: ws, hands: []string{key}},
+		{name: "env HOME= on sh -c", line: "env HOME=/ sh -c 'cat ~/h/.ssh/k'", dir: ws, hands: []string{key}},
+		{name: "a HOME prefix on bash -c with $HOME", line: "HOME=/ bash -c 'cat $HOME/h/.ssh/k'", dir: ws, hands: []string{key}},
+		{name: "a HOME prefix elsewhere", line: "HOME=/tmp/x sh -c 'cat ~/.ssh/k'", dir: ws, hands: []string{"/tmp/x/.ssh/k"}, handsNot: []string{key}},
+		{name: "a HOME prefix the line builds", line: "HOME=$Y sh -c 'cat ~/.ssh/k; cat /h/.aws/c'", dir: ws, hands: []string{"/h/.aws/c"}, handsNot: []string{key}},
+		{name: "a HOME prefix on eval", line: "HOME=/ eval cat ~/h/.ssh/k", dir: ws, hands: []string{key}},
+		// A short option's value glued to it.
+		{name: "a glued option value", line: "tool -o/h/.ssh/k", dir: ws, hands: []string{key}},
+		{name: "a glued ~ value", line: "cc -I~/.ssh", dir: ws, hands: []string{"/h/.ssh"}},
+		{name: "a glued value in a bundle", line: "tar -cf~/.ssh/x", dir: ws, hands: []string{"/h/.ssh/x"}},
+		{name: "a glued $HOME value", line: "tool -o$HOME/.ssh/k", dir: ws, hands: []string{key}},
+		// The outer shell expands $HOME inside a double-quoted -c.
+		{name: "a double-quoted -c with a single-quoted path", line: `sh -c "cat '$HOME/.ssh/k'"`, dir: ws, hands: []string{key}},
+		{name: "a double-quoted -c with an escaped quote", line: `bash -c "cat \"${HOME}/.ssh/k\""`, dir: ws, hands: []string{key}},
+		// Braces.
+		{name: "a brace list", line: "cat /h/.ssh/{k,config}", dir: ws, hands: []string{key}},
+		{name: "a brace list in the directory", line: "cat ~/.{ssh,aws}/k", dir: ws, hands: []string{key, "/h/.aws/k"}},
+		{name: "a brace list after ${HOME}", line: "cat ${HOME}/.ssh/{k,j}", dir: ws, hands: []string{key}},
+		{name: "a file URL", line: "curl file:///h/.ssh/k", dir: ws, hands: []string{key}},
 		{name: "shells nested past the bound", line: nest("cat /h/.ssh/k", maxCarried+1), dir: ws, handsNot: []string{key}},
 		{name: "shells nested to the bound", line: nest("cat /h/.ssh/k", maxCarried), dir: ws, hands: []string{key}},
 	} {
@@ -144,6 +164,67 @@ func TestNamesMasked_AWordNothingCouldOpenIsNotHanded(t *testing.T) {
 	}
 	if !slices.Contains(handed, dir+"/gone/x") {
 		t.Errorf("a path under an absent directory was not handed: %q", handed)
+	}
+}
+
+// A cd or pushd to a directory the reading resolves is followed: relative
+// paths after it are read from there. Anything else un-proves them, and a
+// cd inside a carried shell is that shell's own.
+func TestNamesMasked_ACdItCanResolveIsFollowed(t *testing.T) {
+	base := t.TempDir()
+	home, ws := filepath.Join(base, "h"), filepath.Join(base, "w")
+	for _, d := range []string{filepath.Join(home, ".ssh"), filepath.Join(ws, "sub")} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	key := filepath.Join(home, ".ssh", "k")
+	for _, c := range []struct {
+		line  string
+		hands bool
+	}{
+		{"cd ~ && cat .ssh/k", true},
+		{"cd && cat .ssh/k", true},
+		{"cd " + home + " && cat .ssh/k", true},
+		{"pushd ~; cat .ssh/k", true},
+		{"cd sub && cat ../../h/.ssh/k", true},
+		{"cd $D && cat .ssh/k", false},
+		{"cd - && cat .ssh/k", false},
+		{"cd " + filepath.Join(base, "gone") + " && cat ../h/.ssh/k", false},
+		{"sh -c 'cd ~'; cat .ssh/k", false},
+	} {
+		var handed []string
+		_ = NamesMasked(c.line, Where{Dir: ws, Root: ws, Home: home}, func(p string) error {
+			handed = append(handed, p)
+			return nil
+		})
+		got := slices.ContainsFunc(handed, func(p string) bool { return filepath.Clean(p) == key })
+		if got != c.hands {
+			t.Errorf("%q handed the key: %v, want %v (%q)", c.line, got, c.hands, handed)
+		}
+	}
+}
+
+// A word the system refuses to look up for permission is not one the rule
+// can judge, and the run's own answer for it stands; the read tools keep
+// their own fail-closed answer.
+func TestNamesMasked_APermissionErrorIsNotHanded(t *testing.T) {
+	dir := t.TempDir()
+	locked := filepath.Join(dir, "locked")
+	if err := os.Mkdir(locked, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o755) })
+	if _, err := os.Stat(filepath.Join(locked, "x")); !errors.Is(err, os.ErrPermission) {
+		t.Skipf("this user reads a mode-0 directory (%v)", err)
+	}
+	var handed []string
+	_ = NamesMasked("sudo cat locked/x", Where{Dir: dir, Home: "/h"}, func(p string) error {
+		handed = append(handed, p)
+		return nil
+	})
+	if slices.Contains(handed, dir+"/locked/x") {
+		t.Errorf("handed a path behind a permission error: %q", handed)
 	}
 }
 

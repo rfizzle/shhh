@@ -13,9 +13,11 @@ package radius
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"syscall"
 
@@ -56,9 +58,12 @@ type nameReader struct {
 func (r *nameReader) names(text string, depth int) {
 	if depth < maxCarried {
 		for _, inner := range substitutions(text) {
+			// A substitution runs in a subshell: its directory is its own.
+			saved := r.destroyReader
 			if r.names(inner, depth+1); r.err != nil {
 				return
 			}
+			r.destroyReader = saved
 		}
 	}
 	for _, seg := range splitSegments(text) {
@@ -117,26 +122,73 @@ func (r *nameReader) namedIn(toks []token, depth int) {
 		if !t.literal || depth >= maxCarried {
 			continue
 		}
-		switch base := path.Base(strings.TrimLeft(t.text, "({")); {
-		case base == "eval":
-			r.carriedLine(toks[i+1:], depth)
-			return
-		case shells[base]:
-			// `sh -c 'cat ~/.ssh/id_rsa'` is the line in the quotes, as the
-			// destruction reading takes it.
-			for j := i + 1; j < len(toks)-1; j++ {
-				if a := toks[j].text; strings.HasPrefix(a, "-") && !strings.HasPrefix(a, "--") && strings.Contains(a, "c") {
-					r.names(toks[j+1].text, depth+1)
-					break
-				}
+		// `sh -c 'cat ~/.ssh/id_rsa'` and `eval cat …` are the line they
+		// carry, as the destruction reading takes them.
+		base := path.Base(strings.TrimLeft(t.text, "({"))
+		if carried, ok := carriedBy(base, toks[i+1:]); ok {
+			if r.carry(carried, toks[:i], depth); r.err != nil || base == "eval" {
+				return
 			}
 		}
-		if r.err != nil {
-			return
+	}
+	r.changeDir(toks)
+}
+
+// carry reads a carried line as the shell that runs it reads it. A
+// double-quoted `-c` was expanded by this shell first, so its `$HOME` is this
+// shell's home; the carried shell's own home is a HOME= in front of it on
+// the same command (`HOME=/ sh -c …`, `env HOME=/ sh -c …`) — the value where
+// it is an absolute literal, and nobody's otherwise. What the carried line
+// does to its directory and its home is its own.
+func (r *nameReader) carry(carried token, before []token, depth int) {
+	line := carried.text
+	if strings.HasPrefix(carried.raw, `"`) && r.spelled != "" {
+		line = homeVar.ReplaceAllLiteralString(line, r.spelled)
+	}
+	saved := r.destroyReader
+	for _, t := range before {
+		if v, ok := strings.CutPrefix(t.text, "HOME="); ok {
+			r.spelled = ""
+			if t.literal && filepath.IsAbs(v) {
+				r.spelled = v
+			}
 		}
 	}
-	if changesDir[verbOf(toks)] {
-		r.known = false
+	r.names(line, depth+1)
+	r.destroyReader = saved
+}
+
+// homeVar is `$HOME` or `${HOME}`, and not a longer name that begins HOME.
+var homeVar = regexp.MustCompile(`\$\{HOME\}|\$HOME\b`)
+
+// changeDir follows a command that changes directory: `cd` or `pushd` to the
+// one directory the reading resolves, which exists (a bare `cd` is the home),
+// keeps relative paths proven from there. Any other change un-proves them.
+func (r *nameReader) changeDir(toks []token) {
+	i := verbAt(toks)
+	if i < 0 || !changesDir[path.Base(toks[i].text)] {
+		return
+	}
+	verb, ops, known := path.Base(toks[i].text), toks[i+1:], r.known
+	r.known = false
+	if verb != "cd" && verb != "pushd" || len(ops) > 1 || len(ops) == 1 && strings.HasPrefix(ops[0].text, "-") {
+		return
+	}
+	dir := r.spelled
+	if len(ops) == 1 {
+		var ok bool
+		if dir, ok = r.expand(ops[0]); !ok {
+			dir, _ = r.homeSpelled(ops[0].raw)
+		}
+		if dir != "" && !filepath.IsAbs(dir) {
+			if !known {
+				return
+			}
+			dir = filepath.Join(r.where.Dir, dir)
+		}
+	}
+	if info, err := os.Stat(dir); dir != "" && err == nil && info.IsDir() {
+		r.where.Dir, r.known = dir, true
 	}
 }
 
@@ -187,38 +239,30 @@ func substitutions(text string) []string {
 	return out
 }
 
-// carriedLine reads the words eval was handed as the line they spell.
-func (r *nameReader) carriedLine(args []token, depth int) {
-	parts := make([]string, len(args))
-	for i, t := range args {
-		parts[i] = t.text
-	}
-	r.names(strings.Join(parts, " "), depth+1)
-}
-
-// verbOf is the command a segment runs, past the prefixes, assignments, flow
-// words and carriers in front of it, or "".
-func verbOf(toks []token) string {
-	for _, t := range toks {
+// verbAt is where the command a segment runs stands, past the prefixes,
+// assignments, flow words and carriers in front of it, or -1.
+func verbAt(toks []token) int {
+	for i, t := range toks {
 		w := strings.TrimLeft(t.text, "({")
 		base := path.Base(w)
 		if w == "" || safety.FlowWord(w) || argPrefixes[base] || carriers[base] || strings.Contains(w, "=") && !strings.HasPrefix(w, "-") {
 			continue
 		}
-		return base
+		return i
 	}
-	return ""
+	return -1
 }
 
 // spellings are the words one word of a command can name a path as: each
 // part of it on either side of an unquoted redirection operator, which the
 // shell splits a word at (`cat</h/k`, `echo x>~/k`); what follows a part's
-// first `=`; and each of those without a leading `@`. An option names
-// nothing itself.
+// first `=`; an option's value glued to it from its first `/`, `~` or `$`
+// (`-o/h/k`, `-I~/x`); and each of those without a leading `@` or a
+// `file://`. An option names nothing itself.
 func spellings(raw string) []string {
 	var out []string
 	add := func(s string) {
-		for _, c := range []string{s, strings.TrimPrefix(s, "@")} {
+		for _, c := range []string{s, strings.TrimPrefix(s, "@"), strings.TrimPrefix(s, "file://")} {
 			if c != "" && !strings.HasPrefix(c, "-") && (len(out) == 0 || out[len(out)-1] != c) {
 				out = append(out, c)
 			}
@@ -228,6 +272,9 @@ func spellings(raw string) []string {
 		add(part)
 		if _, value, ok := strings.Cut(part, "="); ok {
 			add(value)
+		}
+		if i := strings.IndexAny(part, "/~$"); strings.HasPrefix(part, "-") && i > 0 {
+			add(part[i:])
 		}
 	}
 	return out
@@ -276,14 +323,21 @@ func (r *nameReader) judge(raw string) {
 		p, ok = r.homeSpelled(raw)
 	}
 	switch {
-	case !ok && !toks[0].literal:
-		// A glob names the directory in front of it literally, and what it
-		// matches is in that directory: `~/.ssh/*` names `~/.ssh`.
+	case !ok:
+		// A glob or a brace list names the directory in front of it
+		// literally (`~/.ssh/*` names `~/.ssh`), and a brace list names each
+		// of its words (`~/.{ssh,aws}/k` names `~/.ssh/k`).
 		if dir := globDir(raw); dir != "" {
 			r.judge(dir)
 		}
+		for _, w := range braces(raw, maxBraced) {
+			if r.err != nil {
+				return
+			}
+			r.judge(w)
+		}
 		return
-	case !ok || p == "":
+	case p == "":
 		return
 	case !filepath.IsAbs(p) && !r.known:
 		return
@@ -291,6 +345,10 @@ func (r *nameReader) judge(raw string) {
 		// Joined without cleaning, so a `..` after a link is resolved where
 		// the link lands, as the shell resolves it.
 		p = r.where.Dir + string(filepath.Separator) + p
+	}
+	// A home of `/` spells its paths with two slashes in front.
+	if strings.HasPrefix(p, "//") {
+		p = "/" + strings.TrimLeft(p, "/")
 	}
 	if unopenable(p) {
 		return
@@ -315,7 +373,7 @@ func (r *nameReader) homeSpelled(raw string) (string, bool) {
 			return r.spelled, true
 		}
 		toks := tokenize(rest)
-		if len(toks) != 1 || !toks[0].literal || !strings.HasPrefix(toks[0].text, "/") {
+		if len(toks) != 1 || !toks[0].literal || !strings.HasPrefix(toks[0].text, "/") || strings.ContainsAny(toks[0].text, "{}") {
 			// `$HOMEDIR` and `~root` are other names, and anything else
 			// expands.
 			return "", false
@@ -325,13 +383,55 @@ func (r *nameReader) homeSpelled(raw string) (string, bool) {
 	return "", false
 }
 
-// unopenable reports whether no program could open p, so it names no file
-// and the command cannot reach one through it: a name under a regular file,
-// a loop of links, a name longer than a path may be (inline code handed to
-// an interpreter). A path that is merely absent is not one of these.
+// unopenable reports whether p is not this rule's to judge: no program could
+// open it — a name under a regular file, a loop of links, a name longer than
+// a path may be (inline code handed to an interpreter) — or the system will
+// not look it up for this user, which a `sudo` in front may change and the
+// run's own answer covers. A path that is merely absent is not one of these.
+// The read tools keep their own fail-closed answer for every one.
 func unopenable(p string) bool {
 	_, err := os.Stat(p)
-	return errors.Is(err, syscall.ENOTDIR) || errors.Is(err, syscall.ELOOP) || errors.Is(err, syscall.ENAMETOOLONG)
+	return errors.Is(err, syscall.ENOTDIR) || errors.Is(err, syscall.ELOOP) || errors.Is(err, syscall.ENAMETOOLONG) ||
+		errors.Is(err, fs.ErrPermission)
+}
+
+// maxBraced bounds how many words a brace list is read as; past it, only the
+// directory in front of the list is judged.
+const maxBraced = 64
+
+// braces is a word with its first comma brace list expanded, each of the
+// results expanded in turn, up to limit words; nil where it has none. A
+// `${…}` is a parameter, not a list.
+func braces(raw string, limit int) []string {
+	open := -1
+	for i := 0; i < len(raw); i++ {
+		if raw[i] == '{' && (i == 0 || raw[i-1] != '$') {
+			open = i
+			break
+		}
+	}
+	end := strings.IndexByte(raw[max(open, 0):], '}')
+	if open < 0 || end < 0 {
+		return nil
+	}
+	end += open
+	inner := raw[open+1 : end]
+	if strings.ContainsAny(inner, "{") || !strings.Contains(inner, ",") {
+		return nil
+	}
+	var out []string
+	for _, alt := range strings.Split(inner, ",") {
+		w := raw[:open] + alt + raw[end+1:]
+		more := braces(w, limit-len(out))
+		if more == nil {
+			more = []string{w}
+		}
+		out = append(out, more...)
+		if len(out) >= limit {
+			return out[:limit]
+		}
+	}
+	return out
 }
 
 // globDir is the directory a word's first glob character stands in, as the
@@ -339,7 +439,7 @@ func unopenable(p string) bool {
 // The slash that ends the directory is dropped, but the filesystem root and
 // the home directory keep a spelling of their own.
 func globDir(raw string) string {
-	i := strings.IndexAny(raw, "*?[")
+	i := strings.IndexAny(strings.ReplaceAll(raw, "${", "$("), "*?[{")
 	if i < 0 {
 		return ""
 	}

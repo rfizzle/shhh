@@ -184,7 +184,11 @@ can keep the same deliberate exception in `.shhh/config.toml` under
 `behavior.scope_dirs`; use the absolute directory, for example
 `/Users/me/.config/shhh` or `/Users/me/.local/share/shhh`. The grant is marked
 sensitive because it lets a contained command change the settings and session
-records it is otherwise protected from.
+records it is otherwise protected from. It does not let a command the model
+writes name them: such a line is refused by name whatever the grant
+([`approvals-and-safety.md`](approvals-and-safety.md#a-command-that-names-a-protected-path-is-refused)),
+so a person who means to run one runs it themselves, in the `!` shell, which
+is theirs and is not refused.
 
 ## A denial arrives as the command's own error
 

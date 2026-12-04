@@ -38,6 +38,11 @@ func TestRouterMasked_IsTheReadToolsCheck(t *testing.T) {
 	if err := os.Symlink(filepath.Dir(key), filepath.Join(ws, "keys")); err != nil {
 		t.Fatal(err)
 	}
+	locked := filepath.Join(base, "locked")
+	if err := os.Mkdir(locked, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o755) })
 	mask.SetDenyExtra([]string{extra})
 	t.Cleanup(func() { mask.SetDenyExtra(nil) })
 	sc, problems := scope.New(ws)
@@ -60,6 +65,8 @@ func TestRouterMasked_IsTheReadToolsCheck(t *testing.T) {
 		{"a process start's relative path", Call{Command: "cat keys/id_rsa", Runs: true}, ""},
 		{"a name containing a masked directory's", Call{Command: "cat ~/.sshfoo/x my.ssh/config", InDir: true, Runs: true}, ""},
 		{"a here-document's body", Call{Command: "wc -l <<'EOF'\nsee ~/.ssh/id_rsa\nEOF", InDir: true, Runs: true}, ""},
+		// A permission error is the run's to answer, as it was before the rule.
+		{"a path behind a permission error", Call{Command: "sudo cat " + filepath.Join(locked, ".cache"), InDir: true, Runs: true}, ""},
 		{"a git write's line", Call{Command: "git commit " + key, Write: true}, ""},
 		{"a fetch", Call{Command: "cat " + key, Host: "x.test"}, ""},
 	} {

@@ -879,11 +879,17 @@ backquotes), and the directory in front of a glob: `cat ~/.ssh/*` names
 
 **It refuses what the line names, not what a command can reach.** A path the
 line builds is not resolved and not refused here: a variable other than the
-home directory, a relative path after a `cd`, a home spelling after a
-command that sets `HOME` in the shell (`HOME=/x;`, `export HOME=/x`; a
-`HOME=/x cmd` prefix changes only the command's environment, so `cmd`'s own
-`~` is still yours), a relative path in a process started somewhere of its
-own, and a word no program could open, such as a name under a regular file.
+home directory, glued to a path or standing for one (`~/.ssh/id_rsa${X}`),
+`$'…'` quoting, `~+`, a relative path after a `cd` to anywhere but one
+existing directory the line names (`cd ~ && cat .ssh/id_rsa` is followed), a
+home spelling after a command that sets `HOME` in the shell (`HOME=/x;`,
+`export HOME=/x`; a `HOME=/x cmd` prefix changes only the command's
+environment, so `cmd`'s own `~` is still yours, while the line a
+`HOME=/x sh -c` carries is read with `/x` as its home), a relative path in a
+process started somewhere of its own, a word no program could open (a name
+under a regular file), and one the system will not look up for you, which is
+left to the run's own answer. Short options' glued values (`-o/path`),
+`file://` paths and brace lists (`~/.{ssh,aws}/x`) are read.
 Neither is a here-document's body, or the code handed to an interpreter:
 `python3 -c 'print(1)'` is as ordinary as it was. A program that opens a
 credential it is not told to — the way `curl` and `git` consult `~/.netrc` —
