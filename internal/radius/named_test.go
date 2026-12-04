@@ -226,6 +226,10 @@ func TestNamesMasked_ACdItCanResolveIsFollowed(t *testing.T) {
 		{"(cd ~; true); cat .ssh/k", false},
 		{"cd ~ | true; cat .ssh/k", false},
 		{"cd ~ || cat .ssh/k", false},
+		{"true |& cd ~; cat .ssh/k", false},
+		{"cd ~ && true & cat .ssh/k", false},
+		{"{ cd ~; } | cat; cat .ssh/k", false},
+		{`HOME=/x; sh -c "cat .ssh/k; cd ` + home + `"`, false},
 	} {
 		var handed []string
 		_ = NamesMasked(c.line, Where{Dir: ws, Root: ws, Home: home}, func(p string) error {

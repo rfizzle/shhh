@@ -74,14 +74,17 @@ func (r *nameReader) names(text string, depth int) {
 		}
 	}
 	prev := ""
-	for _, seg := range splitSegments(text) {
+	segs := splitSegments(text)
+	for k, seg := range segs {
 		parts := parens(seg.text)
 		// A cd moves the commands after it only where it runs in this shell
-		// and surely: not in a pipe, the background or a subshell, and not
-		// behind `||`. A command behind `||` ran where a failed one left it,
-		// so it is read with relative paths un-proved, and leaves the line as
-		// it found it unless it changes directory itself.
-		r.follow = !seg.piped && seg.op != "|" && seg.op != "&" && len(parts) == 1 && prev != "||"
+		// and surely: not in a pipe (`|&` included), not in an and-or list
+		// that is piped or put in the background, not in a subshell or a
+		// group, and not behind `||`. A command behind `||` ran where a
+		// failed one left it, so it is read with relative paths un-proved,
+		// and leaves the line as it found it unless it changes directory.
+		r.follow = !seg.piped && prev != "|" && seg.op != "|" && prev != "||" && len(parts) == 1 &&
+			!strings.ContainsAny(seg.text, "{}") && !listForks(segs[k:])
 		saved := r.destroyReader
 		if prev == "||" {
 			r.known = false
@@ -110,6 +113,30 @@ func (r *nameReader) names(text string, depth int) {
 		prev = seg.op
 	}
 }
+
+// listForks reports whether the and-or list segs opens runs somewhere other
+// than this shell: it is put in the background, or a group it is part of is
+// piped or put there later on the line. A pipe further along the list joins
+// the commands after it, not the one it opens with.
+func listForks(segs []segment) bool {
+	i := 0
+	for i < len(segs)-1 && (segs[i].op == "&&" || segs[i].op == "||" || segs[i].op == "|") {
+		i++
+	}
+	if segs[i].op == "&" {
+		return true
+	}
+	for _, s := range segs[i+1:] {
+		if closer := strings.Fields(s.text); len(closer) > 0 && groupClosers[closer[0]] && (s.op == "|" || s.op == "&") {
+			return true
+		}
+	}
+	return false
+}
+
+// groupClosers are the words that end a group whose whole can be piped or
+// put in the background.
+var groupClosers = map[string]bool{"}": true, "fi": true, "done": true, "esac": true}
 
 // homeValue is the home a HOME= value sets, as the shell's tilde reads it:
 // an empty value is the filesystem root, and a relative literal is that path
@@ -202,7 +229,10 @@ func (r *nameReader) carry(carried token, before []token, depth int) {
 			r.spelled, _ = r.homeValue(t)
 		}
 	}
+	// Each reading starts where the carried shell does.
+	start := r.destroyReader
 	for _, line := range lines {
+		r.destroyReader = start
 		if r.names(line, depth+1); r.err != nil {
 			return
 		}
