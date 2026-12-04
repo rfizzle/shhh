@@ -513,8 +513,14 @@ func (r headlessApproval) admitCommand(tc llm.ToolCall, call permission.Classifi
 	// Before --yes and before the allowlist: a deny list that a flag could
 	// out-rank would be a preference and not a rule. A destroying command
 	// pointed at something this run may not destroy is answered in the same
-	// place, through the function the session's policy asks.
-	if refusal, refused := r.rules.Rule(approval.CallOf(tc.Name, call)); refused {
+	// place, through the function the session's policy asks, and so is a
+	// line naming a path the read tools refuse.
+	ruled := approval.CallOf(tc.Name, call)
+	refusal, refused := r.rules.Rule(ruled)
+	if !refused {
+		refusal, refused = r.rules.Masked(ruled)
+	}
+	if refused {
 		r.refuse(tc, command, refusal.Code)
 		return refusal.Result
 	}

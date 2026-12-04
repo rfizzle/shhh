@@ -170,6 +170,30 @@ func (r Router) Irreplaceable(c Call) string {
 	return radius.Destroys(c.Command, r.where(c.InDir)).Refusal()
 }
 
+// MaskedReason is the rule name a command refused by Masked carries.
+const MaskedReason = "protected path"
+
+// Masked is the refusal a call's command gets for naming a path the read
+// tools refuse — a store behind the deny mask, or one of shhh's own files —
+// by any spelling the line resolves: the read tools' own sentence for that
+// path, which names no way around it, filed with the safety table's
+// refusals. Like Rule it is answered before any mode, grant, flag, allowlist
+// or judge, on every host, contained or not, because the check is the one the
+// readers make and they make it whatever the containment. A path the line
+// does not resolve is refused by nothing here, and neither is a here-document's
+// body, which is text and not a path the line names.
+// See docs/capabilities/approvals-and-safety.md#a-command-that-names-a-protected-path-is-refused.
+func (r Router) Masked(c Call) (Refusal, bool) {
+	if c.Command == "" || c.Write || c.Host != "" {
+		return Refusal{}, false
+	}
+	err := radius.NamesMasked(tools.WithoutHeredocBodies(c.Command), r.where(c.InDir), tools.RefuseSecret)
+	if err == nil {
+		return Refusal{}, false
+	}
+	return Refusal{Result: "error: " + err.Error(), Reason: MaskedReason, Code: observe.ReasonSafety}, true
+}
+
 // Disposable is what a run whose machine is disposable still refuses a
 // call's command for, beyond the rules every surface asks: the clause after
 // "command denied (", and true, or false where nothing does. The run's scope

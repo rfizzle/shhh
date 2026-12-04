@@ -170,6 +170,13 @@ the task needs a file from there, ask the person to read it themselves". The
 reason is in [`coding-agent.md`](coding-agent.md#shhhs-own-files-are-not-the-models-to-read),
 beside the same refusal for shhh's own files.
 
+A command is held to the same check by name: a command line that names a path
+under the mask, by any spelling shhh can resolve, is refused with the same
+sentence before it runs, on a host with containment and on one without. A path
+the line only computes is the mask's own to hold, and on a host with no
+mechanism nothing holds it
+([`approvals-and-safety.md`](approvals-and-safety.md#a-command-that-names-a-protected-path-is-refused)).
+
 Shhh's own configuration and state begin masked too, but they are a different
 case: developing shhh is a legitimate reason to change them. Grant either with
 `/add-dir` for this session or `--add-dir` for one launch. A trusted checkout

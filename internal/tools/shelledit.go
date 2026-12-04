@@ -62,6 +62,11 @@ func ShellEdit(command string, scope ShellScope) bool {
 	return false
 }
 
+// WithoutHeredocBodies is withoutHeredocBodies for a reading outside this
+// package that takes a line's words for what it names: a here-document's
+// body is text handed to a command, not a path the line names.
+func WithoutHeredocBodies(command string) string { return withoutHeredocBodies(command) }
+
 // withoutHeredocBodies drops the lines a here-document carries as data, from
 // the line after its operator to its terminator, and keeps the line the
 // operator is on, whose other commands are still the model's. It reads the

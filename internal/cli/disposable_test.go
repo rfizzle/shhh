@@ -306,7 +306,8 @@ func TestDisposable_NeverLifted_TheDenyMask(t *testing.T) {
 }
 
 // Never lifted: shhh's own configuration and records, which a scope holding
-// the root would otherwise hold.
+// the root would otherwise hold. A line that names them is refused by the
+// rule every run asks before the flag, in the read tools' sentence.
 func TestDisposable_NeverLifted_ShhhsOwnFiles(t *testing.T) {
 	f := newDisposableFixture(t)
 	own := filepath.Join(f.base, "data", "shhh")
@@ -316,7 +317,7 @@ func TestDisposable_NeverLifted_ShhhsOwnFiles(t *testing.T) {
 	resolve, ran, _ := disposableApprover(t, f, onOpts, nil, nil)
 	for _, command := range []string{"rm -rf " + own, "echo x > " + filepath.Join(own, "shhh.db")} {
 		got := resolve(execCall(command))
-		if !strings.Contains(got, "shhh's own files") {
+		if !strings.Contains(got, "shhh's own data directory") {
 			t.Errorf("%q answered %q, want the own-files refusal", command, got)
 		}
 	}

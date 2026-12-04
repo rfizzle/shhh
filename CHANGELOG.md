@@ -161,6 +161,12 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Security
 
+- A command that names a path behind the deny mask or one of shhh's own files,
+  such as `cat ~/.ssh/id_rsa`, `sqlite3` on the session store or `sh -c` around
+  either, is now refused in every mode and under every flag, on every host,
+  with the sentence the read tools give; it used to run in an unattended run
+  and as an inspection command in a session. A path the command only computes
+  is still left to containment.
 - A command's redirect to a path under your home directory, written
   `> ~/…`, `> $HOME/…` or `> ${HOME}/…`, used to run unseen in an unattended
   run even outside the working scope or under the deny mask; it is now read

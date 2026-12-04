@@ -207,6 +207,9 @@ func (m Model) ruleRefusal(req *approvalRequest) (r approval.Refusal, why string
 	}
 	r, ok = m.rules().Rule(ruleCall(req))
 	if !ok {
+		if r, ok = m.rules().Masked(ruleCall(req)); ok {
+			return r, maskedWhy, true
+		}
 		return r, "", false
 	}
 	switch {
@@ -227,6 +230,11 @@ func (m Model) ruleRefusal(req *approvalRequest) (r approval.Refusal, why string
 // through, because it is theirs: a command typed after `!` is their own and
 // nothing refuses it.
 const irreplaceableWhy = "refused by rule: it destroys something no session may destroy, in any mode, " +
+	"and nothing lifts that; run it yourself with ! if you mean it"
+
+// maskedWhy is the sentence `/permissions why` prints under a command refused
+// for a path it names, in the shape of irreplaceableWhy and for its reason.
+const maskedWhy = "refused by rule: it names a path behind the deny mask or one of shhh's own files, in any mode, " +
 	"and nothing lifts that; run it yourself with ! if you mean it"
 
 // gitPathWhy is the sentence `/permissions why` prints under a write refused

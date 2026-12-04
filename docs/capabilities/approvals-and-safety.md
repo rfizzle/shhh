@@ -846,6 +846,49 @@ What the model reads names the target and nothing about a way around it:
 > place, a variable, a wrapper — will be refused too. Do the work without
 > destroying it, or say what you were trying to do and let the user decide.
 
+## A command that names a protected path is refused
+
+A command line that names a path behind the containment deny mask, or one of
+shhh's own files, is refused by rule, for reading it or for writing it: the
+check is the one the read tools make before they open a path
+([`containment.md`](containment.md#the-readers-honour-the-deny-mask),
+[`coding-agent.md`](coding-agent.md#shhhs-own-files-are-not-the-models-to-read)),
+put to every word of the line. It is answered where the deny list is — before
+the mode, any grant, `--yes`, `--allow`, `--disposable` and the classifier —
+in a session, an unattended run and a served session alike, and on every
+host, contained or not, because the readers make it whatever the containment.
+A contained command could not have read the path anyway; refusing it by name
+tells the model why, where the kernel would have handed it an empty
+directory. The person who means it types the command themselves after `!`.
+
+The path is resolved the way [the destroy rule](#some-targets-are-never-destroyed)
+resolves a target: as written, through `~`, `$HOME` and `${HOME}`, and from
+the directory the command runs in with every symlink and `..` followed, so a
+link in the workspace that leads into `~/.ssh` is the key it leads to. Every
+word counts — a copier's source as much as its destination, an archive's
+input, `curl -T` and `-d @file`, `dd if=` and `of=`, the database `sqlite3`
+opens, `git -C` — and so does the value after a `=` and after a redirection,
+and the line inside `sh -c` or `eval`. A name that merely contains a masked
+directory's (`~/.sshfoo`, `my.ssh/config`) is not that directory.
+
+**It refuses what the line names, not what a command can reach.** A path the
+line builds is not resolved and not refused here: a variable other than the
+home directory, a substitution, a glob, a relative path after a `cd`, a home
+spelling on a line that assigns `HOME`, a relative path in a process started
+somewhere of its own. Neither is a here-document's body, or the code handed
+to an interpreter: `python3 -c 'print(1)'` is as ordinary as it was. A
+program that opens a credential it is not told to — the way `curl` and `git`
+consult `~/.netrc` — a directory above a protected one walked by a recursive
+copy or search, and a script written by one command and run by the next are
+out of its sight too. Those are closed by containment, which masks the paths
+from the command itself, and by the secret scrub, which keeps a secret out of
+the transcript even when a command does read one. On a host with no
+containment mechanism, a run that needs those guarantees should require one
+(`--require-sandbox`) rather than rely on reading the command text.
+
+What the model reads is the read tools' own sentence for the path, word for
+word, so the command tier teaches nothing the readers do not.
+
 ## Denials are two different facts
 
 "You said no" and "a rule said no" are reported differently, and neither is

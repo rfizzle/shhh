@@ -693,7 +693,11 @@ absent is refused, not read.
 The tools that change a file refuse the same paths. An edit answers a near
 miss with the file's own text, and a write over the sign-in or sandbox record
 would rewrite shhh's state behind one approval card, so neither is offered the
-file at all.
+file at all. A command that names one of them — `sqlite3` on the session
+store, a copy of the sign-in record — is refused by the same check and with
+the same sentence, in every mode and under every flag; a path the command only
+computes is not seen
+([`approvals-and-safety.md`](approvals-and-safety.md#a-command-that-names-a-protected-path-is-refused)).
 
 A search over a parent is a different question from a request for the file.
 `search`, `glob`, `list_directory` and a `query` glob walk past these files
