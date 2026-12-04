@@ -6,7 +6,10 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ## Unreleased
 
-## v0.24.0 - 2026-12-04
+## v0.24.1 - 2026-12-04
+
+v0.24.0 was tagged and never published: its release build stopped on a
+dependency's license file. v0.24.1 is the same code with that build fixed.
 
 ### Added
 
