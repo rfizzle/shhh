@@ -188,6 +188,16 @@ func refuseGitProgramPath(c *child, name string, rooted json.RawMessage, title s
 	return tools.GitProgramPathResult, true
 }
 
+// refusePaths is the two refusals a child's call gets for the paths it
+// names, in the order the session asks them: a write to a path git runs,
+// then a command naming a path the read tools refuse.
+func refusePaths(c *child, name string, rooted json.RawMessage, a permission.Action, title string, added func() []string) (string, bool) {
+	if result, refused := refuseGitProgramPath(c, name, rooted, title); refused {
+		return result, true
+	}
+	return refuseMasked(c, name, a, title, added)
+}
+
 // refuseMasked answers a child's command that names a path the read tools
 // refuse with the session's rule (approval.Router.Masked), read from the
 // child's own directory against the scope ruledAction reads, and filed with
@@ -242,11 +252,7 @@ func (s *Supervisor) resolveGated(c *child, tc llm.ToolCall) string {
 	// write the host's next git run is safe from. The path is the rooted one,
 	// read against the child's own directory. So is a command naming a path
 	// the read tools refuse.
-	result, refused := refuseGitProgramPath(c, tc.Name, rooted, title)
-	if !refused {
-		result, refused = refuseMasked(c, tc.Name, action, title, s.opts.ScopeDirs)
-	}
-	if refused {
+	if result, refused := refusePaths(c, tc.Name, rooted, action, title, s.opts.ScopeDirs); refused {
 		return result
 	}
 	policy := s.childPolicy(c)
