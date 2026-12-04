@@ -9,7 +9,14 @@ out=${1:-THIRD_PARTY_LICENSES}
 version=${GO_LICENSES_VERSION:-v2.0.1}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-CGO_ENABLED=0 go run "github.com/google/go-licenses/v2@$version" save ./cmd/shhh --save_path="$tmp/save" --ignore github.com/rfizzle/shhh
+# chroma's COPYING is its MIT text followed by the Open Font License of a font
+# one formatter embeds. go-licenses cannot name a file holding two licenses and
+# stops the release on it, so chroma is left out of its pass and its file is
+# copied whole, which is what both licenses ask for.
+chroma=github.com/alecthomas/chroma/v2
+CGO_ENABLED=0 go run "github.com/google/go-licenses/v2@$version" save ./cmd/shhh --save_path="$tmp/save" --ignore github.com/rfizzle/shhh --ignore "$chroma"
+mkdir -p "$tmp/save/$chroma"
+cp "$(go list -m -f '{{.Dir}}' "$chroma")/COPYING" "$tmp/save/$chroma/COPYING"
 : >"$out"
 find "$tmp/save" -type f | sort | while read -r f; do
 	printf '================================================================\n%s\n================================================================\n' "${f#"$tmp/save/"}" >>"$out"
