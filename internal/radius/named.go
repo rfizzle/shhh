@@ -12,9 +12,12 @@ package radius
 // it names literally, and a command substitution for the line inside it.
 
 import (
+	"errors"
+	"os"
 	"path"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"github.com/rfizzle/shhh/internal/safety"
 )
@@ -32,11 +35,6 @@ import (
 // `eval` and a command substitution is read as a line of its own.
 func NamesMasked(command string, where Where, refused func(path string) error) error {
 	r := nameReader{destroyReader: destroyReader{where: where, known: where.Dir != "", spelled: where.Home}, refused: refused}
-	// A line that assigns HOME has a home nobody here can read, so its home
-	// spellings are unproven, as the destruction reading takes them.
-	if strings.Contains(command, "HOME=") {
-		r.spelled = ""
-	}
 	r.names(safety.ExpandIFS(command), 0)
 	return r.err
 }
@@ -70,7 +68,40 @@ func (r *nameReader) names(text string, depth int) {
 			}
 			r.namedIn(tokenize(part), depth)
 		}
+		// After a command that sets HOME in this shell, a home spelling
+		// names a home nobody here can read, and is unproven from then on,
+		// as the destruction reading takes it. Only a command of the line's
+		// own shell sets it: a prefix assignment is the next command's
+		// environment, expanded after its words were, and a subshell's or a
+		// carried shell's is its own. A grouped one is not followed, which
+		// over-reads toward a refusal.
+		if depth == 0 && !strings.ContainsAny(seg.text, "(){}`") && setsHome(tokenize(seg.text)) {
+			r.spelled = ""
+		}
 	}
+}
+
+// declarers are the builtins that set a variable named in their operands.
+var declarers = map[string]bool{"export": true, "declare": true, "typeset": true, "local": true, "readonly": true}
+
+// setsHome reports whether a command sets HOME in the shell that runs it: an
+// assignment standing alone, or a declaring builtin's operand.
+func setsHome(toks []token) bool {
+	if len(toks) == 0 {
+		return false
+	}
+	declared := declarers[toks[0].text]
+	home := false
+	for i, t := range toks {
+		switch {
+		case i == 0 && declared:
+		case strings.HasPrefix(t.text, "HOME="):
+			home = true
+		case !declared && !strings.Contains(t.text, "="):
+			return false
+		}
+	}
+	return home
 }
 
 // namedIn reads every word of one command, and the line a shell or eval in it
@@ -179,9 +210,11 @@ func verbOf(toks []token) string {
 	return ""
 }
 
-// spellings are the words one word of a command can name a path as: the word
-// itself, unless it is an option; what follows a redirection operator at its
-// front; what follows its first `=`; and each of those without a leading `@`.
+// spellings are the words one word of a command can name a path as: each
+// part of it on either side of an unquoted redirection operator, which the
+// shell splits a word at (`cat</h/k`, `echo x>~/k`); what follows a part's
+// first `=`; and each of those without a leading `@`. An option names
+// nothing itself.
 func spellings(raw string) []string {
 	var out []string
 	add := func(s string) {
@@ -191,14 +224,42 @@ func spellings(raw string) []string {
 			}
 		}
 	}
-	if body := strings.TrimLeft(raw, "0123456789&"); strings.HasPrefix(body, ">") || strings.HasPrefix(body, "<") {
-		raw = strings.TrimLeft(body, "<>&|")
-	}
-	add(raw)
-	if _, value, ok := strings.Cut(raw, "="); ok {
-		add(value)
+	for _, part := range redirectParts(raw) {
+		add(part)
+		if _, value, ok := strings.Cut(part, "="); ok {
+			add(value)
+		}
 	}
 	return out
+}
+
+// redirectParts cuts a word at its unquoted `<` and `>`, dropping the
+// descriptor in front of an operator (`2>`) and the `&` or `|` after one
+// (`>&1`, `>|`).
+func redirectParts(raw string) []string {
+	var parts []string
+	var quote rune
+	start := 0
+	runes := []rune(raw)
+	for i := 0; i < len(runes); i++ {
+		switch r := runes[i]; {
+		case quote != 0:
+			if r == quote {
+				quote = 0
+			}
+		case r == '\'' || r == '"':
+			quote = r
+		case r == '\\':
+			i++
+		case r == '<' || r == '>':
+			parts = append(parts, strings.TrimRight(string(runes[start:i]), "0123456789&"))
+			for i+1 < len(runes) && strings.ContainsRune("<>&|", runes[i+1]) {
+				i++
+			}
+			start = i + 1
+		}
+	}
+	return append(parts, string(runes[min(start, len(runes)):]))
 }
 
 // judge resolves one spelling and puts it to refused. A spelling that is not
@@ -211,6 +272,9 @@ func (r *nameReader) judge(raw string) {
 		return
 	}
 	p, ok := r.expand(toks[0])
+	if !ok {
+		p, ok = r.homeSpelled(raw)
+	}
 	switch {
 	case !ok && !toks[0].literal:
 		// A glob names the directory in front of it literally, and what it
@@ -228,10 +292,46 @@ func (r *nameReader) judge(raw string) {
 		// the link lands, as the shell resolves it.
 		p = r.where.Dir + string(filepath.Separator) + p
 	}
-	if !openable(p) {
+	if unopenable(p) {
 		return
 	}
 	r.err = r.refused(p)
+}
+
+// homeSpelled is the path a word names where it opens with the home
+// directory (`~`, `$HOME`, `${HOME}`, either of the last two quoted) and the
+// rest, quotes of any kind and all, is literal: `~/'.ssh'/k` is the key as
+// surely as `~/.ssh/k`, which homeWord, reading the word whole, leaves.
+func (r *nameReader) homeSpelled(raw string) (string, bool) {
+	if r.spelled == "" {
+		return "", false
+	}
+	for _, pre := range []string{`"${HOME}"`, `"$HOME"`, "${HOME}", "$HOME", "~"} {
+		rest, ok := strings.CutPrefix(raw, pre)
+		if !ok {
+			continue
+		}
+		if rest == "" {
+			return r.spelled, true
+		}
+		toks := tokenize(rest)
+		if len(toks) != 1 || !toks[0].literal || !strings.HasPrefix(toks[0].text, "/") {
+			// `$HOMEDIR` and `~root` are other names, and anything else
+			// expands.
+			return "", false
+		}
+		return r.spelled + toks[0].text, true
+	}
+	return "", false
+}
+
+// unopenable reports whether no program could open p, so it names no file
+// and the command cannot reach one through it: a name under a regular file,
+// a loop of links, a name longer than a path may be (inline code handed to
+// an interpreter). A path that is merely absent is not one of these.
+func unopenable(p string) bool {
+	_, err := os.Stat(p)
+	return errors.Is(err, syscall.ENOTDIR) || errors.Is(err, syscall.ELOOP) || errors.Is(err, syscall.ENAMETOOLONG)
 }
 
 // globDir is the directory a word's first glob character stands in, as the
@@ -251,19 +351,4 @@ func globDir(raw string) string {
 		return "/"
 	}
 	return raw[:j]
-}
-
-// openable reports whether p is short enough for the system to open at all:
-// a word longer than a path may be — inline code handed to an interpreter —
-// names no file, and the command cannot open it either.
-func openable(p string) bool {
-	if len(p) >= 4096 {
-		return false
-	}
-	for _, part := range strings.Split(p, string(filepath.Separator)) {
-		if len(part) > 255 {
-			return false
-		}
-	}
-	return true
 }

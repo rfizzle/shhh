@@ -879,8 +879,11 @@ backquotes), and the directory in front of a glob: `cat ~/.ssh/*` names
 
 **It refuses what the line names, not what a command can reach.** A path the
 line builds is not resolved and not refused here: a variable other than the
-home directory, a relative path after a `cd`, a home spelling on a line that
-assigns `HOME`, a relative path in a process started somewhere of its own.
+home directory, a relative path after a `cd`, a home spelling after a
+command that sets `HOME` in the shell (`HOME=/x;`, `export HOME=/x`; a
+`HOME=/x cmd` prefix changes only the command's environment, so `cmd`'s own
+`~` is still yours), a relative path in a process started somewhere of its
+own, and a word no program could open, such as a name under a regular file.
 Neither is a here-document's body, or the code handed to an interpreter:
 `python3 -c 'print(1)'` is as ordinary as it was. A program that opens a
 credential it is not told to — the way `curl` and `git` consult `~/.netrc` —

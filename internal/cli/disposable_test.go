@@ -13,6 +13,7 @@ import (
 	"github.com/rfizzle/agentcore/agent"
 	"github.com/rfizzle/agentcore/secret"
 	"github.com/rfizzle/llm"
+	"github.com/rfizzle/shhh/internal/approval"
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/observe"
 	"github.com/rfizzle/shhh/internal/permission"
@@ -315,10 +316,17 @@ func TestDisposable_NeverLifted_ShhhsOwnFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	resolve, ran, _ := disposableApprover(t, f, onOpts, nil, nil)
+	rules := unattendedRules(config.Config{}, f.scope(t, onOpts), "")
 	for _, command := range []string{"rm -rf " + own, "echo x > " + filepath.Join(own, "shhh.db")} {
 		got := resolve(execCall(command))
 		if !strings.Contains(got, "shhh's own data directory") {
 			t.Errorf("%q answered %q, want the own-files refusal", command, got)
+		}
+		// And the disposable rule refuses it on its own, behind that one.
+		call := approval.CallOf(tools.ExecCommandName, permission.Classified{Tier: permission.TierCommand,
+			Action: permission.Action{Kind: permission.ActionCommand, Command: command}})
+		if why, refused := rules.Disposable(call); !refused || !strings.Contains(why, "shhh's own files") {
+			t.Errorf("%q: the disposable rule answered %q, %v", command, why, refused)
 		}
 	}
 	args, _ := json.Marshal(map[string]string{"path": filepath.Join(own, "x"), "content": "x"})

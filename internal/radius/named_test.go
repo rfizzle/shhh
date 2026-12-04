@@ -2,6 +2,7 @@ package radius
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -62,13 +63,28 @@ func TestNamesMasked_HandsTheCheckEveryPathTheLineNames(t *testing.T) {
 		{name: "arithmetic", line: "echo $((1+2))", dir: ws},
 		{name: "substitutions nested past the bound", line: nestSubst("cat /h/.ssh/k", maxCarried+1), dir: ws, handsNot: []string{key}},
 		{name: "a relative path after a cd", line: "cd /h && cat .ssh/k", dir: ws, handsNot: []string{"/w/.ssh/k", key}},
-		{name: "a home spelling where HOME is assigned", line: "HOME=/o cat ~/.ssh/k", dir: ws, handsNot: []string{key}},
-		{name: "an absolute path where HOME is assigned", line: "HOME=/o cat /h/.ssh/k", dir: ws, hands: []string{key}},
+		{name: "a home spelling after HOME is reassigned", line: "HOME=/o; cat ~/.ssh/k", dir: ws, handsNot: []string{key}},
+		{name: "a home spelling after HOME is exported", line: "export HOME=/o && cat $HOME/.ssh/k", dir: ws, handsNot: []string{key}},
+		// A prefix assignment is the command's environment: its own words were
+		// expanded with the shell's home before it took effect.
+		{name: "a home spelling behind a HOME prefix", line: "HOME=/o cat ~/.ssh/k", dir: ws, hands: []string{key}},
+		{name: "HOME= in an argument", line: "echo HOME=1; cat ~/.ssh/k", dir: ws, hands: []string{key}},
+		{name: "HOME= in a comment", line: "cat ~/.ssh/k # HOME=x", dir: ws, hands: []string{key}},
+		{name: "HOME= after the command", line: "cat ~/.ssh/k; HOME=x", dir: ws, hands: []string{key}},
+		{name: "HOME= in a subshell", line: "(HOME=x); cat ~/.ssh/k", dir: ws, hands: []string{key}},
+		{name: "an unspaced output redirect", line: "echo hi>~/.ssh/k", dir: ws, hands: []string{key}},
+		{name: "an unspaced append", line: "echo x>>/h/.ssh/k", dir: ws, hands: []string{key}},
+		{name: "an unspaced input redirect", line: "cat</h/.ssh/k", dir: ws, hands: []string{key}},
+		{name: "an unspaced input redirect with ~", line: "cat<~/.ssh/k", dir: ws, hands: []string{key}},
+		{name: "a quoted redirect character", line: `echo "a>~/.ssh/k"`, dir: ws, handsNot: []string{key}},
+		{name: "a single-quoted part after ~", line: "cat ~/'.ssh'/k", dir: ws, hands: []string{key}},
+		{name: "a single-quoted part after a quoted $HOME", line: `cat "$HOME"/'.ssh'/k`, dir: ws, hands: []string{key}},
+		{name: "a variable that only begins HOME", line: "cat $HOMEDIR/.ssh/k", dir: ws, handsNot: []string{key}},
+		{name: "another user's home", line: "cat ~root/.ssh/k", dir: ws, handsNot: []string{key}},
+		{name: "an absolute path where HOME is assigned", line: "HOME=/o; cat /h/.ssh/k", dir: ws, hands: []string{key}},
 		{name: "a relative path in a process of its own", line: "cat keys/k", dir: "", handsNot: []string{"/w/keys/k", "keys/k"}},
 		{name: "a quoted ~", line: `cat "~/.ssh/k"`, dir: ws, hands: []string{"/w/~/.ssh/k"}, handsNot: []string{key}},
 		{name: "an option", line: "ls -la", dir: ws, handsNot: []string{"/w/-la"}},
-		{name: "a word too long to be a path", line: "python3 -c '" + strings.Repeat("x", 300) + "'", dir: ws,
-			handsNot: []string{"/w/" + strings.Repeat("x", 300)}},
 		{name: "shells nested past the bound", line: nest("cat /h/.ssh/k", maxCarried+1), dir: ws, handsNot: []string{key}},
 		{name: "shells nested to the bound", line: nest("cat /h/.ssh/k", maxCarried), dir: ws, hands: []string{key}},
 	} {
@@ -101,6 +117,34 @@ func nest(line string, depth int) string {
 		line = "sh -c " + quote(line)
 	}
 	return line
+}
+
+// A word no program could open — a name under a regular file, or one whose
+// links loop — names no file, so a word like `yes/no` beside a file called
+// `yes` is not handed to a check that fails closed on what it cannot
+// resolve. A path under a directory merely absent is still handed.
+func TestNamesMasked_AWordNothingCouldOpenIsNotHanded(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "yes"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("loop", filepath.Join(dir, "loop")); err != nil {
+		t.Fatal(err)
+	}
+	long := strings.Repeat("x", 300)
+	var handed []string
+	_ = NamesMasked("echo yes/no loop/x gone/x; python3 -c '"+long+"'", Where{Dir: dir, Home: "/h"}, func(p string) error {
+		handed = append(handed, p)
+		return nil
+	})
+	for _, p := range []string{"yes/no", "loop/x", long} {
+		if slices.Contains(handed, dir+"/"+p) {
+			t.Errorf("handed %s, which nothing can open", p)
+		}
+	}
+	if !slices.Contains(handed, dir+"/gone/x") {
+		t.Errorf("a path under an absent directory was not handed: %q", handed)
+	}
 }
 
 // nestSubst wraps line in depth command substitutions.
