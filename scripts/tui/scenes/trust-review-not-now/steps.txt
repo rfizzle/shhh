@@ -1,0 +1,33 @@
+# program test: none — the review runs before the session's program starts,
+#   in a program of its own, and the sitting after is a second process
+#
+# Esc on the trust review's summary is not now: nothing is recorded and
+# nothing loads, and the review asks again at the next start
+# (docs/capabilities/approvals-and-safety.md#the-review-before-the-session).
+# The golden is trust-review, its untrusted panel.
+#
+# What the capture is for: the summary of a checkout nobody has trusted,
+# with nothing in it warning, offers enter as trusting it all and esc as
+# `back — not now`; esc starts the session without what the checkout
+# declares, the trust row saying it was withheld; the second sitting opens on
+# the same review again.
+setup mkdir -p .shhh
+setup printf '{"hooks":{"fmt":{"event":"turn_close","command":"make fmt"}}}\n' > .shhh/hooks.json
+snap 01-review "[enter] trust all" "Trust this checkout?" "runs 1 command" "[esc] back — not now"
+# The review takes no key until it has been drawn and has settled.
+sleep 0.6
+keys Escape
+snap 02-withheld "/trust reviews them" "Some things worth doing first"
+keys C-c
+sleep 0.3
+keys C-c
+# The second sitting starts a second after the first one's exit (launch), on
+# a cleared screen; wait for the review rather than for text the first drew.
+sleep 3
+snap 03-again "Trust this checkout?" "[esc] back — not now"
+sleep 0.6
+keys Escape
+snap 04-withheld-again "/trust reviews them"
+keys C-c
+sleep 0.3
+keys C-c

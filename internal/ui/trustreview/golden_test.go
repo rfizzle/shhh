@@ -1,8 +1,10 @@
 package trustreview
 
-// Golden-file renders of the trust review, in its three states: a checkout
-// nobody has answered for, one changed since it was trusted with the kept
-// copy to compare against, and one file opened on its change. They capture
+// Golden-file renders of the trust review: the summary over a checkout nobody
+// has answered for, over one changed since it was trusted with the kept copy
+// to compare against, with a warning, and with a kind that does not load; one
+// kind opened on its files, one file opened on its change, and the accept
+// asking before it is taken. They capture
 // the whole render in colour and in mono, so a mark that only colour carried
 // or a row that ran past the edge is a failing test.
 //
@@ -95,8 +97,19 @@ func changedCheckout(t *testing.T) Reading {
 	return Build(root, trust.ReadTrust(root, trusted), before)
 }
 
+// quiet is the fixture with a settings file the loader takes, so nothing in
+// it carries a warning.
+func quiet() map[string]string {
+	files := map[string]string{}
+	for rel, body := range checkout {
+		files[rel] = body
+	}
+	files[project.ConfigFile] = "[behavior]\ncommand_allowlist = [\"make\", \"go test\"]\n"
+	return files
+}
+
 func TestGolden_Untrusted(t *testing.T) {
-	root := seed(t, checkout)
+	root := seed(t, quiet())
 	r := Build(root, trust.ReadTrust(root, nil), nil)
 	captureGolden(t, "trust-review-untrusted", "the trust review over a checkout nobody has answered for",
 		func(width int) []golden.Panel {
@@ -112,21 +125,52 @@ func TestGolden_Changed(t *testing.T) {
 		})
 }
 
+// A kind opened from the summary: today's list of its files, each with what
+// it declares.
+func TestGolden_KindOpened(t *testing.T) {
+	root := seed(t, checkout)
+	r := Build(root, trust.ReadTrust(root, nil), nil)
+	captureGolden(t, "trust-review-kind", "one kind of the trust review opened on its files",
+		func(width int) []golden.Panel {
+			s := shown(r)
+			s.Update(press(keys.TrustReview.Inside))
+			return []golden.Panel{{Label: "the hooks, opened", View: s.View(width)}}
+		})
+}
+
 func TestGolden_Opened(t *testing.T) {
 	r := changedCheckout(t)
 	captureGolden(t, "trust-review-opened", "one file of the trust review opened on its change",
 		func(width int) []golden.Panel {
 			s := shown(r)
+			s.Update(press(keys.TrustReview.Inside))
 			s.Update(press(keys.Screen.Take))
 			return []golden.Panel{{Label: "the hooks file, opened", View: s.View(width)}}
 		})
 }
 
-// The accept key pressed once: the foot asks before anything is accepted.
-// The checkout is one that shows the warnings: a hook whose command carries
-// credentials and runs a file in the checkout, a skill that is a link, and a
-// skills directory past the walk's bound.
-func TestGolden_Armed(t *testing.T) {
+// A warning on the summary: one line under the kind it concerns, and enter
+// offered as opening it rather than as the accept.
+func TestGolden_Warning(t *testing.T) {
+	files := quiet()
+	files[project.HooksFile] = `{"hooks": {
+  "lint": {"event": "PreToolUse", "matcher": "edit_file", "command": "make lint"},
+  "deploy": {"event": "Stop", "command": "./scripts/deploy.sh --prod"}
+}}`
+	root := seed(t, files)
+	r := Build(root, trust.ReadTrust(root, nil), nil)
+	captureGolden(t, "trust-review-warning", "the trust review with a warning on one kind",
+		func(width int) []golden.Panel {
+			return []golden.Panel{{Label: "a hook runs a file in the checkout", View: shown(r).View(width)}}
+		})
+}
+
+// notLoading is a checkout two of whose kinds do not load whatever is
+// answered: a skills directory that is a link out of the checkout, and one
+// past the walk's bound; and a hook whose command carries credentials and
+// runs a file in the checkout.
+func notLoading(t *testing.T) Reading {
+	t.Helper()
 	files := map[string]string{
 		project.HooksFile: `{"hooks": {"deploy": {"event": "Stop", "command": "./scripts/deploy.sh --api-key sk-live-9 https://ci:hunter2@ci.example.com/hook?token=abc&env=prod"}}}`,
 	}
@@ -137,7 +181,22 @@ func TestGolden_Armed(t *testing.T) {
 	if err := os.Symlink("/opt/shared/skills/release", filepath.Join(root, ".shhh/skills")); err != nil {
 		t.Fatal(err)
 	}
-	r := Build(root, trust.ReadTrust(root, nil), nil)
+	return Build(root, trust.ReadTrust(root, nil), nil)
+}
+
+// A kind that does not load says so on its own row with the reason, wrapped
+// rather than cut.
+func TestGolden_NotLoaded(t *testing.T) {
+	r := notLoading(t)
+	captureGolden(t, "trust-review-not-loaded", "the trust review with a kind that does not load",
+		func(width int) []golden.Panel {
+			return []golden.Panel{{Label: "skills past the walk's bound and a link out", View: shown(r).View(width)}}
+		})
+}
+
+// The accept key pressed once: the foot asks before anything is accepted.
+func TestGolden_Armed(t *testing.T) {
+	r := notLoading(t)
 	captureGolden(t, "trust-review-armed", "the trust review asking before it accepts",
 		func(width int) []golden.Panel {
 			s := settled(shown(r))
@@ -154,7 +213,7 @@ func press(b keys.Binding) tea.KeyPressMsg { return pressKey(b.Keys()[0]) }
 // is its forward half.
 func pressKey(k string) tea.KeyPressMsg {
 	named := map[string]rune{
-		"up": tea.KeyUp, "down": tea.KeyDown, "enter": tea.KeyEnter, "esc": tea.KeyEscape,
+		"up": tea.KeyUp, "down": tea.KeyDown, "right": tea.KeyRight, "enter": tea.KeyEnter, "esc": tea.KeyEscape,
 		"pgup": tea.KeyPgUp, "pgdown": tea.KeyPgDown,
 	}
 	if code, ok := named[k]; ok {

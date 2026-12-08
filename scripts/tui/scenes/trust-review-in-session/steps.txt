@@ -5,18 +5,20 @@
 # The golden is trust-review-pane.
 #
 # What the capture is for: the session starts held with the trust row naming
-# `/trust`; the command opens the review over the transcript, listing
-# .shhh/quality.json as changed against the copy kept when it was trusted;
-# enter opens it, the accept key asks and the yes answers, and the session
-# says what takes the accepted files at once (this held checkout's suite),
-# what waits for the next session, and how to pick the conversation up.
+# `/trust`; the command opens the review's summary over the transcript,
+# listing .shhh/quality.json as changed against the copy kept when it was
+# trusted, with a warning under it because its check runs a file in the
+# checkout; enter opens that file rather than accepting, the accept key asks
+# and the yes answers, and the session says what takes the accepted files at
+# once (this held checkout's suite), what waits for the next session, and how
+# to pick the conversation up.
 setup mkdir -p .shhh
 setup printf '{"suites":{"default":{"checks":[{"name":"test","exe":"./checks/unit.sh"}]}}}\n' > .shhh/quality.json
 snap 01-held "held · /trust reviews the change" ".shhh/quality.json changed since you trusted it" "gate     held"
 keys "/trust" Enter
-snap 02-review "trust review" "accept all" "changed since you trusted it" ".shhh/quality.json"
+snap 02-review "[enter] see warning" "1 file changed since you trusted this checkout" ".shhh/quality.json"
 keys Enter
-snap 03-opened "to the list" "the change since you accepted it"
+snap 03-opened "the change since you accepted it" "[esc] back"
 # The review takes no answer until it has been drawn and has settled.
 sleep 0.6
 keys a

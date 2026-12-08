@@ -63,6 +63,17 @@ func settled(s *Screen) *Screen {
 	return s
 }
 
+// openAt opens s on file i: at atKind its kind's list with the pointer on
+// it, at atFile the file itself.
+func openAt(s *Screen, i int, l level) {
+	for g := range s.first {
+		if lo, hi := s.span(g); i >= lo && i < hi {
+			s.kind = g
+		}
+	}
+	s.focus, s.at, s.top = i, l, 0
+}
+
 // seed writes the checkout under a fresh root.
 func seed(t *testing.T, files map[string]string) string {
 	t.Helper()

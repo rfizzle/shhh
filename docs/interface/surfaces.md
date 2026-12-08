@@ -3405,15 +3405,37 @@ thing a palette with two greys to spend gives up.
 
 The trust review is what a checkout would load, shown before any of it does
 ([approvals-and-safety.md](../capabilities/approvals-and-safety.md#a-checkout-declares-what-it-runs)).
-It is a takeover, and it is answered three ways and no more: accept all,
-carry on without, and esc. Esc leaves and remembers nothing, so the review
-asks again; carry on without starts the same way and is not asked again about
-the same files. Moving, opening a file and paging decide nothing, and the
-accept is never enter, so walking the rows cannot accept them. The accept
-only asks: the foot becomes the inline confirm, counting the files and kinds
-it would accept, and any key but its yes takes the question down. Neither
-the accept nor carry on without is taken until the screen has been drawn and
-a moment has passed, so a prompt typed as shhh starts answers nothing.
+It is a takeover, and it is answered three ways and no more: accept,
+carry on without, and esc.
+
+It opens on a summary that asks one question — *Trust this checkout?*, or
+how many files changed since you trusted it — beside the checkout's path,
+under it one sentence that nothing has loaded, and then one row per kind: a
+dot, the kind, how many files it holds, and what the kind does in the fewest
+words that are true of it, counted from what its files declare — the commands
+it runs, the programs it starts and the servers it reaches, the keys it sets,
+the agents it defines, or that it is text the model reads. A changed checkout
+lists only what moved: the file, where one did, and the lines added and
+removed where a copy of what was accepted was kept. The dot is a column of
+its own, so whether a kind is taken can be drawn there without moving
+anything beside it. A warning is one line under the kind it concerns, drawn
+only where there is one; a kind that does not load says so on its own row,
+with the reason wrapped rather than cut.
+
+The question can be answered at a glance and the evidence is one key away.
+Where nothing warns, enter accepts everything in one press. Where something
+does, enter opens the first warned item instead and the key row says so; the
+accept is then the accept key, which only asks: the foot becomes the inline
+confirm, counting the files and kinds it would accept, and any key but its
+yes takes the question down. The right arrow, or `l`, on a kind opens its
+files, enter on a file opens it, and esc goes back one level. On the summary
+esc is *back — not now*: it leaves and remembers nothing, so the review asks
+again next session; carry on without starts the same way and is not asked
+again about the same files. Moving, looking inside, opening a file and paging
+decide nothing. Neither an accept nor carry on without is taken until the
+screen has been drawn and a moment has passed, so a prompt typed as shhh
+starts answers nothing, enter included. The key row is one line at 80
+columns, in a session's pane as in a terminal.
 
 It is shown at a session's start, before the session is put together, and by
 `shhh trust` in a terminal
@@ -3438,21 +3460,22 @@ a start below the checkout's root; each is said again on the start screen, in
 a `review` row under the trust row, since the line before the session is
 under the session's screen.
 
-It lists every file trust covers that is new, changed or removed, under its
-kind, and the mark is a word: colour helps find it and never carries it. The
-kinds come in a fixed order, what runs a command first — hooks, MCP servers,
-quality suites, the toolchain — then settings, agent profiles, skills,
-wordings and the backlog profile, so a checkout cannot put a harmless file
-above a hook by how it names them. Within a kind, a file that starts a
-program comes first, and each of its first entries says what it runs behind
-the activity table's own mark: `$` for a program, `⇄` for a server reached.
-Each kind's heading counts its files, and the line under the list always says
-how many files and kinds are below the window and above it. A kind with more
-files than the list holds says how many it did not list. A directory past the
-bound trust's own walk stops at says so on its kind and under the list:
-what lies past it is not listed, and the kind does not load until the
-directory is smaller, whatever is answered. A kind that does not load says
-so on its heading.
+The kinds come in a fixed order, what runs a command first — hooks, MCP
+servers, quality suites, the toolchain — then settings, agent profiles,
+skills, wordings and the backlog profile, so a checkout cannot put a harmless
+kind above a hook by how it names its files. A kind opened lists every file of
+it that trust covers and that is new, changed or removed, and the mark is a
+word: colour helps find it and never carries it. Within a kind, a file that
+starts a program comes first, and each of its first entries says what it runs
+behind the activity table's own mark: `$` for a program, `⇄` for a server
+reached. The kind's heading counts its files, and the line under the list
+always says how many files are below the window and above it. A kind with
+more files than the list holds says how many it did not list, and the summary
+warns that the review cannot accept them. A directory past the bound trust's
+own walk stops at says so on the summary's row, on its kind and under the
+list: what lies past it is not listed, and the kind does not load until the
+directory is smaller, whatever is answered. A kind that does not load says so
+on its heading.
 
 What trust records is not always all that loads, and the rows say where it is
 not, behind the risk mark. A link is recorded as the link, and says what the

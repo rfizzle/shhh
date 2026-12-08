@@ -62,6 +62,11 @@ func TestScreen_EveryProgramSharesTheRegister(t *testing.T) {
 				continue
 			}
 			for _, k := range b.Keys() {
+				// A movement key is where the pointer goes, not a verb to
+				// learn: l beside the right arrow is the jk beside ↑↓.
+				if slices.Contains(movement, k) {
+					continue
+				}
 				if r := []rune(k); len(r) == 1 && unicode.IsLetter(r[0]) && !slices.Contains(own, k) {
 					own = append(own, k)
 				}

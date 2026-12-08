@@ -18,7 +18,7 @@ setup printf '{"suites":{"default":{"checks":[{"name":"test","exe":"./checks/uni
 snap 01-held "held · /trust reviews the change" ".shhh/quality.json changed since you trusted it" "gate     held"
 keys "/trust" Enter
 # /trust opens the review as a pane; accept is two keys, after the settle.
-snap 02-review "trust review" "accept all" ".shhh/quality.json"
+snap 02-review "[s] carry on without" ".shhh/quality.json" "1 file changed since you trusted this checkout"
 sleep 0.6
 keys a
 snap 02b-confirm "accept 1 file in 1 kind?"

@@ -31,8 +31,8 @@ changed · the change since you accepted it:
   }}
 ────────────────────────────────────────────────────────────
 all 16 lines shown
-[↑↓/jk] scroll · [pgdn] page down · [a] accept all
-[s] carry on without · [esc] back — to the list
+[↑↓/jk] move · [pgdn] page · [a] accept
+[s] carry on without · [esc] back
 
 ── ansi ────────────────────────────────────────────────────
 · the hooks file, opened
@@ -56,5 +56,5 @@ all 16 lines shown
 ␛[38;5;254m  }}␛[m
 ␛[38;5;244m────────────────────────────────────────────────────────────␛[m
 ␛[38;5;244mall 16 lines shown␛[m
-␛[38;5;254m[↑↓/jk]␛[m␛[38;5;244m scroll␛[m␛[38;5;244m · ␛[m␛[38;5;254m[pgdn]␛[m␛[38;5;244m page down␛[m␛[38;5;244m · ␛[m␛[38;5;254m[a]␛[m␛[38;5;244m accept all␛[m
-␛[38;5;254m[s]␛[m␛[38;5;244m carry on without␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back — to the list␛[m
+␛[38;5;254m[↑↓/jk]␛[m␛[38;5;244m move␛[m␛[38;5;244m · ␛[m␛[38;5;254m[pgdn]␛[m␛[38;5;244m page␛[m␛[38;5;244m · ␛[m␛[38;5;254m[a]␛[m␛[38;5;244m accept␛[m
+␛[38;5;254m[s]␛[m␛[38;5;244m carry on without␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m

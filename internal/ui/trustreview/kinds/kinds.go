@@ -44,6 +44,15 @@ type Entry struct {
 	// Note is a warning the entry carries wherever it is drawn: that what
 	// it runs is a file trust does not cover.
 	Note string
+	// Commands is how many command lines the entry runs: one for a hook, an
+	// install line or a step, a suite's checks for a suite. The review's
+	// summary says what a kind runs from it.
+	Commands int
+	// Key marks a settings key, which the summary counts.
+	Key bool
+	// Warns says the entry's own text is a warning: a settings key the
+	// checkout may not set, or a settings file that loads nothing.
+	Warns bool
 }
 
 // Read is what the file at rel, of kind, declares, read from data; was is
@@ -102,7 +111,7 @@ func hookEntries(data []byte) ([]Entry, error) {
 		if h.Matcher != "" {
 			on += " [" + h.Matcher + "]"
 		}
-		e := Entry{Text: name + " · " + on + " → " + command(h.Command), Runs: true, Note: noteFor(h.Command)}
+		e := Entry{Text: name + " · " + on + " → " + command(h.Command), Runs: true, Note: noteFor(h.Command), Commands: 1}
 		if h.Timeout > 0 {
 			e.Detail = []string{"timeout " + strconv.Itoa(h.Timeout) + "s"}
 		}
@@ -179,7 +188,7 @@ func suiteEntries(data []byte) ([]Entry, error) {
 		if len(s.Checks) > 0 {
 			text += " · " + s.Checks[0].Exe
 		}
-		e := Entry{Text: text, Runs: len(s.Checks) > 0}
+		e := Entry{Text: text, Runs: len(s.Checks) > 0, Commands: len(s.Checks)}
 		for _, c := range s.Checks {
 			if e.Note == "" {
 				e.Note = noteFor(c.Exe)
@@ -202,7 +211,7 @@ func suiteEntries(data []byte) ([]Entry, error) {
 		out = append(out, e)
 	}
 	for _, g := range cfg.Generated {
-		out = append(out, Entry{Runs: true, Text: "generated " + strings.Join(g.Paths, ", ") + " ← " + argv(g.Exe, g.Args), Note: noteFor(g.Exe)})
+		out = append(out, Entry{Runs: true, Text: "generated " + strings.Join(g.Paths, ", ") + " ← " + argv(g.Exe, g.Args), Note: noteFor(g.Exe), Commands: 1})
 	}
 	return out, nil
 }
@@ -216,7 +225,7 @@ func toolchainEntries(data []byte) ([]Entry, error) {
 	}
 	var out []Entry
 	for _, line := range tc.Install {
-		out = append(out, Entry{Text: "install " + command(line), Runs: true, Note: noteFor(line)})
+		out = append(out, Entry{Text: "install " + command(line), Runs: true, Note: noteFor(line), Commands: 1})
 	}
 	for _, l := range []struct {
 		label string
@@ -300,7 +309,7 @@ func backlogEntries(data []byte) ([]Entry, error) {
 	for _, s := range p.Step {
 		e := Entry{Text: "step " + s.Name + " · " + s.Kind}
 		if s.Command != "" {
-			e.Text, e.Runs, e.Note = "step "+s.Name+" → "+command(s.Command), true, noteFor(s.Command)
+			e.Text, e.Runs, e.Note, e.Commands = "step "+s.Name+" → "+command(s.Command), true, noteFor(s.Command), 1
 		}
 		out = append(out, e)
 	}

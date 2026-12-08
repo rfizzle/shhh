@@ -6,6 +6,13 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ## Unreleased
 
+### Changed
+
+- The trust review opens on one question and one row per kind saying what
+  that kind does; `→` or `l` on a kind shows its files. Where nothing warns,
+  enter accepts it all in one press; where something does, enter opens the
+  warning first. Esc still asks again next session.
+
 ## v0.24.1 - 2026-12-04
 
 v0.24.0 was tagged and never published: its release build stopped on a

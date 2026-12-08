@@ -11,52 +11,34 @@
 
 ── layout ──────────────────────────────────────────────────
 · accept pressed once
-trust review · ~/src/webapp · not trusted yet
-────────────────────────────────────────────────────────────────────────────────
-Nothing here has loaded. 4098 files in 2 kinds would load if you accept.
-no before: this is what would load
+Trust this checkout?                                                ~/src/webapp
 
-hooks · 1 file
-❯ new      .shhh/hooks.json
-             $ deploy · Stop → ./scripts/deploy.sh --api-key *** https://ci:***…
-               ⚠ runs a file in this checkout whose content trust does not cover
-skills · 4097 files · ⚠ this kind does not load: the walk stopped at 4096 files…
-  new      .shhh/skills → /opt/shared/skills/release · a link
-             ⚠ this kind does not load until it is fixed: .shhh/skills is a lin…
-  new      .claude/skills/bulk/f00000.md
-  new      .claude/skills/bulk/f00001.md
-  new      .claude/skills/bulk/f00002.md
-  new      .claude/skills/bulk/f00003.md
-  new      .claude/skills/bulk/f00004.md
-  new      .claude/skills/bulk/f00005.md
-  new      .claude/skills/bulk/f00006.md
-────────────────────────────────────────────────────────────────────────────────
-4089 more files below in 1 kind
-⚠ the kind that stopped does not load: the walk stopped at 4096 files, what lie…
+Nothing it declares has loaded yet.
+
+  ❯ ● hooks       1 file    runs 1 command
+      ⚠ runs a file in this checkout whose content trust does not cover
+    ● skills   4097 files   ⚠ does not load: the walk stopped at 4096 files,
+                            what lies past them is not listed, and a smaller
+                            directory lifts it; .shhh/skills is a link to
+                            /opt/shared/skills/release, outside what trust
+                            covers
+      ⚠ 3897 files counted and not listed, so the review cannot accept them
+
 accept 4098 files in 2 kinds? · [y] yes · [esc] back — nothing accepted
 
 ── ansi ────────────────────────────────────────────────────
 · accept pressed once
-␛[97mtrust review · ~/src/webapp · not trusted yet␛[m
-␛[38;5;245m────────────────────────────────────────────────────────────────────────────────␛[m
-Nothing here has loaded. 4098 files in 2 kinds would load if you accept.
-␛[38;5;245mno before: this is what would load␛[m
+␛[97mTrust this checkout?␛[m                                                ␛[38;5;245m~/src/webapp␛[m
 
-␛[94mhooks · 1 file␛[m
-␛[94m❯␛[m ␛[92mnew     ␛[m .shhh/hooks.json
-             ␛[38;5;214m$␛[m deploy · Stop → ./scripts/deploy.sh --api-key *** https://ci:***…
-               ␛[38;5;214m⚠␛[m runs a file in this checkout whose content trust does not cover
-␛[94mskills · 4097 files · ⚠ this kind does not load: the walk stopped at 4096 files…␛[m
-  ␛[92mnew     ␛[m .shhh/skills → /opt/shared/skills/release · a link
-             ␛[38;5;214m⚠␛[m this kind does not load until it is fixed: .shhh/skills is a lin…
-  ␛[92mnew     ␛[m .claude/skills/bulk/f00000.md
-  ␛[92mnew     ␛[m .claude/skills/bulk/f00001.md
-  ␛[92mnew     ␛[m .claude/skills/bulk/f00002.md
-  ␛[92mnew     ␛[m .claude/skills/bulk/f00003.md
-  ␛[92mnew     ␛[m .claude/skills/bulk/f00004.md
-  ␛[92mnew     ␛[m .claude/skills/bulk/f00005.md
-  ␛[92mnew     ␛[m .claude/skills/bulk/f00006.md
-␛[38;5;245m────────────────────────────────────────────────────────────────────────────────␛[m
-␛[38;5;246m4089 more files below in 1 kind␛[m
-␛[38;5;214m⚠ the kind that stopped does not load: the walk stopped at 4096 files, what lie…␛[m
+Nothing it declares has loaded yet.
+
+  ␛[94m❯␛[m ␛[94m●␛[m hooks       1 file    ␛[38;5;252mruns 1 command␛[m
+      ␛[38;5;214m⚠␛[m runs a file in this checkout whose content trust does not cover
+    ␛[38;5;245m●␛[m skills   4097 files   ␛[38;5;214m⚠ does not load: the walk stopped at 4096 files,␛[m
+                            ␛[38;5;214mwhat lies past them is not listed, and a smaller␛[m
+                            ␛[38;5;214mdirectory lifts it; .shhh/skills is a link to␛[m
+                            ␛[38;5;214m/opt/shared/skills/release, outside what trust␛[m
+                            ␛[38;5;214mcovers␛[m
+      ␛[38;5;214m⚠␛[m 3897 files counted and not listed, so the review cannot accept them
+
 ␛[38;5;245maccept 4098 files in 2 kinds?␛[m␛[38;5;245m · ␛[m␛[38;5;103m[y]␛[m␛[38;5;245m yes␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back — nothing accepted␛[m

@@ -1549,9 +1549,12 @@ named once, without holding the root's skills
 ### The review before the session
 
 A session started in a checkout that nobody trusted, or one whose files moved
-since you trusted it, opens on the review: every covered file, what it would
-run or allow, and what changed against the copy kept when you trusted it
-([surfaces.md](../interface/surfaces.md#the-trust-review)). It is shown before
+since you trusted it, opens on the review: one question, one row per kind
+saying what that kind does, and one key down every covered file, what it
+would run or allow, and what changed against the copy kept when you trusted it
+([surfaces.md](../interface/surfaces.md#the-trust-review)). Where nothing in
+it warns, one press of enter accepts it; where something does, enter shows
+the warning first. It is shown before
 the session is put together, so its answer is in force in that session:
 accept, and the checkout's settings, skills, hooks, servers, agent profiles,
 wordings, quality suites, toolchain and backlog profile all load; carry on
@@ -1600,7 +1603,7 @@ files the review reads, and an accept is only taken for files that still read
 as they were shown; `/trust off` stays open mid-turn.
 
 The accept goes through the same check as at the start and is recorded by the
-same path, with the same two keys and the same moment of settling, and a
+same path, with the same keys and the same moment of settling, and a
 paste or a click never answers it. Nothing is loaded into the session by
 hand, but some of what it already holds reads the record as it runs. For a
 checkout that was held, its quality suites and skills, the toolchain

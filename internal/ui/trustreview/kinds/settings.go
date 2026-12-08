@@ -29,7 +29,7 @@ func settingEntries(data, was []byte) ([]Entry, error) {
 	}
 	var out []Entry
 	if _, _, err := config.LayerProjectData(config.Config{}, ".shhh/config.toml", data); err != nil {
-		out = append(out, Entry{Text: "nothing in this file loads: " + err.Error()})
+		out = append(out, Entry{Text: "nothing in this file loads: " + err.Error(), Warns: true})
 	}
 	var before map[string]any
 	compare := was != nil
@@ -65,10 +65,12 @@ func settingEntries(data, was []byte) ([]Entry, error) {
 		default:
 			text = k + " = " + valueText(v)
 		}
+		refused := false
 		if reason := config.RefusedInProject(k); reason != "" && has {
 			text += " · refused: " + reason
+			refused = true
 		}
-		out = append(out, Entry{Text: text})
+		out = append(out, Entry{Text: text, Key: true, Warns: refused})
 	}
 	return out, nil
 }

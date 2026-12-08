@@ -346,7 +346,8 @@
 
   TRUSTREVIEW
 
+  · inside   right l · look inside  [shipped]
   · skip     s · carry on without  [shipped]
   · restart  R · restart now  [shipped]
 
-  244 keys · 1 moved
+  245 keys · 1 moved

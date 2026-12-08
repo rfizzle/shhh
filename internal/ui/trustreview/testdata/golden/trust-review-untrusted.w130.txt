@@ -11,52 +11,34 @@
 
 ── layout ──────────────────────────────────────────────────
 · untrusted, several kinds
-trust review · ~/src/webapp · not trusted yet
-──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Nothing here has loaded. 8 files in 8 kinds would load if you accept.
-no before: this is what would load
+Trust this checkout?                                                                                                  ~/src/webapp
 
-hooks · 1 file
-❯ new      .shhh/hooks.json
-             $ lint · PreToolUse [edit_file] → make lint
-             $ notify · Stop → curl -s https://hooks.example.com/done ␛[2K<U+000D>printf ok
-MCP servers · 1 file
-  new      .mcp.json
-             $ db · stdio npx -y db-mcp@1.2.0 · env: DB_HOST, DB_PASSWORD
-             ⇄ docs · http https://docs.example.com/mcp
-quality suites · 1 file
-  new      .shhh/quality.json
-             $ default · 2 checks · go
-toolchain · 1 file
-  new      .shhh/toolchain.toml
-             $ install go install golang.org/x/tools/cmd/stringer@v0.24.0
-               hosts: proxy.golang.org
-──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-4 more files below in 4 kinds
-[↑↓/jk] move · [enter] open · [a] accept all · [s] carry on without · [esc] back — nothing loads
+Nothing it declares has loaded yet.
+
+  ❯ ● hooks            1 file    runs 2 commands
+    ● MCP servers      1 file    starts 1 program, reaches 1 server
+    ● quality suites   1 file    runs 2 commands
+    ● toolchain        1 file    runs 1 command
+    ● settings         1 file    1 key
+    ● agent profiles   1 file    defines 1 agent
+    ● skills           1 file    text the model reads
+    ● wordings         1 file    text the model reads
+
+[enter] trust all · [→] look · [s] carry on without · [esc] back — not now
 
 ── ansi ────────────────────────────────────────────────────
 · untrusted, several kinds
-␛[97mtrust review · ~/src/webapp · not trusted yet␛[m
-␛[38;5;245m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m
-Nothing here has loaded. 8 files in 8 kinds would load if you accept.
-␛[38;5;245mno before: this is what would load␛[m
+␛[97mTrust this checkout?␛[m                                                                                                  ␛[38;5;245m~/src/webapp␛[m
 
-␛[94mhooks · 1 file␛[m
-␛[94m❯␛[m ␛[92mnew     ␛[m .shhh/hooks.json
-             ␛[38;5;214m$␛[m lint · PreToolUse [edit_file] → make lint
-             ␛[38;5;214m$␛[m notify · Stop → curl -s https://hooks.example.com/done ␛[2K<U+000D>printf ok
-␛[94mMCP servers · 1 file␛[m
-  ␛[92mnew     ␛[m .mcp.json
-             ␛[38;5;214m$␛[m db · stdio npx -y db-mcp@1.2.0 · env: DB_HOST, DB_PASSWORD
-             ␛[38;5;214m⇄␛[m docs · http https://docs.example.com/mcp
-␛[94mquality suites · 1 file␛[m
-  ␛[92mnew     ␛[m .shhh/quality.json
-             ␛[38;5;214m$␛[m default · 2 checks · go
-␛[94mtoolchain · 1 file␛[m
-  ␛[92mnew     ␛[m .shhh/toolchain.toml
-             ␛[38;5;214m$␛[m install go install golang.org/x/tools/cmd/stringer@v0.24.0
-               hosts: proxy.golang.org
-␛[38;5;245m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m
-␛[38;5;246m4 more files below in 4 kinds␛[m
-␛[38;5;103m[↑↓/jk]␛[m␛[38;5;245m move␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m open␛[m␛[38;5;245m · ␛[m␛[38;5;103m[a]␛[m␛[38;5;245m accept all␛[m␛[38;5;245m · ␛[m␛[38;5;103m[s]␛[m␛[38;5;245m carry on without␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back — nothing loads␛[m
+Nothing it declares has loaded yet.
+
+  ␛[94m❯␛[m ␛[94m●␛[m hooks            1 file    ␛[38;5;252mruns 2 commands␛[m
+    ␛[94m●␛[m MCP servers      1 file    ␛[38;5;252mstarts 1 program, reaches 1 server␛[m
+    ␛[94m●␛[m quality suites   1 file    ␛[38;5;252mruns 2 commands␛[m
+    ␛[94m●␛[m toolchain        1 file    ␛[38;5;252mruns 1 command␛[m
+    ␛[94m●␛[m settings         1 file    ␛[38;5;252m1 key␛[m
+    ␛[94m●␛[m agent profiles   1 file    ␛[38;5;252mdefines 1 agent␛[m
+    ␛[94m●␛[m skills           1 file    ␛[38;5;252mtext the model reads␛[m
+    ␛[94m●␛[m wordings         1 file    ␛[38;5;252mtext the model reads␛[m
+
+␛[38;5;103m[enter]␛[m␛[38;5;245m trust all␛[m␛[38;5;245m · ␛[m␛[38;5;103m[→]␛[m␛[38;5;245m look␛[m␛[38;5;245m · ␛[m␛[38;5;103m[s]␛[m␛[38;5;245m carry on without␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back — not now␛[m

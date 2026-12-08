@@ -77,9 +77,9 @@ func TestReading_SecretsAreNamedNeverShown(t *testing.T) {
 	s := New(Build(root, trust.ReadTrust(root, nil), nil))
 	var views []string
 	for i := range s.files {
-		s.focus, s.open = i, false
+		openAt(s, i, atKind)
 		views = append(views, s.View(200))
-		s.open = true
+		s.at = atFile
 		views = append(views, s.View(200))
 	}
 	all := strings.Join(views, "\n")
@@ -302,7 +302,12 @@ func TestReading_Bounds(t *testing.T) {
 
 	s := New(r)
 	s.SetSize(0, 20)
-	if v := s.View(110); !strings.Contains(v, "201 more files below in 1 kind") {
+	for gi, g := range r.Groups {
+		if g.More > 0 {
+			s.openKind(gi)
+		}
+	}
+	if v := s.View(110); !strings.Contains(v, "199 more files below") {
 		t.Errorf("the fold is not counted:\n%s", v)
 	}
 }
@@ -312,7 +317,8 @@ func TestReading_AnOpenedFileCountsWhatItDoesNotDraw(t *testing.T) {
 	body := strings.Repeat("abcdefg\n", maxShow/8) + strings.Repeat("z", 100)
 	root := seed(t, map[string]string{".shhh/prompts/big.md": body})
 	s := New(Build(root, trust.ReadTrust(root, nil), nil))
-	s.Update(press(keys.Screen.Take))
+	s.Update(press(keys.TrustReview.Inside))
+	s.Update(press(keys.TrustReview.Inside))
 	if v := s.View(110); !strings.Contains(v, "… 100 more bytes past what the review shows") {
 		t.Errorf("the cut is not counted:\n%s", v[len(v)-400:])
 	}
@@ -337,14 +343,19 @@ func TestReading_TheWalkStopsAtTheFingerprintsBound(t *testing.T) {
 	if untrusted.Files() != maxWalk {
 		t.Errorf("untrusted lists %d, want the bound %d", untrusted.Files(), maxWalk)
 	}
-	// The stop is said, on the kind and under the list, and carried for the
-	// host to refuse a plain accept.
+	// The stop is said on the summary's row, on the kind and under the list,
+	// and carried for the host to refuse a plain accept.
 	if !r.Capped || !untrusted.Capped || !untrusted.Groups[0].Capped {
 		t.Errorf("capped: held %v, untrusted %v %v", r.Capped, untrusted.Capped, untrusted.Groups[0].Capped)
 	}
+	const stop = " does not load: the walk stopped at 4096 files, what lies past them is not listed"
 	s := New(untrusted)
 	s.SetSize(0, 20)
-	if v := s.View(200); strings.Count(v, " does not load: the walk stopped at 4096 files, what lies past them is not listed") != 2 || !untrusted.Groups[0].NotLoaded {
+	if v := s.View(200); strings.Count(v, stop) != 1 || !untrusted.Groups[0].NotLoaded {
+		t.Errorf("the stop is not said on the summary's row:\n%s", v)
+	}
+	s.openKind(0)
+	if v := s.View(200); strings.Count(v, stop) != 2 {
 		t.Errorf("the stop is not said on the kind and under the list:\n%s", v)
 	}
 }
@@ -359,7 +370,7 @@ func TestReading_AChangeOnlyInMarksIsNeverInvisible(t *testing.T) {
 	trusted, before := accepted(t, root, files)
 	write(t, root, ".shhh/prompts/p.md", now)
 	s := New(Build(root, trust.ReadTrust(root, trusted), before))
-	s.open = true
+	openAt(s, 0, atFile)
 	v := s.View(110)
 	if !strings.Contains(v, "differs from its pair only in characters shown as marks") || strings.Contains(v, "the shown text is the same") {
 		t.Errorf("the change is invisible:\n%s", v)
@@ -397,7 +408,7 @@ func TestReading_NestedSecretsAreNotShown(t *testing.T) {
 	s := New(Build(root, trust.ReadTrust(root, nil), nil))
 	var all string
 	for i := range s.files {
-		s.focus, s.open = i, true
+		openAt(s, i, atFile)
 		all += s.View(200)
 	}
 	for _, secret := range []string{"tok-123", "pw-456"} {

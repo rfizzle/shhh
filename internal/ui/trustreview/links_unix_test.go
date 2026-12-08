@@ -44,13 +44,13 @@ func TestReading_ALinkSaysWhatNowHappens(t *testing.T) {
 				t.Fatalf("refused = %q, loads want %v", f.Refused, c.loads)
 			}
 			s := New(r)
-			v := s.View(220)
 			for i, sf := range s.files {
 				if sf.Rel == ".shhh/skills/z" {
-					s.focus = i
+					openAt(s, i, atKind)
 				}
 			}
-			s.open = true
+			v := s.View(220)
+			s.at = atFile
 			v += s.View(220)
 			if strings.Count(v, c.want) != 2 {
 				t.Errorf("wording:\n%s", v)

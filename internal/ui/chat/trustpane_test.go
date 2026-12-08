@@ -80,7 +80,7 @@ func TestTrustPane_BareTrustOpensTheReview(t *testing.T) {
 	if o == nil || o.Placement() != placePane || !o.borrows || !stateTrustReview.isSurface() {
 		t.Fatal("the review is not a held pane row of the register")
 	}
-	if !strings.Contains(m.screen(), "trust review") || !strings.Contains(m.screen(), ".mcp.json") {
+	if !strings.Contains(m.screen(), "Trust this checkout?") || !strings.Contains(m.screen(), "MCP servers") {
 		t.Errorf("the pane does not draw the review:\n%s", m.screen())
 	}
 	if !m.inspectorHidden() {
@@ -168,6 +168,17 @@ func TestTrustPane_AcceptTakesTwoKeys(t *testing.T) {
 	}
 }
 
+// Where nothing in the review warns, enter on the summary accepts in one
+// press, and the host is told once.
+func TestTrustPane_EnterAcceptsWhereNothingWarns(t *testing.T) {
+	var got []trustreview.Answer
+	m := settled(sendText(t, trustPaneModel(t, 100, &got), "/trust"))
+	m = pressKeys(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
+	if m.state == stateTrustReview || len(got) != 1 || got[0] != trustreview.Accept {
+		t.Fatalf("state %v, answers %v", m.state, got)
+	}
+}
+
 // Skip is carried out and said; esc closes the pane and remembers nothing.
 func TestTrustPane_SkipIsCarriedOutAndEscIsNot(t *testing.T) {
 	var got []trustreview.Answer
@@ -185,16 +196,19 @@ func TestTrustPane_SkipIsCarriedOutAndEscIsNot(t *testing.T) {
 	}
 }
 
-// The pane's states at every width in both palettes: the list, and the
-// accept key's question.
+// The pane's states at every width in both palettes: the summary, a kind
+// opened, and the accept key's question.
 func TestGolden_TrustPane(t *testing.T) {
 	captureGolden(t, "trust-review-pane", "the trust review as a pane over a session", goldenWidths, func(width int) []golden.Panel {
 		var got []trustreview.Answer
 		m := settled(sendText(t, trustPaneModel(t, width, &got), "/trust"))
-		list := m.screen()
-		m = pressKeys(t, m, paneKey(keys.Screen.Apply))
+		summary := m.screen()
+		m = pressKeys(t, m, tea.KeyPressMsg{Code: tea.KeyRight})
+		kind := m.screen()
+		m = pressKeys(t, m, tea.KeyPressMsg{Code: tea.KeyEscape}, paneKey(keys.Screen.Apply))
 		return []golden.Panel{
-			{Label: "/trust over an untrusted checkout, the list", View: list},
+			{Label: "/trust over an untrusted checkout, the summary", View: summary},
+			{Label: "the right arrow on a kind: its files", View: kind},
 			{Label: "the accept key pressed once: it asks", View: m.screen()},
 		}
 	})

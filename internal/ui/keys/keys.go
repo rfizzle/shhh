@@ -1584,11 +1584,15 @@ var Screen = ScreenKeys{
 // TrustReviewKeys are the trust review's own: the screen that shows what a
 // checkout would load before anything of it does
 // (docs/interface/surfaces.md#the-trust-review). It moves, opens and leaves
-// on the Screen block's keys and accepts on its Apply, so the one act it adds
-// is the answer that is neither: the session starts without what the
-// checkout declares, and the review does not ask again about the same files.
+// on the Screen block's keys and accepts on its Apply, so the acts it adds
+// are the way one level down, from a kind to its files, and the answer that
+// is neither accept nor esc: the session starts without what the checkout
+// declares, and the review does not ask again about the same files.
 type TrustReviewKeys struct {
-	Skip Binding
+	// Inside opens the kind under the pointer on the summary, and the file
+	// under it in a kind. It is never enter, which on the summary answers.
+	Inside Binding
+	Skip   Binding
 	// Restart is the one key the review offers once an accept in a session
 	// is recorded: it restarts the session in place. It is never y, the key
 	// that confirmed the accept, so a key held down through the confirm
@@ -1596,19 +1600,23 @@ type TrustReviewKeys struct {
 	Restart Binding
 }
 
-// All is the review's keys in the order it offers them. Moving, opening and
-// paging are the Screen block's and decide nothing; the accept is the
-// Screen block's apply and is never enter, so walking the rows cannot
-// accept, and it only asks: the question it puts in the foot is the inline
-// confirm, answered on that surface's keys, as the doctor's apply is.
+// All is the review's keys in the order it offers them. Moving, looking
+// inside and paging decide nothing. Enter on the summary accepts everything
+// in one press where nothing in the review carries a warning, and opens the
+// first warning where something does; inside a kind it opens the file. The
+// Screen block's apply accepts from any level and only asks: the question it
+// puts in the foot is the inline confirm, answered on that surface's keys, as
+// the doctor's apply is
+// (docs/interface/surfaces.md#the-trust-review).
 func (k TrustReviewKeys) All() []Binding {
 	return []Binding{
-		Screen.Move, Output.PageUp, Output.PageDown, Screen.Take,
+		Screen.Move, k.Inside, Output.PageUp, Output.PageDown, Screen.Take,
 		Screen.Apply, k.Skip, k.Restart, Screen.Quit,
 	}
 }
 
 var TrustReview = TrustReviewKeys{
+	Inside:  bind("→", "look inside", "right", "l"),
 	Skip:    bind("s", "carry on without", "s"),
 	Restart: bind("R", "restart now", "R"),
 }

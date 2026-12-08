@@ -1,0 +1,3 @@
+# Two sittings in a checkout nobody has trusted: the first answers the review
+# with esc, the second starts after it.
+$SHHH_BIN code; sleep 1; clear; $SHHH_BIN code

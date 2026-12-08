@@ -19,28 +19,45 @@ import (
 type Answer int
 
 const (
-	// Back is esc on the list: nothing is recorded and nothing loads, and
+	// Back is esc on the summary: nothing is recorded and nothing loads, and
 	// the review asks again next time.
 	Back Answer = iota
-	// Accept is the accept key: the files as shown load.
+	// Accept is the accept: the files as shown load.
 	Accept
 	// Skip is carry on without: nothing loads, and the review is not shown
 	// again for the same files.
 	Skip
 )
 
-// Screen is the review: the list of every file the reading holds, and one
-// file opened. It holds the whole keyboard and answers three ways; moving,
-// opening and paging decide nothing (docs/interface/surfaces.md#the-trust-review).
+// level is how far down the review is open: the summary of every kind, one
+// kind's files, or one file.
+type level int
+
+const (
+	atSummary level = iota
+	atKind
+	atFile
+)
+
+// Screen is the review: a summary with one row per kind, one kind's files
+// below it, and one file below that. It holds the whole keyboard and answers
+// three ways; moving, looking inside and paging decide nothing
+// (docs/interface/surfaces.md#the-trust-review).
 type Screen struct {
 	Reading Reading
 	files   []*File
-	focus   int
-	open    bool
-	// top is the first body row drawn: the list's window, or the open
-	// file's page.
+	// first is the index in files of each group's first file.
+	first []int
+	// kind is the group under the summary's pointer, and the one open below
+	// it; focus is the file under the kind list's pointer, an index in files.
+	kind, focus int
+	at          level
+	// top is the first body row drawn: the summary's first kind, the list's
+	// window, or the open file's page.
 	top    int
 	height int
+	// foot is how many rows the key row took when it was last drawn.
+	foot int
 	// armed says the accept key was pressed and the foot is asking to
 	// confirm it; any key but the confirm disarms.
 	armed bool
@@ -59,6 +76,7 @@ const settle = 300 * time.Millisecond
 func New(r Reading) *Screen {
 	s := &Screen{Reading: r, clock: time.Now}
 	for gi := range s.Reading.Groups {
+		s.first = append(s.first, len(s.files))
 		for fi := range s.Reading.Groups[gi].Files {
 			s.files = append(s.files, &s.Reading.Groups[gi].Files[fi])
 		}
@@ -70,10 +88,12 @@ func New(r Reading) *Screen {
 // the width it is rendered at, so only the height is kept.
 func (s *Screen) SetSize(_, height int) { s.height = height }
 
-// Update answers one key. Only a confirmed accept, skip and esc on the list
-// end the screen; esc on an open file goes back to the list. Accept and skip
-// are not taken until the screen has been drawn and has settled, and accept
-// takes two keys: the first asks, in the foot, and only the confirm answers.
+// Update answers one key. Only an accept, skip and esc on the summary end the
+// screen; esc below it goes back one level. Accept and skip are not taken
+// until the screen has been drawn and has settled. Enter on the summary
+// accepts in one press where nothing carries a warning, and opens the first
+// warning where something does; the accept key takes two from anywhere: the
+// first asks, in the foot, and only the confirm answers.
 func (s *Screen) Update(msg tea.KeyPressMsg) (done bool, result Answer) {
 	pressed := msg.String()
 	if s.armed {
@@ -93,14 +113,23 @@ func (s *Screen) Update(msg tea.KeyPressMsg) (done bool, result Answer) {
 			return true, Skip
 		}
 	case keys.Is(pressed, keys.Screen.Quit):
-		if s.open {
-			s.open, s.top = false, 0
-			return false, Back
+		if s.at == atSummary {
+			return true, Back
 		}
-		return true, Back
+		s.at, s.top = s.at-1, 0
 	case keys.Is(pressed, keys.Screen.Take):
-		if !s.open && len(s.files) > 0 {
-			s.open, s.top = true, 0
+		switch s.at {
+		case atSummary:
+			return s.enter(settled)
+		case atKind:
+			s.openFile()
+		}
+	case keys.Is(pressed, keys.TrustReview.Inside):
+		switch s.at {
+		case atSummary:
+			s.openKind(s.kind)
+		case atKind:
+			s.openFile()
 		}
 	case keys.Is(pressed, keys.Output.PageUp):
 		s.scroll(-s.page())
@@ -108,13 +137,77 @@ func (s *Screen) Update(msg tea.KeyPressMsg) (done bool, result Answer) {
 		s.scroll(s.page())
 	default:
 		step := keys.Step(pressed, keys.Screen.Move)
-		if s.open {
+		switch {
+		case step == 0:
+		case s.at == atSummary:
+			s.kind = min(max(s.kind+step, 0), max(len(s.Reading.Groups)-1, 0))
+		case s.at == atKind:
+			lo, hi := s.span(s.kind)
+			s.focus = min(max(s.focus+step, lo), max(hi-1, lo))
+		default:
 			s.scroll(step)
-		} else if step != 0 {
-			s.focus = min(max(s.focus+step, 0), max(len(s.files)-1, 0))
 		}
 	}
 	return false, Back
+}
+
+// enter is enter on the summary: the first warning opened where there is
+// one, and otherwise the accept, once the screen has settled.
+// See docs/interface/surfaces.md#the-trust-review.
+func (s *Screen) enter(settled bool) (bool, Answer) {
+	if g, f, ok := s.firstWarned(); ok {
+		s.openKind(g)
+		if f >= 0 {
+			s.focus, s.at = f, atFile
+		}
+		return false, Back
+	}
+	if settled && len(s.files) > 0 {
+		return true, Accept
+	}
+	return false, Back
+}
+
+// span is the indexes in files of group g's files, end exclusive.
+func (s *Screen) span(g int) (int, int) {
+	if g < 0 || g >= len(s.first) {
+		return 0, 0
+	}
+	return s.first[g], s.first[g] + len(s.Reading.Groups[g].Files)
+}
+
+// openKind opens group g's list with the pointer on its first file.
+func (s *Screen) openKind(g int) {
+	if g < 0 || g >= len(s.Reading.Groups) {
+		return
+	}
+	s.kind, s.at, s.top = g, atKind, 0
+	s.focus, _ = s.span(g)
+}
+
+// openFile opens the file under the kind list's pointer.
+func (s *Screen) openFile() {
+	if lo, hi := s.span(s.kind); s.focus >= lo && s.focus < hi {
+		s.at, s.top = atFile, 0
+	}
+}
+
+// firstWarned is the first thing the review warns about, in the kinds'
+// order: a file and its group, or a group alone (file -1) where what it
+// warns about is the kind itself.
+func (s *Screen) firstWarned() (group, file int, ok bool) {
+	for gi, g := range s.Reading.Groups {
+		lo, _ := s.span(gi)
+		for fi := range g.Files {
+			if g.Files[fi].warned() {
+				return gi, lo + fi, true
+			}
+		}
+		if g.NotLoaded || g.More > 0 {
+			return gi, -1, true
+		}
+	}
+	return 0, 0, false
 }
 
 func (s *Screen) scroll(by int) { s.top = max(s.top+by, 0) }
@@ -122,49 +215,29 @@ func (s *Screen) scroll(by int) { s.top = max(s.top+by, 0) }
 // page is how far a page key moves: the body's rows, less one kept in view.
 func (s *Screen) page() int { return max(s.budget()-1, 1) }
 
-// budget is the body's rows: the terminal less the header, the rule, the
-// fold line, the cap line where there is one, and two key rows. Zero is
-// unbounded.
+// budget is the body's rows below the summary: the terminal less the
+// header, the rule, the fold line, the cap line where there is one, and the
+// key rows. Zero is unbounded.
 func (s *Screen) budget() int {
 	if s.height <= 0 {
 		return 0
 	}
-	foot := 6
+	foot := 4 + max(s.foot, 1)
 	if s.Reading.Capped {
 		foot++
 	}
 	return max(s.height-foot, 3)
 }
 
-// View draws the list, or the open file.
+// View draws the summary, a kind's files, or the open file.
 func (s *Screen) View(width int) string {
 	if width <= 0 {
 		return ""
 	}
-	var head, fold string
-	var body []string
-	var offers []components.KeyOffer
-	if s.open && len(s.files) > 0 {
-		f := s.files[s.focus]
-		head = "trust review · " + string(f.Kind) + " · " + cleanField(f.Rel) + " · " + f.Mark.Word()
-		body, fold = s.pageOf(s.detail(f, width))
-		offers = []components.KeyOffer{
-			components.OfferAs(keys.Screen.Move, "scroll"), components.Offer(keys.Output.PageDown),
-			components.OfferAs(keys.Screen.Apply, "accept all"), components.Offer(keys.TrustReview.Skip),
-			components.OfferAs(keys.Screen.Quit, components.EscBack+" — to the list"),
-		}
-	} else {
-		head = "trust review · " + cleanField(s.Reading.Root) + " · " + s.state()
-		body, fold = s.list(width)
-		offers = []components.KeyOffer{
-			components.Offer(keys.Screen.Move), components.Offer(keys.Screen.Take),
-			components.OfferAs(keys.Screen.Apply, "accept all"), components.Offer(keys.TrustReview.Skip),
-			components.OfferAs(keys.Screen.Quit, components.EscBack+" — nothing loads"),
-		}
-	}
 	if s.drawnAt.IsZero() {
 		s.drawnAt = s.clock()
 	}
+	offers := s.offers()
 	if s.armed {
 		r := s.Reading
 		offers = []components.KeyOffer{
@@ -173,15 +246,62 @@ func (s *Screen) View(width int) string {
 			components.OfferAs(keys.Screen.Quit, components.EscBack+" — nothing accepted"),
 		}
 	}
-	out := []string{paint(components.Palette.Bright, components.Clip(head, width)), rule(width)}
-	out = append(out, body...)
-	out = append(out, rule(width), paint(components.Palette.Status, components.Clip(fold, width)))
-	if s.Reading.Capped {
-		// Its own line under the counts, so neither clips the other.
-		out = append(out, paint(components.Palette.Accent, components.Clip("⚠ "+cappedWords("the kind that stopped"), width)))
+	foot := components.HintRows(offers, width)
+	s.foot = len(foot)
+	var out []string
+	if s.at == atSummary {
+		out = s.summary(width)
+	} else {
+		var head, fold string
+		var body []string
+		if s.at == atFile {
+			f := s.files[s.focus]
+			head = "trust review · " + string(f.Kind) + " · " + cleanField(f.Rel) + " · " + f.Mark.Word()
+			body, fold = s.pageOf(s.detail(f, width))
+		} else {
+			head = "trust review · " + string(s.Reading.Groups[s.kind].Kind) + " · " + s.state()
+			body, fold = s.list(width)
+		}
+		out = []string{paint(components.Palette.Bright, components.Clip(head, width)), rule(width)}
+		out = append(out, body...)
+		out = append(out, rule(width), paint(components.Palette.Status, components.Clip(fold, width)))
+		if s.Reading.Capped {
+			// Its own line under the counts, so neither clips the other.
+			out = append(out, paint(components.Palette.Accent, components.Clip("⚠ "+cappedWords("the kind that stopped"), width)))
+		}
 	}
-	out = append(out, components.HintRows(offers, width)...)
+	out = append(out, foot...)
 	return strings.Join(out, "\n")
+}
+
+// offers is the key row for the level that is open. Each fits one row at 80
+// columns, in a session's pane as in a terminal: what a narrower row cannot
+// carry it packs onto a second.
+// See docs/interface/surfaces.md#the-trust-review.
+func (s *Screen) offers() []components.KeyOffer {
+	skip := components.Offer(keys.TrustReview.Skip)
+	accept := components.OfferAs(keys.Screen.Apply, "accept")
+	back := components.OfferAs(keys.Screen.Quit, components.EscBack)
+	switch s.at {
+	case atFile:
+		return []components.KeyOffer{
+			components.Offer(keys.Screen.Move), components.OfferAs(keys.Output.PageDown, "page"), accept, skip, back,
+		}
+	case atKind:
+		return []components.KeyOffer{components.Offer(keys.Screen.Move), components.Offer(keys.Screen.Take), accept, skip, back}
+	}
+	notNow := components.OfferAs(keys.Screen.Quit, components.EscBack+" — not now")
+	if len(s.Reading.Groups) == 0 {
+		return []components.KeyOffer{skip, notNow}
+	}
+	enter := components.OfferAs(keys.Screen.Take, "accept")
+	switch _, _, warned := s.firstWarned(); {
+	case warned:
+		enter = components.OfferAs(keys.Screen.Take, "see warning")
+	case s.Reading.Untrusted:
+		enter = components.OfferAs(keys.Screen.Take, "trust all")
+	}
+	return []components.KeyOffer{enter, components.OfferAs(keys.TrustReview.Inside, "look"), skip, notNow}
 }
 
 // state is the header's word for the checkout.
@@ -192,53 +312,44 @@ func (s *Screen) state() string {
 	return "changed since you trusted it"
 }
 
-// list is the list's body in the window around the pointer, and the fold
-// line under it: what is above and below the window, counted, always.
+// list is the open kind's files in the window around the pointer, and the
+// fold line under it: what is above and below the window, counted, always.
 func (s *Screen) list(width int) ([]string, string) {
 	r := s.Reading
-	lead := "Nothing here has loaded. " + plural(r.Files(), "file") + " in " + plural(len(r.Groups), "kind") + " would load if you accept."
-	if !r.Untrusted {
-		lead = "Nothing the checkout declares has loaded. " + plural(r.Files(), "file") + " in " + plural(len(r.Groups), "kind") +
-			" moved since you trusted it; accepting loads them with the rest."
-	}
+	g := r.Groups[s.kind]
 	before := "before: kept when you trusted it"
 	if !r.Before {
 		before = "no before: this is what would load"
 	}
-	pinned := append(wrapRows(lead, width), paint(components.Palette.Dim, components.Clip(before, width)), "")
-	// rows scroll under the pinned lead; info says what each row stands for.
+	pinned := []string{paint(components.Palette.Dim, components.Clip(before, width)), ""}
+	// rows scroll under the pinned line; info says what each row stands for.
 	var rows []string
 	var info []rowInfo
 	add := func(row string, i rowInfo) { rows, info = append(rows, row), append(info, i) }
-	n := 0
-	for _, g := range r.Groups {
-		heading := string(g.Kind) + " · " + plural(g.Count(), "file")
-		switch {
-		case g.Capped:
-			heading += " · ⚠ " + cappedWords("this kind")
-		case g.NotLoaded:
-			heading += " · ⚠ does not load"
-		}
-		add(paint(components.Palette.Info, components.Clip(heading, width)), rowInfo{file: -1})
-		for range g.Files {
-			for _, l := range s.fileRows(s.files[n], n == s.focus, width) {
-				add(l, rowInfo{file: n, kind: g.Kind})
-			}
-			n++
-		}
-		if g.More > 0 {
-			add(paint(components.Palette.Dim, components.Clip("  … "+plural(g.More, "more file")+" in "+string(g.Kind)+", counted and not listed", width)),
-				rowInfo{file: -1, kind: g.Kind, more: g.More})
+	heading := string(g.Kind) + " · " + plural(g.Count(), "file")
+	switch {
+	case g.Capped:
+		heading += " · ⚠ " + cappedWords("this kind")
+	case g.NotLoaded:
+		heading += " · ⚠ does not load"
+	}
+	add(paint(components.Palette.Info, components.Clip(heading, width)), rowInfo{file: -1})
+	lo, hi := s.span(s.kind)
+	for n := lo; n < hi; n++ {
+		for _, l := range s.fileRows(s.files[n], n == s.focus, width) {
+			add(l, rowInfo{file: n, kind: g.Kind})
 		}
 	}
-	if len(s.files) == 0 {
-		return pinned, "nothing to review"
+	if g.More > 0 {
+		add(paint(components.Palette.Dim, components.Clip("  … "+plural(g.More, "more file")+" in "+string(g.Kind)+", counted and not listed", width)),
+			rowInfo{file: -1, kind: g.Kind, more: g.More})
 	}
+	listed := hi - lo
 	budget := s.budget()
 	if budget == 0 || len(pinned)+len(rows) <= budget {
-		fold := "all " + plural(len(s.files), "file") + " shown"
-		if more := r.Files() - len(s.files); more > 0 {
-			fold = "all " + plural(len(s.files), "listed file") + " shown · " + strconv.Itoa(more) + " more counted and not listed"
+		fold := "all " + plural(listed, "file") + " shown"
+		if g.More > 0 {
+			fold = "all " + plural(listed, "listed file") + " shown · " + strconv.Itoa(g.More) + " more counted and not listed"
 		}
 		return append(pinned, rows...), fold
 	}
@@ -257,7 +368,7 @@ func (s *Screen) list(width int) ([]string, string) {
 	if first > 0 && info[first-1].file == -1 {
 		first--
 	}
-	top := min(s.top, first)
+	top := min(s.top, max(first, 0))
 	if end > top+room {
 		top = min(end-room, first)
 	}
@@ -275,31 +386,26 @@ type rowInfo struct {
 	more int
 }
 
-// foldWords counts the files and kinds above and below the window: a file
-// any row of which is out of the window is counted, and a kind's files not
-// listed are counted where their row is.
+// foldWords counts the files above and below the window: a file any row of
+// which is out of the window is counted, and a kind's files not listed are
+// counted where their row is.
 func foldWords(info []rowInfo, top, end int) string {
-	count := func(rows []rowInfo) (int, int) {
+	count := func(rows []rowInfo) int {
 		files := 0
-		seen, kinds := map[int]bool{}, map[trust.Kind]bool{}
+		seen := map[int]bool{}
 		for _, ri := range rows {
 			switch {
 			case ri.more > 0:
 				files += ri.more
-				kinds[ri.kind] = true
 			case ri.file >= 0 && !seen[ri.file]:
-				seen[ri.file], kinds[ri.kind] = true, true
+				seen[ri.file] = true
 				files++
 			}
 		}
-		return files, len(kinds)
+		return files
 	}
-	above, _ := count(info[:top])
-	below, kinds := count(info[end:])
+	above, below := count(info[:top]), count(info[end:])
 	words := plural(below, "more file") + " below"
-	if below > 0 {
-		words += " in " + plural(kinds, "kind")
-	}
 	if above > 0 {
 		words = strconv.Itoa(above) + " above · " + words
 	}
@@ -365,8 +471,11 @@ func (f File) landing() string {
 
 // cappedWords is what a kind whose walk stopped at the bound says; kind is
 // how the line refers to it.
-func cappedWords(kind string) string {
-	return kind + " does not load: the walk stopped at " + strconv.Itoa(maxWalk) +
+func cappedWords(kind string) string { return kind + " does not load: " + cappedReason() }
+
+// cappedReason is why a kind whose walk stopped at the bound does not load.
+func cappedReason() string {
+	return "the walk stopped at " + strconv.Itoa(maxWalk) +
 		" files, what lies past them is not listed, and a smaller directory lifts it"
 }
 

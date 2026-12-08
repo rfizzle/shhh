@@ -4,26 +4,35 @@
 #
 # A checkout nobody has trusted opens on the trust review
 # (docs/capabilities/approvals-and-safety.md#the-review-before-the-session).
-# The golden is trust-review, its untrusted and opened panels.
+# The goldens are trust-review, its warning, kind and opened panels.
 #
-# What the capture is for: the hooks file is listed first, as new, with the
-# command it runs under it; enter opens it and shows every entry; esc goes
-# back to the list rather than leaving; the accept and its yes load it, and
-# the session starts with no trust row.
+# What the capture is for: the summary has one row per kind, hooks first,
+# and a warning under the quality suites, whose check runs a file in the
+# checkout; the key row offers enter as opening the warning. The right arrow
+# opens the hooks' files, enter opens the file, and esc goes back one level
+# at a time to the summary. Enter there opens the warned suite rather than
+# accepting; the accept key and its yes load both, and the session starts
+# with no trust row.
 setup mkdir -p .shhh
 setup printf '{"hooks":{"fmt":{"event":"turn_close","command":"make fmt"}}}\n' > .shhh/hooks.json
 setup printf '{"suites":{"default":{"checks":[{"name":"test","exe":"./checks/unit.sh"}]}}}\n' > .shhh/quality.json
-snap 01-review "accept all" "not trusted yet" ".shhh/hooks.json" "make fmt"
+snap 01-review "[enter] see warning" "Trust this checkout?" "runs 1 command" "⚠ runs a file in this checkout whose content trust does not cover"
 # The review takes no key until it has been drawn and has settled.
 sleep 0.6
+keys Right
+snap 02-kind "trust review · hooks · not trusted yet" "make fmt"
 keys Enter
-snap 02-opened "to the list" "hooks · .shhh/hooks.json · new"
+snap 03-opened "trust review · hooks · .shhh/hooks.json · new" "[esc] back"
 keys Escape
-snap 03-list "nothing loads" ".shhh/quality.json"
+snap 04-kind-again "[enter] open" "trust review · hooks · not trusted yet"
+keys Escape
+snap 05-summary "[enter] see warning" "Trust this checkout?"
+keys Enter
+snap 06-warning "trust review · quality suites · .shhh/quality.json · new" "runs a file in this checkout whose content trust does not cover"
 keys a
-snap 04-confirm "accept 2 files in 2 kinds?"
+snap 07-confirm "accept 2 files in 2 kinds?"
 keys y
-snap 05-loaded "Some things worth doing first" "gate     default"
+snap 08-loaded "Some things worth doing first" "gate     default"
 keys C-c
 sleep 0.3
 keys C-c

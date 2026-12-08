@@ -11,54 +11,40 @@
 
 ── layout ──────────────────────────────────────────────────
 · accept pressed once
-trust review · ~/src/webapp · not trusted yet
-────────────────────────────────────────────────────────────
-Nothing here has loaded. 4098 files in 2 kinds would load if
-you accept.
-no before: this is what would load
+Trust this checkout?                            ~/src/webapp
 
-hooks · 1 file
-❯ new      .shhh/hooks.json
-             $ deploy · Stop → ./scripts/deploy.sh --api-ke…
-               ⚠ runs a file in this checkout whose content…
-skills · 4097 files · ⚠ this kind does not load: the walk s…
-  new      .shhh/skills → /opt/shared/skills/release · a li…
-             ⚠ this kind does not load until it is fixed: .…
-  new      .claude/skills/bulk/f00000.md
-  new      .claude/skills/bulk/f00001.md
-  new      .claude/skills/bulk/f00002.md
-  new      .claude/skills/bulk/f00003.md
-  new      .claude/skills/bulk/f00004.md
-  new      .claude/skills/bulk/f00005.md
-────────────────────────────────────────────────────────────
-4090 more files below in 1 kind
-⚠ the kind that stopped does not load: the walk stopped at …
+Nothing it declares has loaded yet.
+
+  ❯ ● hooks       1 file    runs 1 command
+      ⚠ runs a file in this checkout whose content trust do…
+    ● skills   4097 files   ⚠ does not load: the walk
+                            stopped at 4096 files, what lies
+                            past them is not listed, and a
+                            smaller directory lifts it;
+                            .shhh/skills is a link to
+                            /opt/shared/skills/release,
+                            outside what trust covers
+      ⚠ 3897 files counted and not listed, so the review ca…
+
 accept 4098 files in 2 kinds? · [y] yes
 [esc] back — nothing accepted
 
 ── ansi ────────────────────────────────────────────────────
 · accept pressed once
-␛[38;5;254mtrust review · ~/src/webapp · not trusted yet␛[m
-␛[38;5;244m────────────────────────────────────────────────────────────␛[m
-Nothing here has loaded. 4098 files in 2 kinds would load if
-you accept.
-␛[38;5;244mno before: this is what would load␛[m
+␛[38;5;254mTrust this checkout?␛[m                            ␛[38;5;244m~/src/webapp␛[m
 
-␛[38;5;254mhooks · 1 file␛[m
-␛[38;5;254m❯␛[m ␛[38;5;254mnew     ␛[m .shhh/hooks.json
-             ␛[38;5;254m$␛[m deploy · Stop → ./scripts/deploy.sh --api-ke…
-               ␛[38;5;254m⚠␛[m runs a file in this checkout whose content…
-␛[38;5;254mskills · 4097 files · ⚠ this kind does not load: the walk s…␛[m
-  ␛[38;5;254mnew     ␛[m .shhh/skills → /opt/shared/skills/release · a li…
-             ␛[38;5;254m⚠␛[m this kind does not load until it is fixed: .…
-  ␛[38;5;254mnew     ␛[m .claude/skills/bulk/f00000.md
-  ␛[38;5;254mnew     ␛[m .claude/skills/bulk/f00001.md
-  ␛[38;5;254mnew     ␛[m .claude/skills/bulk/f00002.md
-  ␛[38;5;254mnew     ␛[m .claude/skills/bulk/f00003.md
-  ␛[38;5;254mnew     ␛[m .claude/skills/bulk/f00004.md
-  ␛[38;5;254mnew     ␛[m .claude/skills/bulk/f00005.md
-␛[38;5;244m────────────────────────────────────────────────────────────␛[m
-␛[38;5;244m4090 more files below in 1 kind␛[m
-␛[38;5;254m⚠ the kind that stopped does not load: the walk stopped at …␛[m
+Nothing it declares has loaded yet.
+
+  ␛[38;5;254m❯␛[m ␛[38;5;254m●␛[m hooks       1 file    ␛[38;5;254mruns 1 command␛[m
+      ␛[38;5;254m⚠␛[m runs a file in this checkout whose content trust do…
+    ␛[38;5;244m●␛[m skills   4097 files   ␛[38;5;254m⚠ does not load: the walk␛[m
+                            ␛[38;5;254mstopped at 4096 files, what lies␛[m
+                            ␛[38;5;254mpast them is not listed, and a␛[m
+                            ␛[38;5;254msmaller directory lifts it;␛[m
+                            ␛[38;5;254m.shhh/skills is a link to␛[m
+                            ␛[38;5;254m/opt/shared/skills/release,␛[m
+                            ␛[38;5;254moutside what trust covers␛[m
+      ␛[38;5;254m⚠␛[m 3897 files counted and not listed, so the review ca…
+
 ␛[38;5;244maccept 4098 files in 2 kinds?␛[m␛[38;5;244m · ␛[m␛[38;5;254m[y]␛[m␛[38;5;244m yes␛[m
 ␛[38;5;254m[esc]␛[m␛[38;5;244m back — nothing accepted␛[m
