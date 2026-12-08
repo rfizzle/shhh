@@ -6,6 +6,11 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ## Unreleased
 
+## v0.25.0 - 2026-12-09
+
+Five chords that shipped bound no longer are: see the keyboard entry under
+Changed for what each became and the one line that puts one back.
+
 ### Added
 
 - Motion can be stilled: `appearance.still`, or `/ui still on` for the
