@@ -30,9 +30,10 @@ var paletteLeftOut = map[string]string{
 // gives no key and the palette lists as a command's row. The mouse is the one
 // that is a row of its own, since /ui mouse takes an argument.
 var unboundCommand = map[string]string{
-	keys.Words(keys.Draft.Agents):  "/agents",
-	keys.Words(keys.Draft.Backlog): "/todo",
-	keys.Words(keys.Draft.KeyList): "/help",
+	keys.Words(keys.Draft.Agents):    "/agents",
+	keys.Words(keys.Draft.Backlog):   "/todo",
+	keys.Words(keys.Draft.KeyList):   "/help",
+	keys.Words(keys.Draft.Reasoning): "/reasoning",
 }
 
 // Every key the draft answers is a palette act, a command's chord drawn on

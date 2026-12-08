@@ -14,7 +14,7 @@
   · attach           ctrl+v · attach the clipboard  [shipped]
   · complete         tab · complete a slash command  [shipped]
   · palette          ctrl+/ ctrl+_ · the command palette  [shipped]
-  · reasoning        ctrl+t · cycle the reasoning level  [shipped]
+  · reasoning        unbound · cycle the reasoning level  [shipped]
   · mode             shift+tab · cycle the permission mode  [shipped]
   · pause            ctrl+p · hold the turn between rounds  [shipped]
   · history_prev     up · recall the previous input  [shipped]

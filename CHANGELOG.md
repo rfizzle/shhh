@@ -33,15 +33,15 @@ Releases before v0.23.6 are in the GitHub release notes.
   its chord, and a query like `cost` or `files changed` finds rows by their
   description and a few synonyms. The foot and the start screen name
   `[ctrl+/] find`.
-- The shipped keyboard gives up four chords the palette covers. `f12` (the
+- The shipped keyboard gives up five chords the palette covers. `f12` (the
   agent manager) is `/agents`, `ctrl+f` (the backlog) is `/todo`, `ctrl+x`
-  (the mouse toggle) is `/ui mouse on|off` or the palette's `mouse` row, and
-  `ctrl+]` (the key list) is `/help`; each is a row in the palette too. The
-  foot no longer ends in `[ctrl+]] keys`, and the key list shows the four as
+  (the mouse toggle) is `/ui mouse on|off` or the palette's `mouse` row,
+  `ctrl+]` (the key list) is `/help`, and `ctrl+t` (the reasoning level) is
+  `/reasoning`; each is a row in the palette too. The
+  foot no longer ends in `[ctrl+]] keys`, and the key list shows the five as
   `unbound`. The acts keep their names, so a keymap file written before this
   still loads, and a line in `keybindings.toml` puts one back, for example
-  `agents = "f12"` under `[draft]`. Reasoning (`ctrl+t`) and attach
-  (`ctrl+v`) keep their keys.
+  `agents = "f12"` under `[draft]`. Attach (`ctrl+v`) keeps its key.
 - A compaction's summary is asked for the files that were changed and the
   files worth reading again, by path, and the model continuing from it is
   told that what it read before is out of view and to read a file again

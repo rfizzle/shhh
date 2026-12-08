@@ -383,7 +383,7 @@ var Draft = DraftKeys{
 	// conhost is the known one) still reaches the palette through `/` on an
 	// empty draft and tab, which is what the key list says beside it.
 	Palette:   bind("ctrl+/", "the command palette", "ctrl+/", "ctrl+_"),
-	Reasoning: bind("ctrl+t", "cycle the reasoning level", "ctrl+t"),
+	Reasoning: unbound("cycle the reasoning level"),
 	Mode:      bind("shift+tab", "cycle the permission mode", "shift+tab"),
 
 	// The chord the palette had. It is spent here because holding is the act

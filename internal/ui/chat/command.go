@@ -782,7 +782,7 @@ terminal   what this terminal answered when shhh asked what it can do: inline im
 					{dynamic: reasoningArgs},
 					{after: []string{"default"}, options: reasoningLevelArgs()},
 				},
-				help: `how much thinking the model does before it answers: off (the default), low, medium, high, xhigh or max — ctrl+t cycles them
+				help: `how much thinking the model does before it answers: off (the default), low, medium, high, xhigh or max` + chordIfBound(` — `, keys.Draft.Reasoning, ` cycles them`) + `
 [level]           set it for this session (also /think)
 default [level]   show or persist the level new sessions start on (provider.reasoning)`},
 			aliases: []string{"/think"}, answer: slashReasoning},

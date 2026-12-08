@@ -158,8 +158,7 @@
                    the sentence; a click on a chip opens it too
     /copy [code]   copy the last response (or just its code blocks)
     /reasoning     how much thinking the model does before it answers: off (the
-                   default), low, medium, high, xhigh or max — ctrl+t cycles
-                   them
+                   default), low, medium, high, xhigh or max
                    [level]           set it for this session (also /think)
                    default [level]   show or persist the level new sessions
                                      start on (provider.reasoning)
@@ -444,8 +443,7 @@
                    ␛[38;5;244mthe sentence; a click on a chip opens it too␛[m
     ␛[38;5;254m/copy [code]␛[m   ␛[38;5;244mcopy the last response (or just its code blocks)␛[m
     ␛[38;5;254m/reasoning␛[m     ␛[38;5;244mhow much thinking the model does before it answers: off (the␛[m
-                   ␛[38;5;244mdefault), low, medium, high, xhigh or max — ctrl+t cycles␛[m
-                   ␛[38;5;244mthem␛[m
+                   ␛[38;5;244mdefault), low, medium, high, xhigh or max␛[m
                    ␛[38;5;244m[level]           set it for this session (also /think)␛[m
                    ␛[38;5;244mdefault [level]   show or persist the level new sessions␛[m
                    ␛[38;5;244m                  start on (provider.reasoning)␛[m

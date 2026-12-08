@@ -95,10 +95,10 @@ register on every desk, with no table of moves for any of them. The agent
 family is on the free set everywhere: the function row, which every terminal
 delivers with nothing set (a laptop's top row sends it with the `fn` key
 held) — the walk along the rail's map on `shift+f7` and `shift+f8`, back
-first. The agent manager, the backlog, the mouse toggle and the key list
-ship with no chord (`f12`, `ctrl+f`, `ctrl+x` and `ctrl+]` are free again):
-the palette and a slash command reach each. The reasoning level is `ctrl+t` alone,
-and the staged paste is reached through its chip and `/paste show` rather
+first. The agent manager, the backlog, the mouse toggle, the key list and
+the reasoning level ship with no chord (`f12`, `ctrl+f`, `ctrl+x`, `ctrl+]`
+and `ctrl+t` are free again): the palette and a slash command reach each.
+The staged paste is reached through its chip and `/paste show` rather
 than through a chord of its own ([a staged
 attachment](surfaces.md#a-staged-attachment)). That one keyboard is what a
 keymap file is applied over and what `shhh keys` measures a moved key

@@ -22,7 +22,7 @@
 │   [ctrl+v]             attach the clipboard          │
 │   [tab]                complete a slash command      │
 │   [ctrl+/]             the command palette           │
-│   [ctrl+t]             cycle the reasoning level     │
+│   unbound              cycle the reasoning level     │
 │ ↓ 237 more                                           │
 │ [↑↓] move · [pgup/pgdn] page                         │
 │ [home/end] first or last · [esc] back                │
@@ -87,7 +87,7 @@
 ␛[38;5;245m│␛[m   ␛[38;5;252m[ctrl+v]␛[m             ␛[38;5;245mattach the clipboard␛[m          ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m   ␛[38;5;252m[tab]␛[m                ␛[38;5;245mcomplete a slash command␛[m      ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m   ␛[38;5;252m[ctrl+/]␛[m             ␛[38;5;245mthe command palette␛[m           ␛[38;5;245m│␛[m
-␛[38;5;245m│␛[m   ␛[38;5;252m[ctrl+t]␛[m             ␛[38;5;245mcycle the reasoning level␛[m     ␛[38;5;245m│␛[m
+␛[38;5;245m│␛[m   ␛[38;5;252munbound␛[m              ␛[38;5;245mcycle the reasoning level␛[m     ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m ␛[38;5;245m↓ 237 more␛[m                                           ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m ␛[38;5;103m[↑↓]␛[m␛[38;5;245m move␛[m␛[38;5;245m · ␛[m␛[38;5;103m[pgup/pgdn]␛[m␛[38;5;245m page␛[m                         ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m ␛[38;5;103m[home/end]␛[m␛[38;5;245m first or last␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m                ␛[38;5;245m│␛[m

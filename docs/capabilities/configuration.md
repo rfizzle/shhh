@@ -935,7 +935,7 @@ rules above are what refuse a move, not a list of keys held back from it.
 | `draft.attach` | `ctrl+v` | attach the clipboard | yes |
 | `draft.complete` | `tab` | complete a slash command | yes |
 | `draft.palette` | `ctrl+/`, `ctrl+_` | the command palette | yes |
-| `draft.reasoning` | `ctrl+t` | cycle the reasoning level | yes |
+| `draft.reasoning` | unbound | cycle the reasoning level | yes |
 | `draft.mode` | `shift+tab` | cycle the permission mode | yes |
 | `draft.pause` | `ctrl+p` | hold the turn between rounds | yes |
 | `draft.history_prev` | `up` | recall the previous input | yes |

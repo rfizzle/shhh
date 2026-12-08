@@ -183,7 +183,7 @@ func (m Model) settingsNow() Wiring {
 // takeSettings moves the session onto to wherever it differs from from — what
 // the screen moved, and nothing else — through the same paths the commands
 // take: the mode the way /permissions sets it, the model the way /model
-// switches it, the level the way ctrl+t moves it, so a value taken from the
+// switches it, the level the way /reasoning moves it, so a value taken from the
 // settings screen draws on the status line and turns the mode cycle exactly
 // as theirs does. Nothing here writes the file: the screen's own write is the
 // only one.

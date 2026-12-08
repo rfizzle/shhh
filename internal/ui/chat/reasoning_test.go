@@ -17,10 +17,29 @@ func ctrlT() tea.KeyPressMsg { return tea.KeyPressMsg{Code: 't', Mod: tea.ModCtr
 // and the hook that carries a change to the next request.
 func reasoningModel(t *testing.T) (Model, *effort.Level) {
 	t.Helper()
+	withReasoningChord(t)
 	m := activityModel(t)
 	applied := new(effort.Level)
 	m.effort, m.wiring.SwitchEffort = effort.Off, func(e effort.Level) { *applied = e }
 	return m, applied
+}
+
+// On the shipped keyboard the level has no chord: ctrl+t at the draft changes
+// nothing, and the command still sets it.
+func TestReasoning_ShipsWithNoChord(t *testing.T) {
+	_ = slashCommands()
+	m := activityModel(t)
+	applied := new(effort.Level)
+	m.effort, m.wiring.SwitchEffort = effort.Off, func(e effort.Level) { *applied = e }
+
+	updated, _ := m.Update(ctrlT())
+	m = updated.(Model)
+	if m.effort != effort.Off || *applied != effort.Off {
+		t.Fatalf("ctrl+t moved the level to %v (stream told %v) on the shipped keyboard", m.effort, *applied)
+	}
+	if handled, _ := m.handleSlashCommand("/reasoning high"); !handled || m.effort != effort.High {
+		t.Errorf("/reasoning should still set the level, got %v", m.effort)
+	}
 }
 
 func TestReasoning_ChordCyclesAndReachesTheNextRequest(t *testing.T) {
@@ -137,6 +156,7 @@ func TestReasoning_HeaderStatesTheLevelBesideTheModel(t *testing.T) {
 // A session with no hook applies nothing and says so, rather than moving the
 // rail to a level the requests will not use.
 func TestReasoning_WithoutAHookTheLevelDoesNotMove(t *testing.T) {
+	withReasoningChord(t)
 	m := activityModel(t)
 	updated, _ := m.Update(ctrlT())
 	m = updated.(Model)

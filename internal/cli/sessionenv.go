@@ -70,14 +70,14 @@ type sessionEnv struct {
 	// cannot list one: the picker and the spawn's model check share it.
 	endpointModels *endpointModels
 	// effort is the reasoning level the session resolved to, and
-	// switchReasoning is what ctrl+t and /reasoning change it with.
+	// switchReasoning is what /reasoning and the palette change it with.
 	// Like the model it is read by the stream closure from another
 	// goroutine, so it lives under the same mutex.
 	effort          llmeffort.Level
 	switchReasoning func(llmeffort.Level)
 	// reasoning reads the level that is live now, for the streams built once
 	// at session start and used for the rest of it — a sub-agent's. Without
-	// it a level set with ctrl+t would be true of the session and false of
+	// it a level set with /reasoning would be true of the session and false of
 	// every child it spawns.
 	reasoning func() llmeffort.Level
 	// replaceTools edits the toolset the next request carries: a profile

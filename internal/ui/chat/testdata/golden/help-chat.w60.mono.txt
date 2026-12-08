@@ -232,8 +232,7 @@
                    blocks)
     /reasoning     how much thinking the model does before
                    it answers: off (the default), low,
-                   medium, high, xhigh or max — ctrl+t
-                   cycles them
+                   medium, high, xhigh or max
                    [level]           set it for this session
                                      (also /think)
                    default [level]   show or persist the
@@ -656,8 +655,7 @@
                    ␛[38;5;244mblocks)␛[m
     ␛[38;5;254m/reasoning␛[m     ␛[38;5;244mhow much thinking the model does before␛[m
                    ␛[38;5;244mit answers: off (the default), low,␛[m
-                   ␛[38;5;244mmedium, high, xhigh or max — ctrl+t␛[m
-                   ␛[38;5;244mcycles them␛[m
+                   ␛[38;5;244mmedium, high, xhigh or max␛[m
                    ␛[38;5;244m[level]           set it for this session␛[m
                    ␛[38;5;244m                  (also /think)␛[m
                    ␛[38;5;244mdefault [level]   show or persist the␛[m

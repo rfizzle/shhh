@@ -560,6 +560,20 @@ func TestLoad_ReadsAFileNamingARetiredKey(t *testing.T) {
 	}
 }
 
+// The reasoning level ships with no key and takes ctrl+t back from a file.
+func TestLoad_ReasoningShipsUnboundAndTakesItsOldKeyBack(t *testing.T) {
+	restoreRegister(t)
+	if Bound(Draft.Reasoning) || Shown(Draft.Reasoning) != "" {
+		t.Fatalf("the reasoning level ships with %v shown %q, want no key", Draft.Reasoning.Keys(), Shown(Draft.Reasoning))
+	}
+	if err := Load(keymapFile(t, "[draft]\nreasoning = \"ctrl+t\"\n")); err != nil {
+		t.Fatalf("a file putting ctrl+t back was refused: %v", err)
+	}
+	if !Is("ctrl+t", Draft.Reasoning) || Shown(Draft.Reasoning) != "ctrl+t" {
+		t.Errorf("reasoning answers %v shown %q after the file, want ctrl+t", Draft.Reasoning.Keys(), Shown(Draft.Reasoning))
+	}
+}
+
 // The four acts the shipped keyboard gives no key are in the register by name,
 // so a file that binds one gives it the key everywhere it is read: the
 // handler matches it, the hint prints it, the listing shows it moved.

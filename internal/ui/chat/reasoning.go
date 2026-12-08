@@ -1,7 +1,7 @@
 package chat
 
-// Reasoning effort in the session: `ctrl+t` walks the four levels,
-// `/reasoning [level]` says or sets one, `/reasoning default [level]` writes
+// Reasoning effort in the session: the palette's reasoning row walks the
+// levels (the act ships with no key), `/reasoning [level]` says or sets one, `/reasoning default [level]` writes
 // it to the config file, and the cockpit states which one is live beside the
 // model.
 //
@@ -11,36 +11,29 @@ package chat
 // session without one still applies what it is told and says the change is
 // for this session only, rather than pretending it was saved.
 //
-// The key is a chord for the reason every live key here is: no sentence can
-// produce it, so it can be pressed with a half-typed draft in the box and the
-// draft is not touched. `r` alone would be a letter.
+// A keymap file that gives the act a key makes it a chord for the reason every
+// live key here is: no sentence can produce it, so it can be pressed with a
+// half-typed draft in the box and the draft is not touched. `r` alone would be
+// a letter.
 
 import (
 	"fmt"
 
 	"github.com/rfizzle/llm/capability"
 	"github.com/rfizzle/llm/effort"
-	"github.com/rfizzle/shhh/internal/ui/keys"
 )
 
-// keys.Draft.Reasoning cycles the level. T is for think — the same home
-// Claude Code gives the toggle — but the modifier had to change: on macOS,
-// Terminal and iTerm2 send Option+letter as the character the letter composes
-// (option+t is a dagger), so alt+t typed a † into the draft on the platform
-// most readers are on, and no amount of documenting it makes the key work.
-// Ctrl+T is reported identically by every terminal on every platform, and it
-// is the key's only spelling: an alt alias would be a key that works on some
-// desks and types a dagger on others. What it costs is the textarea's own
-// transpose-character-backward, which is the same trade ctrl+g and ctrl+p
-// already made; ctrl+r stayed with the shell's meaning, the history search.
+// keys.Draft.Reasoning cycles the level and ships with no key, so ctrl+t is
+// the textarea's own transpose-character-backward again. A file may give it
+// one; ctrl+t is the spelling every terminal on every platform reports alike,
+// where an alt chord types a composed character on a stock macOS terminal.
 
-// reasoningUsage is the one-line usage shown by /reasoning and /help. The
-// cycling key is read off the register, so the usage line cannot keep
-// naming a key the dispatch stopped answering.
-var reasoningUsage = "usage: /reasoning <off|low|medium|high|xhigh|max> · /reasoning default [level] (" +
-	keys.Bracket(keys.Draft.Reasoning) + " cycles)"
+// reasoningUsage is the one-line usage shown by /reasoning and /help. It names
+// no chord: the act ships unbound, and a line naming a key a keymap file may or
+// may not have given it would be a false offer.
+const reasoningUsage = "usage: /reasoning <off|low|medium|high|xhigh|max> · /reasoning default [level]"
 
-// cycleReasoning is ctrl+t: the next level, applied and stated. The statement
+// cycleReasoning is the reasoning act: the next level, applied and stated. The statement
 // is a notice rather than a transcript entry — it is a setting, not something
 // that happened in the conversation, and the cockpit is already showing it.
 func (m Model) cycleReasoning() (Model, string) {

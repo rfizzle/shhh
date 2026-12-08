@@ -21,7 +21,7 @@ func all() []Surface { return append(Surfaces(), Programs()...) }
 // and every rule that reads keystrokes reads it; what it lacks is the
 // keystrokes and the spelling, and nothing else.
 func shippedUnbound() []Binding {
-	return []Binding{Draft.Agents, Draft.Backlog, Draft.Mouse, Draft.KeyList}
+	return []Binding{Draft.Agents, Draft.Backlog, Draft.Mouse, Draft.KeyList, Draft.Reasoning}
 }
 
 func isShippedUnbound(b Binding) bool {

@@ -107,8 +107,7 @@
                    strip of chips as its last row: ←→ picks a chip, enter opens it, x drops it, esc goes back to the sentence; a
                    click on a chip opens it too
     /copy [code]   copy the last response (or just its code blocks)
-    /reasoning     how much thinking the model does before it answers: off (the default), low, medium, high, xhigh or max — ctrl+t
-                   cycles them
+    /reasoning     how much thinking the model does before it answers: off (the default), low, medium, high, xhigh or max
                    [level]           set it for this session (also /think)
                    default [level]   show or persist the level new sessions start on (provider.reasoning)
     /stats         the session's whole bill on one screen, as the rail's SPEND block reads it: the session total with the kinds of
@@ -287,8 +286,7 @@
                    ␛[38;5;245mstrip of chips as its last row: ←→ picks a chip, enter opens it, x drops it, esc goes back to the sentence; a␛[m
                    ␛[38;5;245mclick on a chip opens it too␛[m
     ␛[38;5;252m/copy [code]␛[m   ␛[38;5;245mcopy the last response (or just its code blocks)␛[m
-    ␛[38;5;252m/reasoning␛[m     ␛[38;5;245mhow much thinking the model does before it answers: off (the default), low, medium, high, xhigh or max — ctrl+t␛[m
-                   ␛[38;5;245mcycles them␛[m
+    ␛[38;5;252m/reasoning␛[m     ␛[38;5;245mhow much thinking the model does before it answers: off (the default), low, medium, high, xhigh or max␛[m
                    ␛[38;5;245m[level]           set it for this session (also /think)␛[m
                    ␛[38;5;245mdefault [level]   show or persist the level new sessions start on (provider.reasoning)␛[m
     ␛[38;5;252m/stats␛[m         ␛[38;5;245mthe session's whole bill on one screen, as the rail's SPEND block reads it: the session total with the kinds of␛[m
