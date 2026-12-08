@@ -626,7 +626,8 @@ revoke [commands|edits|hosts|agents]   take the grants back`},
 			run: always(func(m Model, parts []string) (tea.Model, tea.Cmd) { return m.logoutCommand(parts) })},
 		{name: "/help",
 			slash: &slashCommand{core: true, desc: "every key, by group, to filter; with words, the whole help as a row",
-				key: keys.Shown(keys.Draft.KeyList),
+				synonyms: []string{"keys", "shortcuts", "bindings"},
+				key:      keys.Shown(keys.Draft.KeyList),
 				help: `open the key list: every key this session answers, grouped as a keybindings.toml names them and spelled the way they are bound now — type to filter by key or words, ` +
 					keys.Bracket(keys.KeyList.Close) + ` or ` + keys.Bracket(keys.Draft.KeyList) + ` closes it, and the draft is as you left it. With words after it (/help keys), the sheet — the commands a first week needs, what happens mid-turn, the keys and the approval policy — is written to the transcript instead, and /help all writes it with every command`},
 			// Bare /help opens the key list (keypopup.go). With words after it,
@@ -836,8 +837,9 @@ default [level]   show or persist the level new sessions start on (provider.reas
 		// With words after it, /mcp is the listing's own verbs: the answer.
 		{name: "/mcp",
 			slash: &slashCommand{args: "[trust <name>|distrust <name>]",
-				desc: "where this session's tools came from, and why any did not come",
-				help: `every place this session's tools came from on one screen, opened on the MCP servers: the built-in toolset, each server, the language servers, the binaries found on PATH and the web tools, each up or not with the tools it registered — and for one that is not up, what that costs and what would move it, in the words shhh mcp gives. On a server the checkout declared, [a] trusts the checkout or withdraws that, after asking, as /trust does; it takes effect in the next session. trust <name> and distrust <name> say where that answer is given`,
+				desc:     "where this session's tools came from, and why any did not come",
+				synonyms: []string{"servers", "plugins"},
+				help:     `every place this session's tools came from on one screen, opened on the MCP servers: the built-in toolset, each server, the language servers, the binaries found on PATH and the web tools, each up or not with the tools it registered — and for one that is not up, what that costs and what would move it, in the words shhh mcp gives. On a server the checkout declared, [a] trusts the checkout or withdraws that, after asking, as /trust does; it takes effect in the next session. trust <name> and distrust <name> say where that answer is given`,
 				argSpecs: staticArgs(
 					argOption{"trust", "where a project server's trust is answered"},
 					argOption{"distrust", "where that answer is withdrawn"},
@@ -882,7 +884,8 @@ default [level]   show or persist the level new sessions start on (provider.reas
 		// this row (attach.go).
 		{name: "/stats",
 			slash: &slashCommand{desc: "the session's whole bill: by model, by child and by turn",
-				help: `the session's whole bill on one screen, as the rail's SPEND block reads it: the session total with the kinds of request that make it up, each model's share with its own kinds and what the children on it cost, each child's share by name, and each turn's cost as its close row states it. [enter] on a turn puts it in front on the turns tab. What the context window is occupied by is /context. While attached to an agent, /stats is that agent's own. It reads and changes nothing`},
+				synonyms: []string{"spend", "cost", "tokens", "price", "money"},
+				help:     `the session's whole bill on one screen, as the rail's SPEND block reads it: the session total with the kinds of request that make it up, each model's share with its own kinds and what the children on it cost, each child's share by name, and each turn's cost as its close row states it. [enter] on a turn puts it in front on the turns tab. What the context window is occupied by is /context. While attached to an agent, /stats is that agent's own. It reads and changes nothing`},
 			bare: true,
 			open: openReading(tabSpend)},
 		// Every reading the session has taken of its own run. It reads and
@@ -906,7 +909,8 @@ default [level]   show or persist the level new sessions start on (provider.reas
 		// somebody asks what has been failing and what fixed it (alerts.go).
 		{name: "/alerts",
 			slash: &slashCommand{desc: "every command this session broke, standing and superseded, each run a key away",
-				help: `every alert the session has had on one screen, standing first and then superseded, newest first: the command, its last outcome, its runs, the turn it first broke in and what answered it — a clean run or the quality gate passing, with the turn. [enter] shows each run: its turn, how it ended, how long it took and the evidence id its output was kept under where it was cut. It reads the rail's own alerts and changes nothing`},
+				synonyms: []string{"errors", "failures"},
+				help:     `every alert the session has had on one screen, standing first and then superseded, newest first: the command, its last outcome, its runs, the turn it first broke in and what answered it — a clean run or the quality gate passing, with the turn. [enter] shows each run: its turn, how it ended, how long it took and the evidence id its output was kept under where it was cut. It reads the rail's own alerts and changes nothing`},
 			bare: true,
 			open: openReading(tabAlerts)},
 		// The session's whole working list, each step beside what the
@@ -997,7 +1001,8 @@ default [level]   show or persist the level new sessions start on (provider.reas
 			open: func(m Model, parts []string) (tea.Model, tea.Cmd) { return m.notesCommand(parts[1:]) }},
 		{name: "/agents",
 			slash: &slashCommand{args: "[new [brief]]", desc: "agent manager; new drafts a profile from a sentence",
-				key: keys.Shown(keys.Draft.Agents),
+				synonyms: []string{"subagents", "children"},
+				key:      keys.Shown(keys.Draft.Agents),
 				// The manager opens on a session that can spawn agents or draft
 				// a profile for one. Drafting alone is enough: the list is where
 				// the offer to draft lives (attach.go).
@@ -1015,7 +1020,9 @@ new [brief]   draft an agent profile from a sentence with the model's help: answ
 		// and edit hands the item file to the editor.
 		{name: "/todo",
 			slash: &slashCommand{args: "[show|edit|new|add|groom|block|open|done|drop|run|sprint|status|stop]", desc: "the project's backlog (bare /todo opens the screen)",
-				enabled: func(m *Model) bool { return m.todosEnabled() },
+				key:      keys.Shown(keys.Draft.Backlog),
+				synonyms: []string{"tasks", "issues"},
+				enabled:  func(m *Model) bool { return m.todosEnabled() },
 				argSpecs: []argSpec{
 					{options: []argOption{
 						{"show", "print an item"},
@@ -1042,6 +1049,7 @@ new [brief]   draft an agent profile from a sentence with the model's help: answ
 		// answer the same question.
 		{name: "/diff",
 			slash: &slashCommand{args: "[path]", desc: "cumulative session diff, full screen — bare, or one file's",
+				synonyms: []string{"files changed", "changes", "edits"},
 				enabled:  func(m *Model) bool { return m.changes != nil && m.codingSurfaces() },
 				argSpecs: []argSpec{{dynamic: sessionFileArgs, fuzzy: true}},
 				help:     `show what this session changed, full screen, or one file's — read from the session's own changeset, so it works outside a git repository`},

@@ -1,0 +1,6 @@
+# One reply per request. The last line repeats once these run out.
+#
+# One turn writes a file, so the session has a change for CHANGES to open.
+Writing the note
++tool:write_file:{"path":"notes/plan.md","content":"# plan\n"}
+The note is written under notes.

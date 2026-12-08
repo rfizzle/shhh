@@ -2777,7 +2777,9 @@ func pinPaletteReach(m *Model) {
 	var kept []paletteEntry
 	commands := 0
 	for _, e := range m.palette.all {
-		if e.group == paletteCommands {
+		// The draft's acts are kept whole: they are the register's, and a
+		// command joining the table does not move them.
+		if e.group == paletteCommands && e.act == nil {
 			if commands == paletteFixtureCommands {
 				continue
 			}
@@ -2832,6 +2834,32 @@ func TestGolden_Palette(t *testing.T) {
 			{Label: "the rest opened · core first", View: strings.Join(rest.pickerLines(), "\n")},
 			{Label: "an advanced command found by name", View: strings.Join(search.pickerLines(), "\n")},
 			{Label: "mid-turn, an idle-only command among the runnable ones", View: strings.Join(working.pickerLines(), "\n")},
+		}
+	})
+}
+
+// TestGolden_PaletteReach captures what the palette reaches besides the
+// commands: the rail's screens as a group of their own, a query found only
+// by what its rows do, and an act of the draft greyed while it cannot run.
+func TestGolden_PaletteReach(t *testing.T) {
+	captureGolden(t, "palette-reach", "the palette's screens, related matches and acts", goldenWidths, func(width int) []golden.Panel {
+		at := func(rows int, working bool, query string) string {
+			m := frameModel(t, width, rows)
+			m.recentFiles = func() []project.RecentFile { return nil }
+			if working {
+				m.setTurnState(stateStreaming)
+			}
+			opened, _ := m.openPalette()
+			p := opened.(Model)
+			p.palette.query = query
+			pinPaletteReach(&p)
+			return strings.Join(p.pickerLines(), "\n")
+		}
+		return []golden.Panel{
+			{Label: "nothing typed, on a taller screen · the rail's screens whole above the core tier", View: at(90, false, "")},
+			{Label: "a synonym · the spend screen and its command, found by neither name", View: at(40, false, "cost")},
+			{Label: "a word of the description · related, under nothing that matched a name", View: at(40, false, "bill")},
+			{Label: "mid-turn, an act of the draft greyed with its reason's field", View: at(40, true, "suspend")},
 		}
 	})
 }

@@ -17,10 +17,13 @@ package chat
 //   - A block's heading, and its fold marker. Each names the block, and where
 //     the block has a surface holding the whole of what it bounds, that
 //     surface is what a command already opens: SUMMARY is /readings, THIS
-//     TURN is /turns, ALERTS is /alerts, CHANGES is /diff, AGENTS is
-//     /agents, STEPS is /steps, PLAN is bare /plan — the same screen, over
-//     the approved plan — TODO is /todo, CONTEXT is /context, SPEND is
-//     /stats, TOOLS is bare /mcp (railDoors).
+//     TURN is /turns, ALERTS is /alerts, CHANGES is bare /diff, AGENTS is
+//     /agents, STEPS and PLAN are both /steps — the one screen, which bare
+//     /plan also opens while a plan is running — TODO is /todo, CONTEXT is
+//     /context, SPEND is /stats, PROCESSES and CALLS are /ps, and TOOLS is
+//     the screen bare /mcp opens, on the first source that is not up
+//     (railDoors). Each door runs its register row's command, so the palette
+//     lists the same doors as a group of its own and opens each the same way.
 //   - The rail's foot line. A rail too short for its blocks drops the
 //     static and standing ones to one line counting them, and that line
 //     names the rail itself: it opens the rail in full, which is /rail.
@@ -83,6 +86,13 @@ func railDoors() map[string]railDoor {
 	return registerDoors
 }
 
+// railDoorCommand is the command the door on a block runs — its register
+// row's, a block sharing the door included — and "" for a block with none.
+func railDoorCommand(block string) string {
+	overlays()
+	return registerDoorCommands[block]
+}
+
 // railDoorSet is the names of the blocks with a door, which the rail is
 // handed so that exactly those headings and markers carry a target.
 func railDoorSet() map[string]bool {
@@ -120,12 +130,6 @@ func backlogShowing(m Model) any {
 		return nil
 	}
 	return m.screens.backlog()
-}
-
-// openTodoDoor is bare /todo, the backlog screen, through the command's own
-// path so a click says whatever the command would have said first.
-func (m Model) openTodoDoor() (tea.Model, tea.Cmd) {
-	return m.todoCommand([]string{"/todo"})
 }
 
 // closeAgentList takes the manager down the way its own esc does.

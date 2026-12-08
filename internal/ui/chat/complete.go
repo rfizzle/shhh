@@ -61,6 +61,12 @@ type slashCommand struct {
 	// completes, runs when typed and is found by the palette's search — and
 	// the core set's size is pinned by TestTheCoreTierIsADozenAtMost.
 	core bool
+	// synonyms are the words a person looking for the command would type
+	// where its name does not say the job — spend or cost for /stats. The
+	// palette searches them with the description, under every match on a
+	// name (docs/interface/surfaces.md#the-palette). Few, and only where the
+	// name and the description both miss the word.
+	synonyms []string
 }
 
 // idleOnlyMeta is the short field a menu puts at the end of a row it cannot

@@ -35,6 +35,34 @@ func TestEveryInputKeyHasHelp(t *testing.T) {
 	}
 }
 
+// A palette act names the binding at its own position, so a row that offers
+// acts offers one per binding — a blank name where one of a pair is not an
+// act — and every act it names can be found by that name.
+func TestInputOfferActsMatchTheirBindings(t *testing.T) {
+	names := map[string]bool{}
+	for _, o := range InputOffers() {
+		if len(o.Acts) == 0 {
+			continue
+		}
+		if len(o.Acts) != len(o.Binds) {
+			t.Errorf("%q names %d acts for %d bindings", Shown(o.Binds[0]), len(o.Acts), len(o.Binds))
+			continue
+		}
+		for i, a := range o.Acts {
+			if a.Name == "" {
+				continue
+			}
+			if names[a.Name] {
+				t.Errorf("two acts are named %q", a.Name)
+			}
+			names[a.Name] = true
+			if a.Gloss == "" && Words(o.Binds[i]) == "" {
+				t.Errorf("the act %q has no gloss and its binding no words", a.Name)
+			}
+		}
+	}
+}
+
 // The key list's order is each offer's weight, so two offers with one weight
 // would read in whichever order they happen to be declared — the order the
 // weight is there to stop the list depending on.

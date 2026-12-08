@@ -339,9 +339,13 @@ func TestProgram_AMenuGreysWhatTheTurnCannotOffer(t *testing.T) {
 	waitForText(t, tm, "idle only")
 	programPress(t, tm, "ctrl+/")
 	waitForText(t, tm, "matches")
+	// The rail's screens head the empty palette, so the command is asked for
+	// by name.
+	tm.Type("compact")
+	waitForText(t, tm, "› compact")
 
 	frame := finalFrame(t, tm)
-	frameHas(t, frame, "idle only", "matches")
+	frameHas(t, frame, "idle only", "matches", "/compact")
 }
 
 // Shift+Tab walks the permission modes, and each one is written on the frame

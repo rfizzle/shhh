@@ -1,0 +1,133 @@
+# program test: TestProgram_ThePaletteOpensTheRailsScreens
+#
+# The palette reaches every screen the rail's headings open, with the mouse
+# off and the rail never taking the keyboard
+# (docs/interface/surfaces.md#the-palette): the chord, a few letters of the
+# block's own name, and enter open what a click on that heading opens, and
+# the screen's own esc leaves it. A query that names nothing finds a screen
+# by what it does, under RELATED.
+#
+# What the captures are for: at 04 the empty palette, SCREENS above the core
+# tier and every group in its share of the panel; at 05 `cost`, which no name
+# holds, finding the spend screen and /stats under RELATED; then each door in
+# turn — the letters typed with the block under the pointer, and the screen
+# it opened: SUMMARY's answer that there is no reading yet, THIS TURN,
+# ALERTS, CHANGES, AGENTS, PROCESSES, CALLS, STEPS, PLAN, TODO, CONTEXT,
+# SPEND, TOOLS and RAIL.
+#
+# The mode is accept-edits so the one write is a row rather than a card.
+setup mkdir -p notes .shhh/todo
+setup printf -- '---\ntitle: Give the cache a lifetime\npriority: high\nsize: M\n---\n\nThe reader serves a stale entry.\n' > .shhh/todo/cache-ttl.md
+snap 01-start "Some things worth doing first" "[ctrl+/] find"
+keys BTab
+snap 02-accept-edits "⏵⏵ accept edits"
+keys "write the plan note" Enter
+snap 03-written "The note is written under notes" "[ctrl+/] find · [ctrl+]] keys"
+keys C-/
+snap 04-palette "more commands" "SCREENS" "❯ SUMMARY" "FILES"
+keys "cost"
+snap 05-cost "› cost" "RELATED" "SPEND" "/stats"
+keys Escape
+sleep 0.5
+keys Escape
+sleep 0.5
+keys C-/
+keys "summ"
+snap 06-summ "❯ SUMMARY"
+keys Enter
+snap 07-summary "the session has taken no readings yet"
+keys C-/
+keys "this"
+snap 08-this "❯ THIS TURN"
+keys Enter
+snap 09-turns "/turns · 1 turn" "❯ turns"
+keys Escape
+sleep 0.5
+keys C-/
+keys "aler"
+snap 10-aler "❯ ALERTS"
+keys Enter
+snap 11-alerts "nothing this session ran has come back broken" "❯ alerts"
+keys Escape
+sleep 0.5
+keys C-/
+keys "chan"
+snap 12-chan "❯ CHANGES"
+keys Enter
+snap 13-changes "REVIEW session diff" "notes/plan.md"
+keys Escape
+sleep 0.5
+keys C-/
+keys "agen"
+snap 14-agen "❯ AGENTS"
+keys Enter
+snap 15-agents "draft a new profile" "orchestrator"
+keys Escape
+sleep 0.5
+keys C-/
+keys "proc"
+snap 16-proc "❯ PROCESSES"
+keys Enter
+snap 17-processes "/ps · 0 processes running"
+keys Escape
+sleep 0.5
+keys C-/
+keys "call"
+snap 18-call "❯ CALLS"
+keys Enter
+snap 19-calls "/ps · 0 processes running"
+keys Escape
+sleep 0.5
+keys C-/
+keys "ste"
+snap 20-ste "❯ STEPS"
+keys Enter
+snap 21-steps "the session has declared no working steps"
+keys C-/
+keys "pla"
+snap 22-pla "❯ PLAN"
+keys Enter
+# PLAN shares STEPS's door, so it answers as /steps does; the palette has
+# closed and the foot is back under the draft.
+snap 23-plan "the session has declared no working steps" "[ctrl+/] find · [ctrl+]] keys"
+keys C-/
+keys "tod"
+snap 24-tod "❯ TODO"
+keys Enter
+snap 25-todo "Give the cache a lifetime" "backlog"
+keys Escape
+sleep 0.5
+keys C-/
+keys "cont"
+snap 26-cont "❯ CONTEXT"
+keys Enter
+snap 27-context "/context · this session" "❯ context"
+keys Escape
+sleep 0.5
+keys C-/
+keys "spen"
+snap 28-spen "❯ SPEND"
+keys Enter
+snap 29-spend "/stats · 1 model" "❯ spend"
+keys Escape
+sleep 0.5
+keys C-/
+keys "tool"
+snap 30-tool "❯ TOOLS"
+keys Enter
+snap 31-tools "built-in" "/mcp"
+keys Escape
+sleep 0.5
+keys C-/
+keys "rai"
+snap 32-rai "❯ RAIL"
+keys Enter
+snap 33-rail "/rail · the rail in full"
+keys Escape
+sleep 0.5
+keys C-c
+snap 34-quit-armed "again quits"
+keys C-c
+snap 35a-handoff-offer "Write a handoff first?"
+keys n
+snap 35-exit "that is everything the screen was holding"

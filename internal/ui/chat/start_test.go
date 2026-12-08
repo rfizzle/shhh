@@ -488,7 +488,7 @@ func TestStartScreen_TheKeyRowIsOneRow(t *testing.T) {
 			row = strings.TrimSpace(line)
 		}
 	}
-	want := "or just type what you want · [↑↓] choose · [enter] start"
+	want := "or just type what you want · [↑↓] choose · [enter] start · [ctrl+/] find"
 	if row != want {
 		t.Fatalf("key row = %q, want %q:\n%s", row, want, view)
 	}

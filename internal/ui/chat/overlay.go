@@ -33,6 +33,7 @@ package chat
 // table that grows logic is the switch it replaced with extra steps.
 
 import (
+	"cmp"
 	"strings"
 	"sync"
 
@@ -356,10 +357,26 @@ func (h heldScreens) config() *ConfigSession {
 }
 
 // surfaceDoor is a register row's rail door: the block whose heading opens
-// the mode, and how it opens, shows and closes.
+// the mode, and how it opens, shows and closes. A door with no open of its
+// own opens by running its row's command (doorRun), so the heading, the
+// command and the palette's row for the block are one entry of the command
+// table and cannot come to open different things
+// (docs/interface/surfaces.md#the-inspector-rail). A door declares an open
+// only where the click means something the command does not say: TOOLS
+// opens on the first source that is not up, and bare /mcp on the servers.
 type surfaceDoor struct {
 	block string
 	railDoor
+}
+
+// doorRun is the command a click on the row's door runs: doorCommand where
+// the door runs another form, else the row's own command.
+func (o *mode) doorRun() string { return cmp.Or(o.doorCommand, o.command) }
+
+// commandDoor opens a door by running its command, through the dispatch a
+// typed line takes.
+func commandDoor(name string) func(Model) (tea.Model, tea.Cmd) {
+	return func(m Model) (tea.Model, tea.Cmd) { return m.runCommand(name, name) }
 }
 
 func (o *mode) Placement() placement { return o.place }
@@ -764,7 +781,7 @@ func agentListMode() *mode {
 		keys:    (Model).updateAgentList,
 		keyList: (Model).agentListKeyList,
 		command: "/agents",
-		door:    &surfaceDoor{components.RailAgents, railDoor{Model.openAgentList, agentListShowing, Model.closeAgentList}},
+		door:    &surfaceDoor{components.RailAgents, railDoor{surface: agentListShowing, close: Model.closeAgentList}},
 	}
 }
 
@@ -804,9 +821,11 @@ var (
 	overlayOnce  sync.Once
 	overlayTable map[state]*mode
 	// The tables derived from the register's rows, built in the same Do as
-	// the rows themselves: a rail door by the block it opens from.
-	registerDoors     map[string]railDoor
-	registerDoorNames map[string]bool
+	// the rows themselves: a rail door by the block it opens from, and the
+	// command that door runs.
+	registerDoors        map[string]railDoor
+	registerDoorNames    map[string]bool
+	registerDoorCommands map[string]string
 )
 
 // overlays is the register, and the one lazy accessor every reader of it —
@@ -824,11 +843,17 @@ func overlays() map[state]*mode {
 		overlayTable = buildOverlays(chatScreens())
 		registerDoors = map[string]railDoor{}
 		registerDoorNames = map[string]bool{}
+		registerDoorCommands = map[string]string{}
 		for _, o := range doorRows(overlayTable) {
 			if d := o.door; d != nil {
+				door := d.railDoor
+				if door.open == nil {
+					door.open = commandDoor(o.doorRun())
+				}
 				for _, block := range append([]string{d.block}, o.doorAlso...) {
-					registerDoors[block] = d.railDoor
+					registerDoors[block] = door
 					registerDoorNames[block] = true
+					registerDoorCommands[block] = o.doorRun()
 				}
 			}
 		}

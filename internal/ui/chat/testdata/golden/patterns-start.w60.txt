@@ -29,7 +29,7 @@ Some things worth doing first:
     one approval, then it reports back
 
 or just type what you want
-[↑↓] choose · [enter] start
+[↑↓] choose · [enter] start · [ctrl+/] find
 
 ── ansi ────────────────────────────────────────────────────
 · a clean checkout with three proposals
@@ -51,4 +51,4 @@ or just type what you want
     ␛[38;5;245mone approval, then it reports back␛[m
 
 ␛[38;5;245mor just type what you want␛[m
-␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m
+␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m␛[38;5;245m · ␛[m␛[38;5;103m[ctrl+/]␛[m␛[38;5;245m find␛[m

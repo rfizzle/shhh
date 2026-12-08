@@ -11,10 +11,11 @@
 #
 # What the captures are for: at 02 the sheet's commands end on the row
 # `/help all`; at 03 the same sheet with every command, /rewind among them
-# and no row to open more; at 04 the palette on the core tier with the row
-# that opens the rest under it; at 05 the rest opened and that row gone; at
-# 06 a query for an advanced command found by its name; at 07 enter has run
-# it and the alerts screen is open.
+# and no row to open more; at 04 the palette, the rail's screens above the
+# core tier and the row that opens the rest under it, each group in its share
+# of the panel; at 05 the rest opened and that row gone; at 06 a query for an
+# advanced command found by its name, and its screen by the rail's; at 07
+# enter has run it and the alerts screen is open.
 snap 01-start "Some things worth doing first"
 keys "/help keys" Enter
 snap 02-sheet "approval policy"
@@ -27,12 +28,12 @@ snap 03-sheet "approval policy"
 keys PgUp PgUp PgUp PgUp PgUp PgUp
 snap 03b-all "/rewind [n]" "/compact"
 keys C-/
-snap 04-palette-core "more commands" "/edit"
-keys Down Down Down Down Down Down Down Down Down Down
+snap 04-palette-core "more commands" "SCREENS" "/help"
+keys Down Down Down Down Down Down Down Down
 snap 04b-on-the-row "❯ more commands"
 keys Enter
-snap 05-palette-opened "↓ 44 more" "/exit"
+snap 05-palette-opened "↓ 74 more" "/model"
 keys "alerts"
-snap 06-search "1 of" "/alerts"
+snap 06-search "2 of" "/alerts" "ALERTS"
 keys Enter
 snap 07-ran "alerts"

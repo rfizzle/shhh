@@ -30,7 +30,7 @@ Some things worth doing first:
     one approval, then it reports back
 
 or just type what you want
-[↑↓] choose · [enter] start
+[↑↓] choose · [enter] start · [ctrl+/] find
 
 · a profile of the reader's own, by name
 ▄▀▀▀ █    █    █
@@ -52,7 +52,7 @@ Some things worth doing first:
     one approval, then it reports back
 
 or just type what you want
-[↑↓] choose · [enter] start
+[↑↓] choose · [enter] start · [ctrl+/] find
 
 · one of the profiles shhh ships
 ▄▀▀▀ █    █    █
@@ -74,7 +74,7 @@ Some things worth doing first:
     one approval, then it reports back
 
 or just type what you want
-[↑↓] choose · [enter] start
+[↑↓] choose · [enter] start · [ctrl+/] find
 
 ── ansi ────────────────────────────────────────────────────
 · the checkout carries its own profile
@@ -97,7 +97,7 @@ or just type what you want
     ␛[38;5;245mone approval, then it reports back␛[m
 
 ␛[38;5;245mor just type what you want␛[m
-␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m
+␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m␛[38;5;245m · ␛[m␛[38;5;103m[ctrl+/]␛[m␛[38;5;245m find␛[m
 
 · a profile of the reader's own, by name
 ␛[1;97m▄▀▀▀ █    █    █␛[m
@@ -119,7 +119,7 @@ or just type what you want
     ␛[38;5;245mone approval, then it reports back␛[m
 
 ␛[38;5;245mor just type what you want␛[m
-␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m
+␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m␛[38;5;245m · ␛[m␛[38;5;103m[ctrl+/]␛[m␛[38;5;245m find␛[m
 
 · one of the profiles shhh ships
 ␛[1;97m▄▀▀▀ █    █    █␛[m
@@ -141,4 +141,4 @@ or just type what you want
     ␛[38;5;245mone approval, then it reports back␛[m
 
 ␛[38;5;245mor just type what you want␛[m
-␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m
+␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m␛[38;5;245m · ␛[m␛[38;5;103m[ctrl+/]␛[m␛[38;5;245m find␛[m

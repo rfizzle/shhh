@@ -83,7 +83,7 @@ func chatScreens() []screenSpec {
 				// The CHANGES door is /diff's bare form: the session's whole
 				// changeset, read in review mode.
 				doorCommand: "/diff",
-				door:        &surfaceDoor{components.RailChanges, railDoor{Model.openSessionDiff, reviewShowing, Model.closeReview}},
+				door:        &surfaceDoor{components.RailChanges, railDoor{surface: reviewShowing, close: Model.closeReview}},
 			}},
 		// The reading: the screens that only read the session, as the tabs
 		// of one takeover, each command a deep link to its tab
@@ -103,7 +103,7 @@ func chatScreens() []screenSpec {
 			row: mode{
 				hint: (Model).renderRailHint,
 				keys: (Model).updateRail,
-				door: &surfaceDoor{components.RailWhole, railDoor{Model.openRail, railShowing, Model.closeRailScreen}},
+				door: &surfaceDoor{components.RailWhole, railDoor{surface: railShowing, close: Model.closeRailScreen}},
 			}},
 		// What the session left running: its processes and the calls in
 		// flight, each stopped from here without stopping the turn
@@ -114,7 +114,7 @@ func chatScreens() []screenSpec {
 			row: mode{
 				hint:     (Model).renderManagerHint,
 				keys:     (Model).updateManager,
-				door:     &surfaceDoor{components.RailProcesses, railDoor{Model.openManager, managerShowing, Model.closeManager}},
+				door:     &surfaceDoor{components.RailProcesses, railDoor{surface: managerShowing, close: Model.closeManager}},
 				doorAlso: []string{components.RailCalls},
 			}},
 		// What repeats, each as a proposal. The screen writes nothing; enter
@@ -131,6 +131,10 @@ func chatScreens() []screenSpec {
 			row: mode{
 				hint: (Model).renderToolsHint,
 				keys: (Model).updateTools,
+				// The one door with an open of its own: the heading opens on
+				// the first source that is not up, which is what a click on
+				// a block saying something is down is asking about, where
+				// bare /mcp opens on the servers.
 				door: &surfaceDoor{components.RailTools, railDoor{Model.openTools, toolsShowing, Model.closeToolsScreen}},
 			}},
 		{state: stateNotes, command: "/notes", surface: keys.OnNotes, place: placePane, held: true,
@@ -145,7 +149,7 @@ func chatScreens() []screenSpec {
 			row: mode{
 				hint: (Model).renderTodoScreenHint,
 				keys: (Model).updateTodoScreen,
-				door: &surfaceDoor{components.RailTodo, railDoor{Model.openTodoDoor, backlogShowing, Model.closeTodoScreen}},
+				door: &surfaceDoor{components.RailTodo, railDoor{surface: backlogShowing, close: Model.closeTodoScreen}},
 			}},
 		// The one pane screen that can write a file. It writes on `[ctrl+s]`
 		// alone and asks before it walks away from anything staged, which is

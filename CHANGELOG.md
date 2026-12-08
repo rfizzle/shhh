@@ -12,6 +12,13 @@ Releases before v0.23.6 are in the GitHub release notes.
   that kind does; `→` or `l` on a kind shows its files. Where nothing warns,
   enter accepts it all in one press; where something does, enter opens the
   warning first. Esc still asks again next session.
+- The palette (ctrl+/) reaches everything by name or by what it does: the
+  rail's screens head it as `SCREENS`, every act of the draft's own keys
+  without a command (reading mode, hold, history search, the queue, the
+  editor, the agent walk, suspend, redraw and the rest) is a row drawn with
+  its chord, and a query like `cost` or `files changed` finds rows by their
+  description and a few synonyms. The foot and the start screen name
+  `[ctrl+/] find`; at sixty columns it takes the mode's place.
 
 ## v0.24.1 - 2026-12-04
 

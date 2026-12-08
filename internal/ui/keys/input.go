@@ -47,6 +47,24 @@ type Offer struct {
 	Key string
 	// Help is the paragraph.
 	Help string
+	// Acts are the palette's rows for the row's bindings, one per binding in
+	// the order Binds declares them. The palette runs the chord itself and
+	// draws it at the row's end, for a reader looking for the act rather than
+	// for its key (docs/interface/surfaces.md#the-palette). Empty — on the
+	// whole row or on one binding of it — is a key the palette does not list:
+	// typing, sending, moving, scrolling and paging are done where the
+	// keyboard already is, and a key a command carries is listed on that
+	// command's row.
+	Acts []PaletteAct
+}
+
+// PaletteAct is one binding as a row of the palette: the name it is found by and
+// the gloss beside it. The gloss is the binding's own words unless they lean
+// on the row before them — "the previous one", "close it" — since a palette
+// row is read alone.
+type PaletteAct struct {
+	Name  string
+	Gloss string
 }
 
 // RailDoors stands where the rail click's paragraph lists which block's
@@ -69,18 +87,21 @@ ctrl+j does the same, for terminals that cannot report shift+enter. A draft endi
 		{
 			Weight: 20,
 			Binds:  []Binding{Draft.Queue},
+			Acts:   []PaletteAct{{Name: "queue the draft", Gloss: "queue the draft for after the turn, or take the newest queued message back"}},
 			Help: `while a turn is live, queue the draft as a follow-up sent when the turn completes. Steering (enter) joins the running turn; a follow-up waits for it to end. After a cancel the queue is held rather than sent — the notice rail says so
 on an empty draft the same key pulls the newest queued message — a follow-up first, else a steering line — back (it was the line editor's next-line; ↓ still is)`,
 		},
 		{
 			Weight: 30,
 			Binds:  []Binding{Draft.Queued},
+			Acts:   []PaletteAct{{Name: "the queue", Gloss: "see what is queued, to pull one back or cancel it"}},
 			Help: `move the keyboard into what is queued, drawn as rows above the input in the order it will go out: ↑↓ picks a message, enter pulls it back into the draft with what was staged with it — out of the queue, so sending it queues it again at the end — x cancels it, esc goes back to the draft as it was
 a message the turn delivered before the key reached it is already sent, and the row says so; /rewind is what takes a sent message back out`,
 		},
 		{
 			Weight: 250,
 			Binds:  []Binding{Draft.Editor},
+			Acts:   []PaletteAct{{Name: "edit the draft in $EDITOR"}},
 			Help:   `open the draft in your editor: $EDITOR (then $VISUAL, then vi) opens a file holding what you have typed, at the line and column the cursor was on, and whatever is in the file when the editor exits becomes the draft. An empty file leaves the draft alone. Not while a turn is running or a decision is waiting — the editor takes the terminal with it`,
 		},
 		{
@@ -96,7 +117,7 @@ a message the turn delivered before the key reached it is already sent, and the 
 		{
 			Weight: 120,
 			Binds:  []Binding{Draft.Palette},
-			Help:   `command palette: one prompt over commands, saved chats and the files this session touched — type to filter, enter runs, tab writes it into the input, esc dismisses. A terminal that cannot send this chord — it is a single byte and Windows conhost sends nothing for it — reaches the same list through the other door: / on an empty draft, then tab`,
+			Help:   `command palette: one prompt over the rail's screens, commands, what each of these keys does, saved chats and the files this session touched — type to filter by a name or by what it does, enter runs, tab writes it into the input, esc dismisses. A terminal that cannot send this chord — it is a single byte and Windows conhost sends nothing for it — reaches the same list through the other door: / on an empty draft, then tab`,
 		},
 		{
 			Weight: 150,
@@ -112,6 +133,7 @@ while the agent is working, enter queues a steering message that joins the conve
 		{
 			Weight: 130,
 			Binds:  []Binding{Draft.Pause},
+			Acts:   []PaletteAct{{Name: "hold the turn", Gloss: "hold the turn between rounds, or let a held one go on"}},
 			Help:   `hold the turn between rounds, and press it again to let the turn go on. The hold waits for the round in flight to finish, because a stream nobody is reading backs up until the provider gives up on it — so the rail says "holding after this round" and then "held". Nothing is re-asked and nothing is lost: what you type while it is held rides out with the round it resumes into, ctrl+z is accepted, and quitting and coming back with --continue opens the conversation held. It reaches every agent this session started, each at its own boundary, and one press lets them all go`,
 		},
 		{
@@ -123,11 +145,13 @@ while the agent is working, enter queues a steering message that joins the conve
 		{
 			Weight: 140,
 			Binds:  []Binding{Draft.HistorySearch},
+			Acts:   []PaletteAct{{Name: "search the input history", Gloss: "find a line you typed before and put it back in the draft"}},
 			Help:   `search the input history: an incremental reverse search over what you typed before. Typing filters, ctrl+r again steps to an older match, enter keeps the match in the draft, esc puts the draft back exactly as it was`,
 		},
 		{
 			Weight: 40,
 			Binds:  []Binding{Draft.TakeSuggestion},
+			Acts:   []PaletteAct{{Name: "take the suggestion", Gloss: "put the offered next step in the empty draft"}},
 			Help: `on an empty draft with a next step drawn dim in it, put that step in the draft with the cursor at its end, to edit or send like anything you typed
 the step is offered after a turn closes and never sent on its own; any other key drops it for that turn. /ui suggest turns the offer off for the session`,
 		},
@@ -140,8 +164,12 @@ the step is offered after a turn closes and never sent on its own; any other key
 		{
 			Weight: 190,
 			Binds:  []Binding{Draft.Open, Draft.Close},
-			Sep:    "\n",
-			Help:   `open or run the pointed row, and close it: what enter and - do under reading mode's cursor, by the same handler. A row's own letters (a failure's r, a pause's +) are live only once the handover or reading mode has given the row the keyboard, because at the prompt a letter is text. Enter on an empty draft is the same open`,
+			Acts: []PaletteAct{
+				{Name: "open the pointed row", Gloss: "open or run the row the pointer is on"},
+				{Name: "close the pointed row", Gloss: "close the row the pointer is on"},
+			},
+			Sep:  "\n",
+			Help: `open or run the pointed row, and close it: what enter and - do under reading mode's cursor, by the same handler. A row's own letters (a failure's r, a pause's +) are live only once the handover or reading mode has given the row the keyboard, because at the prompt a letter is text. Enter on an empty draft is the same open`,
 		},
 		{
 			Weight: 330,
@@ -152,6 +180,7 @@ the step is offered after a turn closes and never sent on its own; any other key
 		{
 			Weight: 200,
 			Binds:  []Binding{Draft.Reading},
+			Acts:   []PaletteAct{{Name: "reading mode", Gloss: "select, open, copy and search the transcript's rows"}},
 			Help: `reading mode: select transcript rows (↑↓/jk, ctrl+u/ctrl+d half a page), expand/collapse (enter), c copies the fenced block under the cursor, or the row where there is none — a command as $ cmd over its output, an edit as its unified diff, a message as markdown source, a card call by call — / searches the transcript and n/N walk what it found, pgup/pgdn page, ? lists every key the mode has, esc or typing returns to the prompt
 
 enter on a step's card opens it onto its calls and enter again closes it, as - does; on an open card ←→ walk the strip of its calls and enter opens that tool, esc there coming back to the strip, and a click on a call's row opens it the same way. enter on an edit row cycles collapsed → expanded → full-screen diff, and on a command or read row the same three depths over its output, the whole of it scrollable at the last one. It opens over a running turn, which keeps streaming underneath; a transcript with nothing selectable opens as a plain pager. /step opens the in-flight step's detail from the prompt`,
@@ -170,12 +199,17 @@ bare /todo opens the same screen; it opens over a running turn, and the keys tha
 		{
 			Weight: 230,
 			Binds:  []Binding{Draft.NextAgent, Draft.PrevAgent},
-			Sep:    "\n",
-			Help:   `move the keyboard one session along the inspector rail's AGENTS map — the orchestrator and every agent it started, in the order they were started, wrapping at both ends. The rail stays up while you are in an agent's session and marks the row you are in; everything you do *to* an agent is still in the manager`,
+			Acts: []PaletteAct{
+				{Name: "next agent", Gloss: "move the keyboard to the next session in the rail's map"},
+				{Name: "previous agent", Gloss: "move the keyboard to the previous session in the rail's map"},
+			},
+			Sep:  "\n",
+			Help: `move the keyboard one session along the inspector rail's AGENTS map — the orchestrator and every agent it started, in the order they were started, wrapping at both ends. The rail stays up while you are in an agent's session and marks the row you are in; everything you do *to* an agent is still in the manager`,
 		},
 		{
 			Weight: 340,
 			Binds:  []Binding{Draft.Mouse},
+			Acts:   []PaletteAct{{Name: "mouse", Gloss: "turn mouse reporting on or off"}},
 			Key:    "wheel",
 			Help:   `scroll the transcript (or the full-screen diff / review), leaving the draft and the keyboard where they are (needs ctrl+x — off by default, so the terminal keeps its own click-drag selection)`,
 		},
@@ -187,16 +221,19 @@ bare /todo opens the same screen; it opens over a running turn, and the keys tha
 		{
 			Weight: 260,
 			Binds:  []Binding{Draft.Suspend},
+			Acts:   []PaletteAct{{Name: "suspend", Gloss: "suspend shhh and go back to the shell; fg brings it back"}},
 			Help:   `suspend shhh and go back to the shell; fg brings it back with the screen as you left it. Refused while a turn is running or a decision is waiting — a stopped shhh is not reading the stream it asked for`,
 		},
 		{
 			Weight: 270,
 			Binds:  []Binding{Draft.Redraw},
+			Acts:   []PaletteAct{{Name: "redraw"}},
 			Help:   `redraw the screen from what the session already holds, for a display something else wrote over. The draft, the history and any selection are untouched`,
 		},
 		{
 			Weight: 280,
 			Binds:  []Binding{Draft.Answer},
+			Acts:   []PaletteAct{{Name: "answer", Gloss: "hand the keyboard to the decision waiting, or to the selected row"}},
 			Sep:    "\n",
 			Help:   `hand the keyboard to a decision waiting on screen. An approval that lands while you are typing does not take your keys with it: its y, n and a are not live until one of these chords gives them the keyboard, and until then every letter goes into the draft. Esc leaves the decision waiting; n is how you say no. The two are the same act, and a waiting card names both: ctrl+y is for terminals and desktops that never deliver ctrl+space — macOS binds it to the input-source switcher and takes it first. With nothing waiting it hands the keyboard to the row you have selected: on a recovery or round-limit row that row's own letters are live from then on — r tries again, c continues, e takes a new key, p switches provider, + grants more rounds, ! lets it run — and esc gives the keyboard back; with no row selected it reaches the failure the last turn ended on, which says so. On a selected changed-files row it opens that turn's commit card, and a changed-files row opens the turn's review when it is clicked or selected and opened with enter. What a row once offered to do to the work is a command now: /undo takes a turn back, /gate run runs its checks again, /todo open reopens a blocked run's item`,
 		},

@@ -26,6 +26,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"unicode"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/rfizzle/shhh/internal/project"
@@ -37,19 +38,30 @@ import (
 // session changed, and the checkout's most recently modified files.
 const paletteFileLimit = 30
 
-// paletteGroup is one of the three things the palette searches, in the order
-// they render.
+// paletteGroup is one of the things the palette searches, in the order they
+// render. The rail's screens come first: with nothing typed they are what a
+// reader without a pointer has no other door to, and each is one row
+// (paletteacts.go).
 type paletteGroup int
 
 const (
-	paletteCommands paletteGroup = iota
+	paletteScreens paletteGroup = iota
+	paletteCommands
 	paletteSessions
 	paletteFiles
+	// paletteRelated is not a kind of entry but a rank: whatever a query
+	// found by what it does rather than by its name, gathered under every
+	// group that matched a name.
+	paletteRelated
 )
 
 // label is the group's rail, which is also the row it renders as.
 func (g paletteGroup) label() string {
 	switch g {
+	case paletteScreens:
+		return "SCREENS"
+	case paletteRelated:
+		return "RELATED"
 	case paletteSessions:
 		return "SESSIONS"
 	case paletteFiles:
@@ -69,6 +81,19 @@ type paletteEntry struct {
 	label  string
 	desc   string
 	match  []string
+	// also is what the entry is found by besides its names: what it does,
+	// and the few other words its command's row keeps for a job its name
+	// does not say. A match here ranks under every match on a name, so a
+	// query that names something still finds it first.
+	also []string
+	// act is the draft binding the entry presses, and door the rail block
+	// whose door it opens; each is nil or empty on every other entry.
+	act  *keys.Binding
+	door string
+	// phrase marks names that are several words, matched word by word and
+	// never as a subsequence: across a phrase a subsequence finds nearly
+	// any query of four letters (`cost` is in "close the pointed row").
+	phrase bool
 	// space asks for a trailing space when tab writes the entry, because
 	// something else follows it: a command's argument, a path in a sentence.
 	space bool
@@ -82,7 +107,7 @@ type paletteEntry struct {
 	// for, and holds that count. It is not an entry: nothing dispatches it.
 	fold int
 	// rank is how well the query matched: 0 an exact command name, 1 a
-	// prefix, 2 a subsequence.
+	// prefix, 2 a subsequence, 3 a description or a synonym.
 	rank int
 	// core is the command's tier, and more marks the one row that opens the
 	// advanced tier: it holds the count of commands it stands for in fold-like
@@ -201,6 +226,10 @@ func (m Model) updatePalette(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.closePalette()
+		// An act has nothing to write: both keys press its chord.
+		if row.act != nil {
+			return m.runAct(*row.act)
+		}
 		// A file has nothing to run: both keys put its path in the draft,
 		// which is the only thing a path means to a prompt.
 		if keys.Is(pressed, keys.Select.Palette.Write) || row.group == paletteFiles {
@@ -297,6 +326,9 @@ func (m Model) paletteFocus() (paletteEntry, bool) {
 // dispatch the input uses, so an idle-only command answers with the notice
 // that names what it would disturb rather than being refused here.
 func (m Model) dispatchPalette(row paletteEntry) (tea.Model, tea.Cmd) {
+	if row.door != "" {
+		return m.openDoorFromPalette(row.door)
+	}
 	name := commandName(row.text)
 	if name == "" {
 		m.paletteInsert(row)
@@ -329,7 +361,9 @@ func (m *Model) paletteInsert(row paletteEntry) {
 
 // paletteCandidates is everything the palette can offer, in group order.
 func (m Model) paletteCandidates() []paletteEntry {
-	out := m.paletteCommandEntries()
+	out := m.paletteScreenEntries()
+	out = append(out, m.paletteCommandEntries()...)
+	out = append(out, m.paletteActEntries()...)
 	out = append(out, m.paletteSessionEntries()...)
 	return append(out, m.paletteFileEntries()...)
 }
@@ -361,6 +395,7 @@ func (m Model) paletteCommandEntries() []paletteEntry {
 			meta:  c.key,
 			desc:  c.desc,
 			match: append([]string{strings.TrimPrefix(c.name, "/")}, trimSlashes(c.aliases)...),
+			also:  append([]string{c.desc}, c.synonyms...),
 			space: c.args != "",
 			core:  c.core,
 		}
@@ -536,16 +571,30 @@ func paletteMatches(all []paletteEntry, query string) []paletteEntry {
 		return all
 	}
 	out := make([]paletteEntry, 0, len(all))
+	// exact is the group holding an exact command name. The rows are drawn
+	// a group at a time, so the name floats over every other group by taking
+	// its own group with it.
+	exact := paletteGroup(-1)
 	for _, e := range all {
-		if rank, ok := paletteRank(e, q); ok {
-			e.rank = rank
-			out = append(out, e)
+		rank, ok := paletteRank(e, q)
+		if !ok {
+			continue
 		}
+		e.rank = rank
+		if rank == 0 {
+			exact = e.group
+		}
+		if rank == paletteRankAlso {
+			// Found by what it does: under every match on a name, so a query
+			// that names something keeps the order it had before
+			// descriptions were searched, and its rail says why it is there.
+			e.group = paletteRelated
+		}
+		out = append(out, e)
 	}
 	sort.SliceStable(out, func(i, j int) bool {
-		// An exact command name floats over its own group and every other.
-		if (out[i].rank == 0) != (out[j].rank == 0) {
-			return out[i].rank < out[j].rank
+		if (out[i].group == exact) != (out[j].group == exact) {
+			return out[i].group == exact
 		}
 		if out[i].group != out[j].group {
 			return out[i].group < out[j].group
@@ -555,9 +604,51 @@ func paletteMatches(all []paletteEntry, query string) []paletteEntry {
 	return out
 }
 
+// paletteRankAlso is the rank of a match on what an entry does rather than
+// on what it is called: under every name match, exact, prefix or
+// subsequence.
+const paletteRankAlso = 3
+
+// paletteAlsoMin is the shortest query searched against descriptions. One
+// or two letters begin a word of nearly every sentence, and a query that
+// short is a name being typed, not a job being described.
+const paletteAlsoMin = 3
+
 // paletteRank scores one candidate against the lowered query: 0 an exact
-// command name, 1 a prefix, 2 a subsequence, and false for no match at all.
+// command name, 1 a prefix, 2 a subsequence, 3 a description or a synonym,
+// and false for no match at all.
 func paletteRank(e paletteEntry, q string) (int, bool) {
+	rank, ok := paletteNameRank(e, q)
+	if ok || len([]rune(q)) < paletteAlsoMin {
+		return rank, ok
+	}
+	for _, hay := range e.also {
+		if wordsMatch(hay, q) {
+			return paletteRankAlso, true
+		}
+	}
+	return 0, false
+}
+
+// wordsMatch reports whether every word of the query begins a word of the
+// text, in any order. A subsequence over a sentence would match nearly any
+// query of three letters, so a description is searched by its words: `cost`
+// finds "what it cost" and `files changed` finds "the changed files".
+func wordsMatch(text, q string) bool {
+	words := strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '$'
+	})
+	for _, want := range strings.Fields(q) {
+		if !slices.ContainsFunc(words, func(w string) bool { return strings.HasPrefix(w, want) }) {
+			return false
+		}
+	}
+	return len(words) > 0
+}
+
+// paletteNameRank scores a candidate's names: 0 an exact command name, 1 a
+// prefix, 2 a subsequence — or, for a name that is a phrase, its words.
+func paletteNameRank(e paletteEntry, q string) (int, bool) {
 	best, ok := 3, false
 	for _, hay := range e.match {
 		hay = strings.ToLower(hay)
@@ -570,7 +661,9 @@ func paletteRank(e paletteEntry, q string) (int, bool) {
 			return rank, true
 		case strings.HasPrefix(hay, q):
 			best, ok = min(best, 1), true
-		case subsequence(hay, q):
+		case e.phrase && wordsMatch(hay, q):
+			best, ok = min(best, 2), true
+		case !e.phrase && subsequence(hay, q):
 			best, ok = min(best, 2), true
 		}
 	}
@@ -680,8 +773,12 @@ func paletteShares(groups []paletteGroupRun, budget int) map[paletteGroup]int {
 		}
 		return take
 	}
+	// The share is taken once, before any group spends from it: read again
+	// after each group, it shrank for every group after the first, and the
+	// group drawn first — the screens, above the core tier — took the card.
+	share := left / len(groups)
 	for _, g := range groups {
-		n := min(left/len(groups), len(g.entries))
+		n := min(share, len(g.entries))
 		take[g.group] = n
 		left -= n
 	}

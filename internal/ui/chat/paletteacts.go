@@ -1,0 +1,270 @@
+package chat
+
+// What the palette reaches besides the commands: the acts the draft's own
+// keys do, and the rail's screens (docs/interface/surfaces.md#the-palette).
+//
+// A person who cannot remember a chord, or has no pointer to click a rail
+// heading with, still has one chord and a few letters. Neither list is kept
+// here. An act is a row of the key register that names itself for the
+// palette (keys.Offer.Acts), and the palette runs it by pressing its chord —
+// so the row does what the key does, refusals and all, and a keymap file
+// that moves the key moves the row. A screen is a rail door, read off the
+// register row that declares it, and the palette opens it through the door
+// itself — so the heading's click and the palette's row are the same entry
+// of the command table and cannot come to open different things.
+
+import (
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/rfizzle/shhh/internal/ui/keys"
+)
+
+// actOffMeta is the short field a greyed act carries at its row's end in
+// place of its chord, for every reason but a turn being in flight, which
+// is idleOnlyMeta's. The reason in full is what pressing it says.
+const actOffMeta = "not now"
+
+// paletteActEntries are the draft's acts as rows of the commands group, in
+// the register's order. They are in no tier of their own: with nothing typed
+// they are behind the row that opens the rest, like every advanced command,
+// and a query finds them by name or by what they do.
+func (m Model) paletteActEntries() []paletteEntry {
+	var out []paletteEntry
+	for _, o := range keys.InputOffers() {
+		for i, a := range o.Acts {
+			if a.Name == "" || i >= len(o.Binds) {
+				continue
+			}
+			bind := o.Binds[i]
+			if _, ok := chordPress(bind); !ok {
+				// A keymap file bound it to something no keystroke spells:
+				// there is no press to run, so there is no row.
+				continue
+			}
+			gloss := a.Gloss
+			if gloss == "" {
+				gloss = keys.Words(bind)
+			}
+			e := paletteEntry{
+				group:  paletteCommands,
+				label:  a.Name,
+				desc:   gloss,
+				meta:   keys.Shown(bind),
+				match:  []string{a.Name},
+				phrase: true,
+				also:   []string{gloss},
+				act:    &bind,
+			}
+			if reason, meta := m.actOff(bind); reason != "" {
+				e.dim, e.meta = reason, meta
+			}
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// actOff is why an act cannot run now and the short field that says so, or
+// "" where it can. Each is the refusal the act's own handler gives, asked
+// before the palette takes the keyboard rather than after; an act that
+// always does something — reading mode, the redraw, the mouse, the
+// handover, which says where it reached — is never grey.
+func (m Model) actOff(b keys.Binding) (string, string) {
+	off := func(reason string) (string, string) {
+		if m.working() || m.frameWorking() {
+			return reason, idleOnlyMeta
+		}
+		return reason, actOffMeta
+	}
+	switch {
+	case sameBinding(b, keys.Draft.Suspend):
+		if reason, refused := m.suspendRefusal(); refused {
+			return off(reason)
+		}
+	case sameBinding(b, keys.Draft.Editor):
+		if reason, refused := m.editorRefusal(); refused {
+			return off(reason)
+		}
+	case sameBinding(b, keys.Draft.Pause):
+		if !m.working() && !m.heldAtBoundary() && !m.holdAsked {
+			return "nothing is running to hold", actOffMeta
+		}
+	case sameBinding(b, keys.Draft.Queue):
+		draft := strings.TrimSpace(m.input.Value())
+		queues := m.turnInFlight() && draft != ""
+		sends := draft == "" && len(m.queuedRows()) > 0
+		if !queues && !sends {
+			return "nothing to queue: type a message while a turn runs", actOffMeta
+		}
+	case sameBinding(b, keys.Draft.Queued):
+		if len(m.queuedRows()) == 0 {
+			return "nothing is queued", actOffMeta
+		}
+	case sameBinding(b, keys.Draft.HistorySearch):
+		if len(m.inputHistory) == 0 {
+			return "no input history to search yet", actOffMeta
+		}
+	case sameBinding(b, keys.Draft.TakeSuggestion):
+		if !m.suggestionShown() {
+			return "no next step is offered in the draft", actOffMeta
+		}
+	case sameBinding(b, keys.Draft.Open, keys.Draft.Close):
+		if !m.pointerLit() {
+			return "the pointer is on no row", actOffMeta
+		}
+	case sameBinding(b, keys.Draft.NextAgent, keys.Draft.PrevAgent):
+		if len(m.sessionMap()) < 2 {
+			return "no agent is running", actOffMeta
+		}
+	}
+	return "", ""
+}
+
+// sameBinding reports whether b is one of the register's bindings, by the
+// words that name it in a keymap file: two bindings never share them, and a
+// rebind keeps them.
+func sameBinding(b keys.Binding, of ...keys.Binding) bool {
+	for _, o := range of {
+		if keys.Words(b) == keys.Words(o) {
+			return true
+		}
+	}
+	return false
+}
+
+// runAct presses the act's chord on the session the palette has handed back.
+// It is the whole key route and not the act's handler: the press settles the
+// grace window, consumes an armed press and reaches whatever surface now
+// answers it, exactly as the chord typed at the draft would.
+func (m Model) runAct(b keys.Binding) (tea.Model, tea.Cmd) {
+	press, ok := chordPress(b)
+	if !ok {
+		return m, nil
+	}
+	return m.Update(press)
+}
+
+// chordPress is the keystroke a binding answers to, built from the first of
+// its spellings the runtime spells back the same way. A keymap file can bind
+// an act to any name; one no keystroke round-trips to is one the palette has
+// no press for.
+func chordPress(b keys.Binding) (tea.KeyPressMsg, bool) {
+	for _, spelled := range b.Keys() {
+		if press, ok := spellPress(spelled); ok {
+			return press, true
+		}
+	}
+	return tea.KeyPressMsg{}, false
+}
+
+// namedKeys are the runtime's own names for the keys that are not a
+// character, read off the runtime rather than written out, so a name it
+// spells differently is a press that fails the round trip rather than one
+// that arrives as a different key.
+var namedKeys = func() map[string]rune {
+	codes := []rune{
+		tea.KeyUp, tea.KeyDown, tea.KeyLeft, tea.KeyRight, tea.KeyEnter, tea.KeyTab,
+		tea.KeySpace, tea.KeyEscape, tea.KeyBackspace, tea.KeyDelete, tea.KeyInsert,
+		tea.KeyHome, tea.KeyEnd, tea.KeyPgUp, tea.KeyPgDown,
+		tea.KeyF1, tea.KeyF2, tea.KeyF3, tea.KeyF4, tea.KeyF5, tea.KeyF6, tea.KeyF7,
+		tea.KeyF8, tea.KeyF9, tea.KeyF10, tea.KeyF11, tea.KeyF12,
+	}
+	named := make(map[string]rune, len(codes))
+	for _, c := range codes {
+		named[tea.KeyPressMsg{Code: c}.String()] = c
+	}
+	return named
+}()
+
+// spellPress is one spelling — "ctrl+o", "shift+f8", "right" — as the press
+// whose String is that spelling, or false.
+func spellPress(spelled string) (tea.KeyPressMsg, bool) {
+	var press tea.KeyPressMsg
+	name := spelled
+	for {
+		mod, rest, ok := strings.Cut(name, "+")
+		if !ok || rest == "" {
+			break
+		}
+		switch mod {
+		case "ctrl":
+			press.Mod |= tea.ModCtrl
+		case "alt":
+			press.Mod |= tea.ModAlt
+		case "shift":
+			press.Mod |= tea.ModShift
+		default:
+			return tea.KeyPressMsg{}, false
+		}
+		name = rest
+	}
+	if code, ok := namedKeys[name]; ok {
+		press.Code = code
+	} else if r := []rune(name); len(r) == 1 {
+		press.Code = r[0]
+		if press.Mod == 0 {
+			press.Text = name
+		}
+	} else {
+		return tea.KeyPressMsg{}, false
+	}
+	return press, press.String() == spelled
+}
+
+// paletteScreenEntries are the rail's doors as the SCREENS group, each named
+// as the rail names its block, in the order the rail click's paragraph names
+// them, a block sharing a door straight after the one it shares. A door whose
+// command this session does not have is left out, as that command is.
+func (m Model) paletteScreenEntries() []paletteEntry {
+	var out []paletteEntry
+	for _, block := range paletteDoorOrder() {
+		name := railDoorCommand(block)
+		c, ok := commands()[name]
+		if !ok || c.slash == nil {
+			continue
+		}
+		if row := c.slash; row.enabled != nil && !row.enabled(&m) {
+			continue
+		}
+		out = append(out, paletteEntry{
+			group: paletteScreens,
+			text:  name,
+			label: block,
+			desc:  c.slash.desc,
+			meta:  name,
+			match: []string{block, strings.TrimPrefix(name, "/")},
+			also:  append([]string{c.slash.desc}, c.slash.synonyms...),
+			door:  block,
+		})
+	}
+	return out
+}
+
+// paletteDoorOrder is every block with a door, in the rail click's order,
+// with the blocks that share a door after the block whose door they share.
+func paletteDoorOrder() []string {
+	shares := map[string][]string{}
+	for _, o := range doorRows(overlays()) {
+		if o.door != nil && len(o.doorAlso) > 0 {
+			shares[o.door.block] = o.doorAlso
+		}
+	}
+	var order []string
+	for _, block := range railDoorOrder {
+		order = append(order, block)
+		order = append(order, shares[block]...)
+	}
+	return order
+}
+
+// openDoorFromPalette opens a screen the way its rail heading does. There is
+// no cell to remember: the palette's row is a key, and the screen's own esc
+// is what leaves it.
+func (m Model) openDoorFromPalette(block string) (tea.Model, tea.Cmd) {
+	door, ok := railDoors()[block]
+	if !ok {
+		return m, nil
+	}
+	return door.open(m)
+}

@@ -264,7 +264,7 @@ func readingTabRows() []*mode {
 		tab := readingTab(t)
 		row := &mode{command: spec.command}
 		if spec.door != "" {
-			row.door = &surfaceDoor{spec.door, railDoor{func(m Model) (tea.Model, tea.Cmd) { return m.openReadingTab(tab) }, readingShowing(tab), Model.closeReading}}
+			row.door = &surfaceDoor{spec.door, railDoor{surface: readingShowing(tab), close: Model.closeReading}}
 			row.doorAlso = spec.doorAlso
 		}
 		rows = append(rows, row)

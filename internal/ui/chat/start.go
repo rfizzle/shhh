@@ -316,9 +316,16 @@ func (m Model) startScreen() (components.StartScreen, []string) {
 		// The row goes over as offers and not as a sentence: the screen
 		// paints the key apart from the words, and a run joined here could
 		// only arrive in one tone.
+		//
+		// The palette's chord ends it, the one exception to leaving the
+		// frame's keys to the foot: it is the door to every screen, command
+		// and key by a few letters, which is what a reader with no pointer
+		// and no chords learned yet is looking at this screen to find
+		// (docs/interface/surfaces.md#the-palette).
 		Hint: []components.KeyOffer{
 			{Key: keys.BracketPair(keys.Draft.HistoryPrev, keys.Draft.HistoryNext), Label: "choose"},
 			components.OfferAs(keys.Draft.Send, "start"),
+			components.OfferAs(keys.Draft.Palette, "find"),
 		},
 		Typing:   "or just type what you want",
 		FirstRun: startFirstRun(*info),
@@ -344,7 +351,8 @@ func (m Model) withSandboxNote(notes []components.StartNote) []components.StartN
 
 // startFirstRun is the block a machine's first session opens with: how to
 // ask, how to back out, how to stop — the three keys every session turns on,
-// learned before the first card rather than on it. The keys are the
+// learned before the first card rather than on it — and the one chord that
+// finds everything else. The keys are the
 // register's spellings, so a rebind cannot leave the block naming the old
 // ones. Every later session draws nothing here.
 func startFirstRun(info StartInfo) []string {
@@ -355,6 +363,7 @@ func startFirstRun(info StartInfo) []string {
 		keys.Shown(keys.Draft.Send) + " sends what you type",
 		keys.Shown(keys.Draft.Clear) + " backs out of anything and never loses work",
 		keys.Shown(keys.Draft.Cancel) + " twice stops a run",
+		keys.Shown(keys.Draft.Palette) + " finds any screen, command or key by what it does",
 	}
 }
 

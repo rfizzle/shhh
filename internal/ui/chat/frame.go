@@ -465,7 +465,8 @@ func (m Model) frameHints(room int) string {
 		hints = []hintSeg{
 			segAs(keys.Draft.Pause, "hold"),
 			m.ctrlCHint(),
-			m.keyListHint().At(1),
+			m.paletteHint().At(1),
+			m.keyListHint().At(2),
 		}
 		ladder = true
 	default:
@@ -486,8 +487,8 @@ func (m Model) frameHints(room int) string {
 		// the width runs out, so no width cuts a word against the corner
 		// (docs/interface/surfaces.md#the-input-frame).
 		hints = []hintSeg{segAs(keys.Draft.Send, "send")}
-		hints = append(hints, m.modeHint(1)...)
-		hints = append(hints, m.keyListHint())
+		hints = append(hints, m.modeHint(2)...)
+		hints = append(hints, m.paletteHint().At(1), m.keyListHint())
 		// An offered next step leads the rail while it is drawn, because the
 		// arrow that takes it is the one key on this row nobody would press
 		// without being told, and it is live only while the words are there
@@ -515,9 +516,17 @@ func (m Model) frameHints(room int) string {
 	// pointed at a child and the orchestrator's register is not what it is
 	// about — so the rail does not offer it.
 	if !armed && !ladder && m.attachedTo == "" && len(hints) > 0 {
-		hints = append(hints, segAs(keys.Draft.KeyList, keys.Words(keys.Screen.List)).At(1))
+		hints = append(hints, m.paletteHint().At(2), segAs(keys.Draft.KeyList, keys.Words(keys.Screen.List)).At(1))
 	}
 	return hintTones().Fit(hints, room)
+}
+
+// paletteHint is the palette's rung: the one chord that reaches every
+// screen, command and act by a few letters of its name or of what it does,
+// so the foot names it wherever the draft's own keys are live
+// (docs/interface/surfaces.md#the-input-frame).
+func (m Model) paletteHint() hintSeg {
+	return segAs(keys.Draft.Palette, "find")
 }
 
 // modeHint is the mode chord's rung at the place the ladder gives it, and

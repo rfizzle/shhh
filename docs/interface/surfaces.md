@@ -1213,29 +1213,32 @@ was the one place a person could not see which key stops a run. An attached
 child's frame keeps the single closing rail below the wide layout, with the
 way back on the top rail.
 
-The foot row is three chords, the ones a person cannot guess, and the key
-list behind `[ctrl+]]` holds the rest
+The foot row is the chords a person cannot guess, the
+[palette](#the-palette) behind `[ctrl+/]`, which finds any screen, command or
+key by a few letters, and the key list behind `[ctrl+]]`, which holds the rest
 ([the register](principles.md#a-key-is-inert-until-its-surface-holds-the-keyboard)).
 Nothing on it is cut in half against the corner
 ([fold, never hide](principles.md#fold-never-hide)): a rung that does not fit
 is not drawn, and the rungs above it keep their place. Idle, the row reads
 
-`[enter] send · [shift+tab] mode · [ctrl+]] keys`
+`[enter] send · [shift+tab] mode · [ctrl+/] find · [ctrl+]] keys`
 
-how a message leaves, the mode a person has to be told exists, and the door to
-every other key. A conversation has no mode, so its row is `[enter] send ·
-[ctrl+]] keys`. The commands (`/` typed at the prompt opens them, and
-`[ctrl+/]` does too), the queue (`[ctrl+n]`) and the quit are one chord away
-in the key list, and a person who has found them does not need the row to say
-so again. The quit is stated where it is pressed: the first `[ctrl+c]` at an
+how a message leaves, the mode a person has to be told exists, the door to
+everything by name, and the door to every other key. At sixty columns the mode
+is the rung that leaves, since the palette reaches it, and a conversation,
+which has no mode, draws the same `[enter] send · [ctrl+/] find · [ctrl+]]
+keys`. The commands (`/` typed at the prompt opens them too), the queue
+(`[ctrl+n]`) and the quit are one chord away in the key list and in the
+palette, and a person who has found them does not need the row to say so
+again. The quit is stated where it is pressed: the first `[ctrl+c]` at an
 empty draft arms it, and the row says `[ctrl+c] again quits` for the whole of
 the window. While a turn works the row leads with the two keys a person reaches
 for with a turn running:
 
-`[ctrl+p] hold · [ctrl+c] stop the run · [ctrl+]] keys`
+`[ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find · [ctrl+]] keys`
 
-so that the floor at sixty columns, where the key list is the rung that
-leaves, is `[ctrl+p] hold · [ctrl+c] stop the run`. The steer (`[enter]` adds
+so that the floor at sixty columns, where the key list and then the palette
+are the rungs that leave, is `[ctrl+p] hold · [ctrl+c] stop the run`. The steer (`[enter]` adds
 to this turn), the agent manager and the commands that run mid-turn are in the
 key list. The working stop does not say `×2`: the first press stops the run,
 and the second, if it comes, is a new first press that quits (quit is one
@@ -1954,7 +1957,12 @@ CHANGES opens the session's diff, AGENTS the manager, PROCESSES and CALLS the
 [process manager](#the-process-manager), STEPS the whole working list,
 PLAN the approved plan's whole checklist on that same screen,
 TODO the backlog screen, CONTEXT the occupancy screen, SPEND the session's whole bill and TOOLS every place the session's tools came from — each the surface its command already opens, so
-the command is the door's key. The surface is left by its own esc, and by a
+the command is the door's key. A door opens by running that command, which
+is what keeps the heading, the command and the palette's row for the block
+one entry; TOOLS alone opens its screen on the first source that is not up
+where bare `/mcp` opens it on the servers. The rail never takes the keyboard,
+and a reader without a pointer reaches every door from the
+[palette](#the-palette)'s `SCREENS`, by the block's own name. The surface is left by its own esc, and by a
 click on the cell that opened it: the surface stands over the rail, so the
 row is not there to click again, but the cell is, and a click that opened a
 thing closes it — the way a changed file's diff always has. A block with no
@@ -3203,6 +3211,39 @@ It greys an unreachable command exactly as the completion menu does, and for
 the same reason: the palette is where you go to look for a command you cannot
 find.
 
+It reaches what has no command as well, so that one chord and a few letters
+reach anything the session can do or show, with no chord to remember and no
+pointer to own. Every act the draft's own keys do that is not typing,
+sending, moving, scrolling or paging is a row: reading mode, the hold, the
+history search, the queue and what is queued, the external editor, the walk
+along the agents, the suggestion, opening and closing the pointed row, the
+mouse, suspending, the redraw and the handover. Each is named and glossed on
+its own row of the key register rather than in a second list, does what its
+chord does by pressing that chord, and is drawn with the chord at its end, so
+the palette teaches the key it saves. One that cannot run now — suspending
+mid-turn, the walk with no agent — is greyed the way an unreachable command
+is, with `idle only` or `not now` where the chord was, and running it says
+why. An act a command already carries, as `/permissions` carries the mode,
+is that command's row with the chord beside it, and esc is the palette's own
+way out, so it is no row.
+
+The rail's screens are a group of their own, `SCREENS`, above the commands
+and shown with nothing typed, each named as the rail names its block and
+opening exactly what a click on that heading opens, because the row is the
+rail's own door read from the one command table: a block shares its door
+with a command, and the row runs it. A screen whose command the session
+does not have is left out, as that command is.
+
+A query is matched against names first — a command's, its aliases, an act's,
+a block's — and then against what each row does and a few synonyms kept on
+the command's row for a job its name does not say: `spend`, `cost` or
+`tokens` find the spend screen and `/stats`, `files changed` the diff. What is
+found that way is gathered under `RELATED` below every group that matched a
+name, so a query that names something keeps the order it always had. A
+description is searched by its words, never as a subsequence, and only once
+the query has three letters: across a sentence one or two letters find
+everything.
+
 #### The command lists
 
 Every command has a tier, one field on its row of the command table: core,
@@ -3214,8 +3255,15 @@ the core tier first. The reading is one core entry, `/context`; the commands
 that open its other tabs are advanced. The tier hides nothing: typing a
 command's name always runs it, tab completes every command, the completion
 menu lists every command, and a query in the palette is matched against all
-of them whichever tier they are in. The opened palette is bounded by its
+of them whichever tier they are in. The draft's acts have no tier and sit
+behind the same row, found by typing. The opened palette is bounded by its
 panel like any list, and its fold marker counts what it had no room for.
+
+The screens stand above the core tier and take their share of the panel the
+way every group does, so on a terminal of ordinary height the empty palette
+draws a few of each and folds the rest into its marker rather than growing
+past its panel; the core tier's limit is unchanged, and a taller terminal
+shows both whole.
 
 ### The key list
 
@@ -3364,7 +3412,10 @@ has the first. It reads, then asks: the answer is a card, and nothing is
 written until its yes.
 
 Under the offers is one key row, led by the way in that is not a key — `or
-just type what you want` — and then choosing and starting. It is the screen's
+just type what you want` — and then choosing and starting, and last
+`[ctrl+/] find`, the [palette](#the-palette), which is the one door this
+screen names twice with the foot: it is how a reader with no pointer and no
+chords learned yet reaches everything else by name. It is the screen's
 only hint line: the frame's foot under it already offers `[ctrl+]] keys`, and
 the scroll, the select-rows handover, the commands and the mouse chord that a
 second line here used to repeat are in that list. The pointer's own chords,
@@ -3373,10 +3424,11 @@ which reach an offer too, are there rather than doubled into the row.
 Typing anything dismisses the offers and their key row and keeps the facts,
 because the input owns every ordinary key the moment there is a draft.
 
-The machine's first session says three things above the key row, in dim, one
+The machine's first session says four things above the key row, in dim, one
 line each: enter sends what you type; esc backs out of anything and never
-loses work; ctrl+c twice stops a run — each a key and what it does. Those are the three keys every
-session turns on, and a reader who meets them first on an approval card is
+loses work; ctrl+c twice stops a run; ctrl+/ finds any screen, command or key
+by what it does — each a key and what it does. The first three are the keys every
+session turns on and the fourth is where the rest are, and a reader who meets them first on an approval card is
 learning them at the moment they are most needed and least read. The block
 outlives the typing dismissal, since backing out and stopping are what a
 reader with a draft in the box needs next, and it is never drawn again: the

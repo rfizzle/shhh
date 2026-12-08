@@ -148,10 +148,13 @@ func TestPalette_CountsEveryCommandTheRegistryOffers(t *testing.T) {
 	if offered != paletteCommandTotal {
 		t.Fatalf("the registry offers %d commands and the stated total is %d: a command was added or taken away, so move paletteCommandTotal", offered, paletteCommandTotal)
 	}
+	// Beside the commands, the palette reaches the rail's screens and the
+	// draft's acts, each read from its own table.
+	reach := paletteCommandTotal + len(m.paletteScreenEntries()) + len(m.paletteActEntries())
 	opened, _ := m.openPalette()
 	got := strings.Join(opened.(Model).picker.card.Chips, "")
-	if want := fmt.Sprintf("%d matches", paletteCommandTotal); got != want {
-		t.Fatalf("the palette should count every command the registry offers, got %q want %q", got, want)
+	if want := fmt.Sprintf("%d matches", reach); got != want {
+		t.Fatalf("the palette should count every command, screen and act it offers, got %q want %q", got, want)
 	}
 }
 

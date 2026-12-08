@@ -18,13 +18,18 @@ snap 03-running "running…"
 keys "/comp"
 snap 04-completion "idle only" "⊘ /compact"
 # The palette is the same answer through the other door: the chord opens it
-# over the draft, with the whole reach counted on its rail and what did not
-# fit folded at its foot.
+# over the draft, with the whole reach counted on its rail, and the rail's
+# screens heading it; the command is asked for by name.
 keys C-/
-snap 05-palette "matches" "idle only"
+snap 05a-palette "matches" "SCREENS"
+keys "compact"
+snap 05-palette "› compact" "idle only" "⊘ /compact"
 # Esc alone, with the terminal given time to deliver it: an escape written
 # into the pty against the keys behind it arrives as one sequence, and the
 # palette would still be up under the chord that was meant for the session.
+# The first clears the query, the second closes the palette.
+keys Escape
+sleep 0.5
 keys Escape
 sleep 0.5
 # The turn runs out and the menu is rebuilt on the crossing: /compact is

@@ -11,19 +11,21 @@ import (
 	"github.com/rfizzle/shhh/internal/attachment"
 )
 
-// The foot row is three chords, idle and working, at every width the frame
-// is drawn on: the chords a person cannot guess, and the key list that holds
-// the rest (docs/interface/surfaces.md#the-input-frame). One case per width
-// and per idle and working.
+// The foot row is the chords a person cannot guess, the palette that finds
+// anything by name, and the key list that holds the rest, idle and working,
+// at every width the frame is drawn on
+// (docs/interface/surfaces.md#the-input-frame). One case per width and per
+// idle and working.
 func TestFrame_TheFootRowLadder(t *testing.T) {
-	idle := "[enter] send · [shift+tab] mode · [ctrl+]] keys"
-	working := "[ctrl+p] hold · [ctrl+c] stop the run · [ctrl+]] keys"
+	idle := "[enter] send · [shift+tab] mode · [ctrl+/] find · [ctrl+]] keys"
+	working := "[ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find · [ctrl+]] keys"
 	cases := []struct {
 		width   int
 		working bool
 		want    string
 	}{
-		{60, false, idle},
+		// At sixty the mode gives way to the palette, which reaches it.
+		{60, false, "[enter] send · [ctrl+/] find · [ctrl+]] keys"},
 		{80, false, idle},
 		{110, false, idle},
 		{130, false, idle},

@@ -203,8 +203,13 @@ func TestRegisterDeclaresEachSurfaceOnce(t *testing.T) {
 				}
 				doors[block] = name
 			}
-			if d.open == nil || d.surface == nil || d.close == nil {
-				t.Errorf("%s declares the %s door without an open, a showing and a close", name, d.block)
+			if d.surface == nil || d.close == nil {
+				t.Errorf("%s declares the %s door without a showing and a close", name, d.block)
+			}
+			// A door with no open of its own runs its row's command, which
+			// has to be a command that opens something.
+			if c, ok := commands()[o.doorRun()]; d.open == nil && (!ok || c.open == nil) {
+				t.Errorf("%s's %s door opens by %q, which is no command that opens a surface", name, d.block, o.doorRun())
 			}
 		}
 	}

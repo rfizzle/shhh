@@ -95,7 +95,7 @@ func TestFrame_WideTwoRails(t *testing.T) {
 	m := frameModel(t, 130, 40) // the wide rung is a 110-column terminal
 	view := stripANSI(m.View().Content)
 
-	for _, want := range []string{"╭─", "├─", "╰─", "⏸ manual", "context ", "↑41.2k ↓9.8k", "$0.51", "gpt-4o", "[enter] send · [shift+tab] mode · [ctrl+]] keys", "idle"} {
+	for _, want := range []string{"╭─", "├─", "╰─", "⏸ manual", "context ", "↑41.2k ↓9.8k", "$0.51", "gpt-4o", "[enter] send · [shift+tab] mode · [ctrl+/] find · [ctrl+]] keys", "idle"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("wide frame missing %q:\n%s", want, view)
 		}
@@ -114,8 +114,8 @@ func TestFrame_WideTwoRails(t *testing.T) {
 // and a run measured once against one terminal is a run that says nothing
 // more on a wider one (docs/interface/principles.md#fold-never-hide).
 //
-// What never goes is the pair that says how a message leaves and the key
-// list; the two-press quit is the last rung and is named on every rail wide
+// What never goes is how a message leaves, the palette and the key list; the
+// mode gives way first, since the palette reaches it; the two-press quit is the last rung and is named on every rail wide
 // enough to hold the whole ladder, which is a terminal of 130 columns and up
 // (the box is the terminal less its padding, and the rail's label slot is the
 // box less its corners).
@@ -139,7 +139,7 @@ func TestFrame_IdleHintsFitEveryRailTheyAreDrawnOn(t *testing.T) {
 		}
 		want := []string{
 			keys.Bracket(keys.Draft.Send) + " send",
-			keys.Bracket(keys.Draft.Mode) + " mode",
+			keys.Bracket(keys.Draft.Palette) + " find",
 			keys.Bracket(keys.Draft.KeyList) + " keys",
 		}
 		for _, w := range want {
@@ -309,7 +309,7 @@ func TestFrame_GutterAndHintsSwapWhileWorking(t *testing.T) {
 	if !strings.Contains(view, "│ › ") || !strings.Contains(view, "waiting…") {
 		t.Fatalf("working frame missing the steering gutter and the turn status:\n%s", view)
 	}
-	if !strings.Contains(view, "[ctrl+p] hold · [ctrl+c] stop the run · [ctrl+]] keys") {
+	if !strings.Contains(view, "[ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find · [ctrl+]] keys") {
 		t.Fatalf("working frame missing the hold, interrupt and key list hints:\n%s", view)
 	}
 	if strings.Contains(view, "[enter] send") {

@@ -11,16 +11,16 @@
 
 ── layout ──────────────────────────────────────────────────
 · nothing typed yet · the core tier and the row that opens the rest
-╭─ ctrl+/ ──────────────────────────────── 32 matches ─╮
+╭─ ctrl+/ ──────────────────────────────── 59 matches ─╮
 │ ›                                                    │
+│ SCREENS                                              │
+│ ❯ SUMMARY                 every reading …  /readings │
+│   THIS TURN               every turn the se…  /turns │
+│   ALERTS                  every command th…  /alerts │
+│   CHANGES                 cumulative session…  /diff │
 │ COMMANDS                                             │
-│ ❯ /help                   every key, by gro…  ctrl+] │
-│   /clear                  start a new session        │
-│   /model                  switch the model (bare /m… │
-│   /permissions            what runs with…  shift+tab │
-│   /context                the window as a meter, it… │
-│   /edit                   open a file in a pane and… │
-│   more commands           22 more, each found by ty… │
+│   /help                   every key, by gro…  ctrl+] │
+│   more commands           37 more, each found by ty… │
 │ FILES                                                │
 │   internal/agent/loop.go  modified 4m ago            │
 │ ↓ 1 more                                             │
@@ -29,10 +29,23 @@
 ╰──────────────────────────────────────────────────────╯
 
 · the rest opened · core first
-╭─ ctrl+/ ──────────────────────────────── 32 matches ─╮
+╭─ ctrl+/ ──────────────────────────────── 59 matches ─╮
 │ ›                                                    │
+│ SCREENS                                              │
+│ ❯ SUMMARY                 every reading …  /readings │
+│   THIS TURN               every turn the se…  /turns │
+│   ALERTS                  every command th…  /alerts │
+│   CHANGES                 cumulative session…  /diff │
+│   PROCESSES               the processes this s…  /ps │
+│   CALLS                   the processes this s…  /ps │
+│   STEPS                   the session's own…  /steps │
+│   PLAN                    the session's own…  /steps │
+│   CONTEXT                 the window as a…  /context │
+│   SPEND                   the session's who…  /stats │
+│   TOOLS                   where this session'…  /mcp │
+│   RAIL                    the inspector rail…  /rail │
 │ COMMANDS                                             │
-│ ❯ /help                   every key, by gro…  ctrl+] │
+│   /help                   every key, by gro…  ctrl+] │
 │   /clear                  start a new session        │
 │   /model                  switch the model (bare /m… │
 │   /permissions            what runs with…  shift+tab │
@@ -46,19 +59,6 @@
 │   /stats                  the session's whole bill:… │
 │   /readings               every reading the session… │
 │   /turns                  every turn the session ha… │
-│   /alerts                 every command this sessio… │
-│   /rail                   the inspector rail in ful… │
-│   /step                   open the in-flight step's… │
-│   /steps                  the session's own working… │
-│   /status                 where the session is, and… │
-│   /sessions               the sessions running on t… │
-│   /trust                  review what this checkout… │
-│   /ui                     screen density and monoch… │
-│   /sandbox                containment status and co… │
-│   /safety                 everything this session m… │
-│   /ps                     the processes this sessio… │
-│   /skills                 the skills this session l… │
-│   /mcp                    where this session's tool… │
 │ FILES                                                │
 │   internal/agent/loop.go  modified 4m ago            │
 │ ↓ 1 more                                             │
@@ -67,19 +67,23 @@
 ╰──────────────────────────────────────────────────────╯
 
 · an advanced command found by name
-╭─ ctrl+/ ─────────────────────────── 1 of 32 matches ─╮
+╭─ ctrl+/ ─────────────────────────── 2 of 59 matches ─╮
 │ › alerts                                             │
 │ COMMANDS                                             │
 │ ❯ /alerts  every command this session broke, standi… │
+│ SCREENS                                              │
+│   ALERTS   every command this session brok…  /alerts │
 │ [enter] run · [tab] complete · [↑↓] move             │
 │ [esc] back                                           │
 ╰──────────────────────────────────────────────────────╯
 
 · mid-turn, an idle-only command among the runnable ones
-╭─ ctrl+/ ─────────────────────────── 2 of 32 matches ─╮
+╭─ ctrl+/ ─────────────────────────── 3 of 59 matches ─╮
 │ › co                                                 │
+│ SCREENS                                              │
+│ ❯ CONTEXT   the window as a meter, itemis…  /context │
 │ COMMANDS                                             │
-│ ❯ /context  the window as a meter, itemised down to… │
+│   /context  the window as a meter, itemised down to… │
 │   /copy     copy the last response (or just its cod… │
 │ [enter] run · [tab] complete · [↑↓] move             │
 │ [esc] back                                           │
@@ -87,16 +91,16 @@
 
 ── ansi ────────────────────────────────────────────────────
 · nothing typed yet · the core tier and the row that opens the rest
-␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m──────────────────────────────── 32 matches ─╮␛[m
+␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m──────────────────────────────── 59 matches ─╮␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m› ␛[m␛[38;5;254m ␛[m                                                  ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[1;38;5;254mSCREENS␛[m                                              ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237mSUMMARY                 every reading …  /readings␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mTHIS TURN␛[m               ␛[38;5;244mevery turn the se…␛[m  ␛[38;5;254m/turns␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mALERTS␛[m                  ␛[38;5;244mevery command th…␛[m  ␛[38;5;254m/alerts␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mCHANGES␛[m                 ␛[38;5;244mcumulative session…␛[m  ␛[38;5;254m/diff␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[1;38;5;254mCOMMANDS␛[m                                             ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237m/help                   every key, by gro…  ctrl+]␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/clear␛[m                  ␛[38;5;244mstart a new session␛[m        ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/model␛[m                  ␛[38;5;244mswitch the model (bare /m…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/permissions␛[m            ␛[38;5;244mwhat runs with…␛[m  ␛[38;5;254mshift+tab␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/context␛[m                ␛[38;5;244mthe window as a meter, it…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/edit␛[m                   ␛[38;5;244mopen a file in a pane and…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254mmore commands␛[m           ␛[38;5;244m22 more, each found by ty…␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254m/help␛[m                   ␛[38;5;244mevery key, by gro…␛[m  ␛[38;5;254mctrl+]␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mmore commands␛[m           ␛[38;5;244m37 more, each found by ty…␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[1;38;5;254mFILES␛[m                                                ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254minternal/agent/loop.go␛[m  ␛[38;5;244mmodified 4m ago␛[m            ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;244m↓ 1 more␛[m                                             ␛[38;5;244m│␛[m
@@ -105,10 +109,23 @@
 ␛[38;5;244m╰──────────────────────────────────────────────────────╯␛[m
 
 · the rest opened · core first
-␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m──────────────────────────────── 32 matches ─╮␛[m
+␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m──────────────────────────────── 59 matches ─╮␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m› ␛[m␛[38;5;254m ␛[m                                                  ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[1;38;5;254mSCREENS␛[m                                              ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237mSUMMARY                 every reading …  /readings␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mTHIS TURN␛[m               ␛[38;5;244mevery turn the se…␛[m  ␛[38;5;254m/turns␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mALERTS␛[m                  ␛[38;5;244mevery command th…␛[m  ␛[38;5;254m/alerts␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mCHANGES␛[m                 ␛[38;5;244mcumulative session…␛[m  ␛[38;5;254m/diff␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mPROCESSES␛[m               ␛[38;5;244mthe processes this s…␛[m  ␛[38;5;254m/ps␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mCALLS␛[m                   ␛[38;5;244mthe processes this s…␛[m  ␛[38;5;254m/ps␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mSTEPS␛[m                   ␛[38;5;244mthe session's own…␛[m  ␛[38;5;254m/steps␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mPLAN␛[m                    ␛[38;5;244mthe session's own…␛[m  ␛[38;5;254m/steps␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mCONTEXT␛[m                 ␛[38;5;244mthe window as a…␛[m  ␛[38;5;254m/context␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mSPEND␛[m                   ␛[38;5;244mthe session's who…␛[m  ␛[38;5;254m/stats␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mTOOLS␛[m                   ␛[38;5;244mwhere this session'…␛[m  ␛[38;5;254m/mcp␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mRAIL␛[m                    ␛[38;5;244mthe inspector rail…␛[m  ␛[38;5;254m/rail␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[1;38;5;254mCOMMANDS␛[m                                             ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237m/help                   every key, by gro…  ctrl+]␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254m/help␛[m                   ␛[38;5;244mevery key, by gro…␛[m  ␛[38;5;254mctrl+]␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m/clear␛[m                  ␛[38;5;244mstart a new session␛[m        ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m/model␛[m                  ␛[38;5;244mswitch the model (bare /m…␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m/permissions␛[m            ␛[38;5;244mwhat runs with…␛[m  ␛[38;5;254mshift+tab␛[m ␛[38;5;244m│␛[m
@@ -122,19 +139,6 @@
 ␛[38;5;244m│␛[m   ␛[38;5;254m/stats␛[m                  ␛[38;5;244mthe session's whole bill:…␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m/readings␛[m               ␛[38;5;244mevery reading the session…␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m/turns␛[m                  ␛[38;5;244mevery turn the session ha…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/alerts␛[m                 ␛[38;5;244mevery command this sessio…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/rail␛[m                   ␛[38;5;244mthe inspector rail in ful…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/step␛[m                   ␛[38;5;244mopen the in-flight step's…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/steps␛[m                  ␛[38;5;244mthe session's own working…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/status␛[m                 ␛[38;5;244mwhere the session is, and…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/sessions␛[m               ␛[38;5;244mthe sessions running on t…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/trust␛[m                  ␛[38;5;244mreview what this checkout…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/ui␛[m                     ␛[38;5;244mscreen density and monoch…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/sandbox␛[m                ␛[38;5;244mcontainment status and co…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/safety␛[m                 ␛[38;5;244meverything this session m…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/ps␛[m                     ␛[38;5;244mthe processes this sessio…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/skills␛[m                 ␛[38;5;244mthe skills this session l…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/mcp␛[m                    ␛[38;5;244mwhere this session's tool…␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[1;38;5;254mFILES␛[m                                                ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254minternal/agent/loop.go␛[m  ␛[38;5;244mmodified 4m ago␛[m            ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;244m↓ 1 more␛[m                                             ␛[38;5;244m│␛[m
@@ -143,19 +147,23 @@
 ␛[38;5;244m╰──────────────────────────────────────────────────────╯␛[m
 
 · an advanced command found by name
-␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m─────────────────────────── 1 of 32 matches ─╮␛[m
+␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m─────────────────────────── 2 of 59 matches ─╮␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m› ␛[m␛[38;5;254malerts ␛[m                                            ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[1;38;5;254mCOMMANDS␛[m                                             ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237m/alerts  every command this session broke, standi…␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[1;38;5;254mSCREENS␛[m                                              ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[1;38;5;254mALERTS␛[m   ␛[38;5;244mevery command this session brok…␛[m  ␛[38;5;254m/alerts␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m[enter]␛[m␛[38;5;244m run␛[m␛[38;5;244m · ␛[m␛[38;5;254m[tab]␛[m␛[38;5;244m complete␛[m␛[38;5;244m · ␛[m␛[38;5;254m[↑↓]␛[m␛[38;5;244m move␛[m             ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m                                           ␛[38;5;244m│␛[m
 ␛[38;5;244m╰──────────────────────────────────────────────────────╯␛[m
 
 · mid-turn, an idle-only command among the runnable ones
-␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m─────────────────────────── 2 of 32 matches ─╮␛[m
+␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m─────────────────────────── 3 of 59 matches ─╮␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m› ␛[m␛[38;5;254mco ␛[m                                                ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[1;38;5;254mSCREENS␛[m                                              ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237mCONTEXT   the window as a meter, itemis…  /context␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[1;38;5;254mCOMMANDS␛[m                                             ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237m/context  the window as a meter, itemised down to…␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254m/␛[m␛[1;38;5;254mco␛[m␛[38;5;254mntext␛[m  ␛[38;5;244mthe window as a meter, itemised down to…␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m/␛[m␛[1;38;5;254mco␛[m␛[38;5;254mpy␛[m     ␛[38;5;244mcopy the last response (or just its cod…␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m[enter]␛[m␛[38;5;244m run␛[m␛[38;5;244m · ␛[m␛[38;5;254m[tab]␛[m␛[38;5;244m complete␛[m␛[38;5;244m · ␛[m␛[38;5;254m[↑↓]␛[m␛[38;5;244m move␛[m             ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m                                           ␛[38;5;244m│␛[m
