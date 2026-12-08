@@ -133,6 +133,7 @@ func paletteHint() []components.KeyOffer {
 		components.OfferAs(keys.Select.Palette.Run, "run"),
 		components.OfferAs(keys.Select.Palette.Write, "complete"),
 		{Key: keys.BracketPair(keys.Select.Palette.Prev, keys.Select.Palette.Next), Label: "move"},
+		components.OfferAs(keys.Select.Palette.Assign, "key"),
 	}
 }
 
@@ -151,6 +152,9 @@ type paletteState struct {
 	// opened is the advanced tier shown beside the core one. A query shows
 	// every command whichever tier it is in, so this is only the empty query's.
 	opened bool
+	// assign is a key of the person's own being given to the selected row,
+	// or nil (paletteassign.go).
+	assign *paletteAssign
 }
 
 // openPalette gathers the candidates and shows the palette over the frame.
@@ -197,7 +201,16 @@ func (m *Model) closePalette() {
 // not movement, dispatch or dismissal is text: a digit is a digit and j is a
 // j, which is why the card is unnumbered.
 func (m Model) updatePalette(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if m.palette.assign != nil {
+		return m.updateAssign(msg)
+	}
 	switch pressed := msg.String(); {
+	case keys.Is(pressed, keys.Select.Palette.Assign):
+		if row, ok := m.paletteFocus(); ok && row.more == 0 {
+			return m.startAssign(row)
+		}
+		return m, nil
+
 	case keys.Is(pressed, keys.Select.Cancel) && m.picker.card.Query == "":
 		// esc backs out one level: a query typed into the palette is
 		// cleared by the card below, and the press that finds it empty
@@ -405,12 +418,17 @@ func (m Model) paletteCommandEntries() []paletteEntry {
 			// card. It used to be padded into the label here,
 			// which made a second column the component knew nothing about and
 			// could not keep aligned once a filter shortened the list.
-			meta:  c.key,
+			meta:  c.chord(),
 			desc:  c.desc,
 			match: append([]string{strings.TrimPrefix(c.name, "/")}, trimSlashes(c.aliases)...),
 			also:  append([]string{c.desc}, c.synonyms...),
 			space: c.args != "",
 			core:  c.core,
+		}
+		if own, ok := ownChord(c.name); ok {
+			// A chord of the person's own is the row's key: it is the one
+			// that reaches the command, and they gave it.
+			e.meta = own.Chord
 		}
 		if working && c.idleOnly != "" {
 			// An unavailable command's shortcut is not an offer, so the meta

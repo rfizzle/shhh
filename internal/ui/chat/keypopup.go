@@ -45,7 +45,15 @@ type keyPopupRow struct {
 	// name is what a keymap file calls it, which is searched as well: a
 	// reader who has the file open types the name they are looking at.
 	name string
+	// yours marks a key of the person's own — an act their file moved, or a
+	// chord it gave a command line — which the row says at its end, apart
+	// from every key shhh ships.
+	yours bool
 }
+
+// keyPopupYours is the word a key of the person's own carries at its row's
+// end, and is found by.
+const keyPopupYours = "yours"
 
 // keyPopupRows is the register, a row per binding, in the order movable()
 // declares the groups and each group declares its keys.
@@ -67,7 +75,7 @@ func keyPopupRows(conversation, routed bool) []keyPopupRow {
 			if conversation && a.Shown == keys.Shown(keys.Draft.Mode) && a.Words == keys.Words(keys.Draft.Mode) {
 				continue
 			}
-			row := keyPopupRow{group: g.Name, keys: spelledKeys(a), words: a.Words, name: a.Name}
+			row := keyPopupRow{group: g.Name, keys: spelledKeys(a), words: a.Words, name: a.Name, yours: a.Yours()}
 			rows = append(rows, row)
 			if routed && a.Shown == keys.Shown(keys.Decision.Always) && a.Words == keys.Words(keys.Decision.Always) {
 				row.words = keys.AlwaysRouted + ", on the agent's card waiting now"
@@ -192,6 +200,9 @@ func (m Model) updateKeyPopup(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 // over short phrases would leave half the register looking like a near miss.
 func (p *keyPopup) refresh() {
 	shown := components.Filter(p.all, p.card.Query, func(r keyPopupRow) []string {
+		if r.yours {
+			return []string{r.keys, r.words, r.name, keyPopupYours}
+		}
 		return []string{r.keys, r.words, r.name}
 	})
 	opts := make([]components.SelectOption, 0, len(shown))
@@ -202,7 +213,11 @@ func (p *keyPopup) refresh() {
 			group = r.group
 			opts = append(opts, components.SelectOption{Label: strings.ToUpper(group), Header: true})
 		}
-		opts = append(opts, components.SelectOption{Label: r.keys, Desc: r.words})
+		opt := components.SelectOption{Label: r.keys, Desc: r.words}
+		if r.yours {
+			opt.Meta = keyPopupYours
+		}
+		opts = append(opts, opt)
 	}
 	p.card.Options = opts
 	p.card.Chips = []string{keyPopupCount(len(shown), len(p.all))}

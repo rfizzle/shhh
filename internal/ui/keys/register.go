@@ -605,7 +605,8 @@ func register() [surfaceCount]Surface {
 			Reached:  Shown(Draft.Palette),
 			Bindings: []Binding{
 				Select.Palette.Prev, Select.Palette.Next,
-				Select.Palette.Run, Select.Palette.Write, Select.Cancel,
+				Select.Palette.Run, Select.Palette.Write, Select.Palette.Assign,
+				Select.Cancel,
 			},
 		},
 		OnWholeKeyList: {

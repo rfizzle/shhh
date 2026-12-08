@@ -10,8 +10,13 @@ package keys
 //
 // It is applied before anything draws. A keymap read halfway through a
 // session would be a screen offering keys it no longer answers, so the whole
-// of it happens once, at the top of the process, and the register is
-// ordinary package data from then on.
+// of it happens at the top of the process, and the register is ordinary
+// package data from then on — until the palette writes the file, when it is
+// applied again whole, from the shipped keyboard up, between two keystrokes
+// of the one goroutine that draws (rewrite.go).
+//
+// A file also binds chords of the person's own to command lines, in its
+// `[commands]` table (commands.go), and those are held to the same five.
 //
 // Five things a file may not do, and each is a refusal of the whole file
 // rather than of a line. It may not move a key onto a chord the desktop, the
@@ -66,14 +71,17 @@ func Load(paths ...string) error {
 // exists, the lines of it that name a key the register no longer has, and
 // the refusal.
 func load(paths ...string) (string, []string, error) {
+	// A file's command lines are the whole of them: what an earlier file
+	// bound is not carried into this one, and no file binds none.
+	commandBinds = nil
 	for _, path := range paths {
-		moves, err := readKeymap(path)
+		moves, cmds, err := readKeymap(path)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
 		var dead []string
 		if err == nil {
-			dead, err = apply(moves)
+			dead, err = apply(moves, cmds)
 		}
 		if err != nil {
 			return path, nil, fmt.Errorf("%s: %w", path, err)
@@ -155,28 +163,38 @@ func isRetired(name string) bool {
 // and never for one with a screen up: a surface drawing while Check ran would
 // read the file's keys for as long as it took.
 func Check(paths ...string) (string, error) {
-	held := snapshot()
-	defer settle(held)
+	held, heldCommands := snapshot(), commandBinds
+	defer func() { settle(held); commandBinds = heldCommands }()
 	settle(declared)
 	path, _, err := load(paths...)
 	return path, err
 }
 
-// readKeymap reads one file into the moves it asks for: the dotted name of a
-// binding in the register against the keystrokes it should answer to.
+// readKeymap reads one file into the moves it asks for — the dotted name of
+// a binding in the register against the keystrokes it should answer to —
+// and the command lines its `[commands]` table binds.
 //
 // A value is one keystroke as a string, or several as an array, which is the
 // shape TOML already has for "one or many" and so needs nothing explained.
-func readKeymap(path string) (map[string][]string, error) {
+func readKeymap(path string) (map[string][]string, []CommandBinding, error) {
 	var raw map[string]any
 	if _, err := toml.DecodeFile(path, &raw); err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	return readDecoded(raw)
+}
+
+// readDecoded is readKeymap after the file has been decoded.
+func readDecoded(raw map[string]any) (map[string][]string, []CommandBinding, error) {
+	cmds, err := readCommands(raw)
+	if err != nil {
+		return nil, nil, err
 	}
 	moves := map[string][]string{}
 	if err := flatten("", raw, moves); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return moves, nil
+	return moves, cmds, nil
 }
 
 // flatten walks the file's tables into dotted names. The nesting is the
@@ -219,11 +237,20 @@ func flatten(prefix string, table map[string]any, into map[string][]string) erro
 // over because the register has given them up. Nothing is left behind on a
 // refusal: the declarations are put back before the error is returned, so a
 // caller that carries on runs the keyboard shhh declared.
-func apply(moves map[string][]string) ([]string, error) {
-	if len(moves) == 0 {
+func apply(moves map[string][]string, cmds []CommandBinding) ([]string, error) {
+	if len(moves) == 0 && len(cmds) == 0 {
 		return nil, nil
 	}
+	heldCommands := commandBinds
 	restore := map[*Binding]Binding{}
+	undo := func(restore map[*Binding]Binding) {
+		undoMoves(restore)
+		commandBinds = heldCommands
+	}
+	if err := resolveCommands(cmds); err != nil {
+		return nil, err
+	}
+	commandBinds = cmds
 	var dead []string
 	for _, name := range sorted(moves) {
 		b := binding(name)
@@ -241,12 +268,20 @@ func apply(moves map[string][]string) ([]string, error) {
 			// scaffold, and stating what it already is changes nothing.
 			continue
 		}
-		if len(presses) == 0 {
+		if len(presses) == 0 && essential(*b) {
 			undo(restore)
 			return nil, fmt.Errorf("%s: a key with no keystrokes answers to nothing", name)
 		}
 		if _, seen := restore[b]; !seen {
 			restore[b] = *b
+		}
+		if len(presses) == 0 {
+			// `[]` on an act that ships with a key takes the key away and
+			// leaves the act, by its name, for the palette and its command:
+			// what a chord of one's own displaces becomes, rather than an act
+			// moved somewhere its owner did not choose.
+			*b = unbound(Words(*b))
+			continue
 		}
 		*b = key.NewBinding(key.WithKeys(presses...), key.WithHelp(spelling(presses), Words(*b)))
 	}
@@ -257,7 +292,20 @@ func apply(moves map[string][]string) ([]string, error) {
 	return dead, nil
 }
 
-func undo(restore map[*Binding]Binding) {
+// essential is whether an act is one the draft cannot be left without —
+// sending, backing out, stopping and quitting — which a file may move and
+// may not unbind: there is no palette row or command standing in for any of
+// them.
+func essential(b Binding) bool {
+	for _, e := range []Binding{Draft.Send, Draft.Clear, Draft.Cancel} {
+		if Words(e) == Words(b) {
+			return true
+		}
+	}
+	return false
+}
+
+func undoMoves(restore map[*Binding]Binding) {
 	for b, was := range restore {
 		*b = was
 	}
@@ -343,13 +391,16 @@ func checkPairs() error {
 // of a commit.
 func checkOneKeystrokeOnce() error {
 	for _, s := range append(Surfaces(), Programs()...) {
-		seen := map[string]string{}
-		for _, b := range s.Bindings {
+		// Two spellings one press arrives as are one keystroke: a binding
+		// carrying both is one act, and two bindings holding one each are
+		// two acts on the same press (SameKeystroke).
+		seen := map[string]int{}
+		for i, b := range s.Bindings {
 			for _, k := range b.Keys() {
-				if prev, ok := seen[k]; ok {
-					return fmt.Errorf("on %s, %q would be both %q and %q", s.Name, k, prev, Words(b))
+				if prev, ok := seen[canonical(k)]; ok && prev != i {
+					return fmt.Errorf("on %s, %q would be both %q and %q", s.Name, k, Words(s.Bindings[prev]), Words(b))
 				}
-				seen[k] = Words(b)
+				seen[canonical(k)] = i
 			}
 		}
 	}
@@ -370,14 +421,17 @@ var movement = []string{
 // listed rather than derived because nothing in a binding says what it does
 // — the register fixes a key and its words, and which of those words mean
 // "gone" is a judgement this file makes once.
+//
+// A command line a file binds joins them where the command table says its
+// command ends or discards something (commands.go).
 func destructive() []Binding {
-	return []Binding{
+	return append([]Binding{
 		Agent.Stop,
 		Select.Delete, Screen.Delete,
 		Notes.Drop, Backlog.Drop, Profile.Clear,
 		Queue.Cancel,
 		Confirm.Force,
-	}
+	}, commandDiscards()...)
 }
 
 // checkDestructive holds the rule the agent manager's capital already
@@ -557,10 +611,17 @@ type Act struct {
 	Shipped []string
 	// Movable says a file may name it at all.
 	Movable bool
+	// Own is a chord the file gave a command line: the person's own key,
+	// which the shipped keyboard has no act for. Its words are the line.
+	Own bool
 }
 
 // Moved says a file changed what the key answers.
-func (a Act) Moved() bool { return !slices.Equal(a.Keys, a.Shipped) }
+func (a Act) Moved() bool { return !a.Own && !slices.Equal(a.Keys, a.Shipped) }
+
+// Yours says the key is the person's rather than the one shhh ships: an act
+// their file moved, or a chord it gave a command line.
+func (a Act) Yours() bool { return a.Own || a.Moved() }
 
 // Group is one group of the register's keys, in the order it declares them.
 type Group struct {
@@ -571,8 +632,23 @@ type Group struct {
 
 // Keyboard is the register as this process holds it, one group per table a
 // file can write and then the groups it cannot, each key beside the
-// keystrokes it shipped with.
-func Keyboard() []Group { return keyboard(false) }
+// keystrokes it shipped with. The chords a file gave command lines lead it,
+// as a group of their own, where one is bound: they are the person's and
+// nothing shhh ships, so they are listed apart from the rest.
+func Keyboard() []Group {
+	kb := keyboard(false)
+	if len(commandBinds) == 0 {
+		return kb
+	}
+	own := Group{Name: commandsTable, Movable: true}
+	for _, c := range commandBinds {
+		own.Acts = append(own.Acts, Act{
+			Name: commandsTable + "." + c.Chord, Words: strings.TrimSpace(c.Line), Shown: c.Chord,
+			Keys: []string{c.Chord}, Shipped: []string{}, Movable: true, Own: true,
+		})
+	}
+	return append([]Group{own}, kb...)
+}
 
 // keyboard reads the register as this process holds it, or as it was
 // declared: the reference and the scaffold are the shipped keyboard whatever

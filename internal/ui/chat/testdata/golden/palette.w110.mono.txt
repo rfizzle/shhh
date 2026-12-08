@@ -25,7 +25,7 @@
 │ FILES                                                                                                  │
 │   internal/agent/loop.go  modified 4m ago                                                              │
 │ ↓ 12 more                                                                                              │
-│ [enter] run · [tab] complete · [↑↓] move · [esc] back                                                  │
+│ [enter] run · [tab] complete · [↑↓] move · [f2] key · [esc] back                                       │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 · the rest opened · core first
@@ -63,7 +63,7 @@
 │ FILES                                                                                                  │
 │   internal/agent/loop.go  modified 4m ago                                                              │
 │ ↓ 22 more                                                                                              │
-│ [enter] run · [tab] complete · [↑↓] move · [esc] back                                                  │
+│ [enter] run · [tab] complete · [↑↓] move · [f2] key · [esc] back                                       │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 · an advanced command found by name
@@ -71,7 +71,7 @@
 │ › alerts                                                                                               │
 │ SCREENS                                                                                                │
 │ ❯ ALERTS  commands that failed                                                                 /alerts │
-│ [enter] run · [tab] complete · [↑↓] move · [esc] back                                                  │
+│ [enter] run · [tab] complete · [↑↓] move · [f2] key · [esc] back                                       │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 · mid-turn, an idle-only command among the runnable ones
@@ -82,7 +82,7 @@
 │ COMMANDS                                                                                               │
 │   /copy       copy the last response (or just its code blocks)                                         │
 │   ⊘ /compact  continue from a summary plus the most recent turns                             idle only │
-│ [enter] run · [tab] complete · [↑↓] move · [esc] back                                                  │
+│ [enter] run · [tab] complete · [↑↓] move · [f2] key · [esc] back                                       │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ── ansi ────────────────────────────────────────────────────
@@ -101,7 +101,7 @@
 ␛[38;5;244m│␛[m ␛[1;38;5;254mFILES␛[m                                                                                                  ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254minternal/agent/loop.go␛[m  ␛[38;5;244mmodified 4m ago␛[m                                                              ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;244m↓ 12 more␛[m                                                                                              ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m ␛[38;5;254m[enter]␛[m␛[38;5;244m run␛[m␛[38;5;244m · ␛[m␛[38;5;254m[tab]␛[m␛[38;5;244m complete␛[m␛[38;5;244m · ␛[m␛[38;5;254m[↑↓]␛[m␛[38;5;244m move␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m                                                  ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[38;5;254m[enter]␛[m␛[38;5;244m run␛[m␛[38;5;244m · ␛[m␛[38;5;254m[tab]␛[m␛[38;5;244m complete␛[m␛[38;5;244m · ␛[m␛[38;5;254m[↑↓]␛[m␛[38;5;244m move␛[m␛[38;5;244m · ␛[m␛[38;5;254m[f2]␛[m␛[38;5;244m key␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m                                       ␛[38;5;244m│␛[m
 ␛[38;5;244m╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯␛[m
 
 · the rest opened · core first
@@ -139,7 +139,7 @@
 ␛[38;5;244m│␛[m ␛[1;38;5;254mFILES␛[m                                                                                                  ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254minternal/agent/loop.go␛[m  ␛[38;5;244mmodified 4m ago␛[m                                                              ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;244m↓ 22 more␛[m                                                                                              ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m ␛[38;5;254m[enter]␛[m␛[38;5;244m run␛[m␛[38;5;244m · ␛[m␛[38;5;254m[tab]␛[m␛[38;5;244m complete␛[m␛[38;5;244m · ␛[m␛[38;5;254m[↑↓]␛[m␛[38;5;244m move␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m                                                  ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[38;5;254m[enter]␛[m␛[38;5;244m run␛[m␛[38;5;244m · ␛[m␛[38;5;254m[tab]␛[m␛[38;5;244m complete␛[m␛[38;5;244m · ␛[m␛[38;5;254m[↑↓]␛[m␛[38;5;244m move␛[m␛[38;5;244m · ␛[m␛[38;5;254m[f2]␛[m␛[38;5;244m key␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m                                       ␛[38;5;244m│␛[m
 ␛[38;5;244m╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯␛[m
 
 · an advanced command found by name
@@ -147,7 +147,7 @@
 ␛[38;5;244m│␛[m ␛[38;5;254m› ␛[m␛[38;5;254malerts ␛[m                                                                                              ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[1;38;5;254mSCREENS␛[m                                                                                                ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237mALERTS  commands that failed                                                                 /alerts␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m ␛[38;5;254m[enter]␛[m␛[38;5;244m run␛[m␛[38;5;244m · ␛[m␛[38;5;254m[tab]␛[m␛[38;5;244m complete␛[m␛[38;5;244m · ␛[m␛[38;5;254m[↑↓]␛[m␛[38;5;244m move␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m                                                  ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[38;5;254m[enter]␛[m␛[38;5;244m run␛[m␛[38;5;244m · ␛[m␛[38;5;254m[tab]␛[m␛[38;5;244m complete␛[m␛[38;5;244m · ␛[m␛[38;5;254m[↑↓]␛[m␛[38;5;244m move␛[m␛[38;5;244m · ␛[m␛[38;5;254m[f2]␛[m␛[38;5;244m key␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m                                       ␛[38;5;244m│␛[m
 ␛[38;5;244m╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯␛[m
 
 · mid-turn, an idle-only command among the runnable ones
@@ -158,5 +158,5 @@
 ␛[38;5;244m│␛[m ␛[1;38;5;254mCOMMANDS␛[m                                                                                               ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m/␛[m␛[1;38;5;254mco␛[m␛[38;5;254mpy␛[m       ␛[38;5;244mcopy the last response (or just its code blocks)␛[m                                         ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;244m⊘ /compact␛[m  ␛[38;5;244mcontinue from a summary plus the most recent turns␛[m                             ␛[38;5;244midle only␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m ␛[38;5;254m[enter]␛[m␛[38;5;244m run␛[m␛[38;5;244m · ␛[m␛[38;5;254m[tab]␛[m␛[38;5;244m complete␛[m␛[38;5;244m · ␛[m␛[38;5;254m[↑↓]␛[m␛[38;5;244m move␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m                                                  ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[38;5;254m[enter]␛[m␛[38;5;244m run␛[m␛[38;5;244m · ␛[m␛[38;5;254m[tab]␛[m␛[38;5;244m complete␛[m␛[38;5;244m · ␛[m␛[38;5;254m[↑↓]␛[m␛[38;5;244m move␛[m␛[38;5;244m · ␛[m␛[38;5;254m[f2]␛[m␛[38;5;244m key␛[m␛[38;5;244m · ␛[m␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m                                       ␛[38;5;244m│␛[m
 ␛[38;5;244m╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯␛[m

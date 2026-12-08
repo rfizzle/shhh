@@ -195,6 +195,9 @@ func Scaffold() string {
 #   - move a key onto a chord the desktop or the terminal takes.
 # A line naming a key shhh has since given up is read and does nothing, and
 # shhh doctor names it.
+#
+# A [commands] table gives a chord of your own a command line, one chord a
+# line, and the palette's assign key writes it for you.
 # ` + "`shhh keys check`" + ` reads this file the way a session will, without starting one.
 # See docs/capabilities/configuration.md#the-keymap-file.
 `)

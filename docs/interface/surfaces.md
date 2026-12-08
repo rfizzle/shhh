@@ -3277,6 +3277,38 @@ get what is left, a row each only once the screens and the commands keep
 three apiece. The core tier's limit is unchanged, and a taller terminal
 shows both whole.
 
+#### A key of your own
+
+The palette is where a key of one's own is given, because it is where the
+thing being given a key is found. `f2` on the selected row — the key a desktop
+spends on "edit the thing selected", which the query line types nothing for —
+asks for the chord in one line of the palette's own panel: `press the chord
+for /context`. The next keystroke is the chord, and esc puts the list back
+with nothing changed. A screen's row, a command's row and an act's row can each
+take one; a saved chat or a file cannot, and the line says so.
+
+What the line answers is one of three things. A chord nothing holds at the
+draft is written at once: the keystroke was the answer. A chord an act or a
+command line already holds is asked about, naming what it is now — `ctrl+g is
+open the draft in $EDITOR: replace it?` — and a yes takes that keystroke off
+the act, which keeps any other key it had and its name and is reached by the palette and its command, rather than
+moving the act anywhere its owner did not choose. A chord the keymap file's
+rules refuse is refused in the rule's own sentence, the one a file naming it
+would be refused with, and nothing is written. The chord has to arrive as
+itself: two spellings a terminal delivers as one byte are one chord to the
+capture, and a key that is not a chord — enter, an arrow, a letter — is not
+one a key of one's own can be at the draft.
+
+A yes writes the keymap file through the configuration's writer, whole or not
+at all, keeping its comments and every other line, and the running session
+takes the file up at once: the row draws the chord at its end, where it drew
+the command or the shipped chord, and the chord answers from the draft as the
+next session will. A write that fails says so in the same line and changes
+nothing. The same key on a row whose chord is the person's own offers to take
+it out — `f5 is yours for /context: remove it?` — and an act taken out answers
+what it shipped with again. The file's side of it is
+[the keymap file](../capabilities/configuration.md#a-chord-can-run-a-command).
+
 ### The key list
 
 Every key the session answers, over the session. The chord opens it, and so
@@ -3297,7 +3329,10 @@ whole sheet by name is asking for a row.
 The keys are listed by the groups a keymap file names them in, in that file's
 order, each with its keystrokes and its words, read from the register when the
 card opens — so a key a file moved is listed at what it answers now, never at
-what it shipped with. Typing filters by the keys, the words, or the name the
+what it shipped with. A key that is the person's — an act their file moved, or
+a chord it gave a command line, which leads the list as a group of its own,
+`COMMANDS` — says `yours` at its row's end, and typing `yours` lists them
+alone. Typing filters by the keys, the words, or the name the
 file writes a key by; the title rail counts what the query left of the whole
 register. The arrows move, the page keys page, `home` and `end` go to the two
 ends, and esc or the chord again closes it. None of those is a letter, because

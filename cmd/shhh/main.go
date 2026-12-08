@@ -10,6 +10,7 @@ import (
 	"github.com/rfizzle/shhh/internal/cli"
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/sandbox"
+	"github.com/rfizzle/shhh/internal/ui/chat"
 	"github.com/rfizzle/shhh/internal/ui/keys"
 )
 
@@ -42,7 +43,10 @@ func main() {
 	// and is named here for the same reason a refusal is.
 	// How long the read took joins the session's first startup row (the
 	// configuration's), since there is no command yet to hold it.
+	// A chord the file gives a command line is checked against the command
+	// table, which is the session's and is lent to the register here.
 	keymapStarted := time.Now()
+	keys.UseCommands(chat.KeymapCommand)
 	err := keys.Load(config.KeymapPaths()...)
 	cli.NoteKeymap(time.Since(keymapStarted))
 	if err != nil {

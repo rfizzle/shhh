@@ -284,7 +284,10 @@ the agent manager gave up their chords to the palette. The agent walk spends
 shift on `f7` and `f8`. The queue
 spends `f2` — `draft.queued`, the input's key into what is queued for the
 turn — because it is the one key on the row that already means "edit the
-thing selected" to anyone who has renamed a file on a desktop; the queue's
+thing selected" to anyone who has renamed a file on a desktop, and the
+palette spends it for the same reason as `select.palette.assign`, a key of
+one's own for the selected row — the palette is a takeover, so the draft's
+`f2` is never live while it is up; the queue's
 own keys (`queue.move`, `queue.edit`, `queue.cancel`, `queue.back`) are
 letters and the arrows, live only once it holds the keyboard. The key list
 the chord opens spends nothing from the free set: its own keys

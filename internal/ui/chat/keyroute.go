@@ -763,6 +763,14 @@ func (m Model) draftChord(msg tea.KeyPressMsg, armed armedPress) (tea.Model, tea
 			return next, cmd, true
 		}
 	}
+	// A chord of the person's own runs its command line from the draft and
+	// from nowhere else, as the palette's chord opens from there: a takeover
+	// holds the keyboard ahead of this, and attached the keyboard is pointed
+	// at a child, whose commands are not the orchestrator's
+	// (docs/capabilities/configuration.md#a-chord-can-run-a-command).
+	if own, ok := keys.CommandAt(msg.String()); ok && m.inputLive() && m.attachedTo == "" {
+		return answered(m.runOwnChord(own))
+	}
 	return m, nil, false
 }
 

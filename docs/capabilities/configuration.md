@@ -734,6 +734,10 @@ the agents and skills directories. It is not a section of the config: a
 setting is a value the program reads while it is running, and a keybinding is
 read once before anything draws, because the hint that offers a key and the
 handler that answers it are one declaration and they have to move together.
+The one other time it is read is when the palette has just written it, and
+then it is read whole, from the shipped keyboard up, between two keystrokes:
+nothing is drawn halfway through, so no screen offers a key it no longer
+answers.
 
 A file names a key by where it lives in the keyboard shhh ships — the surface
 group, then the act — and gives the keystrokes it should answer to, one as
@@ -771,7 +775,12 @@ register, so a line giving one a key works (`agents = "f12"` under `[draft]`),
 a line moving another act onto a chord they used to hold is read like any
 other, and the file the scaffold writes states them as `[]`, which keeps one
 unbound. An unbound act takes no keystroke, so it conflicts with nothing until
-a file gives it one.
+a file gives it one. `[]` on an act that ships with a key takes the key away
+and leaves the act, by its name, for the palette and its command — which is
+what a key of one's own does to the act it displaces — except for sending,
+backing out and stopping (`draft.send`, `draft.clear`, `draft.cancel`): no
+row or command stands in for those, so a file may move them and may not
+leave them with nothing.
 
 Five things a file cannot do.
 
@@ -835,6 +844,60 @@ copy = "x"
 move = ["shift+up", "shift+down"]
 ```
 
+### A chord can run a command
+
+The one thing a file adds rather than moves is a chord of the person's own
+that runs a command line: the `[commands]` table, each key a chord and each
+value the line it stands for. The palette's assign key writes the same lines
+([a key of your own](../interface/surfaces.md#a-key-of-your-own)), so a file
+written by hand and one the palette wrote are one shape.
+
+```toml
+[commands]
+"f5" = "/context"
+"ctrl+x" = "/model "
+```
+
+A line runs as if it were typed and sent, refusals and idle-only notices
+included. A line written with a trailing space, or naming a command that
+needs an argument it does not give (`/edit`, `/skill`), is written into the
+draft followed by a space and waits for the rest. The command must be one the
+command table knows when the file is read, or the file is refused naming it.
+
+A chord of one's own is a key of the input's and nothing else's. It answers
+where the draft holds the keyboard and nowhere else, exactly as the palette's
+chord does: inert while any takeover is up, and while the keyboard is
+attached to a child, whose commands are not the session's. No leader key and
+no second keystroke: a chord is one press, because a mode with a keyboard of
+its own is what the file does not add.
+
+The five rules hold for it in the sentences they hold for a moved key, with
+the line where the act would be named. It cannot be a letter — the draft can
+take text — nor a bare key the draft already answers, such as enter or an
+arrow, so it is always a chord: under ctrl, alt or shift, or a function key.
+It cannot share a keystroke with an act of the input, counting two spellings
+a terminal sends as one byte — `ctrl+/` and `ctrl+_` — as one keystroke. It
+cannot be a reserved chord. A command that discards once it has asked —
+`/undo`, `/rewind`, `/notes clear` — is held off the movement keys as a
+destructive act is, which a chord never is anyway; and it cannot be half of a
+pair, because it is one keystroke for one act.
+
+```
+"p" is a letter while the draft can take text, so it cannot also be "/diff" on the input; a key live at the input is a chord
+```
+
+A command that ends the session, discards work or spends a request without a
+question of its own is not a single press: `/exit` and its aliases `/quit`
+and `/q`, `/clear` and `/new`, `/compact`, `/logout`, `/skill` with a skill
+named, `/load` with a chat named, `/plan drop`, `/todo run`, and the forms that delete with no confirm — `/todo drop`,
+`/notes drop`, `/memory forget`, `/secret forget`, `/evidence purge`,
+`/sandbox destroy` and `prune`, `/paste drop` and `clear`. A line for one is
+refused unless it waits in the draft, where enter is the further question:
+`"/exit "` is a chord that types `/exit `. A command that asks before it acts
+is bindable, because the press opens the question rather than answering it:
+`/undo`, `/rewind`, `/run`, `/notes clear`, `/handoff` and the saved-chat
+picker's delete each ask first.
+
 **The shipped keyboard is a file to start from.** `shhh config init`, when it
 writes the global pair, writes `keybindings.toml` beside them: every key below
 at the keystrokes it ships with, one table per group, each line commented out
@@ -842,7 +905,9 @@ so the file changes nothing until one is uncommented. A checkout's pair gets
 none, since a checkout does not layer one, and its confirmation says so.
 `shhh keys defaults` prints the same file for the person who already has one.
 `shhh keys` lists the keyboard this process is running, with a mark on every
-key your file moved and the keystrokes it shipped with beside it; `shhh keys
+key your file moved and the keystrokes it shipped with beside it, and the
+chords your file gave command lines first, in a `COMMANDS` group marked
+`yours`; `shhh keys
 check` reads a file the way a session start will and says `ok` or the
 refusal, without starting one. A refused file is also on the doctor's
 `keymap` row, which names the file and quotes the refusal, so a keyboard that
@@ -979,6 +1044,7 @@ rules above are what refuse a move, not a list of keys held back from it.
 | `select.palette.next` | `down`, `ctrl+n` | move | yes |
 | `select.palette.run` | `enter` | run it | yes |
 | `select.palette.write` | `tab` | write it into the input | yes |
+| `select.palette.assign` | `f2` | give it a key of your own | yes |
 | `review.move_file` | `up`, `down`, `k`, `j` | move | yes |
 | `review.move_hunk` | `N`, `n` | hunk | yes |
 | `review.side_by_side` | `\` | side by side | yes |

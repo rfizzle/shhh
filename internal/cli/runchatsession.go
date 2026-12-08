@@ -508,6 +508,7 @@ func (b *screenBuild) wiring() chat.Wiring {
 	w := chat.Wiring{
 		Title:                session.title,
 		Workspace:            b.cwd,
+		Keymap:               keymapFile(),
 		Observer:             b.recorder.observer(),
 		FirstPaint:           firstPaint(startupFrom(cmd.Context())),
 		NewSession:           b.newSession,

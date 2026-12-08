@@ -353,7 +353,7 @@ func buildCommands() []*command {
 		// message touches nothing the running turn is using.
 		{name: "/paste",
 			slash: &slashCommand{args: "[path|show <handle>|drop [handle]|clear]", desc: "attach the clipboard, or a file, to your next message",
-				key: keys.Shown(keys.Draft.Attach),
+				key: &keys.Draft.Attach,
 				argSpecs: []argSpec{
 					{options: []argOption{
 						{"show", "look at a staged image"},
@@ -451,7 +451,7 @@ func buildCommands() []*command {
 				return next, tea.Batch(cmd, save)
 			})},
 		{name: "/exit",
-			slash: &slashCommand{core: true, aliases: []string{"/quit", "/q"}, desc: "quit (also /quit, /q)", key: keys.Shown(keys.Draft.Cancel),
+			slash: &slashCommand{core: true, aliases: []string{"/quit", "/q"}, desc: "quit (also /quit, /q)", key: &keys.Draft.Cancel,
 				help: `quit (also /quit, /q)`},
 			aliases: []string{"/quit", "/q"},
 			// A typed command is deliberate, so an idle quit goes straight
@@ -575,7 +575,7 @@ agents [name]    show or persist the model sub-agents run on ("inherit" follows 
 		{name: "/permissions",
 			slash: &slashCommand{core: true, args: "[name|grants|allow|revoke|why]", desc: "what runs without asking, and the mode that frames it",
 				aliases: []string{"/perms", "/mode"},
-				key:     keys.Shown(keys.Draft.Mode),
+				key:     &keys.Draft.Mode,
 				argSpecs: []argSpec{
 					{dynamic: modeArgs},
 					{after: []string{"allow"}, options: []argOption{
@@ -627,7 +627,7 @@ revoke [commands|edits|hosts|agents]   take the grants back`},
 		{name: "/help",
 			slash: &slashCommand{core: true, desc: "every key, by group, to filter; with words, the whole help as a row",
 				synonyms: []string{"keys", "shortcuts", "bindings"},
-				key:      keys.Shown(keys.Draft.KeyList),
+				key:      &keys.Draft.KeyList,
 				help: `open the key list: every key this session answers, grouped as a keybindings.toml names them and spelled the way they are bound now — type to filter by key or words, ` +
 					keys.Bracket(keys.KeyList.Close) + chordIfBound(` or `, keys.Draft.KeyList) + ` closes it, and the draft is as you left it. With words after it (/help keys), the sheet — the commands a first week needs, what happens mid-turn, the keys and the approval policy — is written to the transcript instead, and /help all writes it with every command`},
 			// Bare /help opens the key list (keypopup.go). With words after it,
@@ -772,7 +772,7 @@ terminal   what this terminal answered when shhh asked what it can do: inline im
 		{name: "/reasoning",
 			slash: &slashCommand{args: "[off|low|medium|high|xhigh|max|default]", desc: "how much the model thinks before it answers",
 				aliases: []string{"/think"},
-				key:     keys.Shown(keys.Draft.Reasoning),
+				key:     &keys.Draft.Reasoning,
 				argSpecs: []argSpec{
 					{dynamic: reasoningArgs},
 					{after: []string{"default"}, options: reasoningLevelArgs()},
@@ -1012,7 +1012,7 @@ default [level]   show or persist the level new sessions start on (provider.reas
 			slash: &slashCommand{args: "[new [brief]]", desc: "agent manager; new drafts a profile from a sentence",
 				gloss:    "the agents, and their profiles",
 				synonyms: []string{"subagents", "children"},
-				key:      keys.Shown(keys.Draft.Agents),
+				key:      &keys.Draft.Agents,
 				// The manager opens on a session that can spawn agents or draft
 				// a profile for one. Drafting alone is enough: the list is where
 				// the offer to draft lives (attach.go).
@@ -1031,7 +1031,7 @@ new [brief]   draft an agent profile from a sentence with the model's help: answ
 		{name: "/todo",
 			slash: &slashCommand{args: "[show|edit|new|add|groom|block|open|done|drop|run|sprint|status|stop]", desc: "the project's backlog (bare /todo opens the screen)",
 				gloss:    "the project's backlog",
-				key:      keys.Shown(keys.Draft.Backlog),
+				key:      &keys.Draft.Backlog,
 				synonyms: []string{"tasks", "issues"},
 				enabled:  func(m *Model) bool { return m.todosEnabled() },
 				argSpecs: []argSpec{

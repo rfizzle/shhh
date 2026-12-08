@@ -14,10 +14,12 @@ package cli
 import (
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 
 	"github.com/rfizzle/shhh/internal/cli/report"
 	"github.com/rfizzle/shhh/internal/config"
+	"github.com/rfizzle/shhh/internal/ui/chat"
 	"github.com/rfizzle/shhh/internal/ui/keys"
 	"github.com/spf13/cobra"
 )
@@ -96,6 +98,21 @@ func newKeysDefaultsCmd() *cobra.Command {
 	}
 }
 
+// keymapFile is the keymap file the palette's assign writes: the one this
+// process's keyboard was read from, else the one `shhh config init` writes
+// beside the global settings, which is the first a session start looks for
+// (config.KeymapPaths). A file is written through the configuration's own
+// writer, atomically, so a session start never reads half of one.
+func keymapFile() chat.KeymapFile {
+	path, _ := keys.Applied()
+	if path == "" {
+		path = filepath.Join(filepath.Dir(config.WritePath()), "keybindings.toml")
+	}
+	return chat.KeymapFile{Path: path, Write: func(path, text string) error {
+		return config.ReplaceFile(path, text, 0o600)
+	}}
+}
+
 // keysReport is the keyboard as a listing: a section per group, a row per
 // key. A key a file moved is the one row with a pass mark, carrying the
 // keystrokes it shipped with, because that is the row somebody debugging
@@ -107,7 +124,7 @@ func keysReport(kb []keys.Group, path string, refused error, wrap bool) report.R
 	if path != "" && refused == nil {
 		r.Subject = shortPath(path)
 	}
-	total, moved := 0, 0
+	total, moved, own := 0, 0, 0
 	for _, g := range kb {
 		section := report.Section{Header: strings.ToUpper(g.Name)}
 		for _, a := range g.Acts {
@@ -123,7 +140,16 @@ func keysReport(kb []keys.Group, path string, refused error, wrap bool) report.R
 			if !g.Movable {
 				row.Outcome = "fixed"
 			}
-			if a.Moved() {
+			switch {
+			case a.Own:
+				// A chord the file gave a command line: the person's, with no
+				// shipped key to measure it against.
+				own++
+				row.State = report.Pass
+				row.Name = a.Words
+				row.Detail = "runs " + a.Words
+				row.Outcome = "yours"
+			case a.Moved():
 				moved++
 				row.State = report.Pass
 				row.Detail += " · shipped as " + keysSpelled(a.Shipped)
@@ -138,6 +164,9 @@ func keysReport(kb []keys.Group, path string, refused error, wrap bool) report.R
 			Text: refused.Error() + "; the keyboard shhh ships is running instead"})
 	}
 	r.Tally = countOf(total, "key", "keys") + " · " + fmt.Sprint(moved) + " moved"
+	if own > 0 {
+		r.Tally += " · " + fmt.Sprint(own) + " yours"
+	}
 	return r
 }
 
@@ -193,6 +222,8 @@ type keysActJSON struct {
 	Keys    []string `json:"keys"`
 	Shipped []string `json:"shipped"`
 	Moved   bool     `json:"moved"`
+	// Yours is a chord the file gave a command line; its does is the line.
+	Yours bool `json:"yours,omitempty"`
 }
 
 func keysDoc(kb []keys.Group, path string, refused error) keysJSON {
@@ -204,7 +235,7 @@ func keysDoc(kb []keys.Group, path string, refused error) keysJSON {
 		group := keysGroupJSON{Name: g.Name, Movable: g.Movable, Keys: []keysActJSON{}}
 		for _, a := range g.Acts {
 			group.Keys = append(group.Keys, keysActJSON{
-				Name: a.Name, Does: a.Words, Keys: a.Keys, Shipped: a.Shipped, Moved: a.Moved(),
+				Name: a.Name, Does: a.Words, Keys: a.Keys, Shipped: a.Shipped, Moved: a.Moved(), Yours: a.Own,
 			})
 		}
 		doc.Groups = append(doc.Groups, group)

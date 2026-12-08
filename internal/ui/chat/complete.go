@@ -32,9 +32,11 @@ type slashCommand struct {
 	aliases []string
 	enabled func(*Model) bool
 	// key is the binding that reaches the command without typing it, shown
-	// beside the name in the palette. Empty means the command has
-	// none.
-	key string
+	// beside the name in the palette. nil means the command has none. It is
+	// the register's own declaration and not its spelling, so the row reads
+	// the chord that is live when it is drawn: the table is built once, and
+	// a keymap file — or the palette's own assign — moves the key later.
+	key *keys.Binding
 	// argSpecs describes the command's positional arguments, one
 	// spec per position; positions past the list are free-form and get no
 	// menu.

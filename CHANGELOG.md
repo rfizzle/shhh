@@ -6,6 +6,15 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- A key of your own: `f2` on a palette row asks for a chord and gives the
+  screen, command or act that chord, saying first what it would replace or
+  why the keymap rules refuse it; it writes `keybindings.toml` and works at
+  once, and `f2` again takes it out. A file's new `[commands]` table binds a
+  chord to a command line (`"f5" = "/context"`), `shhh keys` and the key
+  list mark these `yours`, and `[]` now unbinds an act that ships with a key.
+
 ### Changed
 
 - The trust review opens on one question and one row per kind saying what

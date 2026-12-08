@@ -41,8 +41,8 @@ var unboundCommand = map[string]string{
 func TestPaletteActs_EveryDraftKeyIsReachedOrLeftOutOnPurpose(t *testing.T) {
 	commandKeys := map[string]string{}
 	for _, c := range slashCommands() {
-		if c.key != "" {
-			commandKeys[c.key] = c.name
+		if c.chord() != "" {
+			commandKeys[c.chord()] = c.name
 		}
 	}
 	for _, o := range keys.InputOffers() {
@@ -161,8 +161,8 @@ func TestPaletteActs_ActsWithNoKeyRunFromTheirRowsAndDrawNoChord(t *testing.T) {
 
 	for _, name := range []string{"/agents", "/todo", "/help"} {
 		for _, c := range slashCommands() {
-			if c.name == name && c.key != "" {
-				t.Errorf("%s still draws the chord %q on its palette row", name, c.key)
+			if c.name == name && c.chord() != "" {
+				t.Errorf("%s still draws the chord %q on its palette row", name, c.chord())
 			}
 		}
 	}

@@ -1,0 +1,42 @@
+# program test: TestProgram_AKeyOfYourOwnIsGivenFromThePalette
+#
+# A key of your own, given from the palette
+# (docs/interface/surfaces.md#a-key-of-your-own): f2 on the CONTEXT screen's
+# row asks for the chord, a bare letter is refused in the draft's own
+# sentence, f5 is written into the run's own keybindings.toml and the row
+# draws it, the chord opens the screen from the draft, and f2 again on the row
+# offers to take it out.
+#
+# What the captures are for: at 04 the capture line; at 05 the refusal; at 08
+# the row drawing f5 where it drew /context; at 10 the screen f5 opened; at 12
+# the offer to remove it; at 13 the row back on /context.
+snap 01-start "Some things worth doing first"
+keys C-/
+snap 02-palette "SCREENS" "[f2] key"
+keys "cont"
+snap 03-cont "❯ CONTEXT" "/context"
+keys F2
+snap 04-capture "press the chord for /context" "[esc] back"
+keys p
+snap 05-refused "is a letter while the draft can take text" "cannot also be \"/context\" on the input"
+keys Escape
+snap 06-back "[f2] key"
+keys F2
+snap 07-capture "press the chord for /context"
+keys F5
+snap 08-given "[f2] key" "❯ CONTEXT"
+keys Escape
+sleep 0.5
+keys Escape
+snap 09-draft "[ctrl+/] find"
+keys F5
+snap 10-context "❯ context"
+keys Escape
+sleep 0.5
+keys C-/
+keys "cont"
+snap 11-cont "❯ CONTEXT"
+keys F2
+snap 12-remove "f5 is yours for /context: remove it?" "[y] yes"
+keys y
+snap 13-removed "[f2] key" "/context"

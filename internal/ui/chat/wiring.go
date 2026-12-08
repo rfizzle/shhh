@@ -62,6 +62,9 @@ type Wiring struct {
 	// surface be exercised against a scratch directory without moving the
 	// process: a test that chdirs makes its package uncacheable.
 	Workspace string
+	// Keymap is the keymap file the palette's assign key writes a chord of
+	// the person's own into. A session with no writer offers none.
+	Keymap KeymapFile
 	// Checkout is the survey a session with no start screen names the
 	// directory and branch from in its header. A conversation draws no start
 	// screen but is still opened in a checkout, and a header naming only the

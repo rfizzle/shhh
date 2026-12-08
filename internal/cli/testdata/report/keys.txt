@@ -1,5 +1,9 @@
   shhh keys — /home/dev/.config/shhh/keybindings.toml
 
+  COMMANDS
+
+  ✓ /diff  f5 · runs /diff  [yours]
+
   DRAFT
 
   · send             enter · send the message  [shipped]
@@ -139,25 +143,26 @@
 
   SELECT
 
-  · move           up down · move  [shipped]
-  · move_jk        up down k j · move  [shipped]
-  · take           enter · select  [shipped]
-  · alt            m · make it the default  [shipped]
-  · filter         / · filter  [shipped]
-  · toggle         " " space · toggle  [shipped]
-  · all            a · all or none  [shipped]
-  · note           tab · note or options  [shipped]
-  · jump           1 2 3 4 5 6 7 8 9 · take a row  [shipped]
-  · tab            left right · the next question  [shipped]
-  · long           v · the full answer  [shipped]
-  · delete         d · delete  [shipped]
-  · rename         e · rename  [shipped]
-  · flow           tab shift+tab · for a flow  [shipped]
-  · cancel         esc · back  [shipped]
-  · palette.prev   up ctrl+p · move  [shipped]
-  · palette.next   down ctrl+n · move  [shipped]
-  · palette.run    enter · run it  [shipped]
-  · palette.write  tab · write it into the input  [shipped]
+  · move            up down · move  [shipped]
+  · move_jk         up down k j · move  [shipped]
+  · take            enter · select  [shipped]
+  · alt             m · make it the default  [shipped]
+  · filter          / · filter  [shipped]
+  · toggle          " " space · toggle  [shipped]
+  · all             a · all or none  [shipped]
+  · note            tab · note or options  [shipped]
+  · jump            1 2 3 4 5 6 7 8 9 · take a row  [shipped]
+  · tab             left right · the next question  [shipped]
+  · long            v · the full answer  [shipped]
+  · delete          d · delete  [shipped]
+  · rename          e · rename  [shipped]
+  · flow            tab shift+tab · for a flow  [shipped]
+  · cancel          esc · back  [shipped]
+  · palette.prev    up ctrl+p · move  [shipped]
+  · palette.next    down ctrl+n · move  [shipped]
+  · palette.run     enter · run it  [shipped]
+  · palette.write   tab · write it into the input  [shipped]
+  · palette.assign  f2 · give it a key of your own  [shipped]
 
   REVIEW
 
@@ -350,4 +355,4 @@
   · skip     s · carry on without  [shipped]
   · restart  R · restart now  [shipped]
 
-  245 keys · 1 moved
+  247 keys · 1 moved · 1 yours

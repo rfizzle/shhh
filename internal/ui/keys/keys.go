@@ -1201,6 +1201,14 @@ type PaletteKeys struct {
 	Next  Binding
 	Run   Binding
 	Write Binding
+	// Assign gives the selected row a chord of the person's own, or takes
+	// back the one it has (docs/interface/surfaces.md#a-key-of-your-own).
+	// It is f2, the key a desktop already spends on "edit the thing
+	// selected", which every terminal delivers with nothing set and the
+	// palette's query line types nothing for. At the draft f2 opens the
+	// queue; the palette is a takeover, so the draft hears nothing while it
+	// is up, and the letters and the readline chords stay the query's.
+	Assign Binding
 }
 
 var Select = SelectKeys{
@@ -1222,10 +1230,11 @@ var Select = SelectKeys{
 	Flow:   bind("shift+tab", "for a flow", "tab", "shift+tab"),
 	Cancel: bind("esc", "back", "esc"),
 	Palette: PaletteKeys{
-		Prev:  bind("↑", "move", "up", "ctrl+p"),
-		Next:  bind("↓", "move", "down", "ctrl+n"),
-		Run:   bind("enter", "run it", "enter"),
-		Write: bind("tab", "write it into the input", "tab"),
+		Prev:   bind("↑", "move", "up", "ctrl+p"),
+		Next:   bind("↓", "move", "down", "ctrl+n"),
+		Run:    bind("enter", "run it", "enter"),
+		Write:  bind("tab", "write it into the input", "tab"),
+		Assign: bind("f2", "give it a key of your own", "f2"),
 	},
 }
 

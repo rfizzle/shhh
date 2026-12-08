@@ -33,7 +33,7 @@
 │   /undo                put back what a turn changed (asks first)         │
 │   /exit                quit (also /quit, /q)                      ctrl+c │
 │   more commands        31 more, each found by typing its name            │
-│ [enter] run · [tab] complete · [↑↓] move · [esc] back                    │
+│ [enter] run · [tab] complete · [↑↓] move · [f2] key · [esc] back         │
 ╰──────────────────────────────────────────────────────────────────────────╯
 
 · a synonym · the spend screen, the row /stats is, found by neither name
@@ -41,7 +41,7 @@
 │ › cost                                                                   │
 │ RELATED                                                                  │
 │ ❯ SPEND  the session's bill                                       /stats │
-│ [enter] run · [tab] complete · [↑↓] move · [esc] back                    │
+│ [enter] run · [tab] complete · [↑↓] move · [f2] key · [esc] back         │
 ╰──────────────────────────────────────────────────────────────────────────╯
 
 · a command's name · its screen's row, listed once
@@ -51,7 +51,7 @@
 │ ❯ SPEND    the session's bill                                     /stats │
 │ COMMANDS                                                                 │
 │   /status  where the session is, and whether it is still on target       │
-│ [enter] run · [tab] complete · [↑↓] move · [esc] back                    │
+│ [enter] run · [tab] complete · [↑↓] move · [f2] key · [esc] back         │
 ╰──────────────────────────────────────────────────────────────────────────╯
 
 · a word of the description · related, under nothing that matched a name
@@ -59,7 +59,7 @@
 │ › bill                                                                   │
 │ RELATED                                                                  │
 │ ❯ SPEND  the session's bill                                       /stats │
-│ [enter] run · [tab] complete · [↑↓] move · [esc] back                    │
+│ [enter] run · [tab] complete · [↑↓] move · [f2] key · [esc] back         │
 ╰──────────────────────────────────────────────────────────────────────────╯
 
 · mid-turn, an act of the draft greyed with its reason's field
@@ -67,7 +67,7 @@
 │ › suspend                                                                │
 │ COMMANDS                                                                 │
 │ ❯ ⊘ suspend  suspend shhh and go back to the shell; fg bring…  idle only │
-│ [enter] run · [tab] complete · [↑↓] move · [esc] back                    │
+│ [enter] run · [tab] complete · [↑↓] move · [f2] key · [esc] back         │
 ╰──────────────────────────────────────────────────────────────────────────╯
 
 ── ansi ────────────────────────────────────────────────────
@@ -94,7 +94,7 @@
 ␛[38;5;245m│␛[m   ␛[38;5;252m/undo␛[m                ␛[38;5;245mput back what a turn changed (asks first)␛[m         ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m   ␛[38;5;252m/exit␛[m                ␛[38;5;245mquit (also /quit, /q)␛[m                      ␛[38;5;252mctrl+c␛[m ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m   ␛[38;5;252mmore commands␛[m        ␛[38;5;245m31 more, each found by typing its name␛[m            ␛[38;5;245m│␛[m
-␛[38;5;245m│␛[m ␛[38;5;103m[enter]␛[m␛[38;5;245m run␛[m␛[38;5;245m · ␛[m␛[38;5;103m[tab]␛[m␛[38;5;245m complete␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m move␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m                    ␛[38;5;245m│␛[m
+␛[38;5;245m│␛[m ␛[38;5;103m[enter]␛[m␛[38;5;245m run␛[m␛[38;5;245m · ␛[m␛[38;5;103m[tab]␛[m␛[38;5;245m complete␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m move␛[m␛[38;5;245m · ␛[m␛[38;5;103m[f2]␛[m␛[38;5;245m key␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m         ␛[38;5;245m│␛[m
 ␛[38;5;245m╰──────────────────────────────────────────────────────────────────────────╯␛[m
 
 · a synonym · the spend screen, the row /stats is, found by neither name
@@ -102,7 +102,7 @@
 ␛[38;5;245m│␛[m ␛[94m› ␛[m␛[97mcost ␛[m                                                                  ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m ␛[1;94mRELATED␛[m                                                                  ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m ␛[94m❯␛[m ␛[1;97;48;5;61mSPEND  the session's bill                                       /stats␛[m ␛[38;5;245m│␛[m
-␛[38;5;245m│␛[m ␛[38;5;103m[enter]␛[m␛[38;5;245m run␛[m␛[38;5;245m · ␛[m␛[38;5;103m[tab]␛[m␛[38;5;245m complete␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m move␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m                    ␛[38;5;245m│␛[m
+␛[38;5;245m│␛[m ␛[38;5;103m[enter]␛[m␛[38;5;245m run␛[m␛[38;5;245m · ␛[m␛[38;5;103m[tab]␛[m␛[38;5;245m complete␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m move␛[m␛[38;5;245m · ␛[m␛[38;5;103m[f2]␛[m␛[38;5;245m key␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m         ␛[38;5;245m│␛[m
 ␛[38;5;245m╰──────────────────────────────────────────────────────────────────────────╯␛[m
 
 · a command's name · its screen's row, listed once
@@ -112,7 +112,7 @@
 ␛[38;5;245m│␛[m ␛[94m❯␛[m ␛[1;97;48;5;61mSPEND    the session's bill                                     /stats␛[m ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m ␛[1;94mCOMMANDS␛[m                                                                 ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m   ␛[38;5;252m/status␛[m  ␛[38;5;245mwhere the session is, and whether it is still on target␛[m       ␛[38;5;245m│␛[m
-␛[38;5;245m│␛[m ␛[38;5;103m[enter]␛[m␛[38;5;245m run␛[m␛[38;5;245m · ␛[m␛[38;5;103m[tab]␛[m␛[38;5;245m complete␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m move␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m                    ␛[38;5;245m│␛[m
+␛[38;5;245m│␛[m ␛[38;5;103m[enter]␛[m␛[38;5;245m run␛[m␛[38;5;245m · ␛[m␛[38;5;103m[tab]␛[m␛[38;5;245m complete␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m move␛[m␛[38;5;245m · ␛[m␛[38;5;103m[f2]␛[m␛[38;5;245m key␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m         ␛[38;5;245m│␛[m
 ␛[38;5;245m╰──────────────────────────────────────────────────────────────────────────╯␛[m
 
 · a word of the description · related, under nothing that matched a name
@@ -120,7 +120,7 @@
 ␛[38;5;245m│␛[m ␛[94m› ␛[m␛[97mbill ␛[m                                                                  ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m ␛[1;94mRELATED␛[m                                                                  ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m ␛[94m❯␛[m ␛[1;97;48;5;61mSPEND  the session's bill                                       /stats␛[m ␛[38;5;245m│␛[m
-␛[38;5;245m│␛[m ␛[38;5;103m[enter]␛[m␛[38;5;245m run␛[m␛[38;5;245m · ␛[m␛[38;5;103m[tab]␛[m␛[38;5;245m complete␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m move␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m                    ␛[38;5;245m│␛[m
+␛[38;5;245m│␛[m ␛[38;5;103m[enter]␛[m␛[38;5;245m run␛[m␛[38;5;245m · ␛[m␛[38;5;103m[tab]␛[m␛[38;5;245m complete␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m move␛[m␛[38;5;245m · ␛[m␛[38;5;103m[f2]␛[m␛[38;5;245m key␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m         ␛[38;5;245m│␛[m
 ␛[38;5;245m╰──────────────────────────────────────────────────────────────────────────╯␛[m
 
 · mid-turn, an act of the draft greyed with its reason's field
@@ -128,5 +128,5 @@
 ␛[38;5;245m│␛[m ␛[94m› ␛[m␛[97msuspend ␛[m                                                               ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m ␛[1;94mCOMMANDS␛[m                                                                 ␛[38;5;245m│␛[m
 ␛[38;5;245m│␛[m ␛[94m❯␛[m ␛[1;97;48;5;61m⊘ suspend  suspend shhh and go back to the shell; fg bring…  idle only␛[m ␛[38;5;245m│␛[m
-␛[38;5;245m│␛[m ␛[38;5;103m[enter]␛[m␛[38;5;245m run␛[m␛[38;5;245m · ␛[m␛[38;5;103m[tab]␛[m␛[38;5;245m complete␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m move␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m                    ␛[38;5;245m│␛[m
+␛[38;5;245m│␛[m ␛[38;5;103m[enter]␛[m␛[38;5;245m run␛[m␛[38;5;245m · ␛[m␛[38;5;103m[tab]␛[m␛[38;5;245m complete␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m move␛[m␛[38;5;245m · ␛[m␛[38;5;103m[f2]␛[m␛[38;5;245m key␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m         ␛[38;5;245m│␛[m
 ␛[38;5;245m╰──────────────────────────────────────────────────────────────────────────╯␛[m

@@ -300,13 +300,14 @@ bare /todo opens the same screen; it opens over a running turn, and the keys tha
 }
 
 // inputBindings is the input's row of the register: the offers' bindings, in
-// the order they are declared.
+// the order they are declared, then the chords a file gave a command line,
+// which are keys of the input's alone (commands.go).
 func inputBindings() []Binding {
 	var bs []Binding
 	for _, o := range InputOffers() {
 		bs = append(bs, o.Binds...)
 	}
-	return bs
+	return append(bs, commandBindings()...)
 }
 
 // wordMoves is how the line editor moves by word, in the keys this platform

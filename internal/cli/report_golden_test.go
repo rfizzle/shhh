@@ -806,5 +806,12 @@ func goldenKeys() report.Report {
 			}
 		}
 	}
+	// A chord the file gave a command line leads the listing, apart from
+	// every key shhh ships.
+	own := keys.Group{Name: "commands", Movable: true, Acts: []keys.Act{{
+		Name: "commands.f5", Words: "/diff", Shown: "f5", Keys: []string{"f5"}, Shipped: []string{},
+		Movable: true, Own: true,
+	}}}
+	kb = append([]keys.Group{own}, kb...)
 	return keysReport(kb, "/home/dev/.config/shhh/keybindings.toml", nil, false)
 }

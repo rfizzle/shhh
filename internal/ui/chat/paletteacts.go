@@ -273,6 +273,12 @@ func (m Model) paletteScreenEntries() []paletteEntry {
 			space: row.args != "",
 		}
 		e.match = append(e.match, block)
+		if own, ok := ownChord(name); ok {
+			// The row stands for its command, so a chord of the person's own
+			// for the command is the row's key, drawn where the command's
+			// name was.
+			e.meta = own.Chord
+		}
 		if m.working() && row.idleOnly != "" {
 			e.dim, e.meta = row.idleOnly, idleOnlyMeta
 		}

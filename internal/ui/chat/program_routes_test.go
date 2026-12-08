@@ -310,7 +310,7 @@ func programKey(t *testing.T, s string) tea.KeyPressMsg {
 		"enter": tea.KeyEnter, "esc": tea.KeyEscape, "tab": tea.KeyTab, "space": tea.KeySpace,
 		"up": tea.KeyUp, "down": tea.KeyDown, "left": tea.KeyLeft, "right": tea.KeyRight,
 		"backspace": tea.KeyBackspace,
-		"f7":        tea.KeyF7, "f8": tea.KeyF8, "f12": tea.KeyF12,
+		"f2":        tea.KeyF2, "f5": tea.KeyF5, "f7": tea.KeyF7, "f8": tea.KeyF8, "f12": tea.KeyF12,
 	}
 	if code, ok := named[name]; ok {
 		msg.Code = code
