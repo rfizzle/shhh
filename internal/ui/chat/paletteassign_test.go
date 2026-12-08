@@ -54,6 +54,11 @@ func ownKeymap(t testing.TB) KeymapFile {
 // first row it found.
 func paletteOn(t testing.TB, m Model, query string) Model {
 	t.Helper()
+	// The FILES group would otherwise walk the checkout the suite runs in,
+	// and a file edited a minute ago would outrank the row under test.
+	if m.recentFiles == nil {
+		m.recentFiles = func() []project.RecentFile { return nil }
+	}
 	opened, _ := m.openPalette()
 	m = opened.(Model)
 	for _, r := range query {
