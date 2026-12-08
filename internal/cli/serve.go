@@ -740,7 +740,7 @@ func openServeLoop(cmd *cobra.Command, opts serveOpts, db *storage.DB, p rpc.Sta
 
 	// The compaction seams sit on the recovery step itself, where a served
 	// turn's window is recovered (hooks.go).
-	compact := headlessCompactor(cmd.Context(), cfg, env, l.ledger, prices, session.toolDefs)
+	compact := headlessCompactor(cmd.Context(), cfg, env, l.ledger, prices, session.toolDefs, l.own.paths)
 	hookCompaction(compact, hooks, l.hookPos, nil, l.hookNote)
 	l.headless = &agent.Headless{
 		Agent:        a,

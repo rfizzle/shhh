@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/rfizzle/agentcore/agent"
+	"github.com/rfizzle/llm"
 	"github.com/rfizzle/shhh/internal/plan"
 )
 
@@ -185,5 +186,33 @@ func TestOwnProgress_IsTheChildsOwnPlanOnly(t *testing.T) {
 	if r.Done != 1 || r.Total != 2 || r.Current != "Write" || r.Age >= 0 ||
 		!strings.Contains(r.List, "[x] 1. Read") || !strings.Contains(r.List, "[ ] 2. Write") {
 		t.Fatalf("ownReading = %+v, want 1/2 on Write with the list and no age", r)
+	}
+}
+
+// A child's compaction puts back under its summary what it holds outside its
+// conversation: its working list and the files it has written, as paths, with
+// nothing added where it has neither.
+func TestStepsCarried_ACompactionCarriesTheListAndTheWrittenFiles(t *testing.T) {
+	c := planningWriter()
+	if got := c.stepsCarried(); got != "" {
+		t.Fatalf("a child with no list and no writes carries nothing, got %q", got)
+	}
+
+	c.noteWrite(llm.ToolCall{Name: "write_file", Arguments: `{"path":"b.go","content":"SECRET BODY"}`}, "wrote b.go")
+	c.noteWrite(llm.ToolCall{Name: "write_file", Arguments: `{"path":"a.go","content":"x"}`}, "wrote a.go")
+	c.noteWrite(llm.ToolCall{Name: "write_file", Arguments: `{"path":"failed.go","content":"x"}`}, "error: no")
+	if got, want := c.stepsCarried(), plan.CarriedChangesPrefix+"\n- a.go\n- b.go"; got != want {
+		t.Fatalf("writes alone: got %q, want %q", got, want)
+	}
+
+	if err := setSteps(t, c, `{"steps":[{"title":"Read","done":true},{"title":"Patch"}]}`); err != nil {
+		t.Fatal(err)
+	}
+	got := c.stepsCarried()
+	if !strings.HasPrefix(got, plan.CarriedStepsPrefix) || !strings.HasSuffix(got, "\n\n"+plan.CarriedChangesPrefix+"\n- a.go\n- b.go") {
+		t.Fatalf("the list and then the paths, got %q", got)
+	}
+	if strings.Contains(got, "SECRET BODY") {
+		t.Fatalf("paths only, got %q", got)
 	}
 }

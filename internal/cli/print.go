@@ -35,6 +35,7 @@ import (
 	"github.com/rfizzle/shhh/internal/nudge"
 	"github.com/rfizzle/shhh/internal/observe"
 	"github.com/rfizzle/shhh/internal/permission"
+	"github.com/rfizzle/shhh/internal/plan"
 	"github.com/rfizzle/shhh/internal/process"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/quality"
@@ -887,7 +888,7 @@ func runPrintSession(cmd *cobra.Command, args []string, session chatSession, opt
 	a.SetTurnStart(tools.NewTurn)
 	// The compaction seams sit on the recovery step itself, which is where
 	// an unattended run recovers its window (hooks.go).
-	compact := headlessCompactor(cmd.Context(), cfg, env, ledger, prices, session.toolDefs)
+	compact := headlessCompactor(cmd.Context(), cfg, env, ledger, prices, session.toolDefs, own.paths)
 	hookCompaction(compact, hooks, hookPos(a.Rounds), nil, hookNoteLine)
 	h := &agent.Headless{
 		Agent:   a,
@@ -1233,7 +1234,13 @@ func interruptOnSignal(interrupt func()) (stop func()) {
 // the cheaper mistake by a wide margin. The endpoint's own answer is
 // deliberately not asked for: a session takes it in the background across
 // many turns, and a one-shot run would race the query rather than read it.
-func headlessCompactor(ctx context.Context, cfg config.Config, env *sessionEnv, ledger *meter.Ledger, prices *pricing.Table, defs []llm.Tool) *agent.Compactor {
+//
+// written is the paths the run's own calls have written, which go back under
+// the summary: a run keeps no change set, and the model is not left to a
+// summarizer's memory of which files it touched. Nil where there is no such
+// record. The run keeps no working list of its own to carry beside them.
+// See docs/capabilities/coding-agent.md#the-window-recovers-where-nobody-is-watching.
+func headlessCompactor(ctx context.Context, cfg config.Config, env *sessionEnv, ledger *meter.Ledger, prices *pricing.Table, defs []llm.Tool, written func() []string) *agent.Compactor {
 	var window int64
 	if prices != nil {
 		window, _ = prices.ContextWindow(env.modelName)
@@ -1245,6 +1252,9 @@ func headlessCompactor(ctx context.Context, cfg config.Config, env *sessionEnv, 
 		return nil
 	}
 	c := &agent.Compactor{Model: env.modelName, Window: window}
+	if written != nil {
+		c.Carry = func() string { return plan.CarriedChanges(written()) }
+	}
 	// A rebuilt conversation opens on the checkout as it is now, the same
 	// reading the session takes after its own compaction.
 	c.Workspace = func(system string) string {

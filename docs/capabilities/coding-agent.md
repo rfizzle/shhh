@@ -1490,6 +1490,32 @@ compaction is the same everywhere too: the system prompt, the summary, and the
 most recent turns word for word, bounded so that one enormous turn cannot be
 the whole of what is kept.
 
+**The summary is handed what the conversation no longer holds.** A summary is
+prose a model wrote about its own work, and it is the worst place to keep a
+fact that must not be wrong: which files the session changed. The session
+already knows, from the calls that wrote them, so the paths go back under the
+summary on every surface rather than being left to the summarizer's memory —
+a session from its change set, a child from the files it wrote, a scripted
+run and a served one from the paths their own calls wrote. Paths only, never
+a file's content, so the list costs a line a file and cannot carry a secret
+the file held. It is cut at a fixed length and says how many more there were
+and how many in all, because a list as long as the work is a second summary
+the window pays for; a session that changed nothing is handed no heading. A
+path the deny mask or shhh's own data directory holds is left out, as it is
+refused everywhere else. Where a surface keeps a working list of steps, that
+goes under the summary too, ahead of the files. A scripted or served run keeps
+none beside its conversation, so it carries the files alone.
+
+The request for the summary and the message that carries it say the rest. The
+request asks for the files changed and the files worth reading again, by path,
+and any identifier needed to fetch an earlier result again, because those are
+what the model cannot work out afterwards. The message opens by saying that
+file contents and tool results from before this point are out of view and that
+a file is read again before it is changed, because a compaction does not clear
+what the session has recorded as read: an edit to a file read before it is
+accepted if the file has not moved on disk, and the cost is a model
+reproducing text it can no longer see.
+
 It happens between rounds and never inside one. At a round boundary no request
 is open and no tool call is waiting for its result, so the conversation can be
 cut where a turn ends rather than in the middle of one — a tail that began

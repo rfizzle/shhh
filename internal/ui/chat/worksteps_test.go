@@ -2,12 +2,14 @@ package chat
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/rfizzle/agentcore/agent"
 	"github.com/rfizzle/llm"
+	"github.com/rfizzle/shhh/internal/changeset"
 	"github.com/rfizzle/shhh/internal/plan"
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
@@ -274,6 +276,64 @@ func TestWorkSteps_ACompactionCarriesTheList(t *testing.T) {
 	}
 	if m.compactSummary != "the summary" {
 		t.Fatalf("the stored summary should be the model's own, got %q", m.compactSummary)
+	}
+}
+
+// summaryAfterCompact finishes a compaction on m and returns the message that
+// carries the summary the model will carry on from.
+func summaryAfterCompact(t *testing.T, m Model) string {
+	t.Helper()
+	m.compacting, m.compactRun, m.streaming = true, &compactStart{pct: 83}, "the summary"
+	updated, _ := m.finishCompact()
+	m = updated.(Model)
+	for _, msg := range m.agent.Messages() {
+		if strings.HasPrefix(msg.Content, agent.CompactSummaryPrefix) {
+			return msg.Content
+		}
+	}
+	t.Fatal("no summary message after the compaction")
+	return ""
+}
+
+// What the session changed is put back under the summary beside the working
+// list, as paths and nothing else, and a session that changed nothing is
+// handed no heading.
+func TestCompact_CarriesTheFilesTheSessionChanged(t *testing.T) {
+	requests := 0
+	m := compactingModel(&requests)
+	m.wiring.Workspace = "/work"
+	m.changes.Add(1, changeset.Record{Path: "/work/b.go", After: "SECRET BODY\n", AfterExists: true})
+	m.changes.Add(2, changeset.Record{Path: "/work/a.go", After: "x\n", AfterExists: true})
+	m.noteStepsCall(stepsCall(`{"steps":[{"title":"Read","done":true},{"title":"Patch"}]}`))
+	summary := summaryAfterCompact(t, m)
+	want := "the summary\n\n" + plan.CarriedStepsPrefix
+	if !strings.Contains(summary, want) {
+		t.Fatalf("the list should stand under the summary, got %q", summary)
+	}
+	if !strings.HasSuffix(summary, plan.CarriedChangesPrefix+"\n- a.go\n- b.go") {
+		t.Fatalf("the changed paths should close the carried block, got %q", summary)
+	}
+	if strings.Contains(summary, "SECRET BODY") {
+		t.Fatalf("paths only, never content, got %q", summary)
+	}
+
+	requests = 0
+	if got := summaryAfterCompact(t, compactingModel(&requests)); strings.Contains(got, plan.CarriedChangesPrefix) {
+		t.Fatalf("a session that changed nothing should carry no heading, got %q", got)
+	}
+}
+
+// The list is cut where it would outgrow the summary, and says how many.
+func TestCompact_CarriedChangesAreCapped(t *testing.T) {
+	requests := 0
+	m := compactingModel(&requests)
+	m.wiring.Workspace = "/work"
+	for i := 0; i < plan.MaxCarriedChanges+3; i++ {
+		m.changes.Add(1, changeset.Record{Path: fmt.Sprintf("/work/f%03d.go", i), After: "x\n", AfterExists: true})
+	}
+	summary := summaryAfterCompact(t, m)
+	if !strings.Contains(summary, "…and 3 more not listed; 43 files changed in all.") {
+		t.Fatalf("a cut list should say what was cut, got %q", summary)
 	}
 }
 

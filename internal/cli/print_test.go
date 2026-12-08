@@ -31,6 +31,7 @@ import (
 	"github.com/rfizzle/shhh/internal/nudge"
 	"github.com/rfizzle/shhh/internal/observe"
 	"github.com/rfizzle/shhh/internal/permission"
+	"github.com/rfizzle/shhh/internal/plan"
 	"github.com/rfizzle/shhh/internal/process"
 	"github.com/rfizzle/shhh/internal/quality"
 	"github.com/rfizzle/shhh/internal/sandbox"
@@ -1666,7 +1667,7 @@ func TestHeadlessCloseGate_BlockedIsNeverAPass(t *testing.T) {
 func TestHeadlessCompactor_NeedsAWindowSomethingCanName(t *testing.T) {
 	defs := []llm.Tool{{Name: "read_file", Description: "read a file"}}
 
-	c := headlessCompactor(t.Context(), config.Config{}, &sessionEnv{modelName: "llama-3.1"}, nil, nil, defs)
+	c := headlessCompactor(t.Context(), config.Config{}, &sessionEnv{modelName: "llama-3.1"}, nil, nil, defs, nil)
 	if c == nil {
 		t.Fatal("no step for a model whose window the family table publishes")
 	}
@@ -1682,7 +1683,7 @@ func TestHeadlessCompactor_NeedsAWindowSomethingCanName(t *testing.T) {
 		t.Fatal("a summary was routed off the conversation's model with none configured")
 	}
 
-	if c := headlessCompactor(t.Context(), config.Config{}, &sessionEnv{modelName: "a-private-build"}, nil, nil, defs); c != nil {
+	if c := headlessCompactor(t.Context(), config.Config{}, &sessionEnv{modelName: "a-private-build"}, nil, nil, defs, nil); c != nil {
 		t.Fatalf("a step was built against a window nothing could name: %+v", c)
 	}
 }
@@ -1695,20 +1696,54 @@ func TestHeadlessCompactor_SummaryModelMustFitTheConversation(t *testing.T) {
 
 	roomy := config.Config{}
 	roomy.Summary.Model = "gemma-4"
-	if c := headlessCompactor(t.Context(), roomy, env, nil, nil, nil); c == nil || c.Stream == nil {
+	if c := headlessCompactor(t.Context(), roomy, env, nil, nil, nil, nil); c == nil || c.Stream == nil {
 		t.Fatalf("the configured summary model did not take the request: %+v", c)
 	}
 
 	cramped := config.Config{}
 	cramped.Summary.Model = "phi"
-	if c := headlessCompactor(t.Context(), cramped, env, nil, nil, nil); c == nil || c.Stream != nil {
+	if c := headlessCompactor(t.Context(), cramped, env, nil, nil, nil, nil); c == nil || c.Stream != nil {
 		t.Fatalf("a summary model too small to read the request took it: %+v", c)
 	}
 
 	unknown := config.Config{}
 	unknown.Summary.Model = "a-private-build"
-	if c := headlessCompactor(t.Context(), unknown, env, nil, nil, nil); c == nil || c.Stream != nil {
+	if c := headlessCompactor(t.Context(), unknown, env, nil, nil, nil, nil); c == nil || c.Stream != nil {
 		t.Fatalf("a summary model nothing can vouch for took the request: %+v", c)
+	}
+}
+
+// What an unattended run has written is put back under its summary as paths,
+// capped with the total said, and a run that wrote nothing is handed no
+// heading. A run with no record of its writes carries nothing.
+func TestHeadlessCompactor_CarriesTheFilesTheRunWrote(t *testing.T) {
+	env := &sessionEnv{modelName: "llama-3.1"}
+	if c := headlessCompactor(t.Context(), config.Config{}, env, nil, nil, nil, nil); c == nil || c.Carry != nil {
+		t.Fatalf("no record of writes should mean no carry: %+v", c)
+	}
+
+	own := &writtenByCalls{}
+	c := headlessCompactor(t.Context(), config.Config{}, env, nil, nil, nil, own.paths)
+	if c == nil || c.Carry == nil {
+		t.Fatal("a run that records its writes carries them")
+	}
+	if got := c.Carry(); got != "" {
+		t.Fatalf("a run that wrote nothing should carry no heading, got %q", got)
+	}
+
+	for _, p := range []string{"b.go", "a.go", "b.go"} {
+		own.note(llm.ToolCall{Name: "write_file", Arguments: `{"path":"` + p + `","content":"SECRET BODY"}`}, "wrote")
+	}
+	own.note(llm.ToolCall{Name: "write_file", Arguments: `{"path":"failed.go","content":"x"}`}, "error: no")
+	if got, want := c.Carry(), plan.CarriedChangesPrefix+"\n- a.go\n- b.go"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+
+	for i := 0; i < plan.MaxCarriedChanges; i++ {
+		own.note(llm.ToolCall{Name: "write_file", Arguments: fmt.Sprintf(`{"path":"gen/f%03d.go","content":"x"}`, i)}, "wrote")
+	}
+	if got := c.Carry(); !strings.HasSuffix(got, "…and 2 more not listed; 42 files changed in all.") {
+		t.Fatalf("a cut list says how many were cut and how many there were, got %q", got)
 	}
 }
 

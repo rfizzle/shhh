@@ -45,12 +45,15 @@ func (c *child) stepsExecutor(next agent.ToolExecutor) agent.ToolExecutor {
 	}
 }
 
-// stepsCarried is the child's list as a compaction carries it past the
-// summary, and nothing where it keeps none.
+// stepsCarried is what a compaction carries past the child's summary: its
+// list, where it keeps one, and the files it has written, where it has
+// written any.
+// See docs/capabilities/coding-agent.md#the-window-recovers-where-nobody-is-watching.
 func (c *child) stepsCarried() string {
 	c.mu.Lock()
-	defer c.mu.Unlock()
-	return plan.CarriedSteps(c.own)
+	own := c.own
+	c.mu.Unlock()
+	return plan.CarriedWork(own, c.written())
 }
 
 // StepsOf is a checklist as the count every surface draws: a lane, the

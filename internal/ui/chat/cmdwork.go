@@ -130,6 +130,17 @@ func workspaceRel(workspace, abs string) string {
 	return filepath.ToSlash(abs)
 }
 
+// changedPaths is every file the retained turns left changed, net across
+// them, as the workspace names it. A path a later turn put back to where an
+// earlier one found it is not among them.
+func (m *Model) changedPaths() []string {
+	var out []string
+	for _, r := range changeset.Fold(m.changes.Turns()).Records {
+		out = append(out, workspaceRel(m.wiring.Workspace, r.Path))
+	}
+	return out
+}
+
 func startsUp(rel string) bool {
 	return len(rel) >= 3 && rel[:3] == ".."+string(filepath.Separator)
 }

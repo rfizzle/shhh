@@ -514,7 +514,11 @@ func (m Model) finishCompact() (tea.Model, tea.Cmd) {
 	if m.planRun != nil {
 		steps = plan.Checklist{}
 	}
-	m.agent.Compact(agent.CarryUnder(summary, func() string { return plan.CarriedSteps(steps) }), kept)
+	// The files the session changed are in the change set, which a compaction
+	// does not touch, so the paths go back under the summary beside the list.
+	// See docs/capabilities/coding-agent.md#the-window-recovers-where-nobody-is-watching.
+	changed := m.changedPaths()
+	m.agent.Compact(agent.CarryUnder(summary, func() string { return plan.CarriedWork(steps, changed) }), kept)
 	// A compaction keeps the system prompt and replaces everything under it,
 	// so the workspace block is the one thing left describing the checkout as
 	// it was when the session opened rather than as it is now.

@@ -45,7 +45,9 @@ Releases before v0.23.6 are in the GitHub release notes.
 - A compaction's summary is asked for the files that were changed and the
   files worth reading again, by path, and the model continuing from it is
   told that what it read before is out of view and to read a file again
-  before changing it.
+  before changing it. The session's own list of the files it changed (and its
+  working steps, where it keeps them) is put under the summary on every
+  surface, so the model is not left to the summary's memory of what it touched.
 
 ## v0.24.1 - 2026-12-04
 
