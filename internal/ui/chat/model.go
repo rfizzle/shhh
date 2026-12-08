@@ -824,8 +824,11 @@ type Model struct {
 	spinFrame int
 	// spinning reports whether a tick chain is in flight. It is what makes
 	// "one tick source, never three" a property rather than a habit:
-	// spinCmd starts a chain only when this is false (spin.go).
+	// spinCmd starts a chain only when none of the right kind is running
+	// (spin.go).
 	spinning bool
+	// stilled is which kind that chain is, when motion is off (spin.go).
+	stilled stillChain
 	// The context window's accounting, its pressure and the compaction that
 	// answers it (contextbook.go).
 	contextBook
@@ -1413,7 +1416,10 @@ func (m Model) Init() tea.Cmd {
 	// chain started before there is anything to animate is a chain that dies
 	// at its first tick. Update starts one the moment something does move
 	// (spin.go).
-	cmds := []tea.Cmd{textarea.Blink}
+	var cmds []tea.Cmd
+	if components.MotionAllowed() {
+		cmds = append(cmds, textarea.Blink)
+	}
 	if m.initialPrompt != "" {
 		cmds = append(cmds, func() tea.Msg { return initialPromptMsg{} })
 	}

@@ -1369,7 +1369,7 @@ func textInputStyles(p ColorTokens, t SharedStyles) textinput.Styles {
 // cursor block has always been. The shape and the blink are bubbles' own
 // defaults, which are the terminal's conventions and not a colour decision.
 func cursorStyle(p ColorTokens) textinput.CursorStyle {
-	return textinput.CursorStyle{Color: p.FocusBg.Color(), Shape: tea.CursorBlock, Blink: true}
+	return textinput.CursorStyle{Color: p.FocusBg.Color(), Shape: tea.CursorBlock, Blink: MotionAllowed()}
 }
 
 // fieldCursor is cursorStyle over the textarea's identical record. The two

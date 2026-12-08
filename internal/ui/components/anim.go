@@ -155,9 +155,15 @@ func (a animLabel) view() string {
 		return sty.spinText.Render(a.lead) + a.suffix
 	}
 	f := animFramesFor(a.label)
-	frame := f.sweep[modIndex(a.frame, len(f.sweep))]
-	if a.arriving > 0 {
-		frame = f.entrance[min(a.arriving, animBirthSteps)-1]
+	// Stilled, the label is the one it settles into: the first sweep frame
+	// has its crest off the left edge, so every cell is at the base rung, and
+	// there is no entrance (motion.go).
+	frame := f.sweep[0]
+	if MotionAllowed() {
+		frame = f.sweep[modIndex(a.frame, len(f.sweep))]
+		if a.arriving > 0 {
+			frame = f.entrance[min(a.arriving, animBirthSteps)-1]
+		}
 	}
 	runs := make([]animRun, 0, len(frame)+1)
 	if a.lead != "" {

@@ -26,10 +26,19 @@ package chat
 // so entering a working state resumes the loop whatever route it took there.
 // No transition has to remember anything, which is what the second and third
 // acceptance criteria ask for.
+//
+// With motion stilled the one chain is the clock's instead: a tick every ten
+// seconds that moves no frame a glyph reads and only lets the elapsed readouts
+// be read again. Switching the setting under a running turn swaps the chain's
+// kind on the next message rather than leaving two or none.
+// See docs/interface/principles.md#motion-can-be-stilled.
 
 import (
+	"time"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/rfizzle/shhh/internal/subagent"
+	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
 // spinnerWanted reports whether anything on screen is moving this frame.
@@ -104,12 +113,74 @@ func (m Model) childrenRunning() bool {
 // a spinner tick: a transition that batched its own would be the second of
 // the three timers the one-tick rule rules out.
 func (m *Model) spinCmd() tea.Cmd {
-	if m.spinning || !m.spinnerWanted() {
+	still := !components.MotionAllowed()
+	if !m.spinnerWanted() {
 		return nil
 	}
-	m.spinning = true
+	// A chain of the other kind is the one a person switched motion under;
+	// the new one starts here and the old one answers to no one.
+	if m.spinning && m.stilled.on == still {
+		return nil
+	}
+	m.spinning, m.stilled.on = true, still
+	if still {
+		m.stilled.seq++
+		return stillTickCmd(m.stilled.seq)
+	}
 	return m.spinner.Tick
 }
+
+// stillTickMsg is the tick a stilled screen redraws its clocks on: the turn's
+// elapsed time, the live card's, the lanes' and the counters that settled. It
+// is the only tick scheduled while motion is off, it comes every
+// components.StillClockInterval, and nothing is drawn differently by it but
+// what the clock reads.
+type stillTickMsg struct{ seq int }
+
+// stillChain is what the model keeps about the kind of chain spinning
+// reports: on is a chain of stillTickMsg rather than of the spinner's own
+// ticks, and seq fences those, so a chain a person turned still off under
+// answers to no one.
+type stillChain struct {
+	on  bool
+	seq int
+}
+
+func stillTickCmd(seq int) tea.Cmd {
+	return tea.Tick(components.StillClockInterval, func(time.Time) tea.Msg { return stillTickMsg{seq: seq} })
+}
+
+// stillTick is spinTick for a stilled screen. The frame counter moves because
+// the rail's cache is keyed on it and a clock read at the next paint is the
+// reason the tick came; no glyph reads it.
+func (m Model) stillTick(msg stillTickMsg) (tea.Model, tea.Cmd) {
+	if !m.spinning || !m.stilled.on || msg.seq != m.stilled.seq {
+		return m, nil
+	}
+	if components.MotionAllowed() {
+		// Motion came back between ticks; Update's tail starts the real chain.
+		m.spinning = false
+		return m, nil
+	}
+	m.spinFrame++
+	m.easeCounts()
+	if m.liveCardTicks() {
+		m.streamDirty = true
+	}
+	if m.streamDirty {
+		m.flushStream()
+	}
+	if !m.spinnerWanted() {
+		m.spinning = false
+		return m, nil
+	}
+	return m, stillTickCmd(m.stilled.seq)
+}
+
+// animating reports whether the spinner's own chain is in flight, which is
+// what a chunk's repaint may ride on. A stilled screen's chain is every ten
+// seconds, so a chunk repaints itself.
+func (m Model) animating() bool { return m.spinning && !m.stilled.on }
 
 // spinTick advances the one frame every animating surface reads, and answers
 // with the command that keeps the chain alive.
@@ -122,6 +193,18 @@ func (m *Model) spinCmd() tea.Cmd {
 // records that it has, so the next working state starts a fresh one instead
 // of waiting on a loop that is no longer running.
 func (m Model) spinTick(msg tea.Msg) (tea.Model, tea.Cmd) {
+	// A tick that outlived the setting: the chain it belongs to was started
+	// before motion was turned off, or is not the chain now running. It ends
+	// here, and Update's tail starts the kind the setting asks for.
+	if !components.MotionAllowed() {
+		if !m.stilled.on {
+			m.spinning = false
+		}
+		return m, nil
+	}
+	if m.stilled.on {
+		return m, nil
+	}
 	var cmd tea.Cmd
 	m.spinner, cmd = m.spinner.Update(msg)
 	if cmd == nil {

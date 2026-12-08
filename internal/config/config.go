@@ -992,6 +992,14 @@ type AppearanceConfig struct {
 	// for it from inside a window they cannot find. It is not Title: that one
 	// names the saved conversation, this one names the window.
 	WindowTitle *bool `toml:"window_title"`
+	// Still draws nothing that moves unless something happened
+	// (docs/interface/principles.md#motion-can-be-stilled): a spinner is one
+	// still mark beside its word, a label does not arrive or glint, a counter
+	// lands at once, and a clock is redrawn when its row is and otherwise
+	// every ten seconds. It is off when unset, because the moving screen is
+	// the product's own; it is a person's preference and a project file may
+	// set it as it may set Mouse and Notify.
+	Still bool `toml:"still"`
 	// PasteLines and PasteColumns are the shape past which a paste is staged
 	// as an attachment instead of typed into the draft
 	// (docs/interface/surfaces.md#the-input-frame). Zero on either means the

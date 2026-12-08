@@ -1334,6 +1334,41 @@ func TestGolden_TurnStatus(t *testing.T) {
 	})
 }
 
+// TestGolden_TurnStatusStilled captures the same slot with motion stilled
+// (docs/interface/principles.md#motion-can-be-stilled): the spinner is the
+// state table's working mark with the phase's own word beside it, and the
+// frame the sweep would be mid-pass on reads the same as any other.
+func TestGolden_TurnStatusStilled(t *testing.T) {
+	components.SetStill(true)
+	t.Cleanup(func() { components.SetStill(false) })
+	captureGolden(t, "turn-status-stilled", "running turn status, motion stilled", goldenWidths, func(width int) []golden.Panel {
+		frame := func(mut func(*Model)) string {
+			m := goldenModel(t, width)
+			m.turnCount = 1
+			m.turnStarted = goldenNow.Add(-64500 * time.Millisecond)
+			m.state = stateStreaming
+			mut(&m)
+			return promptSurface(m)
+		}
+		return []golden.Panel{
+			{Label: "phase · waiting", View: frame(func(m *Model) {})},
+			{Label: "phase · waiting, a frame the sweep would be mid-pass on", View: frame(func(m *Model) {
+				m.spinFrame = 8
+			})},
+			{Label: "phase · thinking", View: frame(func(m *Model) {
+				m.timing.request = requestHeard{asked: goldenNow.Add(-48 * time.Second), last: goldenNow.Add(-400 * time.Millisecond), events: 38, reasoning: 38}
+			})},
+			{Label: "phase · acting", View: frame(func(m *Model) {
+				m.state = stateRunningCmd
+				m.runningCommand = "go test ./internal/agent/..."
+			})},
+			{Label: "phase · streaming", View: frame(func(m *Model) {
+				m.streaming = "The round limit is enforced in the loop, not in the tool."
+			})},
+		}
+	})
+}
+
 // TestGolden_LiveCommand captures the two surfaces a long command in flight
 // occupies, at the widths the grid is measured at: the feed's own row — the
 // command, the outcome, the ticking clock that belongs to it and the last

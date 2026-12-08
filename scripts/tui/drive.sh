@@ -25,6 +25,8 @@
 #     snap <name> [text] [also …]
 #                               capture the screen once <text> is on it; every
 #                               further string must be on that capture too
+#     same <snap> <snap>        two captures already taken are byte-identical
+#     differs <snap> <snap>     two captures already taken are not
 #     sleep <seconds>           wait, for the rare step nothing on screen marks
 #     hold <seconds>            the same wait, written where a viewer of the
 #                               recording needs a moment on a settled screen
@@ -506,6 +508,33 @@ while IFS= read -r line || [ -n "$line" ]; do
 		;;
 	sleep\ *|hold\ *)
 		sleep "${line#* }"
+		;;
+	same\ *|differs\ *)
+		# Two captures already taken, compared byte for byte: `same` fails
+		# unless they are identical, `differs` unless they are not. It is the
+		# step a screen that must not move between two looks needs, and the
+		# one that shows a screen that should move does.
+		verb=${line%% *}
+		eval "set -- ${line#* }"
+		if [ $# -ne 2 ] || [ ! -f "$OUT/$1.txt" ] || [ ! -f "$OUT/$2.txt" ]; then
+			echo "drive.sh: $name: $verb wants two snaps already taken: $line" >&2
+			failed=1
+		elif cmp -s "$OUT/$1.txt" "$OUT/$2.txt"; then
+			if [ "$verb" = same ]; then
+				echo "  $verb $1 $2  ✓ identical"
+			else
+				echo "drive.sh: $name: $1 and $2 are identical but were to differ" >&2
+				failed=1
+			fi
+		else
+			if [ "$verb" = differs ]; then
+				echo "  $verb $1 $2  ✓ not identical"
+			else
+				echo "drive.sh: $name: $1 and $2 differ but were to be the same:" >&2
+				diff "$OUT/$1.txt" "$OUT/$2.txt" | sed 's/^/  /' >&2
+				failed=1
+			fi
+		fi
 		;;
 	snap\ *)
 		eval "set -- ${line#snap }"

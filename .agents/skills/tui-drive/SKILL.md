@@ -259,6 +259,10 @@ snap 04-exit "that is everything the screen was holding"
   `keys`, `sleep`, `keys` would start three processes between the presses
   and a loaded host can stretch those past the window. The keys are named as
   they are for `keys`.
+- `same <snap> <snap>` and `differs <snap> <snap>` compare two captures
+  already taken, byte for byte, and fail the run unless they are identical
+  or unlike. They are for a screen that must not move between two looks, and
+  for showing that one that should move does (`still-motion`).
 - `sleep <seconds>` is for the rare step nothing on screen marks. Prefer a
   snap with text; a sleep is a guess about a machine's speed.
 - `type "<line>"` types the line a keystroke at a time, 45–90 ms apart and

@@ -292,7 +292,7 @@ func (m Model) updateTurn(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 		// because nothing else is going to.
 		// A batch that ended on an argument fragment waits for the tick like
 		// a plain one does (activity.go).
-		if m.spinning && repaintsOnTick(msg.final) {
+		if m.animating() && repaintsOnTick(msg.final) {
 			m.streamDirty = true
 		} else {
 			m.flushStream()
@@ -313,7 +313,7 @@ func (m Model) updateTurn(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 		// a token batch. The repaint rule is the batch's either way: ride the
 		// tick where one is running, and take the repaint here where none is,
 		// because nothing else is going to.
-		if m.spinning {
+		if m.animating() {
 			m.streamDirty = true
 		} else {
 			m.flushStream()
@@ -634,6 +634,11 @@ func (m Model) updateTurn(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 		// tick it declined took the chain with it.
 		m.noteTail()
 		return answered(m.spinTick(msg))
+
+	case stillTickMsg:
+		// The stilled screen's clock (spin.go).
+		m.noteTail()
+		return answered(m.stillTick(msg))
 	}
 	return m, nil, false
 }

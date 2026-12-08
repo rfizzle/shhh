@@ -81,7 +81,7 @@ func NewTextInput() textinput.Model {
 // caret loses a beat only on the frame a palette actually moved.
 func StyleTextArea(f *textarea.Model) {
 	s := f.Styles()
-	if painted(s.Focused.Placeholder, s.Focused.Text, s.Cursor.Color) {
+	if painted(s.Focused.Placeholder, s.Focused.Text, s.Cursor.Color) && s.Cursor.Blink == MotionAllowed() {
 		return
 	}
 	f.SetStyles(sty.textArea)
@@ -90,7 +90,7 @@ func StyleTextArea(f *textarea.Model) {
 // StyleTextInput is StyleTextArea for the one-line field.
 func StyleTextInput(f *textinput.Model) {
 	s := f.Styles()
-	if painted(s.Focused.Placeholder, s.Focused.Text, s.Cursor.Color) {
+	if painted(s.Focused.Placeholder, s.Focused.Text, s.Cursor.Color) && s.Cursor.Blink == MotionAllowed() {
 		return
 	}
 	f.SetStyles(sty.textInput)

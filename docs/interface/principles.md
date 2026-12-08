@@ -559,3 +559,28 @@ a shape a reader's press lands in at `normal` or `high`. The closed card
 at `low` keeps the inset a normal header has — the pointer column, the rail
 column and the glyph before the words — because text set against the band's
 edge reads as bordered rather than padded.
+
+### Motion can be stilled
+
+Nothing on the screen moves with no event behind it, for a person who has
+turned that off: `/ui still on` for the session, `appearance.still` for every
+one after it. A person who finds moving text distracting or harmful is owed
+one switch, not a list of them.
+
+With it on, a spinner is the state table's mark for working, the one `▸`,
+with its word beside it; a label does not arrive or glint, a counter lands at
+its figure in the frame it changes, and a field draws no blinking caret of its
+own. Nothing is scheduled to repaint a spinner at all, so a stilled screen
+that nobody touches writes nothing. A clock that counted time is redrawn
+whenever something else redraws its row and otherwise no more often than every
+ten seconds, so the reading is never more than that stale.
+
+The switch is one question, asked by everything that moves, so a new
+animation has one thing to ask and a test that fails until it does. The
+terminal's own cursor blink is the terminal's and out of this rule's reach.
+
+The other half of the rule holds with the switch off as well: motion never
+says a state alone. Wherever a spinner turns, a word beside it names what is
+happening, and a state a spinner once stood for reads the same when it stands
+still ([colour never carries meaning alone](#colour-never-carries-meaning-alone)
+is the same rule for hue).

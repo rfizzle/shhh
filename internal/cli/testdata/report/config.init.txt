@@ -1,6 +1,6 @@
   shhh config init — /home/dev/.config/shhh
 
-  ✓ wrote /home/dev/.config/shhh/config.toml · 156 settings, each com…  [global]
+  ✓ wrote /home/dev/.config/shhh/config.toml · 157 settings, each com…  [global]
         uncomment a line to change one; above each key is what it decides
   ⊘ /home/dev/.config/shhh/prompts/ · no wordings written  [global]
         a file at <key>.md here replaces that built-in wording whole; delete it

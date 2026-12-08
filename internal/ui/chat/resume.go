@@ -532,7 +532,13 @@ func (m Model) startRetryWait(f *failure.Failure) (tea.Model, tea.Cmd) {
 // retryTickCmd schedules the next redraw of the countdown, fenced by seq.
 func (s streamState) retryTickCmd() tea.Cmd {
 	seq := s.retrySeq
-	return tea.Tick(retryTickInterval, func(time.Time) tea.Msg { return retryTickMsg{seq: seq} })
+	wait := components.ClockEvery(retryTickInterval)
+	// A stilled countdown is redrawn every ten seconds but still fires on the
+	// second it runs out.
+	if s.retry != nil {
+		wait = min(wait, max(s.retry.deadline.Sub(clock()), retryTickInterval))
+	}
+	return tea.Tick(wait, func(time.Time) tea.Msg { return retryTickMsg{seq: seq} })
 }
 
 // retryTick advances the countdown, and fires the retry when it runs out.

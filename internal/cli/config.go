@@ -1392,6 +1392,7 @@ var configLabels = map[string]string{
 	"sandbox.profile":                      "sandbox",
 	"appearance.mouse":                     "mouse reporting",
 	"appearance.notify":                    "desktop notifications",
+	"appearance.still":                     "motion stilled",
 	"appearance.paste_lines":               "paste staged taller than",
 	"appearance.paste_columns":             "paste staged wider than",
 	"appearance.rail_width":                "inspector rail width",
@@ -1435,6 +1436,12 @@ var configShows = map[string]func(string) (string, components.FieldTone, string)
 	"appearance.mouse":         flagShow("the terminal keeps its native click-drag selection", components.ToneNeutral),
 	"appearance.notify":        flagShow("a turn that stops while you are elsewhere waits silently", components.ToneNeutral),
 	"appearance.window_title":  flagShow("the tab keeps whatever your terminal puts there", components.ToneNeutral),
+	"appearance.still": func(raw string) (string, components.FieldTone, string) {
+		if raw == "true" {
+			return "on", components.ToneNeutral, "nothing moves unless something happened"
+		}
+		return "off", components.ToneNeutral, ""
+	},
 	"behavior.silent_mode":     offShow("generated commands print and nothing else"),
 	"behavior.memory_disabled": offShow("nothing is remembered between sessions"),
 	"summary.disabled":         offShow("no reading is taken and the rail draws no SUMMARY block"),
@@ -1464,6 +1471,7 @@ var configFallbacks = map[string]string{
 	"behavior.default_mode":    "⏸ manual",
 	"behavior.silent_mode":     "off",
 	"behavior.memory_disabled": "on",
+	"appearance.still":         "off",
 	"summary.disabled":         "on",
 	"lsp.disabled":             "on",
 	"mcp.disabled":             "on",
@@ -1557,6 +1565,10 @@ var configOptions = map[string]func(config.Config) []components.SelectOption{
 	"appearance.notify": func(config.Config) []components.SelectOption {
 		return boolOptions("a turn that stops while the window is not in front raises one notification",
 			"a turn that stops while you are elsewhere waits silently")
+	},
+	"appearance.still": func(config.Config) []components.SelectOption {
+		return boolOptions("nothing moves unless something happened: a spinner is one mark beside its word, a clock is redrawn every ten seconds",
+			"spinners turn, labels arrive and counters climb")
 	},
 	"appearance.window_title": func(config.Config) []components.SelectOption {
 		return boolOptions("the terminal's tab says the command, the directory and a waiting decision",

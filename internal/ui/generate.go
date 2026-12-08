@@ -470,7 +470,7 @@ func (m GenerateModel) preflightDone(msg preflightDoneMsg) (GenerateModel, tea.C
 	// hands the caller nothing to run.
 	m.phase = phaseStreaming
 	m.opening = true
-	return m, tea.Batch(m.stream.spinner.Tick, openStream(m.newStream, m.messages, m.gen))
+	return m, tea.Batch(components.SpinnerTick(m.stream.spinner), openStream(m.newStream, m.messages, m.gen))
 }
 
 // arm resolves everything the result surface states about a freshly generated
@@ -540,7 +540,7 @@ func (m GenerateModel) arm(output, explanation string) (GenerateModel, tea.Cmd) 
 		m.explaining = true
 	}
 	m.opening = true
-	return m, tea.Batch(m.explainStream.spinner.Tick, openExplain(m.newExplain, output, long, m.gen))
+	return m, tea.Batch(components.SpinnerTick(m.explainStream.spinner), openExplain(m.newExplain, output, long, m.gen))
 }
 
 // explainReady installs an explanation stream that has finished opening.
@@ -818,7 +818,7 @@ func (m GenerateModel) openView() (GenerateModel, tea.Cmd) {
 	m.explainStream = pendingStream()
 	m.shown = ExplainLong
 	m.opening = true
-	return m, tea.Batch(m.explainStream.spinner.Tick, openExplain(m.newExplain, m.stream.Output(), true, m.gen))
+	return m, tea.Batch(components.SpinnerTick(m.explainStream.spinner), openExplain(m.newExplain, m.stream.Output(), true, m.gen))
 }
 
 // closeView is esc: back to the key row, with what the view added put away.
@@ -1088,7 +1088,7 @@ func (m GenerateModel) updateRevise(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.stream = pendingStream()
 			m.phase = phaseStreaming
 			m.opening = true
-			return m, tea.Batch(m.stream.spinner.Tick, openStream(m.newStream, m.messages, m.gen))
+			return m, tea.Batch(components.SpinnerTick(m.stream.spinner), openStream(m.newStream, m.messages, m.gen))
 		case tea.KeyEscape:
 			m.phase = phaseAction
 			m.reviseInput.Blur()
@@ -1425,7 +1425,7 @@ func (m GenerateModel) screen() string {
 	case phaseExplain:
 		view := m.stream.View() + "\n" + sty.Label.Render("explanation:")
 		if m.explainStream.output == "" && !m.explainStream.done {
-			view += " " + m.explainStream.spinner.View()
+			view += " " + components.SpinnerWorded(m.explainStream.spinner)
 		} else {
 			view += "\n" + sty.ExplainBody.Render(m.explainStream.output)
 		}
@@ -1440,7 +1440,7 @@ func (m GenerateModel) screen() string {
 func (m GenerateModel) viewScreen() string {
 	body := m.pastView() + m.commandView() + m.explanationView()
 	if m.shown == ExplainLong && strings.TrimSpace(m.explainStream.Output()) == "" && !m.explainStream.Done() {
-		body += "\n" + sty.Label.Render("explanation:") + " " + m.explainStream.spinner.View()
+		body += "\n" + sty.Label.Render("explanation:") + " " + components.SpinnerWorded(m.explainStream.spinner)
 	}
 	body += m.reachView() + m.affectedView() + m.dryRunView() + "\n\n"
 	if m.pick == nil {

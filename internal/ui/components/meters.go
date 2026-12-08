@@ -415,8 +415,13 @@ type Spinner struct {
 	elapsed string
 }
 
-// Glyph is the current frame.
+// Glyph is the current frame, or the state table's running mark when the
+// screen is stilled (motion.go): the word beside it was always the label, so
+// what stands where a frame turned is a mark and that word.
 func (s Spinner) Glyph() string {
+	if !MotionAllowed() {
+		return StateRunning.Glyph()
+	}
 	n := len(SpinnerFrames)
 	return SpinnerFrames[((s.Frame%n)+n)%n]
 }

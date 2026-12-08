@@ -157,9 +157,10 @@ func (m *doctorModel) runNext() tea.Cmd {
 }
 
 // doctorTick is the one tick source: the spinner in the header and on
-// the running row are the same frame.
+// the running row are the same frame. Stilled, the spinner is a mark and the
+// tick only redraws the elapsed time, so it slows to the clock's interval.
 func doctorTick() tea.Cmd {
-	return tea.Tick(components.SpinnerInterval, func(t time.Time) tea.Msg {
+	return tea.Tick(components.ClockEvery(components.SpinnerInterval), func(t time.Time) tea.Msg {
 		return doctorTickMsg(t)
 	})
 }

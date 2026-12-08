@@ -8,6 +8,10 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ### Added
 
+- Motion can be stilled: `appearance.still`, or `/ui still on` for the
+  session, draws nothing that moves unless something happened. A spinner is
+  one `▸` beside its word, labels do not arrive or glint, counters land at
+  once, and an elapsed time is redrawn with its row or every ten seconds.
 - A key of your own: `f2` on a palette row asks for a chord and gives the
   screen, command or act that chord, saying first what it would replace or
   why the keymap rules refuse it; it writes `keybindings.toml` and works at

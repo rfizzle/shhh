@@ -95,6 +95,12 @@ var liveTakers = map[string]liveTaker{
 	"appearance.notify": func(c config.Config, _ *sessionEnv, w *chat.Wiring) {
 		w.NotifyOff = !c.NotifyEnabled()
 	},
+	// Motion is the package's, not the session's (components.SetStill), so it
+	// moves here like the palette; the session starts or ends its tick chain
+	// on the next message it handles.
+	"appearance.still": func(c config.Config, _ *sessionEnv, _ *chat.Wiring) {
+		components.SetStill(c.Appearance.Still)
+	},
 	"appearance.window_title": func(c config.Config, _ *sessionEnv, w *chat.Wiring) {
 		w.WindowTitleOff = !c.WindowTitleEnabled()
 	},

@@ -26,6 +26,7 @@ import (
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/todo"
 	"github.com/rfizzle/shhh/internal/todo/run"
+	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
 // startTodoSprint is `/todo run --all`. A sprint left behind by a process
@@ -135,7 +136,7 @@ const todoLanesEvery = 2 * time.Second
 type todoLanesMsg struct{}
 
 func todoLanesTick() tea.Cmd {
-	return tea.Tick(todoLanesEvery, func(time.Time) tea.Msg { return todoLanesMsg{} })
+	return tea.Tick(components.ClockEvery(todoLanesEvery), func(time.Time) tea.Msg { return todoLanesMsg{} })
 }
 
 // followLanes re-reads the backlog and the sprint's lanes, and ticks again

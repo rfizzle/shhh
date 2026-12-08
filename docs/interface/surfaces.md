@@ -1057,6 +1057,13 @@ and `silent` or `quiet` (or the retry) stay, since whether the stream is alive
 is what the line is read for during a wait. The spinner and the word are in
 the spinner's colour and everything after them is dim, as for every phase.
 
+With `/ui still on` (`appearance.still`) the spinner is the working mark `▸`
+and the word stands as it does, the label is drawn settled rather than
+arriving, the counters land at once, and the clocks on the line, the card and
+the rail are redrawn whenever their row is and otherwise every ten seconds.
+Every other `/ui` word is listed in its usage line, which `/ui` alone prints.
+See [motion can be stilled](principles.md#motion-can-be-stilled).
+
 The act the phase is for is named the other way round. A running command is
 [a row in the feed](#the-activity-row) — the command itself, what it is
 doing, the clock it started, and the last line it printed under it while it

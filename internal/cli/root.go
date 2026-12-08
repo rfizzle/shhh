@@ -246,6 +246,12 @@ func NewRootCmd() *cobra.Command {
 			}
 			applyThemeOverrides()
 
+			// Whether anything on a screen may move, settled here for the
+			// reason the colour table is: every surface, the one-shot, the
+			// chat, the doctor and the take-over screens, asks the one
+			// answer (components.MotionAllowed).
+			components.SetStill(cfg.Appearance.Still)
+
 			// How much of what a session writes down is kept, refused on the
 			// same terms and for the same reason: a level nobody honoured
 			// would be a person tailing a file for lines that were dropped

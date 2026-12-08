@@ -767,6 +767,8 @@ func (m *Model) uiCommand(parts []string) string {
 		return m.suggestCommand(parts)
 	case "window":
 		return m.windowCommand(parts)
+	case "still":
+		return m.stillCommand(parts)
 	case "rail":
 		return m.railCommand(parts)
 	case "terminal":
@@ -778,7 +780,7 @@ func (m *Model) uiCommand(parts []string) string {
 // uiUsage is the one line naming everything /ui answers for. It is a constant
 // because the bare readout and the unknown-subcommand reply are the same
 // list, and a list written twice is a list that drifts.
-const uiUsage = "usage: /ui verbosity <low|normal|high> · /ui theme <auto|dark|light|charm> · /ui ground <on|off> · /ui mono <on|off> · /ui mouse <on|off> · /ui notify <on|off> · /ui title <on|off> · /ui suggest <on|off> · /ui window <on|off> · /ui rail <auto|columns> · /ui terminal"
+const uiUsage = "usage: /ui verbosity <low|normal|high> · /ui theme <auto|dark|light|charm> · /ui ground <on|off> · /ui mono <on|off> · /ui mouse <on|off> · /ui notify <on|off> · /ui title <on|off> · /ui suggest <on|off> · /ui window <on|off> · /ui still <on|off> · /ui rail <auto|columns> · /ui terminal"
 
 // terminalName is the one-line answer the bare /ui gives: what the terminal
 // called itself when shhh asked. A terminal that was asked

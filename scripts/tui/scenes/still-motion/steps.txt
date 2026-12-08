@@ -1,0 +1,22 @@
+# program test: TestProgram_StillStopsTheSpinnerAndStillOffBringsItBack
+#
+# Motion stilled (docs/interface/principles.md#motion-can-be-stilled). At 02
+# `/ui still on` has answered; at 03 a turn is waiting on the model and the
+# slot says `▸ waiting…` — the working mark and its word; at 04, a second
+# later, the screen is byte for byte the one at 03: no frame turned and no
+# clock was redrawn, because nothing happened. `/ui still off` then turns
+# motion back on, and at 05 and 06 the same waiting turn is moving again: the
+# spinner turns and the clock counts, so the two captures differ.
+snap 01-start "Some things worth doing first"
+keys "/ui still on" Enter
+snap 02-still "motion stilled"
+keys "wait for the model" Enter
+snap 03-waiting "▸ waiting…"
+sleep 1
+snap 04-a-second-later "▸ waiting…"
+same 03-waiting 04-a-second-later
+keys "/ui still off" Enter
+snap 05-moving "motion back"
+sleep 1
+snap 06-moving-later "waiting…"
+differs 05-moving 06-moving-later

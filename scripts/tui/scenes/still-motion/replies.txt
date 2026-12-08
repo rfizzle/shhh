@@ -1,0 +1,4 @@
+# The model takes thirty seconds to begin, so the turn waits on it for as long
+# as the scene needs to look at the screen twice and then turn motion back on.
+wait:30
++Nothing moved while you waited.

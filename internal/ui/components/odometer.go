@@ -69,6 +69,12 @@ type Odometer struct {
 // count that is still moving when the next round reports keeps climbing
 // rather than jumping back; a target at or below it lands at once.
 func (o *Odometer) Toward(target int64, frame int) {
+	// A stilled screen lands a figure the frame it changes (motion.go).
+	if !MotionAllowed() {
+		o.aimed = true
+		o.from, o.to, o.step, o.frame = target, target, odometerSteps, frame
+		return
+	}
 	if !o.aimed {
 		o.aimed = true
 		o.from, o.to, o.step, o.frame = target, target, odometerSteps, frame

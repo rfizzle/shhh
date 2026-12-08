@@ -65,7 +65,7 @@ func (m StreamModel) WithOutput(s string) StreamModel {
 }
 
 func (m StreamModel) Init() tea.Cmd {
-	return tea.Batch(m.spinner.Tick, m.waitForEvent())
+	return tea.Batch(components.SpinnerTick(m.spinner), m.waitForEvent())
 }
 
 // Update returns the stream itself rather than a tea.Model: it is a piece of
@@ -125,7 +125,7 @@ func (m StreamModel) View() string {
 		return sty.Error.Render("✗ model  " + m.err.Error())
 	}
 	if m.output == "" && !m.done {
-		return m.spinner.View() + " thinking…"
+		return components.SpinnerView(m.spinner) + " thinking…"
 	}
 	return commandLine(m.output)
 }
