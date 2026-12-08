@@ -20,7 +20,7 @@ require (
 	github.com/itchyny/gojq v0.12.20
 	github.com/mattn/go-isatty v0.0.24
 	github.com/modelcontextprotocol/go-sdk v1.9.0
-	github.com/rfizzle/agentcore v0.2.1
+	github.com/rfizzle/agentcore v0.3.0
 	github.com/rfizzle/llm v0.8.1
 	github.com/sashabaranov/go-openai v1.44.0
 	github.com/spf13/cobra v1.10.2

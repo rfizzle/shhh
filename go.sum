@@ -162,12 +162,8 @@ github.com/pb33f/ordered-map/v2 v2.3.1 h1:5319HDO0aw4DA4gzi+zv4FXU9UlSs3xGZ40wcP
 github.com/pb33f/ordered-map/v2 v2.3.1/go.mod h1:qxFQgd0PkVUtOMCkTapqotNgzRhMPL7VvaHKbd1HnmQ=
 github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec h1:W09IVJc94icq4NjY3clb7Lk8O1qJ8BdBEF8z0ibU0rE=
 github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec/go.mod h1:qqbHyh8v60DhA7CoWK5oRCqLrMHRGoxYCSS9EjAz6Eo=
-github.com/rfizzle/agentcore v0.2.0 h1:F0UBPk8xbxVohRDYRzvTEXgrbq88JYFbPr3BpoK70WU=
-github.com/rfizzle/agentcore v0.2.0/go.mod h1:Vs3m4sQgZpZW6ABC3Tz/2QQ9YB3Kml5w+aWeCgGAT3Y=
-github.com/rfizzle/agentcore v0.2.1 h1:VTcYByAzQ4J640N3LSGkkQ0WytL84INEucwZWGFTiVQ=
-github.com/rfizzle/agentcore v0.2.1/go.mod h1:qTM0HbGXwT5vc4P3wRnBbSznCDLVUb73roh7JF+hIUE=
-github.com/rfizzle/llm v0.8.0 h1:tJtaZ61crwAzJqf1zsuyVYpoebaWXw1j9O9FX2+gtrw=
-github.com/rfizzle/llm v0.8.0/go.mod h1:h9guMyHpxzG8CiHFK6ALpPRksFj+lanF3vMC8FEMf08=
+github.com/rfizzle/agentcore v0.3.0 h1:pk1zdM/k9b85E/Nid7g307K/Td8G0Cma96RdvRkR6pg=
+github.com/rfizzle/agentcore v0.3.0/go.mod h1:qTM0HbGXwT5vc4P3wRnBbSznCDLVUb73roh7JF+hIUE=
 github.com/rfizzle/llm v0.8.1 h1:0lBHMGoHFmuZM1uzL301KVAxH6kj3LfI2g4tGr4m+Xc=
 github.com/rfizzle/llm v0.8.1/go.mod h1:h9guMyHpxzG8CiHFK6ALpPRksFj+lanF3vMC8FEMf08=
 github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06 h1:e3d0GqpC//2tTV8c43tVSNmUS/NaR0JUXyqigUuc6Co=

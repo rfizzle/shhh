@@ -42,6 +42,10 @@ Releases before v0.23.6 are in the GitHub release notes.
   still loads, and a line in `keybindings.toml` puts one back, for example
   `agents = "f12"` under `[draft]`. Reasoning (`ctrl+t`) and attach
   (`ctrl+v`) keep their keys.
+- A compaction's summary is asked for the files that were changed and the
+  files worth reading again, by path, and the model continuing from it is
+  told that what it read before is out of view and to read a file again
+  before changing it.
 
 ## v0.24.1 - 2026-12-04
 
