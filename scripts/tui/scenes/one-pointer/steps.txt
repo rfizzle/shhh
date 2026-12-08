@@ -48,7 +48,7 @@ sleep 0.5
 # The palette's list, opened from the draft: the same pointer in the same
 # column, and the filter row's own glyph above it.
 keys C-/
-snap 08-palette "COMMANDS" "│ ❯ /help"
+snap 08-palette "SCREENS" "│ ❯ SUMMARY"
 keys Escape
 sleep 0.5
 # The model picker is a card of the same list, so the pointer is the same
