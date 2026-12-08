@@ -15,7 +15,7 @@
   ◇ spawned 4 agents · 4 of 32 in the session  in parallel
     Documenting and verifying in parallel while I keep the
     loop change here.
-    ◇ scout-3   blocked · waiting appr… [f12] agents · 18s
+    ◇ scout-3   blocked · waiting approval:…  agents · 18s
     ◇ writer-1  docs/loop.md     ▰▰▱▱▱ 2/5 · 6 tools · 12s
       started from 5 uncommitted files in your tree
     ◇ tester-2  all four packages pass   ▰▰▰▰▰ ✓ 5/5 · 41s
@@ -65,7 +65,7 @@
   ◇ spawned 4 agents                   in parallel · 1m40s
     ◇ writer-1  docs/loop.md  ▰▰▰▱▱ 3/5 · 14 tools · 1m40s
       2 agents under it
-   └◇ reviewer-1a blocked · waiting ap… [f12] agents · 22s
+   └◇ reviewer-1a blocked · waiting approva…  agents · 22s
    └◇ tester-1b run the package tests        running… · 9s
     ◇ reader-2  the rails and the frame are … ✓ done · 55s
 
@@ -109,7 +109,7 @@
   ␛[38;5;254m◇␛[m ␛[38;5;254mspawned␛[m␛[38;5;244m 4 agents · 4 of 32 in the session␛[m  ␛[38;5;244min parallel␛[m
     ␛[38;5;254mDocumenting and verifying in parallel while I keep the␛[m
     ␛[38;5;254mloop change here.␛[m
-    ␛[38;5;254m◇␛[m ␛[38;5;254mscout-3␛[m   ␛[38;5;254mblocked␛[m␛[38;5;244m · waiting appr…␛[m ␛[38;5;254m[f12]␛[m␛[38;5;244m agents␛[m␛[38;5;244m · 18s␛[m
+    ␛[38;5;254m◇␛[m ␛[38;5;254mscout-3␛[m   ␛[38;5;254mblocked␛[m␛[38;5;244m · waiting approval:…␛[m ␛[38;5;254m␛[m␛[38;5;244m agents␛[m␛[38;5;244m · 18s␛[m
     ␛[38;5;254m◇␛[m ␛[38;5;254mwriter-1␛[m  ␛[38;5;244mdocs/loop.md␛[m     ␛[38;5;254m▰▰␛[m␛[38;5;244m▱▱▱␛[m ␛[38;5;244m2/5␛[m␛[38;5;244m · ␛[m␛[38;5;244m6 tools␛[m␛[38;5;244m · 12s␛[m
       ␛[38;5;244mstarted from 5 uncommitted files in your tree␛[m
     ␛[38;5;254m◇␛[m ␛[38;5;254mtester-2␛[m  ␛[38;5;244mall four packages pass␛[m   ␛[38;5;254m▰▰▰▰▰␛[m ␛[38;5;254m✓ 5/5␛[m␛[38;5;244m · 41s␛[m
@@ -159,7 +159,7 @@
   ␛[38;5;254m◇␛[m ␛[38;5;254mspawned␛[m␛[38;5;244m 4 agents␛[m                   ␛[38;5;244min parallel␛[m␛[38;5;244m · ␛[m␛[38;5;244m1m40s␛[m
     ␛[38;5;254m◇␛[m ␛[38;5;254mwriter-1␛[m  ␛[38;5;244mdocs/loop.md␛[m  ␛[38;5;254m▰▰▰␛[m␛[38;5;244m▱▱␛[m ␛[38;5;244m3/5␛[m␛[38;5;244m · ␛[m␛[38;5;244m14 tools␛[m␛[38;5;244m · 1m40s␛[m
       ␛[38;5;244m2 agents under it␛[m
-   ␛[38;5;244m└␛[m␛[38;5;254m◇␛[m ␛[38;5;254mreviewer-1a␛[m ␛[38;5;254mblocked␛[m␛[38;5;244m · waiting ap…␛[m ␛[38;5;254m[f12]␛[m␛[38;5;244m agents␛[m␛[38;5;244m · 22s␛[m
+   ␛[38;5;244m└␛[m␛[38;5;254m◇␛[m ␛[38;5;254mreviewer-1a␛[m ␛[38;5;254mblocked␛[m␛[38;5;244m · waiting approva…␛[m ␛[38;5;254m␛[m␛[38;5;244m agents␛[m␛[38;5;244m · 22s␛[m
    ␛[38;5;244m└␛[m␛[38;5;254m◇␛[m ␛[38;5;254mtester-1b␛[m ␛[38;5;244mrun the package tests␛[m        ␛[38;5;254mrunning…␛[m␛[38;5;244m · 9s␛[m
     ␛[38;5;254m◇␛[m ␛[38;5;254mreader-2␛[m  ␛[38;5;244mthe rails and the frame are …␛[m ␛[38;5;254m✓ done␛[m␛[38;5;244m · 55s␛[m
 

@@ -230,6 +230,7 @@ func heldChildren(t *testing.T, open bool) (*program, func()) {
 // The manager opens over the running children; a lane's steer is typed in
 // place and delivered, and the stop asks before it stops a child.
 func TestProgram_TheManagerSteersAndKillsAChild(t *testing.T) {
+	withOldChords(t)
 	tm, _ := heldChildren(t, false)
 
 	programPress(t, tm, "f12")
@@ -251,6 +252,7 @@ func TestProgram_TheManagerSteersAndKillsAChild(t *testing.T) {
 // child the steer key is a follow-up, what is typed reaches the child's own
 // conversation, and the row goes back to running with the question under it.
 func TestProgram_TheManagerAsksAFinishedChildAFollowUp(t *testing.T) {
+	withOldChords(t)
 	hold, release := quietHold(t)
 	// The follow-up's answer is held, so the row is still running on the
 	// question when the frame is read.
@@ -332,6 +334,7 @@ func TestProgram_TheNextAgentChordWalksTheMap(t *testing.T) {
 // the chord is not one of its answers, so the card gives the keyboard back —
 // and the press is still the chord: it used to be spent on the release alone.
 func TestProgram_TheChordMovesOnItsFirstPressAfterTheManager(t *testing.T) {
+	withOldChords(t)
 	hold, release := quietHold(t)
 	root := programRepo(t, nil)
 	lead := spawns("One writer on the round accounting.\n", "writer", "writer-1")
@@ -359,6 +362,7 @@ func TestProgram_TheChordMovesOnItsFirstPressAfterTheManager(t *testing.T) {
 // The manager answers a child's request in place: the pointer on the
 // waiting child, its answer key, and the card that opens over the list.
 func TestProgram_TheManagerAnswersAChildInPlace(t *testing.T) {
+	withOldChords(t)
 	hold, release := quietHold(t)
 	root := programRepo(t, nil)
 	lead := spawns("One writer on the round accounting.\n", "writer", "writer-1")

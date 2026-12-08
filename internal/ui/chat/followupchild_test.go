@@ -55,6 +55,7 @@ func answeringEnv(answers ...string) subagent.EnvFactory {
 // the row goes back to running with the question under it.
 // See docs/capabilities/subagents.md#three-can-steer-a-child-and-none-of-them-can-end-it.
 func TestAFinishedChildIsAskedAFollowUpFromItsRow(t *testing.T) {
+	withOldChords(t)
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: answeringEnv("the rails are one component")})
 	t.Cleanup(sup.Close)
 	m := newSubagentModel(t, sup)

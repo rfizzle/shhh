@@ -49,7 +49,7 @@ snap 03-asked "writer-1 · Approve command"
 # session to be answered, and a routed request nobody has answered is what
 # the card draws as blocked, on the child's own row with the manager's key.
 keys Escape
-snap 04-blocked "blocked · " "[f12] agents"
+snap 04-blocked "blocked · " "/agents"
 # The first child let through runs its command and then asks the model again,
 # and the model keeps it waiting: that lane is the one still working.
 keys C-Space

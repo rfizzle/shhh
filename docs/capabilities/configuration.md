@@ -764,6 +764,15 @@ make. The line is named on stderr as the process starts and on the doctor's
 keyboard never had is still refused, so a typo does not become a line that
 quietly does nothing.
 
+**Some acts ship with no key.** The agent manager, the backlog, the mouse
+toggle and the key list are reached from the palette and by their commands,
+and the reference below lists them as `unbound`. They are still named in the
+register, so a line giving one a key works (`agents = "f12"` under `[draft]`),
+a line moving another act onto a chord they used to hold is read like any
+other, and the file the scaffold writes states them as `[]`, which keeps one
+unbound. An unbound act takes no keystroke, so it conflicts with nothing until
+a file gives it one.
+
 Five things a file cannot do.
 
 **It cannot leave one surface answering a keystroke with two acts.** That is
@@ -875,12 +884,12 @@ rules above are what refuse a move, not a list of keys held back from it.
 | `draft.page_up` | `pgup` | page the transcript | yes |
 | `draft.page_down` | `pgdown` | page it back | yes |
 | `draft.reading` | `ctrl+o` | reading mode | yes |
-| `draft.agents` | `f12` | the agent manager | yes |
-| `draft.backlog` | `ctrl+f` | the backlog screen | yes |
+| `draft.agents` | unbound | the agent manager | yes |
+| `draft.backlog` | unbound | the backlog screen | yes |
 | `draft.next_agent` | `shift+f8` | the next session in the rail's map | yes |
 | `draft.prev_agent` | `shift+f7` | the previous one | yes |
-| `draft.mouse` | `ctrl+x` | mouse reporting on or off | yes |
-| `draft.key_list` | `ctrl+]` | the keys | yes |
+| `draft.mouse` | unbound | mouse reporting on or off | yes |
+| `draft.key_list` | unbound | the keys | yes |
 | `draft.suspend` | `ctrl+z` | suspend shhh (idle only) | yes |
 | `draft.redraw` | `ctrl+l` | redraw the screen | yes |
 | `draft.answer` | `ctrl+space`, `ctrl+y` | answer it | yes |

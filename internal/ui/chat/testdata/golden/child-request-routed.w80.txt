@@ -21,8 +21,8 @@
 │ network   closed                                                         │
 │ sandbox   bwrap · workspace                                              │
 ├──────────────────────────────────────────────────────────────────────────┤
-│ [y] run it once · [n] deny · [g] attach to writer-1 · [f12] agents       │
-│ [?] keys · [esc] keeps waiting                                           │
+│ [y] run it once · [n] deny · [g] attach to writer-1 · /agents · [?] keys │
+│ [esc] keeps waiting                                                      │
 │ [a] always — not offered: shhh flagged this command                      │
 ╰──────────────────────────────────────────────────────────────────────────╯
 
@@ -68,7 +68,7 @@
 ├──────────────────────────────────────────────────────────────────────────┤
 │ [y] run it once · [n] deny                                               │
 │ [a] allow "go test" for every agent until this turn ends                 │
-│ [g] attach to writer-1 · [f12] agents · [?] keys · [esc] keeps waiting   │
+│ [g] attach to writer-1 · /agents · [?] keys · [esc] keeps waiting        │
 ╰──────────────────────────────────────────────────────────────────────────╯
 
 · a long grant · the offer folds under its words, never clipped
@@ -85,7 +85,7 @@
 │ [y] run it once · [n] deny                                               │
 │ [a] allow "go run tools generate-fixtures" for every agent until this    │
 │     turn ends                                                            │
-│ [g] attach to writer-1 · [f12] agents · [?] keys · [esc] keeps waiting   │
+│ [g] attach to writer-1 · /agents · [?] keys · [esc] keeps waiting        │
 ╰──────────────────────────────────────────────────────────────────────────╯
 
 · answered in place on the manager · esc goes back, the decision stays waiting
@@ -119,7 +119,7 @@
 │ … 117 more lines · [shift+↓]                                             │
 ├──────────────────────────────────────────────────────────────────────────┤
 │ [y] apply the patch to your workspace · [n] deny · [enter] full diff     │
-│ [g] attach to writer-1 · [f12] agents · [?] keys · [esc] keeps waiting   │
+│ [g] attach to writer-1 · /agents · [?] keys · [esc] keeps waiting        │
 ╰──────────────────────────────────────────────────────────────────────────╯
 
 · a patch your checkout moved under · the merge is the diff, and the card says so
@@ -137,7 +137,7 @@
 │ … 118 more lines · [shift+↓]                                             │
 ├──────────────────────────────────────────────────────────────────────────┤
 │ [y] apply the patch to your workspace · [n] deny · [enter] full diff     │
-│ [g] attach to writer-1 · [f12] agents · [?] keys · [esc] keeps waiting   │
+│ [g] attach to writer-1 · /agents · [?] keys · [esc] keeps waiting        │
 ╰──────────────────────────────────────────────────────────────────────────╯
 
 · a patch that touched a golden file · its generator wrote it, and the card names the command
@@ -155,7 +155,7 @@
 │ … 118 more lines · [shift+↓]                                             │
 ├──────────────────────────────────────────────────────────────────────────┤
 │ [y] apply the patch to your workspace · [n] deny · [enter] full diff     │
-│ [g] attach to writer-1 · [f12] agents · [?] keys · [esc] keeps waiting   │
+│ [g] attach to writer-1 · /agents · [?] keys · [esc] keeps waiting        │
 ╰──────────────────────────────────────────────────────────────────────────╯
 
 · an integration writer's patch · the reconciliation is a fact, not a clash
@@ -169,11 +169,11 @@
 │ @@ -1,80 +1,80 @@                                                        │
 │ -  1  line 0                                                             │
 │ +  1  line 0 changed                                                     │
-│ … 119 more lines · [shift+↓]                                             │
+│    2  keep 0                                                             │
+│ … 118 more lines · [shift+↓]                                             │
 ├──────────────────────────────────────────────────────────────────────────┤
 │ [y] apply the patch to your workspace · [n] deny · [enter] full diff     │
-│ [g] attach to integrator-1 · [f12] agents · [?] keys                     │
-│ [esc] keeps waiting                                                      │
+│ [g] attach to integrator-1 · /agents · [?] keys · [esc] keeps waiting    │
 ╰──────────────────────────────────────────────────────────────────────────╯
 
 ── ansi ────────────────────────────────────────────────────
@@ -188,8 +188,8 @@
 ␛[91m│␛[m ␛[38;5;246mnetwork   ␛[m␛[92mclosed␛[m                                                         ␛[91m│␛[m
 ␛[91m│␛[m ␛[38;5;246msandbox   ␛[m␛[38;5;246mbwrap · workspace␛[m                                              ␛[91m│␛[m
 ␛[91m├──────────────────────────────────────────────────────────────────────────┤␛[m
-␛[91m│␛[m ␛[38;5;103m[y]␛[m␛[38;5;252m run it once␛[m␛[38;5;245m · ␛[m␛[38;5;103m[n]␛[m␛[38;5;252m deny␛[m␛[38;5;245m · ␛[m␛[38;5;103m[g]␛[m␛[38;5;252m attach to writer-1␛[m␛[38;5;245m · ␛[m␛[38;5;103m[f12]␛[m␛[38;5;252m agents␛[m       ␛[91m│␛[m
-␛[91m│␛[m ␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc] keeps waiting␛[m                                           ␛[91m│␛[m
+␛[91m│␛[m ␛[38;5;103m[y]␛[m␛[38;5;252m run it once␛[m␛[38;5;245m · ␛[m␛[38;5;103m[n]␛[m␛[38;5;252m deny␛[m␛[38;5;245m · ␛[m␛[38;5;103m[g]␛[m␛[38;5;252m attach to writer-1␛[m␛[38;5;245m · ␛[m␛[38;5;245m/agents␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m ␛[91m│␛[m
+␛[91m│␛[m ␛[92m[esc] keeps waiting␛[m                                                      ␛[91m│␛[m
 ␛[91m│␛[m ␛[38;5;245m[a] always — not offered: shhh flagged this command␛[m                      ␛[91m│␛[m
 ␛[91m╰──────────────────────────────────────────────────────────────────────────╯␛[m
 
@@ -235,7 +235,7 @@
 ␛[38;5;214m├──────────────────────────────────────────────────────────────────────────┤␛[m
 ␛[38;5;214m│␛[m ␛[38;5;103m[y]␛[m␛[38;5;252m run it once␛[m␛[38;5;245m · ␛[m␛[38;5;103m[n]␛[m␛[38;5;252m deny␛[m                                               ␛[38;5;214m│␛[m
 ␛[38;5;214m│␛[m ␛[38;5;103m[a]␛[m␛[38;5;252m allow "go test" for every agent until this turn ends␛[m                 ␛[38;5;214m│␛[m
-␛[38;5;214m│␛[m ␛[38;5;103m[g]␛[m␛[38;5;252m attach to writer-1␛[m␛[38;5;245m · ␛[m␛[38;5;103m[f12]␛[m␛[38;5;252m agents␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc] keeps waiting␛[m   ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;103m[g]␛[m␛[38;5;252m attach to writer-1␛[m␛[38;5;245m · ␛[m␛[38;5;245m/agents␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc] keeps waiting␛[m        ␛[38;5;214m│␛[m
 ␛[38;5;214m╰──────────────────────────────────────────────────────────────────────────╯␛[m
 
 · a long grant · the offer folds under its words, never clipped
@@ -252,7 +252,7 @@
 ␛[38;5;214m│␛[m ␛[38;5;103m[y]␛[m␛[38;5;252m run it once␛[m␛[38;5;245m · ␛[m␛[38;5;103m[n]␛[m␛[38;5;252m deny␛[m                                               ␛[38;5;214m│␛[m
 ␛[38;5;214m│␛[m ␛[38;5;103m[a]␛[m␛[38;5;252m allow "go run tools generate-fixtures" for every agent until this␛[m    ␛[38;5;214m│␛[m
 ␛[38;5;214m│␛[m     ␛[38;5;103m␛[m␛[38;5;252mturn ends␛[m                                                            ␛[38;5;214m│␛[m
-␛[38;5;214m│␛[m ␛[38;5;103m[g]␛[m␛[38;5;252m attach to writer-1␛[m␛[38;5;245m · ␛[m␛[38;5;103m[f12]␛[m␛[38;5;252m agents␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc] keeps waiting␛[m   ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;103m[g]␛[m␛[38;5;252m attach to writer-1␛[m␛[38;5;245m · ␛[m␛[38;5;245m/agents␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc] keeps waiting␛[m        ␛[38;5;214m│␛[m
 ␛[38;5;214m╰──────────────────────────────────────────────────────────────────────────╯␛[m
 
 · answered in place on the manager · esc goes back, the decision stays waiting
@@ -286,7 +286,7 @@
 ␛[38;5;214m│␛[m ␛[38;5;245m… 117 more lines · [shift+↓]␛[m                                             ␛[38;5;214m│␛[m
 ␛[38;5;214m├──────────────────────────────────────────────────────────────────────────┤␛[m
 ␛[38;5;214m│␛[m ␛[38;5;103m[y]␛[m␛[38;5;252m apply the patch to your workspace␛[m␛[38;5;245m · ␛[m␛[38;5;103m[n]␛[m␛[38;5;252m deny␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;252m full diff␛[m     ␛[38;5;214m│␛[m
-␛[38;5;214m│␛[m ␛[38;5;103m[g]␛[m␛[38;5;252m attach to writer-1␛[m␛[38;5;245m · ␛[m␛[38;5;103m[f12]␛[m␛[38;5;252m agents␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc] keeps waiting␛[m   ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;103m[g]␛[m␛[38;5;252m attach to writer-1␛[m␛[38;5;245m · ␛[m␛[38;5;245m/agents␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc] keeps waiting␛[m        ␛[38;5;214m│␛[m
 ␛[38;5;214m╰──────────────────────────────────────────────────────────────────────────╯␛[m
 
 · a patch your checkout moved under · the merge is the diff, and the card says so
@@ -304,7 +304,7 @@
 ␛[38;5;214m│␛[m ␛[38;5;245m… 118 more lines · [shift+↓]␛[m                                             ␛[38;5;214m│␛[m
 ␛[38;5;214m├──────────────────────────────────────────────────────────────────────────┤␛[m
 ␛[38;5;214m│␛[m ␛[38;5;103m[y]␛[m␛[38;5;252m apply the patch to your workspace␛[m␛[38;5;245m · ␛[m␛[38;5;103m[n]␛[m␛[38;5;252m deny␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;252m full diff␛[m     ␛[38;5;214m│␛[m
-␛[38;5;214m│␛[m ␛[38;5;103m[g]␛[m␛[38;5;252m attach to writer-1␛[m␛[38;5;245m · ␛[m␛[38;5;103m[f12]␛[m␛[38;5;252m agents␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc] keeps waiting␛[m   ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;103m[g]␛[m␛[38;5;252m attach to writer-1␛[m␛[38;5;245m · ␛[m␛[38;5;245m/agents␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc] keeps waiting␛[m        ␛[38;5;214m│␛[m
 ␛[38;5;214m╰──────────────────────────────────────────────────────────────────────────╯␛[m
 
 · a patch that touched a golden file · its generator wrote it, and the card names the command
@@ -322,7 +322,7 @@
 ␛[38;5;214m│␛[m ␛[38;5;245m… 118 more lines · [shift+↓]␛[m                                             ␛[38;5;214m│␛[m
 ␛[38;5;214m├──────────────────────────────────────────────────────────────────────────┤␛[m
 ␛[38;5;214m│␛[m ␛[38;5;103m[y]␛[m␛[38;5;252m apply the patch to your workspace␛[m␛[38;5;245m · ␛[m␛[38;5;103m[n]␛[m␛[38;5;252m deny␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;252m full diff␛[m     ␛[38;5;214m│␛[m
-␛[38;5;214m│␛[m ␛[38;5;103m[g]␛[m␛[38;5;252m attach to writer-1␛[m␛[38;5;245m · ␛[m␛[38;5;103m[f12]␛[m␛[38;5;252m agents␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc] keeps waiting␛[m   ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;103m[g]␛[m␛[38;5;252m attach to writer-1␛[m␛[38;5;245m · ␛[m␛[38;5;245m/agents␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc] keeps waiting␛[m        ␛[38;5;214m│␛[m
 ␛[38;5;214m╰──────────────────────────────────────────────────────────────────────────╯␛[m
 
 · an integration writer's patch · the reconciliation is a fact, not a clash
@@ -336,9 +336,9 @@
 ␛[38;5;214m│␛[m ␛[96m@@ -1,80 +1,80 @@␛[m                                                        ␛[38;5;214m│␛[m
 ␛[38;5;214m│␛[m ␛[91m-␛[m␛[38;5;245m  1  ␛[m␛[91mline 0␛[m                                                             ␛[38;5;214m│␛[m
 ␛[38;5;214m│␛[m ␛[92m+␛[m␛[38;5;245m  1  ␛[m␛[92mline 0␛[m␛[92;48;5;22m changed␛[m                                                     ␛[38;5;214m│␛[m
-␛[38;5;214m│␛[m ␛[38;5;245m… 119 more lines · [shift+↓]␛[m                                             ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;245m   2  ␛[m␛[38;5;248mkeep 0␛[m                                                             ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;245m… 118 more lines · [shift+↓]␛[m                                             ␛[38;5;214m│␛[m
 ␛[38;5;214m├──────────────────────────────────────────────────────────────────────────┤␛[m
 ␛[38;5;214m│␛[m ␛[38;5;103m[y]␛[m␛[38;5;252m apply the patch to your workspace␛[m␛[38;5;245m · ␛[m␛[38;5;103m[n]␛[m␛[38;5;252m deny␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;252m full diff␛[m     ␛[38;5;214m│␛[m
-␛[38;5;214m│␛[m ␛[38;5;103m[g]␛[m␛[38;5;252m attach to integrator-1␛[m␛[38;5;245m · ␛[m␛[38;5;103m[f12]␛[m␛[38;5;252m agents␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m                     ␛[38;5;214m│␛[m
-␛[38;5;214m│␛[m ␛[92m[esc] keeps waiting␛[m                                                      ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;103m[g]␛[m␛[38;5;252m attach to integrator-1␛[m␛[38;5;245m · ␛[m␛[38;5;245m/agents␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc] keeps waiting␛[m    ␛[38;5;214m│␛[m
 ␛[38;5;214m╰──────────────────────────────────────────────────────────────────────────╯␛[m

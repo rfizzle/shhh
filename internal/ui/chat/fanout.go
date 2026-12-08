@@ -18,7 +18,6 @@ import (
 
 	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/ui/components"
-	"github.com/rfizzle/shhh/internal/ui/keys"
 )
 
 // fanoutBatch is the transcript's handle on one round's fan-out: the batch
@@ -458,9 +457,10 @@ func (m Model) fanoutBlockFor(e entry) components.FanoutBlock {
 	// mid-turn; the answer happens in the list itself, without a detour
 	// through the child's session. The card draws the offer on the row of
 	// the lane that needs you. It is the one spelling from the pointer and from
-	// reading mode's cursor alike, because the manager has a chord and no
-	// letter — the chord answers in both places (focus.go).
-	block.Keys = []components.TurnKey{{Key: keys.Bracket(keys.Draft.Agents), Label: "agents"}}
+	// reading mode's cursor alike, because the manager has no letter — its
+	// command is named where the keyboard gives it no chord, and a chord a
+	// keymap file gave it answers in both places (focus.go).
+	block.Keys = []components.TurnKey{agentsHint()}
 	block.Spawned, block.SpawnLimit = m.wiring.Subagents.Spawned()
 	return block
 }

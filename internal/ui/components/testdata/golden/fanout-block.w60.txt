@@ -15,7 +15,7 @@
   ◇ spawned 4 agents · 4 of 32 in the session  in parallel  
     Documenting and verifying in parallel while I keep the  
     loop change here.                                       
-    ◇ scout-3   blocked · waiting appr… [f12] agents · 18s  
+    ◇ scout-3   blocked · waiting approval:…  agents · 18s  
     ◇ writer-1  docs/loop.md     ▰▰▱▱▱ 2/5 · 6 tools · 12s  
       started from 5 uncommitted files in your tree         
     ◇ tester-2  all four packages pass   ▰▰▰▰▰ ✓ 5/5 · 41s  
@@ -65,7 +65,7 @@
   ◇ spawned 4 agents                   in parallel · 1m40s  
     ◇ writer-1  docs/loop.md  ▰▰▰▱▱ 3/5 · 14 tools · 1m40s  
       2 agents under it                                     
-   └◇ reviewer-1a blocked · waiting ap… [f12] agents · 22s  
+   └◇ reviewer-1a blocked · waiting approva…  agents · 22s  
    └◇ tester-1b run the package tests        running… · 9s  
     ◇ reader-2  the rails and the frame are … ✓ done · 55s  
                                                             
@@ -109,7 +109,7 @@
 ␛[48;5;234m  ␛[94m◇␛[m␛[48;5;234m ␛[38;5;252mspawned␛[m␛[48;5;234m␛[38;5;245m 4 agents · 4 of 32 in the session␛[m␛[48;5;234m  ␛[38;5;245min parallel␛[m␛[48;5;234m  ␛[m
 ␛[48;5;234m    ␛[38;5;252mDocumenting and verifying in parallel while I keep the␛[m␛[48;5;234m  ␛[m
 ␛[48;5;234m    ␛[38;5;252mloop change here.␛[m␛[48;5;234m                                       ␛[m
-␛[48;5;234m    ␛[91m◇␛[m␛[48;5;234m ␛[38;5;252mscout-3␛[m␛[48;5;234m   ␛[91mblocked␛[m␛[48;5;234m␛[38;5;245m · waiting appr…␛[m␛[48;5;234m ␛[38;5;103m[f12]␛[m␛[48;5;234m␛[38;5;245m agents␛[m␛[48;5;234m␛[38;5;245m · 18s␛[m␛[48;5;234m  ␛[m
+␛[48;5;234m    ␛[91m◇␛[m␛[48;5;234m ␛[38;5;252mscout-3␛[m␛[48;5;234m   ␛[91mblocked␛[m␛[48;5;234m␛[38;5;245m · waiting approval:…␛[m␛[48;5;234m ␛[38;5;103m␛[m␛[48;5;234m␛[38;5;245m agents␛[m␛[48;5;234m␛[38;5;245m · 18s␛[m␛[48;5;234m  ␛[m
 ␛[48;5;234m    ␛[94m◇␛[m␛[48;5;234m ␛[38;5;252mwriter-1␛[m␛[48;5;234m  ␛[38;5;245mdocs/loop.md␛[m␛[48;5;234m     ␛[94m▰▰␛[m␛[48;5;234m␛[38;5;245m▱▱▱␛[m␛[48;5;234m ␛[38;5;245m2/5␛[m␛[48;5;234m␛[38;5;245m · ␛[m␛[48;5;234m␛[38;5;248m6 tools␛[m␛[48;5;234m␛[38;5;245m · 12s␛[m␛[48;5;234m  ␛[m
 ␛[48;5;234m      ␛[38;5;248mstarted from 5 uncommitted files in your tree␛[m␛[48;5;234m         ␛[m
 ␛[48;5;234m    ␛[92m◇␛[m␛[48;5;234m ␛[38;5;252mtester-2␛[m␛[48;5;234m  ␛[38;5;245mall four packages pass␛[m␛[48;5;234m   ␛[92m▰▰▰▰▰␛[m␛[48;5;234m ␛[92m✓ 5/5␛[m␛[48;5;234m␛[38;5;245m · 41s␛[m␛[48;5;234m  ␛[m
@@ -159,7 +159,7 @@
 ␛[48;5;234m  ␛[94m◇␛[m␛[48;5;234m ␛[38;5;252mspawned␛[m␛[48;5;234m␛[38;5;245m 4 agents␛[m␛[48;5;234m                   ␛[38;5;245min parallel␛[m␛[48;5;234m␛[38;5;245m · ␛[m␛[48;5;234m␛[38;5;245m1m40s␛[m␛[48;5;234m  ␛[m
 ␛[48;5;234m    ␛[94m◇␛[m␛[48;5;234m ␛[38;5;252mwriter-1␛[m␛[48;5;234m  ␛[38;5;245mdocs/loop.md␛[m␛[48;5;234m  ␛[94m▰▰▰␛[m␛[48;5;234m␛[38;5;245m▱▱␛[m␛[48;5;234m ␛[38;5;245m3/5␛[m␛[48;5;234m␛[38;5;245m · ␛[m␛[48;5;234m␛[38;5;248m14 tools␛[m␛[48;5;234m␛[38;5;245m · 1m40s␛[m␛[48;5;234m  ␛[m
 ␛[48;5;234m      ␛[38;5;248m2 agents under it␛[m␛[48;5;234m                                     ␛[m
-␛[48;5;234m   ␛[38;5;248m└␛[m␛[48;5;234m␛[91m◇␛[m␛[48;5;234m ␛[38;5;252mreviewer-1a␛[m␛[48;5;234m ␛[91mblocked␛[m␛[48;5;234m␛[38;5;245m · waiting ap…␛[m␛[48;5;234m ␛[38;5;103m[f12]␛[m␛[48;5;234m␛[38;5;245m agents␛[m␛[48;5;234m␛[38;5;245m · 22s␛[m␛[48;5;234m  ␛[m
+␛[48;5;234m   ␛[38;5;248m└␛[m␛[48;5;234m␛[91m◇␛[m␛[48;5;234m ␛[38;5;252mreviewer-1a␛[m␛[48;5;234m ␛[91mblocked␛[m␛[48;5;234m␛[38;5;245m · waiting approva…␛[m␛[48;5;234m ␛[38;5;103m␛[m␛[48;5;234m␛[38;5;245m agents␛[m␛[48;5;234m␛[38;5;245m · 22s␛[m␛[48;5;234m  ␛[m
 ␛[48;5;234m   ␛[38;5;248m└␛[m␛[48;5;234m␛[94m◇␛[m␛[48;5;234m ␛[38;5;252mtester-1b␛[m␛[48;5;234m ␛[38;5;245mrun the package tests␛[m␛[48;5;234m        ␛[38;5;205mrunning…␛[m␛[48;5;234m␛[38;5;245m · 9s␛[m␛[48;5;234m  ␛[m
 ␛[48;5;234m    ␛[92m◇␛[m␛[48;5;234m ␛[38;5;252mreader-2␛[m␛[48;5;234m  ␛[38;5;245mthe rails and the frame are …␛[m␛[48;5;234m ␛[92m✓ done␛[m␛[48;5;234m␛[38;5;245m · 55s␛[m␛[48;5;234m  ␛[m
 ␛[48;5;234m                                                            ␛[m

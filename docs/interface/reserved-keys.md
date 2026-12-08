@@ -27,8 +27,9 @@ Enter and esc are the exceptions and there is no third, so every offer the
 input frame makes comes out of the free set at the end of this page — which is
 why that set is short, and why it is worth keeping accurate. The key list is
 the offer that moved for this rule: it was `?` on an empty draft, which is a
-false offer the moment somebody starts a sentence with a question mark, and it
-is `ctrl+]` now.
+false offer the moment somebody starts a sentence with a question mark. It
+has no chord now: `/help` and the palette open it, and a keymap file may give
+it one.
 
 An alt chord is the wrong answer for a key a reader reaches for when they are
 lost. On the stock macOS terminals Option composes a character until the
@@ -93,8 +94,10 @@ So no key ships on alt, on any platform, and there is one keyboard: the same
 register on every desk, with no table of moves for any of them. The agent
 family is on the free set everywhere: the function row, which every terminal
 delivers with nothing set (a laptop's top row sends it with the `fn` key
-held) — the agent manager on `f12`, and the walk along the rail's map on
-`shift+f7` and `shift+f8`, back first. The reasoning level is `ctrl+t` alone,
+held) — the walk along the rail's map on `shift+f7` and `shift+f8`, back
+first. The agent manager, the backlog, the mouse toggle and the key list
+ship with no chord (`f12`, `ctrl+f`, `ctrl+x` and `ctrl+]` are free again):
+the palette and a slash command reach each. The reasoning level is `ctrl+t` alone,
 and the staged paste is reached through its chip and `/paste show` rather
 than through a chord of its own ([a staged
 attachment](surfaces.md#a-staged-attachment)). That one keyboard is what a
@@ -275,10 +278,10 @@ the tables above do not name — `alt+pgup`, `alt+pgdown`, `alt+home`,
 `alt+end`, `ctrl+home`, `ctrl+end`, `alt+shift+pgup`, `alt+shift+pgdown`,
 `ctrl+alt+pgup`, `ctrl+alt+pgdown`. Every ctrl letter the terminal delivers
 is spent or the line editor's (`ctrl+a`, `ctrl+e`, `ctrl+k`, `ctrl+u`,
-`ctrl+w` stay with the textarea), which is why the agent manager is on the
-function row. `ctrl+]` left that set for the key list: it is the door a lost
-reader opens, and it had to be a chord every terminal delivers. The agent
-family spends `f12` from the same set, and shift on `f7` and `f8`. The queue
+`ctrl+w` stay with the textarea), which is why the agent walk is on the
+function row. `ctrl+]` and `f12` went back to that set when the key list and
+the agent manager gave up their chords to the palette. The agent walk spends
+shift on `f7` and `f8`. The queue
 spends `f2` — `draft.queued`, the input's key into what is queued for the
 turn — because it is the one key on the row that already means "edit the
 thing selected" to anyone who has renamed a file on a desktop; the queue's

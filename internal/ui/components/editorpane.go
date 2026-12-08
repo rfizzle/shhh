@@ -888,6 +888,17 @@ func (p *EditorPane) GoTo(line int) {
 	p.cur = editorPos{min(max(line, 0), len(p.lines)-1), 0}
 }
 
+// editorFoot is the pane's own keys on its foot row: the save, the way to the
+// key list where the keyboard gives it a chord, and the way out. The shipped
+// keyboard gives the list none, and a row has no key to offer for it.
+func editorFoot() []KeyOffer {
+	offers := []KeyOffer{OfferAs(keys.Editor.Save, "save")}
+	if keys.Bound(keys.Draft.KeyList) {
+		offers = append(offers, OfferAs(keys.Draft.KeyList, "keys"))
+	}
+	return append(offers, OfferAs(keys.Editor.Back, EscBack))
+}
+
 // footRow is the keys and where the cursor stands, or the question esc asked,
 // or what the last save said.
 func (p *EditorPane) footRow(width int, narrow bool) string {
@@ -913,8 +924,8 @@ func (p *EditorPane) footRow(width int, narrow bool) string {
 		forms = []form{{sty.dim.Render(p.Notice), long}, {sty.dim.Render(p.Notice), short}}
 	default:
 		forms = []form{
-			{keyOffers([]KeyOffer{OfferAs(keys.Editor.Save, "save"), OfferAs(keys.Draft.KeyList, "keys"), OfferAs(keys.Editor.Back, EscBack)}), long},
-			{keyOffers([]KeyOffer{OfferAs(keys.Editor.Save, "save"), OfferAs(keys.Draft.KeyList, "keys"), OfferAs(keys.Editor.Back, EscBack)}), short},
+			{keyOffers(editorFoot()), long},
+			{keyOffers(editorFoot()), short},
 		}
 	}
 	if folded {

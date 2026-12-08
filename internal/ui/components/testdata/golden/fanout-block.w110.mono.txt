@@ -14,7 +14,7 @@
 
   ◇ spawned 4 agents · 4 of 32 in the session                                            in parallel · 1m12s
     Documenting and verifying in parallel while I keep the loop change here.
-    ◇ scout-3   blocked · waiting approval: read ../shhh-plugins/registry.go              [f12] agents · 18s
+    ◇ scout-3   blocked · waiting approval: read ../shhh-plugins/registry.go                    agents · 18s
     ◇ writer-1  docs/loop.md                                               ▰▰▱▱▱ 2/5 · 6 tools · $0.02 · 12s
       started from 5 uncommitted files in your tree
     ◇ tester-2  all four packages pass                                   ▰▰▰▰▰ ✓ 5/5 · 9 tools · $0.03 · 41s
@@ -63,7 +63,7 @@
   ◇ spawned 4 agents                                                                     in parallel · 1m40s
     ◇ writer-1  docs/loop.md                                            ▰▰▰▱▱ 3/5 · 14 tools · $0.05 · 1m40s
       2 agents under it
-   └◇ reviewer-1a blocked · waiting approval: read internal/agent/loop.go                 [f12] agents · 22s
+   └◇ reviewer-1a blocked · waiting approval: read internal/agent/loop.go                       agents · 22s
    └◇ tester-1b run the package tests                                         running… · 1 tool · $0.01 · 9s
     ◇ reader-2  the rails and the frame are one component                     ✓ done · 8 tools · $0.02 · 55s
 
@@ -106,7 +106,7 @@
 
   ␛[38;5;254m◇␛[m ␛[38;5;254mspawned␛[m␛[38;5;244m 4 agents · 4 of 32 in the session␛[m                                            ␛[38;5;244min parallel␛[m␛[38;5;244m · ␛[m␛[38;5;244m1m12s␛[m
     ␛[38;5;254mDocumenting and verifying in parallel while I keep the loop change here.␛[m
-    ␛[38;5;254m◇␛[m ␛[38;5;254mscout-3␛[m   ␛[38;5;254mblocked␛[m␛[38;5;244m · waiting approval: read ../shhh-plugins/registry.go␛[m              ␛[38;5;254m[f12]␛[m␛[38;5;244m agents␛[m␛[38;5;244m · 18s␛[m
+    ␛[38;5;254m◇␛[m ␛[38;5;254mscout-3␛[m   ␛[38;5;254mblocked␛[m␛[38;5;244m · waiting approval: read ../shhh-plugins/registry.go␛[m                   ␛[38;5;254m␛[m␛[38;5;244m agents␛[m␛[38;5;244m · 18s␛[m
     ␛[38;5;254m◇␛[m ␛[38;5;254mwriter-1␛[m  ␛[38;5;244mdocs/loop.md␛[m                                               ␛[38;5;254m▰▰␛[m␛[38;5;244m▱▱▱␛[m ␛[38;5;244m2/5␛[m␛[38;5;244m · ␛[m␛[38;5;244m6 tools · $0.02␛[m␛[38;5;244m · 12s␛[m
       ␛[38;5;244mstarted from 5 uncommitted files in your tree␛[m
     ␛[38;5;254m◇␛[m ␛[38;5;254mtester-2␛[m  ␛[38;5;244mall four packages pass␛[m                                   ␛[38;5;254m▰▰▰▰▰␛[m ␛[38;5;254m✓ 5/5␛[m␛[38;5;244m · ␛[m␛[38;5;244m9 tools · $0.03␛[m␛[38;5;244m · 41s␛[m
@@ -155,7 +155,7 @@
   ␛[38;5;254m◇␛[m ␛[38;5;254mspawned␛[m␛[38;5;244m 4 agents␛[m                                                                     ␛[38;5;244min parallel␛[m␛[38;5;244m · ␛[m␛[38;5;244m1m40s␛[m
     ␛[38;5;254m◇␛[m ␛[38;5;254mwriter-1␛[m  ␛[38;5;244mdocs/loop.md␛[m                                            ␛[38;5;254m▰▰▰␛[m␛[38;5;244m▱▱␛[m ␛[38;5;244m3/5␛[m␛[38;5;244m · ␛[m␛[38;5;244m14 tools · $0.05␛[m␛[38;5;244m · 1m40s␛[m
       ␛[38;5;244m2 agents under it␛[m
-   ␛[38;5;244m└␛[m␛[38;5;254m◇␛[m ␛[38;5;254mreviewer-1a␛[m ␛[38;5;254mblocked␛[m␛[38;5;244m · waiting approval: read internal/agent/loop.go␛[m                 ␛[38;5;254m[f12]␛[m␛[38;5;244m agents␛[m␛[38;5;244m · 22s␛[m
+   ␛[38;5;244m└␛[m␛[38;5;254m◇␛[m ␛[38;5;254mreviewer-1a␛[m ␛[38;5;254mblocked␛[m␛[38;5;244m · waiting approval: read internal/agent/loop.go␛[m                      ␛[38;5;254m␛[m␛[38;5;244m agents␛[m␛[38;5;244m · 22s␛[m
    ␛[38;5;244m└␛[m␛[38;5;254m◇␛[m ␛[38;5;254mtester-1b␛[m ␛[38;5;244mrun the package tests␛[m                                         ␛[38;5;254mrunning…␛[m␛[38;5;244m · ␛[m␛[38;5;244m1 tool · $0.01␛[m␛[38;5;244m · 9s␛[m
     ␛[38;5;254m◇␛[m ␛[38;5;254mreader-2␛[m  ␛[38;5;244mthe rails and the frame are one component␛[m                     ␛[38;5;254m✓ done␛[m␛[38;5;244m · ␛[m␛[38;5;244m8 tools · $0.02␛[m␛[38;5;244m · 55s␛[m
 

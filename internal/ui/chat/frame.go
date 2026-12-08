@@ -399,13 +399,13 @@ func (m Model) frameHints(room int) string {
 			m.ctrlCHint().At(2),
 		}
 		if m.attachedTo == "" {
-			hints = append(hints, m.keyListHint().At(3))
+			hints = append(hints, m.keyListHints(3)...)
 		}
 		ladder = true
 	case m.attachedTo != "":
 		hints = []hintSeg{
 			segAs(keys.Agent.Detach, components.EscBack),
-			segAs(keys.Draft.Agents, "agents").At(1),
+			agentsHint().At(1),
 		}
 		// A child that has answered is still listening, and what is typed
 		// here is its next question rather than text with nowhere to go.
@@ -427,7 +427,7 @@ func (m Model) frameHints(room int) string {
 		if n := m.othersWaiting(); n > 0 {
 			hints = []hintSeg{
 				{Label: "⚠ " + plural(n, "other agent") + " waiting"},
-				segAs(keys.Draft.Agents, "agents"),
+				agentsHint(),
 				segAs(keys.Agent.Detach, components.EscBack).At(1),
 			}
 		}
@@ -466,8 +466,8 @@ func (m Model) frameHints(room int) string {
 			segAs(keys.Draft.Pause, "hold"),
 			m.ctrlCHint(),
 			m.paletteHint().At(1),
-			m.keyListHint().At(2),
 		}
+		hints = append(hints, m.keyListHints(2)...)
 		ladder = true
 	default:
 		// The quit window's hint takes the idle rail the same way the
@@ -488,7 +488,8 @@ func (m Model) frameHints(room int) string {
 		// (docs/interface/surfaces.md#the-input-frame).
 		hints = []hintSeg{segAs(keys.Draft.Send, "send")}
 		hints = append(hints, m.modeHint(2)...)
-		hints = append(hints, m.paletteHint().At(1), m.keyListHint())
+		hints = append(hints, m.paletteHint().At(1))
+		hints = append(hints, m.keyListHints(0)...)
 		// An offered next step leads the rail while it is drawn, because the
 		// arrow that takes it is the one key on this row nobody would press
 		// without being told, and it is live only while the words are there
@@ -516,7 +517,8 @@ func (m Model) frameHints(room int) string {
 	// pointed at a child and the orchestrator's register is not what it is
 	// about — so the rail does not offer it.
 	if !armed && !ladder && m.attachedTo == "" && len(hints) > 0 {
-		hints = append(hints, m.paletteHint().At(2), segAs(keys.Draft.KeyList, keys.Words(keys.Screen.List)).At(1))
+		hints = append(hints, m.paletteHint().At(2))
+		hints = append(hints, m.keyListHints(1)...)
 	}
 	return hintTones().Fit(hints, room)
 }
@@ -539,11 +541,30 @@ func (m Model) modeHint(give int) []hintSeg {
 	return []hintSeg{segAs(keys.Draft.Mode, "mode").At(give)}
 }
 
-// keyListHint is the key list's rung, spelled as the chord that opens it
+// keyListHints is the key list's rung, spelled as the chord that opens it
 // here: `?` is a character in a sentence, so the list the other surfaces open
-// on it is on a chord at the prompt.
-func (m Model) keyListHint() hintSeg {
-	return segAs(keys.Draft.KeyList, keys.Words(keys.Screen.List))
+// on it is on a chord at the prompt. The shipped keyboard gives it none: the
+// palette's chord is the rung beside it and lists the keys, so a row with no
+// chord to name has no rung (docs/interface/surfaces.md#the-input-frame).
+func (m Model) keyListHints(give int) []hintSeg {
+	if !keys.Bound(keys.Draft.KeyList) {
+		return nil
+	}
+	seg := segAs(keys.Draft.KeyList, keys.Words(keys.Screen.List))
+	if give > 0 {
+		seg = seg.At(give)
+	}
+	return []hintSeg{seg}
+}
+
+// agentsHint is the way into the agent manager from the rail of an attached
+// session: its chord where a keymap file gave it one, and the command that
+// opens it where the keyboard has none.
+func agentsHint() hintSeg {
+	if keys.Bound(keys.Draft.Agents) {
+		return segAs(keys.Draft.Agents, "agents")
+	}
+	return hintSeg{Label: "/agents"}
 }
 
 // ctrlCHint is the foot row's one offer for the one quit chord on the three

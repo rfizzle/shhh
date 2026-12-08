@@ -17,15 +17,15 @@ import (
 // (docs/interface/surfaces.md#the-input-frame). One case per width and per
 // idle and working.
 func TestFrame_TheFootRowLadder(t *testing.T) {
-	idle := "[enter] send · [shift+tab] mode · [ctrl+/] find · [ctrl+]] keys"
-	working := "[ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find · [ctrl+]] keys"
+	idle := "[enter] send · [shift+tab] mode · [ctrl+/] find"
+	working := "[ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find"
 	cases := []struct {
 		width   int
 		working bool
 		want    string
 	}{
-		// At sixty the mode gives way to the palette, which reaches it.
-		{60, false, "[enter] send · [ctrl+/] find · [ctrl+]] keys"},
+		// Nothing sheds at sixty: the mode fits beside the palette.
+		{60, false, idle},
 		{80, false, idle},
 		{110, false, idle},
 		{130, false, idle},
@@ -52,7 +52,7 @@ func TestFrame_TheFootRowLadder(t *testing.T) {
 func TestFrame_NarrowRowsAreNeverHintless(t *testing.T) {
 	for _, width := range []int{60, 80} {
 		idle := footRow(stripANSI(frameModel(t, width, 40).renderPromptFrame()))
-		for _, want := range []string{"[enter] send", "[ctrl+]] keys"} {
+		for _, want := range []string{"[enter] send", "[ctrl+/] find"} {
 			if !strings.Contains(idle, want) {
 				t.Errorf("at %d columns the idle row lost %q: %q", width, want, idle)
 			}

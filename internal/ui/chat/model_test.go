@@ -1466,13 +1466,10 @@ func TestSlashUnknown_Handled(t *testing.T) {
 	}
 	// The doors are the palette for commands and the key list for keys, the
 	// two surfaces that answer now; /help's sheet is a row neither opens.
-	for _, door := range []string{keys.Bracket(keys.Draft.Palette) + " lists the commands", keys.Bracket(keys.Draft.KeyList) + " the keys"} {
+	for _, door := range []string{keys.Bracket(keys.Draft.Palette) + " lists the commands", "/help the keys"} {
 		if !strings.Contains(result, door) {
 			t.Fatalf("unknown-command message should name %q, got %q", door, result)
 		}
-	}
-	if strings.Contains(result, "/help") {
-		t.Fatalf("unknown-command message still points at /help: %q", result)
 	}
 
 	// A path is not a command.

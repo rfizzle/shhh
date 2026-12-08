@@ -331,7 +331,7 @@ func doctorOptionKey(s optionKeyState) Finding {
 			Subject: "Option types a character", Detail: JoinDetail(s.terminalName(), profile),
 			Outcome: "chords dead", State: components.DoctorWarned,
 			Consequence: chords + they(" types a character and never reaches shhh; ", " type a character and never reach shhh; ") +
-				keys.Shown(keys.Draft.KeyList) + " lists them",
+				"/help lists them",
 			FixLabel: "show the setting to turn on",
 			Fix:      optionFix(s.Terminal, s.Profile),
 		}

@@ -61,7 +61,9 @@ snap 04-three-states "writer-2 · Approve command" "blocked · " "writing · "
 # anyway, which is the whole of what this scene is for. Under the three
 # children are the rows that are not agents: the roles this session can spawn,
 # each saying where it lives, and the offer to draft another under them.
-keys F12
+keys C-/
+keys "agents"
+keys Enter
 snap 05-manager "[d] stop every agent" "[a] answer without attaching" "[esc] back"
 # The pointer on the blocked child. The offers do not change, because they
 # were never the pointer's.
@@ -82,7 +84,9 @@ snap 08-mid-sentence "and check the exit condition too"
 # with the answer esc is not. The card over the list claims every key it has —
 # the list is a takeover and there is no draft under it — so its own run is
 # live and its esc row says what leaving does here.
-keys F12
+keys C-/
+keys "agents"
+keys Enter
 keys j
 keys a
 snap 09-answer-in-place "[esc] keeps waiting"
@@ -129,7 +133,9 @@ snap 13-steered "steered from lane"
 # (docs/capabilities/subagents.md#three-can-steer-a-child-and-none-of-them-can-end-it).
 # The manager opens on the orchestrator; writer-2 is the fourth row, under the
 # child waiting on you and the one still working.
-keys F12
+keys C-/
+keys "agents"
+keys Enter
 keys j
 keys j
 keys j

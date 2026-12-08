@@ -22,7 +22,7 @@ Some things worth doing first:
   ⚙ run the default quality gate and triage what fails
     one approval, then it reports back
 
-or just type what you want · [↑↓] choose · [enter] start · [ctrl+]] keys
+or just type what you want · [↑↓] choose · [enter] start · [ctrl+/] find
 
 · pointer moved to the offer that costs an approval
 go 1.24 · 3 files changed · 41 packages
@@ -36,7 +36,7 @@ Some things worth doing first:
 ❯ ⚙ run the default quality gate and triage what fails                          
     one approval, then it reports back
 
-or just type what you want · [↑↓] choose · [enter] start · [ctrl+]] keys
+or just type what you want · [↑↓] choose · [enter] start · [ctrl+/] find
 
 · nothing to pick up · a clean tree in a project with no gate
 go 1.24 · clean tree · 41 packages
@@ -50,7 +50,7 @@ Some things worth doing first:
   ⚙ run go test ./... and triage the failures
     one approval, then it reports back
 
-or just type what you want · [↑↓] choose · [enter] start · [ctrl+]] keys
+or just type what you want · [↑↓] choose · [enter] start · [ctrl+/] find
 
 · somebody else is in this checkout too
 another session open here since 10:32 · go 1.24 · 3 files changed · 41 packages
@@ -64,7 +64,7 @@ Some things worth doing first:
   ⚙ run the default quality gate and triage what fails
     one approval, then it reports back
 
-or just type what you want · [↑↓] choose · [enter] start · [ctrl+]] keys
+or just type what you want · [↑↓] choose · [enter] start · [ctrl+/] find
 
 · the first session · three keys above the key row, once
 go 1.24 · 3 files changed · 41 packages
@@ -82,7 +82,7 @@ enter sends what you type
 esc backs out of anything and never loses work
 ctrl+c twice stops a run
 
-or just type what you want · [↑↓] choose · [enter] start · [ctrl+]] keys
+or just type what you want · [↑↓] choose · [enter] start · [ctrl+/] find
 
 · typing dismissed the list · the facts stay
 go 1.24 · 3 files changed · 41 packages
@@ -113,7 +113,7 @@ ctrl+c twice stops a run
   ␛[38;5;214m⚙␛[m ␛[38;5;252mrun the default quality gate and triage what fails␛[m
     ␛[38;5;245mone approval, then it reports back␛[m
 
-␛[38;5;245mor just type what you want␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m␛[38;5;245m · ␛[m␛[38;5;103m[ctrl+]]␛[m␛[38;5;245m keys␛[m
+␛[38;5;245mor just type what you want␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m␛[38;5;245m · ␛[m␛[38;5;103m[ctrl+/]␛[m␛[38;5;245m find␛[m
 
 · pointer moved to the offer that costs an approval
 ␛[38;5;252mgo 1.24␛[m␛[38;5;245m · ␛[m␛[38;5;214m3 files changed␛[m␛[38;5;245m · ␛[m␛[38;5;252m41 packages␛[m
@@ -127,7 +127,7 @@ ctrl+c twice stops a run
 ␛[94m❯␛[m ␛[1;97;48;5;61m⚙ run the default quality gate and triage what fails                          ␛[m
     ␛[38;5;245mone approval, then it reports back␛[m
 
-␛[38;5;245mor just type what you want␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m␛[38;5;245m · ␛[m␛[38;5;103m[ctrl+]]␛[m␛[38;5;245m keys␛[m
+␛[38;5;245mor just type what you want␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m␛[38;5;245m · ␛[m␛[38;5;103m[ctrl+/]␛[m␛[38;5;245m find␛[m
 
 · nothing to pick up · a clean tree in a project with no gate
 ␛[38;5;252mgo 1.24␛[m␛[38;5;245m · ␛[m␛[92mclean tree␛[m␛[38;5;245m · ␛[m␛[38;5;252m41 packages␛[m
@@ -141,7 +141,7 @@ ctrl+c twice stops a run
   ␛[38;5;214m⚙␛[m ␛[38;5;252mrun go test ./... and triage the failures␛[m
     ␛[38;5;245mone approval, then it reports back␛[m
 
-␛[38;5;245mor just type what you want␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m␛[38;5;245m · ␛[m␛[38;5;103m[ctrl+]]␛[m␛[38;5;245m keys␛[m
+␛[38;5;245mor just type what you want␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m␛[38;5;245m · ␛[m␛[38;5;103m[ctrl+/]␛[m␛[38;5;245m find␛[m
 
 · somebody else is in this checkout too
 ␛[38;5;214manother session open here since 10:32␛[m␛[38;5;245m · ␛[m␛[38;5;252mgo 1.24␛[m␛[38;5;245m · ␛[m␛[38;5;214m3 files changed␛[m␛[38;5;245m · ␛[m␛[38;5;252m41 packages␛[m
@@ -155,7 +155,7 @@ ctrl+c twice stops a run
   ␛[38;5;214m⚙␛[m ␛[38;5;252mrun the default quality gate and triage what fails␛[m
     ␛[38;5;245mone approval, then it reports back␛[m
 
-␛[38;5;245mor just type what you want␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m␛[38;5;245m · ␛[m␛[38;5;103m[ctrl+]]␛[m␛[38;5;245m keys␛[m
+␛[38;5;245mor just type what you want␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m␛[38;5;245m · ␛[m␛[38;5;103m[ctrl+/]␛[m␛[38;5;245m find␛[m
 
 · the first session · three keys above the key row, once
 ␛[38;5;252mgo 1.24␛[m␛[38;5;245m · ␛[m␛[38;5;214m3 files changed␛[m␛[38;5;245m · ␛[m␛[38;5;252m41 packages␛[m
@@ -173,7 +173,7 @@ ctrl+c twice stops a run
 ␛[38;5;245mesc backs out of anything and never loses work␛[m
 ␛[38;5;245mctrl+c twice stops a run␛[m
 
-␛[38;5;245mor just type what you want␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m␛[38;5;245m · ␛[m␛[38;5;103m[ctrl+]]␛[m␛[38;5;245m keys␛[m
+␛[38;5;245mor just type what you want␛[m␛[38;5;245m · ␛[m␛[38;5;103m[↑↓]␛[m␛[38;5;245m choose␛[m␛[38;5;245m · ␛[m␛[38;5;103m[enter]␛[m␛[38;5;245m start␛[m␛[38;5;245m · ␛[m␛[38;5;103m[ctrl+/]␛[m␛[38;5;245m find␛[m
 
 · typing dismissed the list · the facts stay
 ␛[38;5;252mgo 1.24␛[m␛[38;5;245m · ␛[m␛[38;5;214m3 files changed␛[m␛[38;5;245m · ␛[m␛[38;5;252m41 packages␛[m

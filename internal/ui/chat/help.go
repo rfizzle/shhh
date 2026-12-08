@@ -223,6 +223,12 @@ func (r helpKeyRow) column() []string {
 	}
 	shown := make([]string, 0, len(r.binds))
 	for _, b := range r.binds {
+		if !keys.Bound(b) {
+			// An act the keyboard gives no key says so in the column, where
+			// the key would stand: it is still a row a reader looks for.
+			shown = append(shown, keys.Unbound)
+			continue
+		}
 		shown = append(shown, keys.Bracket(b))
 	}
 	switch r.sep {
@@ -233,7 +239,7 @@ func (r helpKeyRow) column() []string {
 		// the handover, whose spelling names the alias the desktop cannot
 		// take — gives each chord a line, because the two together are
 		// wider than the column and a key in the column is never cut.
-		if len(r.binds) == 1 {
+		if len(r.binds) == 1 && keys.Bound(r.binds[0]) {
 			shown = shown[:0]
 			for _, k := range r.binds[0].Keys() {
 				shown = append(shown, keys.Bracketed(k))

@@ -19,7 +19,7 @@
 │   ALERTS                  commands that failed                                                                     /alerts │
 │   CHANGES                 what changed, by file                                                                      /diff │
 │ COMMANDS                                                                                                                   │
-│   /help                   every key, by group, to filter; with words, the whole help as a row                       ctrl+] │
+│   /help                   every key, by group, to filter; with words, the whole help as a row                              │
 │   /clear                  start a new session                                                                              │
 │   more commands           31 more, each found by typing its name                                                           │
 │ FILES                                                                                                                      │
@@ -43,7 +43,7 @@
 │   TOOLS                   where the tools came from                                                                   /mcp │
 │   RAIL                    every rail block, in full                                                                  /rail │
 │ COMMANDS                                                                                                                   │
-│   /help                   every key, by group, to filter; with words, the whole help as a row                       ctrl+] │
+│   /help                   every key, by group, to filter; with words, the whole help as a row                              │
 │   /clear                  start a new session                                                                              │
 │   /model                  switch the model (bare /model opens a picker)                                                    │
 │   /permissions            what runs without asking, and the mode that frames it                                  shift+tab │
@@ -95,7 +95,7 @@
 ␛[38;5;244m│␛[m   ␛[38;5;254mALERTS␛[m                  ␛[38;5;244mcommands that failed␛[m                                                                     ␛[38;5;254m/alerts␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254mCHANGES␛[m                 ␛[38;5;244mwhat changed, by file␛[m                                                                      ␛[38;5;254m/diff␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[1;38;5;254mCOMMANDS␛[m                                                                                                                   ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/help␛[m                   ␛[38;5;244mevery key, by group, to filter; with words, the whole help as a row␛[m                       ␛[38;5;254mctrl+]␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254m/help␛[m                   ␛[38;5;244mevery key, by group, to filter; with words, the whole help as a row␛[m                              ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m/clear␛[m                  ␛[38;5;244mstart a new session␛[m                                                                              ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254mmore commands␛[m           ␛[38;5;244m31 more, each found by typing its name␛[m                                                           ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[1;38;5;254mFILES␛[m                                                                                                                      ␛[38;5;244m│␛[m
@@ -119,7 +119,7 @@
 ␛[38;5;244m│␛[m   ␛[38;5;254mTOOLS␛[m                   ␛[38;5;244mwhere the tools came from␛[m                                                                   ␛[38;5;254m/mcp␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254mRAIL␛[m                    ␛[38;5;244mevery rail block, in full␛[m                                                                  ␛[38;5;254m/rail␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[1;38;5;254mCOMMANDS␛[m                                                                                                                   ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/help␛[m                   ␛[38;5;244mevery key, by group, to filter; with words, the whole help as a row␛[m                       ␛[38;5;254mctrl+]␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254m/help␛[m                   ␛[38;5;244mevery key, by group, to filter; with words, the whole help as a row␛[m                              ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m/clear␛[m                  ␛[38;5;244mstart a new session␛[m                                                                              ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m/model␛[m                  ␛[38;5;244mswitch the model (bare /model opens a picker)␛[m                                                    ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m/permissions␛[m            ␛[38;5;244mwhat runs without asking, and the mode that frames it␛[m                                  ␛[38;5;254mshift+tab␛[m ␛[38;5;244m│␛[m

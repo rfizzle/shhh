@@ -120,7 +120,7 @@ func TestKeyRowsBracketTheirKeys(t *testing.T) {
 	}
 	for surface, segments := range rows {
 		for _, seg := range segments {
-			if !strings.HasPrefix(seg, "[") {
+			if !strings.HasPrefix(seg, "[") && !strings.HasPrefix(seg, "/") {
 				t.Errorf("%s offers %q, which does not open with a bracketed key", surface, seg)
 			}
 		}
@@ -149,7 +149,7 @@ func TestFrameRailsBracketEveryKeyTheyOffer(t *testing.T) {
 	for surface, rail := range rails {
 		checkKeyRow(t, surface, strings.Split(rail, " · "), shown)
 		for _, seg := range strings.Split(rail, " · ") {
-			if !strings.HasPrefix(seg, "[") {
+			if !strings.HasPrefix(seg, "[") && !strings.HasPrefix(seg, "/") {
 				t.Errorf("%s offers %q, which does not open with a bracketed key", surface, seg)
 			}
 		}

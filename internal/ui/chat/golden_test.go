@@ -1018,7 +1018,7 @@ func TestGolden_KeyListPopup(t *testing.T) {
 		open := func(height int) Model {
 			m := frameModel(t, width, height)
 			m.input.SetValue("why does the parser")
-			mm, _ := m.Update(tea.KeyPressMsg{Code: ']', Mod: tea.ModCtrl})
+			mm, _ := m.openKeyPopup()
 			return mm.(Model)
 		}
 		view := func(m Model) string { return strings.Join(m.keyPopupLines(), "\n") }

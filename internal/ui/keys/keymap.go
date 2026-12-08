@@ -236,6 +236,11 @@ func apply(moves map[string][]string) ([]string, error) {
 			return nil, fmt.Errorf("%s names no key in the register", name)
 		}
 		presses := moves[name]
+		if len(presses) == 0 && !Bound(*b) {
+			// An act the keyboard ships with no key is written as `[]` by the
+			// scaffold, and stating what it already is changes nothing.
+			continue
+		}
 		if len(presses) == 0 {
 			undo(restore)
 			return nil, fmt.Errorf("%s: a key with no keystrokes answers to nothing", name)

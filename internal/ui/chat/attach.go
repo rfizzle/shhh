@@ -979,7 +979,7 @@ func (m Model) attachedCommand(parts []string) (tea.Model, tea.Cmd) {
 		// reader who typed it to leave a child's surface ended the child
 		// instead (docs/capabilities/subagents.md#three-can-steer-a-child-and-none-of-them-can-end-it).
 		m.noteChild(name, "ending an agent is "+keys.Bracket(keys.Agent.Stop)+
-			" in the agent manager ("+keys.Shown(keys.Draft.Agents)+
+			" in the agent manager (/agents"+chordIfBound(" or ", keys.Draft.Agents)+
 			"). Esc detaches without ending anything")
 	case "/stats":
 		m.noteChild(name, m.childStatsReport(name))

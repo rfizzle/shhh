@@ -16,14 +16,13 @@
                    answers, grouped as a keybindings.toml
                    names them and spelled the way they are
                    bound now — type to filter by key or
-                   words, [esc] or [ctrl+]] closes it, and
-                   the draft is as you left it. With words
-                   after it (/help keys), the sheet — the
-                   commands a first week needs, what happens
-                   mid-turn, the keys and the approval
-                   policy — is written to the transcript
-                   instead, and /help all writes it with
-                   every command
+                   words, [esc] closes it, and the draft is
+                   as you left it. With words after it
+                   (/help keys), the sheet — the commands a
+                   first week needs, what happens mid-turn,
+                   the keys and the approval policy — is
+                   written to the transcript instead, and
+                   /help all writes it with every command
     /clear         end this session and start another (also
                    /new)
     /model [name]  switch the model (bare /model opens an
@@ -77,14 +76,13 @@
                    answers, grouped as a keybindings.toml
                    names them and spelled the way they are
                    bound now — type to filter by key or
-                   words, [esc] or [ctrl+]] closes it, and
-                   the draft is as you left it. With words
-                   after it (/help keys), the sheet — the
-                   commands a first week needs, what happens
-                   mid-turn, the keys and the approval
-                   policy — is written to the transcript
-                   instead, and /help all writes it with
-                   every command
+                   words, [esc] closes it, and the draft is
+                   as you left it. With words after it
+                   (/help keys), the sheet — the commands a
+                   first week needs, what happens mid-turn,
+                   the keys and the approval policy — is
+                   written to the transcript instead, and
+                   /help all writes it with every command
     /clear         end this session and start another (also
                    /new)
     /model [name]  switch the model (bare /model opens an
@@ -152,14 +150,13 @@
                    answers, grouped as a keybindings.toml
                    names them and spelled the way they are
                    bound now — type to filter by key or
-                   words, [esc] or [ctrl+]] closes it, and
-                   the draft is as you left it. With words
-                   after it (/help keys), the sheet — the
-                   commands a first week needs, what happens
-                   mid-turn, the keys and the approval
-                   policy — is written to the transcript
-                   instead, and /help all writes it with
-                   every command
+                   words, [esc] closes it, and the draft is
+                   as you left it. With words after it
+                   (/help keys), the sheet — the commands a
+                   first week needs, what happens mid-turn,
+                   the keys and the approval policy — is
+                   written to the transcript instead, and
+                   /help all writes it with every command
     /clear         end this session and start another (also
                    /new)
     /model [name]  switch the model (bare /model opens an
@@ -337,8 +334,8 @@
                    transcript, click-drag selects it, and
                    clicks open rows, open or close a card by
                    its header, or answer keys; off hands
-                   selection back to the terminal, and
-                   ctrl+x flips it and saves it
+                   selection back to the terminal, and the
+                   palette's mouse row flips it and saves it
                    terminal   what this terminal answered
                               when shhh asked what it can
                               do: inline images, desktop
@@ -443,14 +440,13 @@
                    ␛[38;5;244manswers, grouped as a keybindings.toml␛[m
                    ␛[38;5;244mnames them and spelled the way they are␛[m
                    ␛[38;5;244mbound now — type to filter by key or␛[m
-                   ␛[38;5;244mwords, [esc] or [ctrl+]] closes it, and␛[m
-                   ␛[38;5;244mthe draft is as you left it. With words␛[m
-                   ␛[38;5;244mafter it (/help keys), the sheet — the␛[m
-                   ␛[38;5;244mcommands a first week needs, what happens␛[m
-                   ␛[38;5;244mmid-turn, the keys and the approval␛[m
-                   ␛[38;5;244mpolicy — is written to the transcript␛[m
-                   ␛[38;5;244minstead, and /help all writes it with␛[m
-                   ␛[38;5;244mevery command␛[m
+                   ␛[38;5;244mwords, [esc] closes it, and the draft is␛[m
+                   ␛[38;5;244mas you left it. With words after it␛[m
+                   ␛[38;5;244m(/help keys), the sheet — the commands a␛[m
+                   ␛[38;5;244mfirst week needs, what happens mid-turn,␛[m
+                   ␛[38;5;244mthe keys and the approval policy — is␛[m
+                   ␛[38;5;244mwritten to the transcript instead, and␛[m
+                   ␛[38;5;244m/help all writes it with every command␛[m
     ␛[38;5;254m/clear␛[m         ␛[38;5;244mend this session and start another (also␛[m
                    ␛[38;5;244m/new)␛[m
     ␛[38;5;254m/model [name]␛[m  ␛[38;5;244mswitch the model (bare /model opens an␛[m
@@ -504,14 +500,13 @@
                    ␛[38;5;244manswers, grouped as a keybindings.toml␛[m
                    ␛[38;5;244mnames them and spelled the way they are␛[m
                    ␛[38;5;244mbound now — type to filter by key or␛[m
-                   ␛[38;5;244mwords, [esc] or [ctrl+]] closes it, and␛[m
-                   ␛[38;5;244mthe draft is as you left it. With words␛[m
-                   ␛[38;5;244mafter it (/help keys), the sheet — the␛[m
-                   ␛[38;5;244mcommands a first week needs, what happens␛[m
-                   ␛[38;5;244mmid-turn, the keys and the approval␛[m
-                   ␛[38;5;244mpolicy — is written to the transcript␛[m
-                   ␛[38;5;244minstead, and /help all writes it with␛[m
-                   ␛[38;5;244mevery command␛[m
+                   ␛[38;5;244mwords, [esc] closes it, and the draft is␛[m
+                   ␛[38;5;244mas you left it. With words after it␛[m
+                   ␛[38;5;244m(/help keys), the sheet — the commands a␛[m
+                   ␛[38;5;244mfirst week needs, what happens mid-turn,␛[m
+                   ␛[38;5;244mthe keys and the approval policy — is␛[m
+                   ␛[38;5;244mwritten to the transcript instead, and␛[m
+                   ␛[38;5;244m/help all writes it with every command␛[m
     ␛[38;5;254m/clear␛[m         ␛[38;5;244mend this session and start another (also␛[m
                    ␛[38;5;244m/new)␛[m
     ␛[38;5;254m/model [name]␛[m  ␛[38;5;244mswitch the model (bare /model opens an␛[m
@@ -579,14 +574,13 @@
                    ␛[38;5;244manswers, grouped as a keybindings.toml␛[m
                    ␛[38;5;244mnames them and spelled the way they are␛[m
                    ␛[38;5;244mbound now — type to filter by key or␛[m
-                   ␛[38;5;244mwords, [esc] or [ctrl+]] closes it, and␛[m
-                   ␛[38;5;244mthe draft is as you left it. With words␛[m
-                   ␛[38;5;244mafter it (/help keys), the sheet — the␛[m
-                   ␛[38;5;244mcommands a first week needs, what happens␛[m
-                   ␛[38;5;244mmid-turn, the keys and the approval␛[m
-                   ␛[38;5;244mpolicy — is written to the transcript␛[m
-                   ␛[38;5;244minstead, and /help all writes it with␛[m
-                   ␛[38;5;244mevery command␛[m
+                   ␛[38;5;244mwords, [esc] closes it, and the draft is␛[m
+                   ␛[38;5;244mas you left it. With words after it␛[m
+                   ␛[38;5;244m(/help keys), the sheet — the commands a␛[m
+                   ␛[38;5;244mfirst week needs, what happens mid-turn,␛[m
+                   ␛[38;5;244mthe keys and the approval policy — is␛[m
+                   ␛[38;5;244mwritten to the transcript instead, and␛[m
+                   ␛[38;5;244m/help all writes it with every command␛[m
     ␛[38;5;254m/clear␛[m         ␛[38;5;244mend this session and start another (also␛[m
                    ␛[38;5;244m/new)␛[m
     ␛[38;5;254m/model [name]␛[m  ␛[38;5;244mswitch the model (bare /model opens an␛[m
@@ -764,8 +758,8 @@
                    ␛[38;5;244mtranscript, click-drag selects it, and␛[m
                    ␛[38;5;244mclicks open rows, open or close a card by␛[m
                    ␛[38;5;244mits header, or answer keys; off hands␛[m
-                   ␛[38;5;244mselection back to the terminal, and␛[m
-                   ␛[38;5;244mctrl+x flips it and saves it␛[m
+                   ␛[38;5;244mselection back to the terminal, and the␛[m
+                   ␛[38;5;244mpalette's mouse row flips it and saves it␛[m
                    ␛[38;5;244mterminal   what this terminal answered␛[m
                    ␛[38;5;244m           when shhh asked what it can␛[m
                    ␛[38;5;244m           do: inline images, desktop␛[m

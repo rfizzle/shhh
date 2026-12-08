@@ -144,6 +144,9 @@ func keysReport(kb []keys.Group, path string, refused error, wrap bool) report.R
 // keysSpelled is keystrokes as a listing prints them. A space is quoted,
 // since a bare one is nothing to read.
 func keysSpelled(presses []string) string {
+	if len(presses) == 0 {
+		return keys.Unbound
+	}
 	shown := make([]string, len(presses))
 	for i, k := range presses {
 		if k == " " {

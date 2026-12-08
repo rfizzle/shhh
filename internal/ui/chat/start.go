@@ -311,7 +311,7 @@ func (m Model) startScreen() (components.StartScreen, []string) {
 		// also reach an offer (pointer.go) are on the key list, and so is
 		// everything the start screen used to repeat from the frame's foot
 		// (scroll, select rows, commands, the mouse), which the foot offers
-		// once, as `[ctrl+]] keys`.
+		// once, and the palette's chord is what lists the keys.
 		//
 		// The row goes over as offers and not as a sentence: the screen
 		// paints the key apart from the words, and a run joined here could

@@ -101,7 +101,7 @@ func TestShippedKeyboard_CheckIsAskedOfTheShippedKeyboard(t *testing.T) {
 	if _, err := Check(path); err == nil || !strings.Contains(err.Error(), "the next session") {
 		t.Errorf("shift+f8 is the next session; want a refusal naming it, got %v", err)
 	}
-	if !Is("f12", Draft.Agents) {
+	if Bound(Draft.Agents) {
 		t.Errorf("Check left the register moved: %v", Draft.Agents.Keys())
 	}
 }

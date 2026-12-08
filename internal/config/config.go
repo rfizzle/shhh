@@ -975,7 +975,7 @@ type AppearanceConfig struct {
 	// Mouse turns terminal mouse reporting on. It is on by default so the
 	// wheel scrolls the transcript, click-drag selects it (scrolling past the
 	// edge of the pane and copying on release), and clicks open rows or answer
-	// decision cards. When turned off (ctrl+x, or `/ui mouse off`), the
+	// decision cards. When turned off (`/ui mouse off`, or the palette), the
 	// terminal keeps its native click-drag selection.
 	Mouse *bool `toml:"mouse"`
 	// Notify lets a session raise a desktop notification when a turn stops while

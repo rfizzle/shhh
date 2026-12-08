@@ -151,6 +151,16 @@ const (
 	NoSurface SurfaceID = -1
 )
 
+// reachedBy is how a surface is reached when its own chord may be absent: the
+// chord where the keyboard has one, then the palette and the command. A
+// surface whose chord is unbound is reached the way everything else is.
+func reachedBy(b Binding, command string) string {
+	if Bound(b) {
+		return Shown(b) + ", or " + command
+	}
+	return "the palette, or " + command
+}
+
 // Surfaces is the register in the order a reader meets them, which is the
 // order of their handles. It is built from the bindings each time it is read,
 // because a keymap file moves those after the program starts.
@@ -284,7 +294,7 @@ func register() [surfaceCount]Surface {
 			Name:     "the backlog screen",
 			Section:  "docs/interface/surfaces.md#the-backlog-screen",
 			Position: Takeover,
-			Reached:  Shown(Draft.Backlog) + ", or /todo",
+			Reached:  reachedBy(Draft.Backlog, "/todo"),
 			Bindings: append(Backlog.All(), Query.Rub),
 		},
 		OnSprintPlan: {
@@ -605,7 +615,7 @@ func register() [surfaceCount]Surface {
 			Name:     "the whole key list",
 			Section:  "docs/interface/surfaces.md#the-key-list",
 			Position: Takeover,
-			Reached:  Shown(Draft.KeyList) + ", or /help",
+			Reached:  reachedBy(Draft.KeyList, "/help"),
 			Bindings: append(KeyList.All(), Draft.KeyList),
 		},
 		OnReview: {
@@ -622,7 +632,7 @@ func register() [surfaceCount]Surface {
 			Name:     "the agent manager",
 			Section:  "docs/interface/surfaces.md#the-agent-manager",
 			Position: Takeover,
-			Reached:  Shown(Draft.Agents) + ", /agents",
+			Reached:  reachedBy(Draft.Agents, "/agents"),
 			Bindings: []Binding{
 				Agent.Move, Agent.Attach, Agent.Answer, Agent.Steer,
 				Agent.Retry, Agent.Edit, Agent.Stop,

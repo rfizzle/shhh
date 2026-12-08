@@ -256,8 +256,10 @@ func TestEditorPane_SaveIsAskedOfTheHost(t *testing.T) {
 	if p.Modified() {
 		t.Error("a saved buffer is still modified")
 	}
-	if done, res := pressEditor(t, p, tea.KeyPressMsg{Code: ']', Mod: tea.ModCtrl}); done || res != EditorKeys {
-		t.Errorf("the key list chord: done %v, %v", done, res)
+	// The key list ships with no key, so the old chord opens nothing; a keymap
+	// file that gives it one is answered by the pane.
+	if done, res := pressEditor(t, p, tea.KeyPressMsg{Code: ']', Mod: tea.ModCtrl}); done || res == EditorKeys {
+		t.Errorf("the retired key list chord: done %v, %v", done, res)
 	}
 	if !strings.Contains(keys.Shown(keys.Editor.Save), "ctrl+s") {
 		t.Errorf("the save is spelled %q", keys.Shown(keys.Editor.Save))

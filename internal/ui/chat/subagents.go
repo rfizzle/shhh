@@ -388,7 +388,7 @@ func (m Model) childAskCard(ask *subagent.Ask) *components.ApprovalCard {
 	} else {
 		card.ExtraHints = []components.KeyOffer{
 			{Key: keys.Bracket(keys.Agent.Go), Label: "attach to " + ask.Agent},
-			{Key: keys.Bracket(keys.Draft.Agents), Label: "agents"},
+			agentsHint(),
 		}
 	}
 	// The act, on a child's card as on the session's own: the glyph and the

@@ -40,7 +40,7 @@
   ╭─ ✓ done ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮  
   │ ›                                                                                                                          │  
   ├─ ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 ──────────────────────────────────────────────────────────────────────────────────┤  
-  ╰─ [enter] send · [shift+tab] mode · [ctrl+/] find · [ctrl+]] keys ──────────────────────────────────────────────────────────╯  
+  ╰─ [enter] send · [shift+tab] mode · [ctrl+/] find ──────────────────────────────────────────────────────────────────────────╯  
 
 · working · the live tail sits under the pane
    shhh chat · ~/src/shhh · main · gpt-4o · think medium                                                                          
@@ -72,7 +72,7 @@
   ╭─ ⠋ waiting… ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮  
   │ ›                                                                                                                          │  
   ├─ ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 ──────────────────────────────────────────────────────────────────────────────────┤  
-  ╰─ [ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find · [ctrl+]] keys ────────────────────────────────────────────────────╯  
+  ╰─ [ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find ────────────────────────────────────────────────────────────────────╯  
 
 · a fan-out · one row a child above the input
    shhh chat · ~/src/shhh · main · gpt-4o · think medium                                                                          
@@ -87,10 +87,10 @@
                                                                                ┃ │❯ ■ orchestrator                         $0.51  
                                                                                ┃ │    ready                                       
     ◇ spawned 4 agents · 4 of 32 in the session                   in parallel  ┃ │  ⚠ researcher-1                                
-      ◇ researcher-1 blocked · waiting approval: run echo hi     [f12] agents  ┃ │    waiting approval: run echo hi · 1 tool      
-     └◇ researcher-4 blocked · waiting approval: run echo hi     [f12] agents  ┃ │  └⚠ researcher-4                               
-      ◇ researcher-2 blocked · waiting approval: run echo hi     [f12] agents  ┃ │     waiting approval: run echo hi · 1 tool     
-      ◇ researcher-3 blocked · waiting approval: run echo hi     [f12] agents  ┃ │  ⚠ researcher-2                                
+      ◇ researcher-1 blocked · waiting approval: run echo hi          /agents  ┃ │    waiting approval: run echo hi · 1 tool      
+     └◇ researcher-4 blocked · waiting approval: run echo hi          /agents  ┃ │  └⚠ researcher-4                               
+      ◇ researcher-2 blocked · waiting approval: run echo hi          /agents  ┃ │     waiting approval: run echo hi · 1 tool     
+      ◇ researcher-3 blocked · waiting approval: run echo hi          /agents  ┃ │  ⚠ researcher-2                                
                                                                                ┃ │    waiting approval: run echo hi · 1 tool      
                                                                                ┃ │  ⚠ researcher-3                                
     ∗ worked 24.7s · 6 tools · $0.14                                           ┃ │    waiting approval: run echo hi · 1 tool      
@@ -104,7 +104,7 @@
   ╭─ ✓ done ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮  
   │ ›                                                                                                                          │  
   ├─ ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 · ◇4 ─────────────────────────────────────────────────────────────────────────────┤  
-  ╰─ [enter] send · [shift+tab] mode · [ctrl+/] find · [ctrl+]] keys ──────────────────────────────────────────────────────────╯  
+  ╰─ [enter] send · [shift+tab] mode · [ctrl+/] find ──────────────────────────────────────────────────────────────────────────╯  
 
 · …and that child's request on the card · the rows go
    shhh chat · ~/src/shhh · main · gpt-4o · think medium                                                                          
@@ -113,10 +113,10 @@
                                                                                                                                   
                                                                                                                                   
     ◇ spawned 4 agents · 4 of 32 in the session                                                                  in parallel      
-      ◇ researcher-1 blocked · waiting approval: run echo hi                                                    [f12] agents      
-     └◇ researcher-4 blocked · waiting approval: run echo hi                                                    [f12] agents      
-      ◇ researcher-2 blocked · waiting approval: run echo hi                                                    [f12] agents      
-      ◇ researcher-3 blocked · waiting approval: run echo hi                                                    [f12] agents  ┃   
+      ◇ researcher-1 blocked · waiting approval: run echo hi                                                         /agents      
+     └◇ researcher-4 blocked · waiting approval: run echo hi                                                         /agents      
+      ◇ researcher-2 blocked · waiting approval: run echo hi                                                         /agents      
+      ◇ researcher-3 blocked · waiting approval: run echo hi                                                         /agents  ┃   
                                                                                                                               ┃   
                                                                                                                               ┃   
     ∗ worked 24.7s · 6 tools · $0.14                                                                                          ┃   
@@ -168,7 +168,7 @@
   ╭─ ⠋ waiting… ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮  
   │ ›                                                                                                                          │  
   ├─ ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 ──────────────────────────────────────────────────────────────────────────────────┤  
-  ╰─ [ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find · [ctrl+]] keys ────────────────────────────────────────────────────╯  
+  ╰─ [ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find ────────────────────────────────────────────────────────────────────╯  
 
 · working · a quiet reading lands · the rail's, not the feed's
    shhh chat · ~/src/shhh · main · gpt-4o · think medium                                                                          
@@ -200,7 +200,7 @@
   ╭─ ⠋ waiting… ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮  
   │ ›                                                                                                                          │  
   ├─ ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 ──────────────────────────────────────────────────────────────────────────────────┤  
-  ╰─ [ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find · [ctrl+]] keys ────────────────────────────────────────────────────╯  
+  ╰─ [ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find ────────────────────────────────────────────────────────────────────╯  
 
 · working · an off-target reading lands · a row under the close
    shhh chat · ~/src/shhh · main · gpt-4o · think medium                                                                          
@@ -232,7 +232,7 @@
   ╭─ ⠋ waiting… ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮  
   │ ›                                                                                                                          │  
   ├─ ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 ──────────────────────────────────────────────────────────────────────────────────┤  
-  ╰─ [ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find · [ctrl+]] keys ────────────────────────────────────────────────────╯  
+  ╰─ [ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find ────────────────────────────────────────────────────────────────────╯  
 
 ── ansi ────────────────────────────────────────────────────
 · idle · the turn resolved and the draft has the keyboard
@@ -265,7 +265,7 @@
   ␛[38;5;244m╭─␛[m ␛[38;5;254m✓ done␛[m ␛[38;5;244m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m  
   ␛[38;5;244m│␛[m ␛[38;5;244m›␛[m ␛[38;5;254m                                                                                                                        ␛[m ␛[38;5;244m│␛[m  
   ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51␛[m ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────┤␛[m  
-  ␛[38;5;244m╰─␛[m ␛[38;5;254m[enter]␛[38;5;244m send · ␛[38;5;254m[shift+tab]␛[38;5;244m mode · ␛[38;5;254m[ctrl+/]␛[38;5;244m find · ␛[38;5;254m[ctrl+]]␛[38;5;244m keys␛[m ␛[38;5;244m──────────────────────────────────────────────────────────╯␛[m  
+  ␛[38;5;244m╰─␛[m ␛[38;5;254m[enter]␛[38;5;244m send · ␛[38;5;254m[shift+tab]␛[38;5;244m mode · ␛[38;5;254m[ctrl+/]␛[38;5;244m find␛[m ␛[38;5;244m──────────────────────────────────────────────────────────────────────────╯␛[m  
 
 · working · the live tail sits under the pane
   ␛[38;5;254;1m shhh chat␛[38;5;244;22m · ~/src/shhh · main · gpt-4o · think medium␛[m                                                                          
@@ -297,7 +297,7 @@
   ␛[38;5;244m╭─␛[m ␛[38;5;254m⠋ waiting…␛[m ␛[38;5;244m───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m  
   ␛[38;5;244m│␛[m ␛[38;5;254;1m›␛[m ␛[38;5;254m                                                                                                                        ␛[m ␛[38;5;244m│␛[m  
   ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51␛[m ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────┤␛[m  
-  ␛[38;5;244m╰─␛[m ␛[38;5;254m[ctrl+p]␛[38;5;244m hold · ␛[38;5;254m[ctrl+c]␛[38;5;244m stop the run · ␛[38;5;254m[ctrl+/]␛[38;5;244m find · ␛[38;5;254m[ctrl+]]␛[38;5;244m keys␛[m ␛[38;5;244m────────────────────────────────────────────────────╯␛[m  
+  ␛[38;5;244m╰─␛[m ␛[38;5;254m[ctrl+p]␛[38;5;244m hold · ␛[38;5;254m[ctrl+c]␛[38;5;244m stop the run · ␛[38;5;254m[ctrl+/]␛[38;5;244m find␛[m ␛[38;5;244m────────────────────────────────────────────────────────────────────╯␛[m  
 
 · a fan-out · one row a child above the input
   ␛[38;5;254;1m shhh chat␛[38;5;244;22m · ~/src/shhh · main · gpt-4o · think medium␛[m                                                                          
@@ -312,10 +312,10 @@
                                                                                ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[38;5;254m❯␛[m ␛[38;5;244;48;5;237m■␛[39m ␛[38;5;254morchestrator                         $0.51␛[m  
                                                                                ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m    ␛[38;5;244mready␛[m                                       
     ␛[38;5;254m◇␛[m ␛[38;5;254mspawned␛[38;5;244m 4 agents · 4 of 32 in the session␛[m                   ␛[38;5;244min parallel␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254m⚠␛[m ␛[38;5;254mresearcher-1␛[m                                
-      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-1␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m     ␛[38;5;254m[f12]␛[38;5;244m agents␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m    ␛[38;5;244mwaiting approval: run echo hi · 1 tool␛[m      
-     ␛[38;5;244m└␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-4␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m     ␛[38;5;254m[f12]␛[38;5;244m agents␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;244m└␛[38;5;254m⚠␛[m ␛[38;5;254mresearcher-4␛[m                               
-      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-2␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m     ␛[38;5;254m[f12]␛[38;5;244m agents␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m     ␛[38;5;244mwaiting approval: run echo hi · 1 tool␛[m     
-      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-3␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m     ␛[38;5;254m[f12]␛[38;5;244m agents␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254m⚠␛[m ␛[38;5;254mresearcher-2␛[m                                
+      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-1␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m         ␛[38;5;244m /agents␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m    ␛[38;5;244mwaiting approval: run echo hi · 1 tool␛[m      
+     ␛[38;5;244m└␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-4␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m         ␛[38;5;244m /agents␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;244m└␛[38;5;254m⚠␛[m ␛[38;5;254mresearcher-4␛[m                               
+      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-2␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m         ␛[38;5;244m /agents␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m     ␛[38;5;244mwaiting approval: run echo hi · 1 tool␛[m     
+      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-3␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m         ␛[38;5;244m /agents␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254m⚠␛[m ␛[38;5;254mresearcher-2␛[m                                
                                                                                ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m    ␛[38;5;244mwaiting approval: run echo hi · 1 tool␛[m      
                                                                                ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254m⚠␛[m ␛[38;5;254mresearcher-3␛[m                                
     ␛[38;5;244m∗␛[m ␛[38;5;244mworked 24.7s · 6 tools · $0.14␛[m                                           ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m    ␛[38;5;244mwaiting approval: run echo hi · 1 tool␛[m      
@@ -329,7 +329,7 @@
   ␛[38;5;244m╭─␛[m ␛[38;5;254m✓ done␛[m ␛[38;5;244m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m  
   ␛[38;5;244m│␛[m ␛[38;5;244m›␛[m ␛[38;5;254m                                                                                                                        ␛[m ␛[38;5;244m│␛[m  
   ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51 · ␛[38;5;254m◇4␛[m ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────┤␛[m  
-  ␛[38;5;244m╰─␛[m ␛[38;5;254m[enter]␛[38;5;244m send · ␛[38;5;254m[shift+tab]␛[38;5;244m mode · ␛[38;5;254m[ctrl+/]␛[38;5;244m find · ␛[38;5;254m[ctrl+]]␛[38;5;244m keys␛[m ␛[38;5;244m──────────────────────────────────────────────────────────╯␛[m  
+  ␛[38;5;244m╰─␛[m ␛[38;5;254m[enter]␛[38;5;244m send · ␛[38;5;254m[shift+tab]␛[38;5;244m mode · ␛[38;5;254m[ctrl+/]␛[38;5;244m find␛[m ␛[38;5;244m──────────────────────────────────────────────────────────────────────────╯␛[m  
 
 · …and that child's request on the card · the rows go
   ␛[38;5;254;1m shhh chat␛[38;5;244;22m · ~/src/shhh · main · gpt-4o · think medium␛[m                                                                          
@@ -338,10 +338,10 @@
                                                                                                                                   
                                                                                                                                   
     ␛[38;5;254m◇␛[m ␛[38;5;254mspawned␛[38;5;244m 4 agents · 4 of 32 in the session␛[m                                                                  ␛[38;5;244min parallel␛[m      
-      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-1␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m                                                    ␛[38;5;254m[f12]␛[38;5;244m agents␛[m      
-     ␛[38;5;244m└␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-4␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m                                                    ␛[38;5;254m[f12]␛[38;5;244m agents␛[m      
-      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-2␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m                                                    ␛[38;5;254m[f12]␛[38;5;244m agents␛[m      
-      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-3␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m                                                    ␛[38;5;254m[f12]␛[38;5;244m agents␛[m  ␛[38;5;244m┃␛[m   
+      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-1␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m                                                        ␛[38;5;244m /agents␛[m      
+     ␛[38;5;244m└␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-4␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m                                                        ␛[38;5;244m /agents␛[m      
+      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-2␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m                                                        ␛[38;5;244m /agents␛[m      
+      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-3␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m                                                        ␛[38;5;244m /agents␛[m  ␛[38;5;244m┃␛[m   
                                                                                                                               ␛[38;5;244m┃␛[m   
                                                                                                                               ␛[38;5;244m┃␛[m   
     ␛[38;5;244m∗␛[m ␛[38;5;244mworked 24.7s · 6 tools · $0.14␛[m                                                                                          ␛[38;5;244m┃␛[m   
@@ -393,7 +393,7 @@
   ␛[38;5;244m╭─␛[m ␛[38;5;254m⠋ waiting…␛[m ␛[38;5;244m───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m  
   ␛[38;5;244m│␛[m ␛[38;5;254;1m›␛[m ␛[38;5;254m                                                                                                                        ␛[m ␛[38;5;244m│␛[m  
   ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51␛[m ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────┤␛[m  
-  ␛[38;5;244m╰─␛[m ␛[38;5;254m[ctrl+p]␛[38;5;244m hold · ␛[38;5;254m[ctrl+c]␛[38;5;244m stop the run · ␛[38;5;254m[ctrl+/]␛[38;5;244m find · ␛[38;5;254m[ctrl+]]␛[38;5;244m keys␛[m ␛[38;5;244m────────────────────────────────────────────────────╯␛[m  
+  ␛[38;5;244m╰─␛[m ␛[38;5;254m[ctrl+p]␛[38;5;244m hold · ␛[38;5;254m[ctrl+c]␛[38;5;244m stop the run · ␛[38;5;254m[ctrl+/]␛[38;5;244m find␛[m ␛[38;5;244m────────────────────────────────────────────────────────────────────╯␛[m  
 
 · working · a quiet reading lands · the rail's, not the feed's
   ␛[38;5;254;1m shhh chat␛[38;5;244;22m · ~/src/shhh · main · gpt-4o · think medium␛[m                                                                          
@@ -425,7 +425,7 @@
   ␛[38;5;244m╭─␛[m ␛[38;5;254m⠋ waiting…␛[m ␛[38;5;244m───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m  
   ␛[38;5;244m│␛[m ␛[38;5;254;1m›␛[m ␛[38;5;254m                                                                                                                        ␛[m ␛[38;5;244m│␛[m  
   ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51␛[m ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────┤␛[m  
-  ␛[38;5;244m╰─␛[m ␛[38;5;254m[ctrl+p]␛[38;5;244m hold · ␛[38;5;254m[ctrl+c]␛[38;5;244m stop the run · ␛[38;5;254m[ctrl+/]␛[38;5;244m find · ␛[38;5;254m[ctrl+]]␛[38;5;244m keys␛[m ␛[38;5;244m────────────────────────────────────────────────────╯␛[m  
+  ␛[38;5;244m╰─␛[m ␛[38;5;254m[ctrl+p]␛[38;5;244m hold · ␛[38;5;254m[ctrl+c]␛[38;5;244m stop the run · ␛[38;5;254m[ctrl+/]␛[38;5;244m find␛[m ␛[38;5;244m────────────────────────────────────────────────────────────────────╯␛[m  
 
 · working · an off-target reading lands · a row under the close
   ␛[38;5;254;1m shhh chat␛[38;5;244;22m · ~/src/shhh · main · gpt-4o · think medium␛[m                                                                          
@@ -457,4 +457,4 @@
   ␛[38;5;244m╭─␛[m ␛[38;5;254m⠋ waiting…␛[m ␛[38;5;244m───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m  
   ␛[38;5;244m│␛[m ␛[38;5;254;1m›␛[m ␛[38;5;254m                                                                                                                        ␛[m ␛[38;5;244m│␛[m  
   ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51␛[m ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────┤␛[m  
-  ␛[38;5;244m╰─␛[m ␛[38;5;254m[ctrl+p]␛[38;5;244m hold · ␛[38;5;254m[ctrl+c]␛[38;5;244m stop the run · ␛[38;5;254m[ctrl+/]␛[38;5;244m find · ␛[38;5;254m[ctrl+]]␛[38;5;244m keys␛[m ␛[38;5;244m────────────────────────────────────────────────────╯␛[m  
+  ␛[38;5;244m╰─␛[m ␛[38;5;254m[ctrl+p]␛[38;5;244m hold · ␛[38;5;254m[ctrl+c]␛[38;5;244m stop the run · ␛[38;5;254m[ctrl+/]␛[38;5;244m find␛[m ␛[38;5;244m────────────────────────────────────────────────────────────────────╯␛[m  

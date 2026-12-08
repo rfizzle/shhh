@@ -27,14 +27,34 @@ import (
 // sat on the same key longer than anything else here.
 func KeysChangedNotice() string {
 	changes := []string{
-		keys.Bracket(keys.Draft.KeyList) + " key list",
-		keys.Bracket(keys.Draft.Queue) + " queue",
-		keys.Bracket(keys.Draft.Agents) + " agents",
-		keys.Bracket(keys.Draft.PointDown) + " pointer",
+		chordOr(keys.Draft.KeyList, "/help") + " key list",
+		chordOr(keys.Draft.Agents, "/agents") + " agents",
+		chordOr(keys.Draft.Backlog, "/todo") + " backlog",
+		mouseChange(),
 		keys.Bracket(keys.Draft.Palette) + " palette",
+		keys.Bracket(keys.Draft.Queue) + " queue",
+		keys.Bracket(keys.Draft.PointDown) + " pointer",
 		keys.Bracket(keys.Draft.Pause) + " hold",
 	}
-	return "keys changed: " + strings.Join(changes, noticeSep) + noticeDoorSep + keys.Bracket(keys.Draft.KeyList)
+	return "keys changed: " + strings.Join(changes, noticeSep) + noticeDoorSep + chordOr(keys.Draft.KeyList, "/help")
+}
+
+// mouseChange is the mouse toggle's entry, whose command already says what it
+// is.
+func mouseChange() string {
+	if keys.Bound(keys.Draft.Mouse) {
+		return keys.Bracket(keys.Draft.Mouse) + " mouse"
+	}
+	return "/ui mouse"
+}
+
+// chordOr is how a hint names an act the keyboard may give no key: the chord
+// where there is one, and the command that does the same where there is not.
+func chordOr(b keys.Binding, command string) string {
+	if keys.Bound(b) {
+		return keys.Bracket(b)
+	}
+	return command
 }
 
 // WithKeysNotice puts the notice on the rail for this session. The caller

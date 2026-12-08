@@ -629,7 +629,7 @@ revoke [commands|edits|hosts|agents]   take the grants back`},
 				synonyms: []string{"keys", "shortcuts", "bindings"},
 				key:      keys.Shown(keys.Draft.KeyList),
 				help: `open the key list: every key this session answers, grouped as a keybindings.toml names them and spelled the way they are bound now — type to filter by key or words, ` +
-					keys.Bracket(keys.KeyList.Close) + ` or ` + keys.Bracket(keys.Draft.KeyList) + ` closes it, and the draft is as you left it. With words after it (/help keys), the sheet — the commands a first week needs, what happens mid-turn, the keys and the approval policy — is written to the transcript instead, and /help all writes it with every command`},
+					keys.Bracket(keys.KeyList.Close) + chordIfBound(` or `, keys.Draft.KeyList) + ` closes it, and the draft is as you left it. With words after it (/help keys), the sheet — the commands a first week needs, what happens mid-turn, the keys and the approval policy — is written to the transcript instead, and /help all writes it with every command`},
 			// Bare /help opens the key list (keypopup.go). With words after it,
 			// it writes the whole help — a sheet laid out at the pane's width
 			// rather than a sentence (helpsheet.go), so it is appended as one.
@@ -693,7 +693,7 @@ revoke [commands|edits|hosts|agents]   take the grants back`},
 					{after: []string{"rail"}, dynamic: railArgs},
 				},
 				help: `screen density, pane layout, monochrome and mouse: /ui verbosity <low|normal|high> · /ui mono <on|off> · /ui mouse <on|off>
-low draws each step's card as its header alone and leaves thinking out, normal draws the header, the sentence and the evidence, high opens every card onto its calls; a card you opened or closed stays as you left it. The mouse is on by default so the wheel scrolls the transcript, click-drag selects it, and clicks open rows, open or close a card by its header, or answer keys; off hands selection back to the terminal, and ctrl+x flips it and saves it
+low draws each step's card as its header alone and leaves thinking out, normal draws the header, the sentence and the evidence, high opens every card onto its calls; a card you opened or closed stays as you left it. The mouse is on by default so the wheel scrolls the transcript, click-drag selects it, and clicks open rows, open or close a card by its header, or answer keys; off hands selection back to the terminal, and the palette's mouse row flips it and saves it
 terminal   what this terminal answered when shhh asked what it can do: inline images, desktop notifications, focus events, cell size`},
 			// /ui mouse flips the terminal's own reporting. That is
 			// a field on the View rather than a command back to the program, so
@@ -1018,7 +1018,7 @@ default [level]   show or persist the level new sessions start on (provider.reas
 				// the offer to draft lives (attach.go).
 				enabled:  func(m *Model) bool { return m.wiring.Subagents != nil || m.wiring.Personas.Enabled },
 				argSpecs: staticArgs(argOption{"new", "draft an agent profile with the model's help"}),
-				help: `agent manager: attach, answer, steer, retry, cancel and kill sub-agents from the row each is on (also ` + keys.Bracket(keys.Draft.Agents) + `)
+				help: `agent manager: attach, answer, steer, retry, cancel and kill sub-agents from the row each is on` + chordIfBound(` (also `, keys.Draft.Agents, `)`) + `
 new [brief]   draft an agent profile from a sentence with the model's help: answer its questions if it has any, then keep, refine or discard the draft on a card. Bare offers starting points`},
 			open: func(m Model, parts []string) (tea.Model, tea.Cmd) {
 				if len(parts) > 1 && parts[1] == "new" {

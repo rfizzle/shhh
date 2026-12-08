@@ -16,7 +16,7 @@ package chat
 // (docs/interface/principles.md#esc-is-always-the-safe-answer). It is keyed
 // by the chord that opened it, so no other chord completes a quit.
 //
-// The idle foot does not name the quit. It is named in the key list (ctrl+]),
+// The idle foot does not name the quit. It is named in the key list (/help),
 // and by the first press, whose window the rails state as `[ctrl+c] again
 // quits` (armedHint) for as long as it is open.
 //

@@ -1215,19 +1215,18 @@ way back on the top rail.
 
 The foot row is the chords a person cannot guess, the
 [palette](#the-palette) behind `[ctrl+/]`, which finds any screen, command or
-key by a few letters, and the key list behind `[ctrl+]]`, which holds the rest
+key by a few letters, and that palette also lists the keys, which hold the rest
 ([the register](principles.md#a-key-is-inert-until-its-surface-holds-the-keyboard)).
+The key list itself ships with no chord: `/help` and the palette open it.
 Nothing on it is cut in half against the corner
 ([fold, never hide](principles.md#fold-never-hide)): a rung that does not fit
 is not drawn, and the rungs above it keep their place. Idle, the row reads
 
-`[enter] send · [shift+tab] mode · [ctrl+/] find · [ctrl+]] keys`
+`[enter] send · [shift+tab] mode · [ctrl+/] find`
 
-how a message leaves, the mode a person has to be told exists, the door to
-everything by name, and the door to every other key. At sixty columns the mode
-is the rung that leaves, since the palette reaches it, and a conversation,
-which has no mode, draws the same `[enter] send · [ctrl+/] find · [ctrl+]]
-keys`. The commands (`/` typed at the prompt opens them too), the queue
+how a message leaves, the mode a person has to be told exists, and the door to
+everything by name, the keys included. A conversation, which has no mode,
+draws `[enter] send · [ctrl+/] find`. The commands (`/` typed at the prompt opens them too), the queue
 (`[ctrl+n]`) and the quit are one chord away in the key list and in the
 palette, and a person who has found them does not need the row to say so
 again. The quit is stated where it is pressed: the first `[ctrl+c]` at an
@@ -1235,10 +1234,10 @@ empty draft arms it, and the row says `[ctrl+c] again quits` for the whole of
 the window. While a turn works the row leads with the two keys a person reaches
 for with a turn running:
 
-`[ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find · [ctrl+]] keys`
+`[ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find`
 
-so that the floor at sixty columns, where the key list and then the palette
-are the rungs that leave, is `[ctrl+p] hold · [ctrl+c] stop the run`. The steer (`[enter]` adds
+so that the floor at sixty columns, where the palette is the rung that
+leaves, is `[ctrl+p] hold · [ctrl+c] stop the run`. The steer (`[enter]` adds
 to this turn), the agent manager and the commands that run mid-turn are in the
 key list. The working stop does not say `×2`: the first press stops the run,
 and the second, if it comes, is a new first press that quits (quit is one
@@ -1253,9 +1252,9 @@ The two rows that belong to a waiting decision are on the same ladder. While
 a card or a child's request waits on the person with the draft still holding
 the keyboard, the row reads
 
-`[ctrl+space/ctrl+y] answer it · [enter] add to this turn · [ctrl+c] stop the run · [ctrl+]] keys`
+`[ctrl+space/ctrl+y] answer it · [enter] add to this turn · [ctrl+c] stop the run`
 
-and it sheds the key list, then the stop, then the steer, so that the floor
+and it sheds the stop, then the steer, so that the floor
 is the handover alone; no width cuts the stop in half against the corner, as
 the row did at eighty columns. Once the card holds the keyboard the row says
 what the box is holding and the key list, `33 characters, cursor at 33 ·
@@ -2299,10 +2298,9 @@ is one column wide, so how far down a tree runs is a question the rail's map
 answers and a lane does not.
 
 A fan-out offers the manager on the row of the lane that needs you —
-`[f12] agents` on the right, where the child's state would stand, the key
-from the pointer and from reading mode's cursor alike, since the manager has
-no letter — and nowhere at all while no lane is waiting, so the key sits
-where there is something to answer
+`/agents` on the right, where the child's state would stand, since the
+manager has no letter and no shipped chord — and nowhere at all while no lane
+is waiting, so the offer sits where there is something to answer
 ([and not the answer itself](departures.md#a-fan-out-offers-the-manager-not-the-answer)).
 
 **A row joins the child's name to its task the way every row joins two
@@ -3430,9 +3428,9 @@ just type what you want` — and then choosing and starting, and last
 `[ctrl+/] find`, the [palette](#the-palette), which is the one door this
 screen names twice with the foot: it is how a reader with no pointer and no
 chords learned yet reaches everything else by name. It is the screen's
-only hint line: the frame's foot under it already offers `[ctrl+]] keys`, and
-the scroll, the select-rows handover, the commands and the mouse chord that a
-second line here used to repeat are in that list. The pointer's own chords,
+only hint line: the frame's foot under it already offers `[ctrl+/] find`, and
+the scroll, the select-rows handover, the commands and the mouse toggle that a
+second line here used to repeat are in the key list. The pointer's own chords,
 which reach an offer too, are there rather than doubled into the row.
 
 Typing anything dismisses the offers and their key row and keeps the facts,
@@ -3907,8 +3905,7 @@ rule](principles.md#a-surface-typed-into-keeps-the-drafts-rule)).
 
 The header is the command and the path with the line count, and `modified`
 in the accent once the buffer differs from the disk; its right end is
-`[ctrl+]] keys · [esc] back` — the key list on the draft's chord, since `?`
-is a character here. Under a rule, each line is a six-column gutter — the
+`[esc] back`; the key list has no chord here, and `?` is a character. Under a rule, each line is a six-column gutter — the
 mutation rail's `▎` in the add colour on every line the person changed, the
 line's number, a space — and the text, drawn plain with comments dim, the
 cursor's line number bright and the cursor a block. Beside it, past ` │ `, a

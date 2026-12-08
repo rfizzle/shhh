@@ -52,6 +52,24 @@ func bind(shown, words string, presses ...string) Binding {
 	return key.NewBinding(key.WithKeys(presses...), key.WithHelp(shown, words))
 }
 
+// unbound declares an act the shipped keyboard gives no key. It is a binding
+// like any other, so a keymap file names it and moves it the same way; what it
+// lacks is keystrokes, which leaves it disabled until a file gives it some,
+// and every rule that reads a binding's keystrokes sees none to count. Its
+// spelling is empty: a surface that would print a chord for it has none to
+// print, and names the palette or the command instead.
+func unbound(words string) Binding {
+	return key.NewBinding(key.WithHelp("", words))
+}
+
+// Unbound is how a listing says an act has no key: the key list's column, the
+// generated reference and `shhh keys` all print it.
+const Unbound = "unbound"
+
+// Bound reports that a binding has a key in this process: shipped, or given
+// by a keymap file.
+func Bound(b Binding) bool { return len(b.Keys()) > 0 }
+
 // SaveChord is the one chord every write of a file, a setting, a profile or a
 // buffer is spelled as, and the name every hint prints for it.
 //
@@ -148,8 +166,15 @@ func Typed(pressed string) bool { return len([]rune(pressed)) == 1 }
 // same binding.
 func Shown(b Binding) string { return b.Help().Key }
 
-// Bracket is the bracketed spelling, which is what the product draws.
-func Bracket(b Binding) string { return Bracketed(b.Help().Key) }
+// Bracket is the bracketed spelling, which is what the product draws. An act
+// with no key has no spelling to bracket, and gets none: a row built from it
+// states its words as a fact rather than offering a key that is not there.
+func Bracket(b Binding) string {
+	if !Bound(b) {
+		return ""
+	}
+	return Bracketed(b.Help().Key)
+}
 
 // Bracketed is the same notation over a spelling a surface is holding on its
 // own — a key handed to it as the string Shown gave, where the declaration
@@ -389,14 +414,20 @@ var Draft = DraftKeys{
 	// function row arrives on every terminal with nothing set, and none of
 	// these three is a desktop's or a terminal's
 	// (docs/interface/reserved-keys.md#what-is-left).
-	Agents:  bind("f12", "the agent manager", "f12"),
-	Backlog: bind("ctrl+f", "the backlog screen", "ctrl+f"),
+	//
+	// The manager, the backlog, the mouse toggle and the key list ship with no
+	// key: the palette reaches each, and so does a slash command
+	// (docs/interface/surfaces.md#the-palette). They keep their names here, so
+	// a keymap file that binds one still works and a file written against the
+	// keyboard that had them still loads.
+	Agents:  unbound("the agent manager"),
+	Backlog: unbound("the backlog screen"),
 
 	NextAgent: bind("shift+f8", "the next session in the rail's map", "shift+f8"),
 	PrevAgent: bind("shift+f7", "the previous one", "shift+f7"),
 
-	Mouse:   bind("ctrl+x", "mouse reporting on or off", "ctrl+x"),
-	KeyList: bind("ctrl+]", "the keys", "ctrl+]"),
+	Mouse:   unbound("mouse reporting on or off"),
+	KeyList: unbound("the keys"),
 
 	Suspend: bind("ctrl+z", "suspend shhh (idle only)", "ctrl+z"),
 	Redraw:  bind("ctrl+l", "redraw the screen", "ctrl+l"),

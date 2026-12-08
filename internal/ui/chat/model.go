@@ -1796,7 +1796,7 @@ func (m *Model) handleSlashCommand(text string) (handled bool, result string) {
 		// The doors are the two surfaces that answer now, read off the
 		// register so a moved chord is named where it went.
 		return true, fmt.Sprintf("unknown command %s. %s lists the commands, %s the keys",
-			parts[0], keys.Bracket(keys.Draft.Palette), keys.Bracket(keys.Draft.KeyList))
+			parts[0], keys.Bracket(keys.Draft.Palette), chordOr(keys.Draft.KeyList, "/help"))
 	}
 	return false, ""
 }

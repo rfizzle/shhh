@@ -18,6 +18,7 @@ package chat
 // keybindings.toml moved is listed at the keystrokes it answers now.
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 
@@ -66,7 +67,7 @@ func keyPopupRows(conversation, routed bool) []keyPopupRow {
 			if conversation && a.Shown == keys.Shown(keys.Draft.Mode) && a.Words == keys.Words(keys.Draft.Mode) {
 				continue
 			}
-			row := keyPopupRow{group: g.Name, keys: keys.Bracketed(a.Shown), words: a.Words, name: a.Name}
+			row := keyPopupRow{group: g.Name, keys: spelledKeys(a), words: a.Words, name: a.Name}
 			rows = append(rows, row)
 			if routed && a.Shown == keys.Shown(keys.Decision.Always) && a.Words == keys.Words(keys.Decision.Always) {
 				row.words = keys.AlwaysRouted + ", on the agent's card waiting now"
@@ -75,6 +76,16 @@ func keyPopupRows(conversation, routed bool) []keyPopupRow {
 		}
 	}
 	return rows
+}
+
+// spelledKeys is the list's key column for one act: its bracketed spelling,
+// and for an act the keyboard gives no key the plain word, unbracketed
+// because a bracket is a key a reader can press.
+func spelledKeys(a keys.Act) string {
+	if len(a.Keys) == 0 {
+		return keys.Unbound
+	}
+	return keys.Bracketed(a.Shown)
 }
 
 // routedGrantWaiting says an agent's command card is up offering its one
@@ -106,7 +117,7 @@ func (m Model) openKeyPopup() (tea.Model, tea.Cmd) {
 		// The chord is the title, as it is on the palette: the card is the
 		// answer to a key, and naming it is how a reader who came in through
 		// /help learns the shorter door.
-		Title:      keys.Shown(keys.Draft.KeyList),
+		Title:      cmp.Or(keys.Shown(keys.Draft.KeyList), "keys"),
 		Unnumbered: true,
 		Filtering:  true,
 		HintKeys:   keyPopupHint(),

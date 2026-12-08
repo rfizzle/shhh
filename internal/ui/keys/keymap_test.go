@@ -559,3 +559,68 @@ func TestLoad_ReadsAFileNamingARetiredKey(t *testing.T) {
 		t.Error("a name the register never declared should still be refused")
 	}
 }
+
+// The four acts the shipped keyboard gives no key are in the register by name,
+// so a file that binds one gives it the key everywhere it is read: the
+// handler matches it, the hint prints it, the listing shows it moved.
+func TestLoad_AnActWithNoShippedKeyTakesOneFromAFile(t *testing.T) {
+	restoreRegister(t)
+	if Bound(Draft.Agents) || Shown(Draft.Agents) != "" {
+		t.Fatalf("the agent manager ships with %v shown %q, want no key", Draft.Agents.Keys(), Shown(Draft.Agents))
+	}
+	if err := Load(keymapFile(t, "[draft]\nagents = \"f12\"\nbacklog = \"ctrl+f\"\nmouse = \"ctrl+x\"\nkey_list = \"ctrl+]\"\n")); err != nil {
+		t.Fatalf("a file putting the four chords back was refused: %v", err)
+	}
+	for name, want := range map[string]string{"agents": "f12", "backlog": "ctrl+f", "mouse": "ctrl+x", "key_list": "ctrl+]"} {
+		b := binding("draft." + name)
+		if !Is(want, *b) || Shown(*b) != want || Bracket(*b) != "["+want+"]" {
+			t.Errorf("draft.%s answers %v shown %q after the file, want %q", name, b.Keys(), Shown(*b), want)
+		}
+	}
+	if Words(Draft.Agents) != "the agent manager" {
+		t.Errorf("a key given by a file lost its words: %q", Words(Draft.Agents))
+	}
+}
+
+// A file written against the keyboard that had these chords loads: it names
+// the acts, it states them at their old keys, it moves another act onto one of
+// the freed chords, and it states them as unbound, all without a refusal.
+func TestLoad_AFileFromBeforeTheChordsWereRetiredStillLoads(t *testing.T) {
+	for name, body := range map[string]string{
+		"states them":                          "[draft]\nagents = \"f12\"\nbacklog = \"ctrl+f\"\nmouse = \"ctrl+x\"\nkey_list = \"ctrl+]\"\nreasoning = \"ctrl+t\"\n",
+		"moves another act onto a freed chord": "[draft]\nreasoning = \"ctrl+f\"\nredraw = \"f12\"\nsuspend = \"ctrl+x\"\n",
+		"states one as unbound":                "[draft]\nagents = []\nmouse = []\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			restoreRegister(t)
+			if err := Load(keymapFile(t, body)); err != nil {
+				t.Fatalf("a file written against the old keyboard was refused: %v", err)
+			}
+		})
+	}
+	restoreRegister(t)
+	if err := Load(keymapFile(t, "[draft]\nreasoning = \"ctrl+f\"\n")); err != nil {
+		t.Fatal(err)
+	}
+	if !Is("ctrl+f", Draft.Reasoning) {
+		t.Errorf("a freed chord should be another act's to take, got %v", Draft.Reasoning.Keys())
+	}
+	if Bound(Draft.Backlog) {
+		t.Errorf("the backlog should stay unbound when the file does not name it, got %v", Draft.Backlog.Keys())
+	}
+}
+
+// Giving one of the four a chord another act holds is still the register's
+// conflict, named by both acts: an unbound act takes no keystroke, and a file
+// that gives it one answers for it.
+func TestLoad_AnActGivenAKeyIsHeldToTheRegistersRules(t *testing.T) {
+	restoreRegister(t)
+	err := Load(keymapFile(t, "[draft]\nagents = \"shift+f8\"\n"))
+	if err == nil || !strings.Contains(err.Error(), "the agent manager") {
+		t.Errorf("want a refusal naming both acts, got %v", err)
+	}
+	restoreRegister(t)
+	if err := Load(keymapFile(t, "[draft]\nbacklog = \"b\"\n")); err == nil {
+		t.Error("a bare key at the draft should be refused for an act that shipped with none")
+	}
+}

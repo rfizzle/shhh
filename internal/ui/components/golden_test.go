@@ -2412,7 +2412,7 @@ func TestGolden_StartScreen(t *testing.T) {
 				Hint: []KeyOffer{
 					{Key: "[↑↓]", Label: "choose"},
 					{Key: "[enter]", Label: "start"},
-					{Key: "[ctrl+]]", Label: "keys"},
+					{Key: "[ctrl+/]", Label: "find"},
 				},
 				Typing: "or just type what you want",
 			}

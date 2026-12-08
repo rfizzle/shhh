@@ -19,7 +19,16 @@ Releases before v0.23.6 are in the GitHub release notes.
   editor, the agent walk, suspend, redraw and the rest) is a row drawn with
   its chord, and a query like `cost` or `files changed` finds rows by their
   description and a few synonyms. The foot and the start screen name
-  `[ctrl+/] find`; at sixty columns it takes the mode's place.
+  `[ctrl+/] find`.
+- The shipped keyboard gives up four chords the palette covers. `f12` (the
+  agent manager) is `/agents`, `ctrl+f` (the backlog) is `/todo`, `ctrl+x`
+  (the mouse toggle) is `/ui mouse on|off` or the palette's `mouse` row, and
+  `ctrl+]` (the key list) is `/help`; each is a row in the palette too. The
+  foot no longer ends in `[ctrl+]] keys`, and the key list shows the four as
+  `unbound`. The acts keep their names, so a keymap file written before this
+  still loads, and a line in `keybindings.toml` puts one back, for example
+  `agents = "f12"` under `[draft]`. Reasoning (`ctrl+t`) and attach
+  (`ctrl+v`) keep their keys.
 
 ## v0.24.1 - 2026-12-04
 

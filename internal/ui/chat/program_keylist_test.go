@@ -14,6 +14,7 @@ import (
 // it, esc puts it away, and the sentence is in the box as it was with the
 // transcript above it unchanged.
 func TestProgram_TheKeyListOpensOverADraftAndLeavesItStanding(t *testing.T) {
+	withOldChords(t)
 	m, _ := scriptedSession(programTurn{text: "Hello from the scripted provider."})
 	tm := runProgramAt(t, m, 80, 40)
 	send(tm, "say hi")

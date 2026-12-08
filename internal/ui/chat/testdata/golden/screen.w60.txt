@@ -40,7 +40,7 @@
   ╭─ ✓ done ─────────────────────────────────────────────╮  
   │ ›                                                    │  
   ├─ ⏸ manual · ctx 32% ▰▰▱▱▱▱▱▱ · $0.51 ────────────────┤  
-  ╰─ [enter] send · [ctrl+/] find · [ctrl+]] keys ───────╯  
+  ╰─ [enter] send · [shift+tab] mode · [ctrl+/] find ────╯  
 
 · working · the live tail sits under the pane
    shhh chat · ~/src/shhh · main · gpt-4o · think medium    
@@ -86,10 +86,10 @@
                                                         ┃   
                                                         ┃   
     ◇ spawned 4 agents                     in parallel  ┃   
-      ◇ researcher-1 blocked · waiting a… [f12] agents  ┃   
-     └◇ researcher-4 blocked · waiting a… [f12] agents  ┃   
-      ◇ researcher-2 blocked · waiting a… [f12] agents  ┃   
-      ◇ researcher-3 blocked · waiting a… [f12] agents  ┃   
+      ◇ researcher-1 blocked · waiting appro…  /agents  ┃   
+     └◇ researcher-4 blocked · waiting appro…  /agents  ┃   
+      ◇ researcher-2 blocked · waiting appro…  /agents  ┃   
+      ◇ researcher-3 blocked · waiting appro…  /agents  ┃   
                                                         ┃   
                                                         ┃   
     ∗ worked 24.7s · 6 tools · $0.14                    ┃   
@@ -104,7 +104,7 @@
   ╭─ ✓ done ─────────────────────────────────────────────╮  
   │ ›                                                    │  
   ├─ ⏸ manual · ctx 32% ▰▰▱▱▱▱▱▱ · $0.51 ────────────────┤  
-  ╰─ [enter] send · [ctrl+/] find · [ctrl+]] keys ───────╯  
+  ╰─ [enter] send · [shift+tab] mode · [ctrl+/] find ────╯  
 
 · …and that child's request on the card · the rows go
    shhh chat · ~/src/shhh · main · gpt-4o · think medium    
@@ -112,10 +112,10 @@
                                                             
                                                             
     ◇ spawned 4 agents                     in parallel      
-      ◇ researcher-1 blocked · waiting a… [f12] agents      
-     └◇ researcher-4 blocked · waiting a… [f12] agents      
-      ◇ researcher-2 blocked · waiting a… [f12] agents      
-      ◇ researcher-3 blocked · waiting a… [f12] agents      
+      ◇ researcher-1 blocked · waiting appro…  /agents      
+     └◇ researcher-4 blocked · waiting appro…  /agents      
+      ◇ researcher-2 blocked · waiting appro…  /agents      
+      ◇ researcher-3 blocked · waiting appro…  /agents      
                                                         ┃   
                                                         ┃   
     ∗ worked 24.7s · 6 tools · $0.14                    ┃   
@@ -297,7 +297,7 @@
 ␛[48;5;233m  ␛[38;5;245m╭─␛[39m ␛[92m✓ done␛[39m ␛[38;5;245m─────────────────────────────────────────────╮␛[39m  ␛[m
 ␛[48;5;233m  ␛[38;5;245m│␛[39m ␛[38;5;245m›␛[39m ␛[38;5;252m                                                  ␛[39m ␛[38;5;245m│␛[39m  ␛[m
 ␛[48;5;233m  ␛[38;5;245m├─␛[39m ␛[38;5;214m⏸ manual␛[38;5;246m · ␛[92mctx 32%␛[39m ␛[92m▰▰␛[38;5;245m▱▱▱▱▱▱␛[38;5;246m · $0.51␛[39m ␛[38;5;245m────────────────┤␛[39m  ␛[m
-␛[48;5;233m  ␛[38;5;245m╰─␛[39m ␛[38;5;103m[enter]␛[38;5;245m send · ␛[38;5;103m[ctrl+/]␛[38;5;245m find · ␛[38;5;103m[ctrl+]]␛[38;5;245m keys␛[39m ␛[38;5;245m───────╯␛[39m  ␛[m
+␛[48;5;233m  ␛[38;5;245m╰─␛[39m ␛[38;5;103m[enter]␛[38;5;245m send · ␛[38;5;103m[shift+tab]␛[38;5;245m mode · ␛[38;5;103m[ctrl+/]␛[38;5;245m find␛[39m ␛[38;5;245m────╯␛[39m  ␛[m
 
 · working · the live tail sits under the pane
 ␛[48;5;233m  ␛[97;1m shhh chat␛[38;5;245;22m · ~/src/shhh · main · gpt-4o · think medium␛[39m    ␛[m
@@ -343,10 +343,10 @@
 ␛[48;5;233m                                                        ␛[38;5;245m┃␛[39m   ␛[m
 ␛[48;5;233m  ␛[48;5;234m                                                      ␛[38;5;245;48;5;233m┃␛[39m   ␛[m
 ␛[48;5;233m  ␛[48;5;234m  ␛[94m◇␛[39m ␛[38;5;252mspawned␛[38;5;245m 4 agents␛[39m                     ␛[38;5;245min parallel␛[39m  ␛[38;5;245;48;5;233m┃␛[39m   ␛[m
-␛[48;5;233m  ␛[48;5;234m    ␛[91m◇␛[39m ␛[38;5;252mresearcher-1␛[39m ␛[91mblocked␛[38;5;245m · waiting a…␛[39m ␛[38;5;103m[f12]␛[38;5;245m agents␛[39m  ␛[38;5;245;48;5;233m┃␛[39m   ␛[m
-␛[48;5;233m  ␛[48;5;234m   ␛[38;5;248m└␛[91m◇␛[39m ␛[38;5;252mresearcher-4␛[39m ␛[91mblocked␛[38;5;245m · waiting a…␛[39m ␛[38;5;103m[f12]␛[38;5;245m agents␛[39m  ␛[38;5;245;48;5;233m┃␛[39m   ␛[m
-␛[48;5;233m  ␛[48;5;234m    ␛[91m◇␛[39m ␛[38;5;252mresearcher-2␛[39m ␛[91mblocked␛[38;5;245m · waiting a…␛[39m ␛[38;5;103m[f12]␛[38;5;245m agents␛[39m  ␛[38;5;245;48;5;233m┃␛[39m   ␛[m
-␛[48;5;233m  ␛[48;5;234m    ␛[91m◇␛[39m ␛[38;5;252mresearcher-3␛[39m ␛[91mblocked␛[38;5;245m · waiting a…␛[39m ␛[38;5;103m[f12]␛[38;5;245m agents␛[39m  ␛[38;5;245;48;5;233m┃␛[39m   ␛[m
+␛[48;5;233m  ␛[48;5;234m    ␛[91m◇␛[39m ␛[38;5;252mresearcher-1␛[39m ␛[91mblocked␛[38;5;245m · waiting appro…␛[39m ␛[38;5;245m /agents␛[39m  ␛[38;5;245;48;5;233m┃␛[39m   ␛[m
+␛[48;5;233m  ␛[48;5;234m   ␛[38;5;248m└␛[91m◇␛[39m ␛[38;5;252mresearcher-4␛[39m ␛[91mblocked␛[38;5;245m · waiting appro…␛[39m ␛[38;5;245m /agents␛[39m  ␛[38;5;245;48;5;233m┃␛[39m   ␛[m
+␛[48;5;233m  ␛[48;5;234m    ␛[91m◇␛[39m ␛[38;5;252mresearcher-2␛[39m ␛[91mblocked␛[38;5;245m · waiting appro…␛[39m ␛[38;5;245m /agents␛[39m  ␛[38;5;245;48;5;233m┃␛[39m   ␛[m
+␛[48;5;233m  ␛[48;5;234m    ␛[91m◇␛[39m ␛[38;5;252mresearcher-3␛[39m ␛[91mblocked␛[38;5;245m · waiting appro…␛[39m ␛[38;5;245m /agents␛[39m  ␛[38;5;245;48;5;233m┃␛[39m   ␛[m
 ␛[48;5;233m  ␛[48;5;234m                                                      ␛[38;5;245;48;5;233m┃␛[39m   ␛[m
 ␛[48;5;233m                                                        ␛[38;5;245m┃␛[39m   ␛[m
 ␛[48;5;233m    ␛[38;5;245m∗␛[39m ␛[38;5;245mworked 24.7s · 6 tools · $0.14␛[39m                    ␛[38;5;245m┃␛[39m   ␛[m
@@ -361,7 +361,7 @@
 ␛[48;5;233m  ␛[38;5;245m╭─␛[39m ␛[92m✓ done␛[39m ␛[38;5;245m─────────────────────────────────────────────╮␛[39m  ␛[m
 ␛[48;5;233m  ␛[38;5;245m│␛[39m ␛[38;5;245m›␛[39m ␛[38;5;252m                                                  ␛[39m ␛[38;5;245m│␛[39m  ␛[m
 ␛[48;5;233m  ␛[38;5;245m├─␛[39m ␛[38;5;214m⏸ manual␛[38;5;246m · ␛[92mctx 32%␛[39m ␛[92m▰▰␛[38;5;245m▱▱▱▱▱▱␛[38;5;246m · $0.51␛[39m ␛[38;5;245m────────────────┤␛[39m  ␛[m
-␛[48;5;233m  ␛[38;5;245m╰─␛[39m ␛[38;5;103m[enter]␛[38;5;245m send · ␛[38;5;103m[ctrl+/]␛[38;5;245m find · ␛[38;5;103m[ctrl+]]␛[38;5;245m keys␛[39m ␛[38;5;245m───────╯␛[39m  ␛[m
+␛[48;5;233m  ␛[38;5;245m╰─␛[39m ␛[38;5;103m[enter]␛[38;5;245m send · ␛[38;5;103m[shift+tab]␛[38;5;245m mode · ␛[38;5;103m[ctrl+/]␛[38;5;245m find␛[39m ␛[38;5;245m────╯␛[39m  ␛[m
 
 · …and that child's request on the card · the rows go
 ␛[48;5;233m  ␛[97;1m shhh chat␛[38;5;245;22m · ~/src/shhh · main · gpt-4o · think medium␛[39m    ␛[m
@@ -369,10 +369,10 @@
 ␛[48;5;233m                                                            ␛[m
 ␛[48;5;233m  ␛[48;5;234m                                                      ␛[48;5;233m    ␛[m
 ␛[48;5;233m  ␛[48;5;234m  ␛[94m◇␛[39m ␛[38;5;252mspawned␛[38;5;245m 4 agents␛[39m                     ␛[38;5;245min parallel␛[39m  ␛[48;5;233m    ␛[m
-␛[48;5;233m  ␛[48;5;234m    ␛[91m◇␛[39m ␛[38;5;252mresearcher-1␛[39m ␛[91mblocked␛[38;5;245m · waiting a…␛[39m ␛[38;5;103m[f12]␛[38;5;245m agents␛[39m  ␛[48;5;233m    ␛[m
-␛[48;5;233m  ␛[48;5;234m   ␛[38;5;248m└␛[91m◇␛[39m ␛[38;5;252mresearcher-4␛[39m ␛[91mblocked␛[38;5;245m · waiting a…␛[39m ␛[38;5;103m[f12]␛[38;5;245m agents␛[39m  ␛[48;5;233m    ␛[m
-␛[48;5;233m  ␛[48;5;234m    ␛[91m◇␛[39m ␛[38;5;252mresearcher-2␛[39m ␛[91mblocked␛[38;5;245m · waiting a…␛[39m ␛[38;5;103m[f12]␛[38;5;245m agents␛[39m  ␛[48;5;233m    ␛[m
-␛[48;5;233m  ␛[48;5;234m    ␛[91m◇␛[39m ␛[38;5;252mresearcher-3␛[39m ␛[91mblocked␛[38;5;245m · waiting a…␛[39m ␛[38;5;103m[f12]␛[38;5;245m agents␛[39m  ␛[48;5;233m    ␛[m
+␛[48;5;233m  ␛[48;5;234m    ␛[91m◇␛[39m ␛[38;5;252mresearcher-1␛[39m ␛[91mblocked␛[38;5;245m · waiting appro…␛[39m ␛[38;5;245m /agents␛[39m  ␛[48;5;233m    ␛[m
+␛[48;5;233m  ␛[48;5;234m   ␛[38;5;248m└␛[91m◇␛[39m ␛[38;5;252mresearcher-4␛[39m ␛[91mblocked␛[38;5;245m · waiting appro…␛[39m ␛[38;5;245m /agents␛[39m  ␛[48;5;233m    ␛[m
+␛[48;5;233m  ␛[48;5;234m    ␛[91m◇␛[39m ␛[38;5;252mresearcher-2␛[39m ␛[91mblocked␛[38;5;245m · waiting appro…␛[39m ␛[38;5;245m /agents␛[39m  ␛[48;5;233m    ␛[m
+␛[48;5;233m  ␛[48;5;234m    ␛[91m◇␛[39m ␛[38;5;252mresearcher-3␛[39m ␛[91mblocked␛[38;5;245m · waiting appro…␛[39m ␛[38;5;245m /agents␛[39m  ␛[48;5;233m    ␛[m
 ␛[48;5;233m  ␛[48;5;234m                                                      ␛[38;5;245;48;5;233m┃␛[39m   ␛[m
 ␛[48;5;233m                                                        ␛[38;5;245m┃␛[39m   ␛[m
 ␛[48;5;233m    ␛[38;5;245m∗␛[39m ␛[38;5;245mworked 24.7s · 6 tools · $0.14␛[39m                    ␛[38;5;245m┃␛[39m   ␛[m

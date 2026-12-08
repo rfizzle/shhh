@@ -343,6 +343,7 @@ func TestHistorySearch_ClosesWhenADecisionTakesTheKeyboard(t *testing.T) {
 }
 
 func TestDraft_FreedChordsStayTextKeysUnderALiveSupervisor(t *testing.T) {
+	withOldChords(t)
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: blockingEnv()})
 	t.Cleanup(sup.Close)
 	m := newSubagentModel(t, sup)
@@ -374,6 +375,7 @@ func TestHistorySearch_AnEmptyRingSaysSo(t *testing.T) {
 // to is a letter like any other
 // (docs/interface/principles.md#a-key-is-inert-until-its-surface-holds-the-keyboard).
 func TestKeyList_TheChordOpensTheListAndAQuestionMarkIsALetter(t *testing.T) {
+	withOldChords(t)
 	m, _ := pressKey(t, readyModel(t), tea.KeyPressMsg{Code: '?', Text: "?"})
 	if got := m.input.Value(); got != "?" {
 		t.Fatalf("? is a letter at the draft, got %q", got)
@@ -400,7 +402,7 @@ func TestKeysNotice_RidesTheNoticeRailWhenDue(t *testing.T) {
 	if !strings.Contains(line, "keys changed:") {
 		t.Errorf("the rebind notice is not on the rail: %q", line)
 	}
-	for _, want := range []string{"[ctrl+]] key list", "queue", "agents", "pointer", "palette"} {
+	for _, want := range []string{"/help key list", "/agents agents", "/todo backlog", "/ui mouse", "palette", "queue"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("the notice does not name the %s rebind: %q", want, line)
 		}
@@ -591,6 +593,10 @@ func cardKeys(m Model, card *components.ApprovalCard) []string {
 		out = append(out, k.Key)
 	}
 	for _, o := range card.ExtraHints {
+		if o.Key == "" {
+			// A command named in words is not a key offered.
+			continue
+		}
 		out = append(out, strings.Trim(o.Key, "[]"))
 	}
 	if card.KeyList {
@@ -735,7 +741,7 @@ func TestNoticeLine_DropsWholePartsNeverClipsOne(t *testing.T) {
 			t.Errorf("at %d columns the rail should have given up the part at its right end whole: %q", width, line)
 		}
 		body, door, ok := strings.Cut(line, noticeDoorSep)
-		if !ok || door != keys.Bracket(keys.Draft.KeyList) {
+		if !ok || door != "/help" {
 			t.Errorf("at %d columns the rail lost the door to the full list: %q", width, line)
 		}
 		kept, dropped := strings.CutSuffix(strings.TrimPrefix(body, "keys changed: "), strings.TrimSpace(noticeMore))

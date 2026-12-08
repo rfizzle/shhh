@@ -136,6 +136,7 @@ func TestConversation_TheRailOffersNoModeKey(t *testing.T) {
 // does — on the card the chord opens and in /help's key section — and keeps
 // it in a coding session.
 func TestConversation_TheKeyListOffersNoModeKey(t *testing.T) {
+	withOldChords(t)
 	const row = "cycle the permission mode"
 	coding := gatedModel(t, nil, nil)
 	if !strings.Contains(coding.helpKeys(), row) {

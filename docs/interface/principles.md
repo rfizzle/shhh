@@ -94,7 +94,7 @@ text exactly as it is, however many times it is pressed. Ctrl+c is the one
 destructive chord: on every surface it stops the run; over a sentence it
 records the sentence in the draft history, so the up arrow brings it back, and
 then clears it; and pressed twice on an empty draft it quits. The idle foot
-does not name the quit: the key list (`ctrl+]`) does, and the first press states
+does not name the quit: the key list (`/help`) does, and the first press states
 it on the row, `[ctrl+c] again quits`, for as long as the window is open.
 
 This is what makes the product safe to explore. A user who knows one key
@@ -158,7 +158,7 @@ is one keystroke away, on every surface, in one shape. Where the draft holds
 the keyboard `?` is a character, so the same list is on a chord there, and the
 rail names that chord instead.
 
-The `?` list and the keys screen (`ctrl+]`) are the same register read two
+The `?` list and the keys screen (`/help`) are the same register read two
 ways, and they differ on purpose. The `?` list is one surface's keys, a dozen
 rows at most, over the surface it was opened from: there is nothing to search,
 so it has no query, and the key that opened it, or esc, puts the surface back.

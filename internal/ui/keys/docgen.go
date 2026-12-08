@@ -144,8 +144,12 @@ func KeymapReference() string {
 }
 
 // keystrokes is a list of keys as the reference prints them. A space is
-// quoted, because a code span holding one space draws as nothing.
+// quoted, because a code span holding one space draws as nothing. An act the
+// keyboard ships with no key is called what it is.
 func keystrokes(keys []string) string {
+	if len(keys) == 0 {
+		return Unbound
+	}
 	shown := make([]string, len(keys))
 	for i, k := range keys {
 		if k == " " {

@@ -16,12 +16,35 @@ import (
 // all is every surface in the product, chat and standalone alike.
 func all() []Surface { return append(Surfaces(), Programs()...) }
 
+// shippedUnbound is the acts the shipped keyboard gives no key. Each is still
+// a binding on the surfaces that answer it, so a keymap file can give it one
+// and every rule that reads keystrokes reads it; what it lacks is the
+// keystrokes and the spelling, and nothing else.
+func shippedUnbound() []Binding {
+	return []Binding{Draft.Agents, Draft.Backlog, Draft.Mouse, Draft.KeyList}
+}
+
+func isShippedUnbound(b Binding) bool {
+	for _, u := range shippedUnbound() {
+		if Words(u) == Words(b) {
+			return true
+		}
+	}
+	return false
+}
+
 // TestEveryBindingIsDeclaredWhole catches the half-written binding: keys with
 // no words is a key no hint can offer, and words with no keys is an offer no
 // handler answers. Either one is the drift this package exists to stop.
 func TestEveryBindingIsDeclaredWhole(t *testing.T) {
 	for _, s := range all() {
 		for _, b := range s.Bindings {
+			if isShippedUnbound(b) && !Bound(b) {
+				if Shown(b) != "" || Words(b) == "" {
+					t.Errorf("%s: the unbound act %q should have words and no spelling", s.Name, Words(b))
+				}
+				continue
+			}
 			if len(b.Keys()) == 0 {
 				t.Errorf("%s: a binding with no keystrokes (%q)", s.Name, Words(b))
 			}
@@ -70,6 +93,9 @@ func TestShownIsAKeyOrASpellingOfOne(t *testing.T) {
 	}
 	for _, s := range all() {
 		for _, b := range s.Bindings {
+			if isShippedUnbound(b) && !Bound(b) {
+				continue
+			}
 			shown := Shown(b)
 			ok := false
 			for _, k := range b.Keys() {
@@ -270,7 +296,7 @@ func TestRealignedChordsHaveOneHome(t *testing.T) {
 // keyboard's own movement key with something else, on a keystroke no
 // sentence can produce and nobody would think to check.
 func TestMapCycleChordsHaveOneHome(t *testing.T) {
-	for _, chord := range []string{"shift+f7", "shift+f8", "f12"} {
+	for _, chord := range []string{"shift+f7", "shift+f8"} {
 		var homes []string
 		for _, s := range all() {
 			for _, b := range s.Bindings {
@@ -312,25 +338,31 @@ func TestReadingRowKeysHaveOneHome(t *testing.T) {
 	}
 }
 
-// TestBacklogChordHasOneHome pins the chord the backlog screen was given the
-// way the realigned chords are pinned. The register is the only thing that
-// can say a chord is free, and "free" has to keep meaning that: a second
-// home for this one is a surface answering the keyboard's own door with
-// something else, on a keystroke no sentence can produce and nobody would
-// think to check.
-func TestBacklogChordHasOneHome(t *testing.T) {
-	var homes []string
-	for _, s := range all() {
-		for _, b := range s.Bindings {
-			for _, k := range b.Keys() {
-				if k == "ctrl+f" {
-					homes = append(homes, s.Name)
+// TestRetiredChordsAreAnsweredByNothing pins the four chords the shipped
+// keyboard gave up to the palette: no surface answers any of them, so they are
+// free for a keymap file and for whatever the register spends next, and the
+// four acts are still in the register by name with no key.
+func TestRetiredChordsAreAnsweredByNothing(t *testing.T) {
+	for _, chord := range []string{"f12", "ctrl+f", "ctrl+x", "ctrl+]"} {
+		for _, s := range all() {
+			for _, b := range s.Bindings {
+				for _, k := range b.Keys() {
+					if k == chord {
+						t.Errorf("%s: %q answers %q, and the shipped keyboard gave it up", s.Name, chord, Words(b))
+					}
 				}
 			}
 		}
 	}
-	if len(homes) != 1 || homes[0] != "the input" {
-		t.Errorf("ctrl+f is bound on %v, want the input alone", homes)
+	for _, name := range []string{"draft.agents", "draft.backlog", "draft.mouse", "draft.key_list"} {
+		b := binding(name)
+		if b == nil {
+			t.Errorf("%s is no longer in the register, so a keymap file naming it would be refused", name)
+			continue
+		}
+		if Bound(*b) || Shown(*b) != "" || Words(*b) == "" {
+			t.Errorf("%s should ship with words and no key, got %v shown %q", name, b.Keys(), Shown(*b))
+		}
 	}
 }
 

@@ -619,6 +619,7 @@ func TestSelection_StationaryPointerKeepsScrolling(t *testing.T) {
 }
 
 func TestSelection_ReleaseAndEscStopPendingTicks(t *testing.T) {
+	withOldChords(t)
 	bottomRow := func(m Model) int { return m.transcriptOrigin().Y + m.paneRows() - 1 }
 
 	cases := []struct {
@@ -702,6 +703,7 @@ func TestSelection_EscCancelsAndLeavesTheDraftAlone(t *testing.T) {
 }
 
 func TestSelection_MouseOffClearsIt(t *testing.T) {
+	withOldChords(t)
 	for _, tc := range []struct {
 		name string
 		off  func(m Model) Model

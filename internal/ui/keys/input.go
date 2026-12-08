@@ -188,12 +188,12 @@ enter on a step's card opens it onto its calls and enter again closes it, as - d
 		{
 			Weight: 210,
 			Binds:  []Binding{Draft.Agents},
-			Help:   `agent manager: enter attaches to an agent's session, s steers it from its row without attaching, x cancels its turn, X kills it — the one way an agent ends; attached, typing steers the agent, shift+tab sets its mode (clamped), esc detaches`,
+			Help:   `ships unbound: /agents or the palette open it. The agent manager: enter attaches to an agent's session, s steers it from its row without attaching, x cancels its turn, X kills it — the one way an agent ends; attached, typing steers the agent, shift+tab sets its mode (clamped), esc detaches`,
 		},
 		{
 			Weight: 220,
 			Binds:  []Binding{Draft.Backlog},
-			Help: `the backlog screen: the project's items on the left and the one under the pointer on the right, / and s/p/k/r narrow the list, enter reads the body, e edits the file, R runs it, b/o/d/x block, reopen, archive and drop it, tab shows what shipped, ? lists every key it has, esc returns
+			Help: `ships unbound: /todo or the palette open it. The backlog screen: the project's items on the left and the one under the pointer on the right, / and s/p/k/r narrow the list, enter reads the body, e edits the file, R runs it, b/o/d/x block, reopen, archive and drop it, tab shows what shipped, ? lists every key it has, esc returns
 bare /todo opens the same screen; it opens over a running turn, and the keys that would change a file are grey while one is going, because the model may be reading them`,
 		},
 		{
@@ -211,12 +211,12 @@ bare /todo opens the same screen; it opens over a running turn, and the keys tha
 			Binds:  []Binding{Draft.Mouse},
 			Acts:   []PaletteAct{{Name: "mouse", Gloss: "turn mouse reporting on or off"}},
 			Key:    "wheel",
-			Help:   `scroll the transcript (or the full-screen diff / review), leaving the draft and the keyboard where they are (needs ctrl+x — off by default, so the terminal keeps its own click-drag selection)`,
+			Help:   `scroll the transcript (or the full-screen diff / review), leaving the draft and the keyboard where they are (needs the mouse on: /ui mouse on, or the palette's mouse row; it ships on, and off hands click-drag selection back to the terminal)`,
 		},
 		{
 			Weight: 290,
 			Binds:  []Binding{Draft.KeyList},
-			Help:   `open the key list over the session: every key, by group, as they are bound now — type to filter, esc or the chord again closes it, and nothing is written to the transcript. It is a chord and not the ? it used to be, because a bare key at the draft is a letter of whatever you are typing — every key live here is a chord but enter and esc`,
+			Help:   `ships unbound: /help or the palette open the key list over the session: every key, by group, as they are bound now — type to filter, esc closes it, and nothing is written to the transcript. It is not the ? it used to be, because a bare key at the draft is a letter of whatever you are typing — every key live here is a chord but enter and esc`,
 		},
 		{
 			Weight: 260,
@@ -284,7 +284,7 @@ bare /todo opens the same screen; it opens over a running turn, and the keys tha
 		{
 			Weight: 350,
 			Key:    "click-drag",
-			Help:   `with the mouse on (ctrl+x), select transcript text: the drag scrolls the pane when it reaches an edge, so a selection can run past the screen; releasing copies it, esc cancels`,
+			Help:   `with the mouse on (/ui mouse), select transcript text: the drag scrolls the pane when it reaches an edge, so a selection can run past the screen; releasing copies it, esc cancels`,
 		},
 		{
 			Weight: 360,

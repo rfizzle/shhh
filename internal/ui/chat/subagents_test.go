@@ -910,6 +910,7 @@ func TestChildAskEditPromisesNoUndoItCannotKeep(t *testing.T) {
 // loses is the safe direction of that trade; a key that did nothing would be
 // the other one.
 func TestChildAskHeldOnArrivalStillReachesTheManager(t *testing.T) {
+	withOldChords(t)
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: blockingEnv()})
 	t.Cleanup(sup.Close)
 	m := newSubagentModel(t, sup)
@@ -1149,8 +1150,8 @@ func TestAttachedRailNamesAnotherAgentWaiting(t *testing.T) {
 	if !strings.Contains(view, "⚠ 1 other agent waiting") {
 		t.Fatalf("the attached rail states what is waiting elsewhere:\n%s", view)
 	}
-	if !strings.Contains(view, "[f12] agents") {
-		t.Fatalf("the rail keeps the chord that reaches it:\n%s", view)
+	if !strings.Contains(view, "/agents") {
+		t.Fatalf("the rail names the command that reaches it:\n%s", view)
 	}
 	// The child the reader is attached to is not an "other": its own request
 	// draws the card in place, which is the drawing this rail stands in for.

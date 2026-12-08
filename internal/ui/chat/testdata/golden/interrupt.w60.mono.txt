@@ -40,7 +40,7 @@
 │ [ctrl+space/ctrl+y] answer it                        │
 ╰──────────────────────────────────────────────────────╯
 ──── DRAFT ─────────────────────────────────────────────
-keys changed: [ctrl+]] key list … — [ctrl+]]            
+keys changed: /help key list · /agents agents … — /help 
 ╭─ ⏸ 1 waiting ────────────────────────────────────────╮
 │ › also add a --max-rounds flag while you're in there │
 │                                                      │
@@ -131,7 +131,7 @@ keys changed: [ctrl+]] key list … — [ctrl+]]
 ␛[38;5;254m│␛[m ␛[38;5;254m[ctrl+space/ctrl+y]␛[m␛[38;5;254m answer it␛[m                        ␛[38;5;254m│␛[m
 ␛[38;5;254m╰──────────────────────────────────────────────────────╯␛[m
 ␛[38;5;244m────␛[m ␛[1;38;5;254mDRAFT␛[m ␛[38;5;244m─────────────────────────────────────────────␛[m
-␛[38;5;254mkeys changed: [ctrl+]] key list␛[38;5;244m …␛[38;5;254m — [ctrl+]]␛[m            
+␛[38;5;254mkeys changed: /help key list␛[38;5;244m · ␛[38;5;254m/agents agents␛[38;5;244m …␛[38;5;254m — /help␛[m 
 ␛[38;5;244m╭─␛[m ␛[38;5;254;1m⏸ 1 waiting␛[m ␛[38;5;244m────────────────────────────────────────╮␛[m
 ␛[38;5;244m│␛[m ␛[38;5;244m›␛[m ␛[38;5;254malso add a --max-rounds flag while you're in there␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m   ␛[38;5;254m                                                  ␛[m ␛[38;5;244m│␛[m

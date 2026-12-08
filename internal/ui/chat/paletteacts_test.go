@@ -26,6 +26,15 @@ var paletteLeftOut = map[string]string{
 	keys.Words(keys.Draft.Clear):       "esc is the palette's own way out, and the draft's after it",
 }
 
+// unboundCommand is the command that reaches each act the shipped keyboard
+// gives no key and the palette lists as a command's row. The mouse is the one
+// that is a row of its own, since /ui mouse takes an argument.
+var unboundCommand = map[string]string{
+	keys.Words(keys.Draft.Agents):  "/agents",
+	keys.Words(keys.Draft.Backlog): "/todo",
+	keys.Words(keys.Draft.KeyList): "/help",
+}
+
 // Every key the draft answers is a palette act, a command's chord drawn on
 // that command's row, or a key the palette leaves out for a reason — never
 // none of them, and never two.
@@ -40,6 +49,14 @@ func TestPaletteActs_EveryDraftKeyIsReachedOrLeftOutOnPurpose(t *testing.T) {
 		for i, b := range o.Binds {
 			act := i < len(o.Acts) && o.Acts[i].Name != ""
 			command, onCommand := commandKeys[keys.Shown(b)]
+			if !keys.Bound(b) {
+				// An act the keyboard gives no key is reached by its command.
+				command = unboundCommand[keys.Words(b)]
+				onCommand = false
+				for _, c := range slashCommands() {
+					onCommand = onCommand || (command != "" && c.name == command)
+				}
+			}
 			_, left := paletteLeftOut[keys.Words(b)]
 			n := 0
 			for _, yes := range []bool{act, onCommand, left} {
@@ -51,7 +68,7 @@ func TestPaletteActs_EveryDraftKeyIsReachedOrLeftOutOnPurpose(t *testing.T) {
 				t.Errorf("%s (%s): act %v, on %q %v, left out %v — want exactly one", keys.Shown(b), keys.Words(b), act, command, onCommand, left)
 			}
 			if act {
-				if _, ok := chordPress(b); !ok {
+				if _, ok := chordPress(b); !ok && !runsWithoutKey(b) {
 					t.Errorf("the act %q has no press the runtime spells as %v", o.Acts[i].Name, b.Keys())
 				}
 			}
@@ -92,11 +109,15 @@ func TestPaletteActs_ARowDoesWhatItsChordDoes(t *testing.T) {
 			base := paletteModel(t)
 			base.inputHistory = []string{"run the tests"}
 			base.appendEntry(entry{kind: entryTool, text: "go test ./..."})
-			press, ok := chordPress(c.bind)
-			if !ok {
+			var pressed tea.Model
+			if press, ok := chordPress(c.bind); ok {
+				pressed, _ = base.Update(press)
+			} else if runsWithoutKey(c.bind) {
+				// The mouse ships with no key: its row runs the toggle itself.
+				pressed, _ = base.toggleMouse()
+			} else {
 				t.Fatal("no press for the chord")
 			}
-			pressed, _ := base.Update(press)
 
 			m := openPaletteWith(t, base, c.name)
 			row, ok := m.paletteFocus()
@@ -115,6 +136,42 @@ func TestPaletteActs_ARowDoesWhatItsChordDoes(t *testing.T) {
 				t.Errorf("the row and the chord left different sessions: state %d against %d", got.state, pressed.(Model).state)
 			}
 		})
+	}
+}
+
+// The four acts the shipped keyboard gives no key: the mouse is a palette row
+// with no chord drawn that still flips reporting, the manager, the backlog and
+// the key list are their commands' rows with no chord drawn, and the retired
+// chords do nothing at the draft.
+func TestPaletteActs_ActsWithNoKeyRunFromTheirRowsAndDrawNoChord(t *testing.T) {
+	base := paletteModel(t)
+	m := openPaletteWith(t, base, "mouse")
+	row, ok := m.paletteFocus()
+	if !ok || row.act == nil || row.label != "mouse" {
+		t.Fatalf("typing mouse should put its act under the pointer, got %+v", row)
+	}
+	if row.meta != "" {
+		t.Errorf("the mouse row has no key to draw, got %q", row.meta)
+	}
+	was := base.pointer.mouseOn
+	ran, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if got := ran.(Model); got.palette != nil || got.pointer.mouseOn == was {
+		t.Errorf("the row should close the palette and flip the mouse: palette %v, on %v -> %v", got.palette != nil, was, got.pointer.mouseOn)
+	}
+
+	for _, name := range []string{"/agents", "/todo", "/help"} {
+		for _, c := range slashCommands() {
+			if c.name == name && c.key != "" {
+				t.Errorf("%s still draws the chord %q on its palette row", name, c.key)
+			}
+		}
+	}
+
+	for _, press := range []tea.KeyPressMsg{{Code: tea.KeyF12}, {Code: 'f', Mod: tea.ModCtrl}, {Code: 'x', Mod: tea.ModCtrl}, {Code: ']', Mod: tea.ModCtrl}} {
+		next, _ := base.Update(press)
+		if got := next.(Model); got.state != base.state || got.pointer.mouseOn != base.pointer.mouseOn {
+			t.Errorf("%s should do nothing now, state %d -> %d", press.String(), base.state, got.state)
+		}
 	}
 }
 

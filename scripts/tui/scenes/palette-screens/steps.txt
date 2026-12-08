@@ -22,7 +22,7 @@ snap 01-start "Some things worth doing first" "[ctrl+/] find"
 keys BTab
 snap 02-accept-edits "⏵⏵ accept edits"
 keys "write the plan note" Enter
-snap 03-written "The note is written under notes" "[ctrl+/] find · [ctrl+]] keys"
+snap 03-written "The note is written under notes" "[ctrl+/] find"
 keys C-/
 snap 04-palette "more commands" "SCREENS" "❯ SUMMARY" "/help"
 keys "cost"
@@ -89,7 +89,7 @@ snap 22-pla "❯ STEPS AND PLAN"
 keys Enter
 # PLAN shares STEPS's door, so it answers as /steps does; the palette has
 # closed and the foot is back under the draft.
-snap 23-plan "the session has declared no working steps" "[ctrl+/] find · [ctrl+]] keys"
+snap 23-plan "the session has declared no working steps" "[ctrl+/] find"
 keys C-/
 keys "tod"
 snap 24-tod "❯ TODO"

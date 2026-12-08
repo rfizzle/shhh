@@ -174,6 +174,7 @@ func TestEdit_CtrlCNeverDiscardsATypedBuffer(t *testing.T) {
 		}
 	})
 	t.Run("the key list over the pane hides nothing", func(t *testing.T) {
+		withOldChords(t)
 		m := start(t)
 		m = pressKeys(t, m, tea.KeyPressMsg{Code: ']', Mod: tea.ModCtrl}, ctrlC, ctrlC, ctrlC)
 		if m.quitting || m.armed.open(armQuit) {
@@ -318,7 +319,7 @@ func TestProgram_AnEditInThePaneIsCountedOnTheClose(t *testing.T) {
 	programPress(t, tm, "esc")
 	waitForText(t, tm, "leave without saving?")
 	programPress(t, tm, "esc")
-	waitForText(t, tm, "[ctrl+s] save · [ctrl+]] keys · [esc] back")
+	waitForText(t, tm, "[ctrl+s] save · [esc] back")
 	programPress(t, tm, "ctrl+s")
 	waitForText(t, tm, "wrote 9 lines to loop.go")
 	programPress(t, tm, "esc")

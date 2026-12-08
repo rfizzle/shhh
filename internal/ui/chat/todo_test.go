@@ -126,6 +126,7 @@ func TestTodoCommand_ScreenAndSubcommands(t *testing.T) {
 // backlog while the model works from it is exactly when the question gets
 // asked. What the screen refuses there is the keys that change a file.
 func TestTodoScreen_ChordOpensAndAWorkingTurnMakesItReadOnly(t *testing.T) {
+	withOldChords(t)
 	m := todoModel(t, todoTestRoot(t))
 	m.setTurnState(stateStreaming)
 	updated, _ := m.Update(tea.KeyPressMsg{Code: 'f', Mod: tea.ModCtrl})
@@ -152,6 +153,7 @@ func TestTodoScreen_ChordOpensAndAWorkingTurnMakesItReadOnly(t *testing.T) {
 // wired, and nothing else: an unwired session keeps the key's textarea
 // meaning, and every other key goes on to the draft.
 func TestTodoState_TheChordIsTheBacklogsOnlyWhenWired(t *testing.T) {
+	withOldChords(t)
 	chord := tea.KeyPressMsg{Code: 'f', Mod: tea.ModCtrl}
 	wired := todoModel(t, todoTestRoot(t)).todo
 	for _, tc := range []struct {

@@ -83,7 +83,7 @@ written before the sections — still loads and runs as it did, and reads as
 one Purpose section.
 
 A profile whose prompt does not fill all five is marked `older shape` where it
-is listed: by `shhh agents`, and in the agent manager (`f12` or `/agents`). To
+is listed: by `shhh agents`, and in the agent manager (`/agents`, or the palette). To
 move one into the sections, put the pointer on its row in the manager and
 press `m`. The drafter moves your sentences into the sections without
 rewriting them, leaves a section your text says nothing about empty for you to

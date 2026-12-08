@@ -13,10 +13,10 @@
 · a conversation
   commands
     /help          open the key list: every key this session answers, grouped as a keybindings.toml names them
-                   and spelled the way they are bound now — type to filter by key or words, [esc] or [ctrl+]]
-                   closes it, and the draft is as you left it. With words after it (/help keys), the sheet —
-                   the commands a first week needs, what happens mid-turn, the keys and the approval policy —
-                   is written to the transcript instead, and /help all writes it with every command
+                   and spelled the way they are bound now — type to filter by key or words, [esc] closes it,
+                   and the draft is as you left it. With words after it (/help keys), the sheet — the commands
+                   a first week needs, what happens mid-turn, the keys and the approval policy — is written to
+                   the transcript instead, and /help all writes it with every command
     /clear         end this session and start another (also /new)
     /model [name]  switch the model (bare /model opens an interactive picker)
                    default [name]   show or persist the default model for new sessions
@@ -44,10 +44,10 @@
 · a coding session
   commands
     /help          open the key list: every key this session answers, grouped as a keybindings.toml names them
-                   and spelled the way they are bound now — type to filter by key or words, [esc] or [ctrl+]]
-                   closes it, and the draft is as you left it. With words after it (/help keys), the sheet —
-                   the commands a first week needs, what happens mid-turn, the keys and the approval policy —
-                   is written to the transcript instead, and /help all writes it with every command
+                   and spelled the way they are bound now — type to filter by key or words, [esc] closes it,
+                   and the draft is as you left it. With words after it (/help keys), the sheet — the commands
+                   a first week needs, what happens mid-turn, the keys and the approval policy — is written to
+                   the transcript instead, and /help all writes it with every command
     /clear         end this session and start another (also /new)
     /model [name]  switch the model (bare /model opens an interactive picker)
                    default [name]   show or persist the default model for new sessions
@@ -82,10 +82,10 @@
 · a coding session · /help all, the rest opened
   commands
     /help          open the key list: every key this session answers, grouped as a keybindings.toml names them
-                   and spelled the way they are bound now — type to filter by key or words, [esc] or [ctrl+]]
-                   closes it, and the draft is as you left it. With words after it (/help keys), the sheet —
-                   the commands a first week needs, what happens mid-turn, the keys and the approval policy —
-                   is written to the transcript instead, and /help all writes it with every command
+                   and spelled the way they are bound now — type to filter by key or words, [esc] closes it,
+                   and the draft is as you left it. With words after it (/help keys), the sheet — the commands
+                   a first week needs, what happens mid-turn, the keys and the approval policy — is written to
+                   the transcript instead, and /help all writes it with every command
     /clear         end this session and start another (also /new)
     /model [name]  switch the model (bare /model opens an interactive picker)
                    default [name]   show or persist the default model for new sessions
@@ -171,8 +171,8 @@
                    header, the sentence and the evidence, high opens every card onto its calls; a card you
                    opened or closed stays as you left it. The mouse is on by default so the wheel scrolls the
                    transcript, click-drag selects it, and clicks open rows, open or close a card by its
-                   header, or answer keys; off hands selection back to the terminal, and ctrl+x flips it and
-                   saves it
+                   header, or answer keys; off hands selection back to the terminal, and the palette's mouse
+                   row flips it and saves it
                    terminal   what this terminal answered when shhh asked what it can do: inline images,
                               desktop notifications, focus events, cell size
     /sandbox       containment status and container sandboxes (doctor|scope|list|status|destroy <id>|prune)
@@ -221,10 +221,10 @@
 · a conversation
   ␛[38;5;246mcommands␛[m
     ␛[38;5;252m/help␛[m          ␛[38;5;245mopen the key list: every key this session answers, grouped as a keybindings.toml names them␛[m
-                   ␛[38;5;245mand spelled the way they are bound now — type to filter by key or words, [esc] or [ctrl+]]␛[m
-                   ␛[38;5;245mcloses it, and the draft is as you left it. With words after it (/help keys), the sheet —␛[m
-                   ␛[38;5;245mthe commands a first week needs, what happens mid-turn, the keys and the approval policy —␛[m
-                   ␛[38;5;245mis written to the transcript instead, and /help all writes it with every command␛[m
+                   ␛[38;5;245mand spelled the way they are bound now — type to filter by key or words, [esc] closes it,␛[m
+                   ␛[38;5;245mand the draft is as you left it. With words after it (/help keys), the sheet — the commands␛[m
+                   ␛[38;5;245ma first week needs, what happens mid-turn, the keys and the approval policy — is written to␛[m
+                   ␛[38;5;245mthe transcript instead, and /help all writes it with every command␛[m
     ␛[38;5;252m/clear␛[m         ␛[38;5;245mend this session and start another (also /new)␛[m
     ␛[38;5;252m/model [name]␛[m  ␛[38;5;245mswitch the model (bare /model opens an interactive picker)␛[m
                    ␛[38;5;245mdefault [name]   show or persist the default model for new sessions␛[m
@@ -252,10 +252,10 @@
 · a coding session
   ␛[38;5;246mcommands␛[m
     ␛[38;5;252m/help␛[m          ␛[38;5;245mopen the key list: every key this session answers, grouped as a keybindings.toml names them␛[m
-                   ␛[38;5;245mand spelled the way they are bound now — type to filter by key or words, [esc] or [ctrl+]]␛[m
-                   ␛[38;5;245mcloses it, and the draft is as you left it. With words after it (/help keys), the sheet —␛[m
-                   ␛[38;5;245mthe commands a first week needs, what happens mid-turn, the keys and the approval policy —␛[m
-                   ␛[38;5;245mis written to the transcript instead, and /help all writes it with every command␛[m
+                   ␛[38;5;245mand spelled the way they are bound now — type to filter by key or words, [esc] closes it,␛[m
+                   ␛[38;5;245mand the draft is as you left it. With words after it (/help keys), the sheet — the commands␛[m
+                   ␛[38;5;245ma first week needs, what happens mid-turn, the keys and the approval policy — is written to␛[m
+                   ␛[38;5;245mthe transcript instead, and /help all writes it with every command␛[m
     ␛[38;5;252m/clear␛[m         ␛[38;5;245mend this session and start another (also /new)␛[m
     ␛[38;5;252m/model [name]␛[m  ␛[38;5;245mswitch the model (bare /model opens an interactive picker)␛[m
                    ␛[38;5;245mdefault [name]   show or persist the default model for new sessions␛[m
@@ -290,10 +290,10 @@
 · a coding session · /help all, the rest opened
   ␛[38;5;246mcommands␛[m
     ␛[38;5;252m/help␛[m          ␛[38;5;245mopen the key list: every key this session answers, grouped as a keybindings.toml names them␛[m
-                   ␛[38;5;245mand spelled the way they are bound now — type to filter by key or words, [esc] or [ctrl+]]␛[m
-                   ␛[38;5;245mcloses it, and the draft is as you left it. With words after it (/help keys), the sheet —␛[m
-                   ␛[38;5;245mthe commands a first week needs, what happens mid-turn, the keys and the approval policy —␛[m
-                   ␛[38;5;245mis written to the transcript instead, and /help all writes it with every command␛[m
+                   ␛[38;5;245mand spelled the way they are bound now — type to filter by key or words, [esc] closes it,␛[m
+                   ␛[38;5;245mand the draft is as you left it. With words after it (/help keys), the sheet — the commands␛[m
+                   ␛[38;5;245ma first week needs, what happens mid-turn, the keys and the approval policy — is written to␛[m
+                   ␛[38;5;245mthe transcript instead, and /help all writes it with every command␛[m
     ␛[38;5;252m/clear␛[m         ␛[38;5;245mend this session and start another (also /new)␛[m
     ␛[38;5;252m/model [name]␛[m  ␛[38;5;245mswitch the model (bare /model opens an interactive picker)␛[m
                    ␛[38;5;245mdefault [name]   show or persist the default model for new sessions␛[m
@@ -379,8 +379,8 @@
                    ␛[38;5;245mheader, the sentence and the evidence, high opens every card onto its calls; a card you␛[m
                    ␛[38;5;245mopened or closed stays as you left it. The mouse is on by default so the wheel scrolls the␛[m
                    ␛[38;5;245mtranscript, click-drag selects it, and clicks open rows, open or close a card by its␛[m
-                   ␛[38;5;245mheader, or answer keys; off hands selection back to the terminal, and ctrl+x flips it and␛[m
-                   ␛[38;5;245msaves it␛[m
+                   ␛[38;5;245mheader, or answer keys; off hands selection back to the terminal, and the palette's mouse␛[m
+                   ␛[38;5;245mrow flips it and saves it␛[m
                    ␛[38;5;245mterminal   what this terminal answered when shhh asked what it can do: inline images,␛[m
                    ␛[38;5;245m           desktop notifications, focus events, cell size␛[m
     ␛[38;5;252m/sandbox␛[m       ␛[38;5;245mcontainment status and container sandboxes (doctor|scope|list|status|destroy <id>|prune)␛[m

@@ -10,7 +10,7 @@
 # rail under a command that is still running, and the window an armed cancel
 # opens over both. The keys are info and the words beside them grey in the
 # picture; the .txt is the notation and the shed order.
-snap 01-start "Some things worth doing first" "[enter] send · [shift+tab] mode · [ctrl+/] find · [ctrl+]] keys"
+snap 01-start "Some things worth doing first" "[enter] send · [shift+tab] mode · [ctrl+/] find"
 # The idle rail first, so the rail a reader meets before anything happens is
 # the one the rest are read against.
 keys "watch the suite while it runs" Enter
@@ -19,7 +19,7 @@ sleep 1
 keys y
 # The command is a wait, so the turn stays open long enough for the working
 # rail to be read whole.
-snap 03-working "[ctrl+c] stop the run" "[ctrl+]] keys"
+snap 03-working "[ctrl+c] stop the run" "[ctrl+/] find"
 # The hold parks the turn at the round boundary the wait ends at; the chord
 # gives it up on the first press, as it stops any working run (cancel.go).
 keys C-p

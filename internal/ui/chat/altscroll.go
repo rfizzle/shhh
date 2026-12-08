@@ -20,7 +20,7 @@ package chat
 // is the only thing the reader turning the wheel wanted.
 //
 // Enabling mouse reporting appeared to fix it, which is why this went unseen:
-// tracking supersedes alternate scroll, so ctrl+x swapped the synthetic
+// tracking supersedes alternate scroll, so turning it on swapped the synthetic
 // arrows for real SGR wheel events and the gesture started working. The
 // reader who took that trade paid for the terminal's click-drag selection to
 // stop a bug.

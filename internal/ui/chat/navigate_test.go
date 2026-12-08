@@ -543,6 +543,7 @@ func TestStartScreen_DrawsNoSecondHintLine(t *testing.T) {
 // Reporting is on out of the box, so the wheel and transcript selection work
 // immediately. ctrl+x flips it off for native terminal selection.
 func TestMouse_OnByDefaultAndToggledByChord(t *testing.T) {
+	withOldChords(t)
 	var wrote [][2]string
 	m := readyModel(t)
 	m.wiring.ConfigWriter = func(k, v string) error {
@@ -583,6 +584,7 @@ func TestMouse_OnByDefaultAndToggledByChord(t *testing.T) {
 // something arrives just as often while reading the transcript as while
 // typing, and a key that only worked in the draft would miss the moment.
 func TestMouse_ChordWorksFromEverySurface(t *testing.T) {
+	withOldChords(t)
 	for _, tc := range []struct {
 		name string
 		open func(*testing.T) Model
@@ -608,6 +610,7 @@ func TestMouse_ChordWorksFromEverySurface(t *testing.T) {
 // A session with nowhere to write still flips — the setting is real either
 // way — and says only the part it could not do.
 func TestMouse_WithoutAWriterSaysSo(t *testing.T) {
+	withOldChords(t)
 	m := readyModel(t)
 	updated, _ := m.Update(tea.KeyPressMsg{Code: 'x', Mod: tea.ModCtrl})
 	next := updated.(Model)

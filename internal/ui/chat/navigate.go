@@ -42,14 +42,10 @@ import (
 // other pager the reader uses.
 const wheelLines = 3
 
-// keys.Draft.Mouse flips terminal mouse reporting from anywhere. Ctrl+X
-// because of what is left rather than what it stands for: the textarea
-// underneath claims a, b, d, e, f, k, n, p, t, u, v and w; this surface
-// spends c, d, e, g and j of its own; ctrl+s and ctrl+q belong to the
-// terminal, and ctrl+z is the suspend the session now answers itself
-// (terminal.go); and ctrl+o opens a step's detail (detail.go). It is not a
-// mnemonic and does not pretend to be one — the start screen and /ui both
-// name it, which is where a chord is actually learned.
+// keys.Draft.Mouse flips terminal mouse reporting from anywhere. It ships
+// with no key: /ui mouse and the palette's mouse row do the same, and a
+// keymap file may give it a chord, which is answered above every surface
+// (pointerstate.go).
 
 // toggleMouse flips reporting, persists the answer, and tells the terminal.
 // It is the chord's whole job, and the same path /ui mouse takes, so the two

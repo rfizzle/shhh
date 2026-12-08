@@ -38,7 +38,7 @@ func (m Model) paletteActEntries() []paletteEntry {
 				continue
 			}
 			bind := o.Binds[i]
-			if _, ok := chordPress(bind); !ok {
+			if _, ok := chordPress(bind); !ok && !runsWithoutKey(bind) {
 				// A keymap file bound it to something no keystroke spells:
 				// there is no press to run, so there is no row.
 				continue
@@ -122,6 +122,17 @@ func (m Model) actOff(b keys.Binding) (string, string) {
 	return "", ""
 }
 
+// chordIfBound is a chord written into a sentence when the register holds one
+// for the act and nothing at all when it does not: a hint that names a key
+// the keyboard does not carry is a false offer, and the sentence reads whole
+// without it. A last argument closes what the first opened.
+func chordIfBound(lead string, b keys.Binding, tail ...string) string {
+	if !keys.Bound(b) {
+		return ""
+	}
+	return lead + keys.Bracket(b) + strings.Join(tail, "")
+}
+
 // sameBinding reports whether b is one of the register's bindings, by the
 // words that name it in a keymap file: two bindings never share them, and a
 // rebind keeps them.
@@ -141,10 +152,19 @@ func sameBinding(b keys.Binding, of ...keys.Binding) bool {
 func (m Model) runAct(b keys.Binding) (tea.Model, tea.Cmd) {
 	press, ok := chordPress(b)
 	if !ok {
+		if sameBinding(b, keys.Draft.Mouse) {
+			return m.toggleMouse()
+		}
 		return m, nil
 	}
 	return m.Update(press)
 }
+
+// runsWithoutKey is an act the palette runs although the keyboard gives it no
+// key: the mouse, which ships unbound and has no command row to stand on
+// (/ui mouse takes an argument). A row for an act with neither is a row that
+// does nothing.
+func runsWithoutKey(b keys.Binding) bool { return sameBinding(b, keys.Draft.Mouse) }
 
 // chordPress is the keystroke a binding answers to, built from the first of
 // its spellings the runtime spells back the same way. A keymap file can bind

@@ -15,7 +15,7 @@ keys y
 snap 03-lanes "spawned 3 agents"
 snap 03-asked "writer-1 · Approve command"
 keys Escape
-snap 04-blocked "blocked · " "[f12] agents"
+snap 04-blocked "blocked · " "/agents"
 keys C-Space
 keys y
 snap 04-second "writer-2 · Approve command"

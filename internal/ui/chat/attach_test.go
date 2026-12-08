@@ -224,6 +224,7 @@ func TestCycleAgentIsInertWithoutChildren(t *testing.T) {
 }
 
 func TestAgentListOpensAttachesAndDetaches(t *testing.T) {
+	withOldChords(t)
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: blockingEnv()})
 	t.Cleanup(sup.Close)
 	m := newSubagentModel(t, sup)
@@ -432,6 +433,7 @@ func TestAttachedCtrlCCancelsChildTurn(t *testing.T) {
 }
 
 func TestKillFromListWithInlineConfirm(t *testing.T) {
+	withOldChords(t)
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: blockingEnv()})
 	t.Cleanup(sup.Close)
 	m := newSubagentModel(t, sup)
@@ -474,6 +476,7 @@ func TestKillFromListWithInlineConfirm(t *testing.T) {
 // many names it hands over and in nothing else
 // (docs/interface/surfaces.md#the-agent-manager).
 func TestKillAllFromListWithOneConfirm(t *testing.T) {
+	withOldChords(t)
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: blockingEnv()})
 	t.Cleanup(sup.Close)
 	m := newSubagentModel(t, sup)
@@ -510,6 +513,7 @@ func TestKillAllFromListWithOneConfirm(t *testing.T) {
 // casualty, while the confirm still counts both
 // (docs/capabilities/subagents.md#what-nesting-does-to-the-rest-of-it).
 func TestKillAllHandsTheCascadeItsRoots(t *testing.T) {
+	withOldChords(t)
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: blockingEnv()})
 	t.Cleanup(sup.Close)
 	m := newSubagentModel(t, sup)
@@ -581,6 +585,7 @@ func pumpAsks(t *testing.T, m Model, sup *subagent.Supervisor, want int) Model {
 // an answer directly below the orchestrator and states what the answer is
 // for, because "⚠ needs you" on its own sends the reader looking.
 func TestBlockedRowSortsUpAndSaysWhatItWaitsFor(t *testing.T) {
+	withOldChords(t)
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: gatedEnv()})
 	t.Cleanup(sup.Close)
 	m := newSubagentModel(t, sup)
@@ -708,6 +713,7 @@ func TestManagerFloatsABlockedGrandchildUnderItsParent(t *testing.T) {
 // child's session to say yes. [a] renders the card over the list and hands
 // the list back.
 func TestAnswerBlockedChildFromTheList(t *testing.T) {
+	withOldChords(t)
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: gatedEnv()})
 	t.Cleanup(sup.Close)
 	m := newSubagentModel(t, sup)
@@ -770,6 +776,7 @@ func TestAnswerBlockedChildFromTheList(t *testing.T) {
 // what makes leaving safe — the decision is as visible on the list as it was
 // on the card (docs/interface/principles.md#esc-is-always-the-safe-answer).
 func TestAnswerFromTheListLeavesTheDecisionWaitingOnEsc(t *testing.T) {
+	withOldChords(t)
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: gatedEnv()})
 	t.Cleanup(sup.Close)
 	m := newSubagentModel(t, sup)
@@ -802,6 +809,7 @@ func TestAnswerFromTheListLeavesTheDecisionWaitingOnEsc(t *testing.T) {
 // TestRetryFailedChildFromTheList: [r] runs a failed child again on its
 // original task, and the row says why it failed before it does.
 func TestRetryFailedChildFromTheList(t *testing.T) {
+	withOldChords(t)
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: blockingEnv()})
 	t.Cleanup(sup.Close)
 	m := newSubagentModel(t, sup)
@@ -848,6 +856,7 @@ func TestRetryFailedChildFromTheList(t *testing.T) {
 // manager because a child has drifted should not then send you into its
 // session to say so.
 func TestSteerAChildFromTheList(t *testing.T) {
+	withOldChords(t)
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: blockingEnv()})
 	t.Cleanup(sup.Close)
 	m := newSubagentModel(t, sup)
@@ -1269,6 +1278,7 @@ func TestAgentsOverAParkedCardSaysWhatHoldsThePanel(t *testing.T) {
 // Reading mode holds the panel but is no decision: the manager's chord leaves
 // it and opens the list, rather than doing nothing at all.
 func TestAgentsFromReadingModeOpensTheManager(t *testing.T) {
+	withOldChords(t)
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: blockingEnv()})
 	t.Cleanup(sup.Close)
 	m := newSubagentModel(t, sup)
@@ -1294,6 +1304,7 @@ func TestAgentsFromReadingModeOpensTheManager(t *testing.T) {
 // used to stop (x, X, K) are not keys of the manager. Over the session's own
 // row it reaches every child.
 func TestManager_DStopsAndTheConfirmOffersKill(t *testing.T) {
+	withOldChords(t)
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: blockingEnv()})
 	t.Cleanup(sup.Close)
 	m := newSubagentModel(t, sup)

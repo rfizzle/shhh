@@ -37,8 +37,8 @@
 │ undo      unknown                                                        │
 │ network   open                                                           │
 ├──────────────────────────────────────────────────────────────────────────┤
-│ [y] run it once · [n] deny · [g] attach to writer-1 · [f12] agents       │
-│ [?] keys · [esc] keeps waiting                                           │
+│ [y] run it once · [n] deny · [g] attach to writer-1 · /agents · [?] keys │
+│ [esc] keeps waiting                                                      │
 │ [a] always — not offered: the classifier would refuse this               │
 ╰──────────────────────────────────────────────────────────────────────────╯
 
@@ -70,7 +70,7 @@
 ␛[38;5;214m│␛[m ␛[38;5;246mundo      ␛[m␛[91munknown␛[m                                                        ␛[38;5;214m│␛[m
 ␛[38;5;214m│␛[m ␛[38;5;246mnetwork   ␛[m␛[38;5;214mopen␛[m                                                           ␛[38;5;214m│␛[m
 ␛[38;5;214m├──────────────────────────────────────────────────────────────────────────┤␛[m
-␛[38;5;214m│␛[m ␛[38;5;103m[y]␛[m␛[38;5;252m run it once␛[m␛[38;5;245m · ␛[m␛[38;5;103m[n]␛[m␛[38;5;252m deny␛[m␛[38;5;245m · ␛[m␛[38;5;103m[g]␛[m␛[38;5;252m attach to writer-1␛[m␛[38;5;245m · ␛[m␛[38;5;103m[f12]␛[m␛[38;5;252m agents␛[m       ␛[38;5;214m│␛[m
-␛[38;5;214m│␛[m ␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m␛[38;5;245m · ␛[m␛[92m[esc] keeps waiting␛[m                                           ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[38;5;103m[y]␛[m␛[38;5;252m run it once␛[m␛[38;5;245m · ␛[m␛[38;5;103m[n]␛[m␛[38;5;252m deny␛[m␛[38;5;245m · ␛[m␛[38;5;103m[g]␛[m␛[38;5;252m attach to writer-1␛[m␛[38;5;245m · ␛[m␛[38;5;245m/agents␛[m␛[38;5;245m · ␛[m␛[38;5;103m[?]␛[m␛[38;5;252m keys␛[m ␛[38;5;214m│␛[m
+␛[38;5;214m│␛[m ␛[92m[esc] keeps waiting␛[m                                                      ␛[38;5;214m│␛[m
 ␛[38;5;214m│␛[m ␛[38;5;245m[a] always — not offered: the classifier would refuse this␛[m               ␛[38;5;214m│␛[m
 ␛[38;5;214m╰──────────────────────────────────────────────────────────────────────────╯␛[m

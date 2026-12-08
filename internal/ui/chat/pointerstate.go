@@ -24,7 +24,7 @@ import (
 // takes the keyboard (focus.go), and the fold's notice by the next key
 // (update).
 type pointerState struct {
-	// mouseOn turns terminal mouse reporting on (ctrl+x, /ui mouse). It is
+	// mouseOn turns terminal mouse reporting on (/ui mouse, the palette). It is
 	// on by default so the wheel scrolls the transcript, click-drag selects
 	// text, and clicks open rows or answer cards. Turning it off hands
 	// selection back to the terminal's native selector.

@@ -27,6 +27,7 @@ func (p refusingProvider) StreamCompletion(context.Context, []llm.Message, llm.C
 // session that its own esc puts away and a refused request is a failure row:
 // none of them says `Error:`.
 func TestProgram_NoticesSpeakInTheReadmesVoice(t *testing.T) {
+	withOldChords(t)
 	p := refusingProvider{fail: &failure.Failure{
 		Class: failure.ClassAuth, Status: 401, Provider: "openai",
 		Message: "Incorrect API key provided",

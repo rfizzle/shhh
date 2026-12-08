@@ -24,6 +24,23 @@ import (
 	"github.com/rfizzle/shhh/internal/ui/keys"
 )
 
+// bindID names a binding in a coverage check: its spelling, or for an act the
+// keyboard gives no key its words, since two of those share no spelling.
+func bindID(b keys.Binding) string {
+	if !keys.Bound(b) {
+		return keys.Unbound + ": " + keys.Words(b)
+	}
+	return keys.Shown(b)
+}
+
+// columnOf is what the key list's column prints for a binding.
+func columnOf(b keys.Binding) string {
+	if !keys.Bound(b) {
+		return keys.Unbound
+	}
+	return keys.Shown(b)
+}
+
 func TestHelpNamesEveryDraftKey(t *testing.T) {
 	m := frameModel(t, 80, 30)
 	help := strings.ToLower(helpText(&m))
@@ -32,7 +49,7 @@ func TestHelpNamesEveryDraftKey(t *testing.T) {
 		t.Fatal("/help has no key section")
 	}
 	for _, b := range keys.Surfaces()[0].Bindings {
-		named := strings.Contains(section, strings.ToLower(keys.Shown(b)))
+		named := strings.Contains(section, strings.ToLower(columnOf(b)))
 		for _, k := range b.Keys() {
 			named = named || strings.Contains(section, strings.ToLower(k))
 		}
@@ -81,7 +98,7 @@ func TestHelpKeyRowsCoverTheRegister(t *testing.T) {
 	named := map[string]bool{}
 	for _, r := range helpKeyRows() {
 		for _, b := range r.binds {
-			shown := keys.Shown(b)
+			shown := bindID(b)
 			if named[shown] {
 				t.Errorf("%q has two rows in the key list", shown)
 			}
@@ -89,10 +106,10 @@ func TestHelpKeyRowsCoverTheRegister(t *testing.T) {
 		}
 	}
 	for _, b := range keys.Surfaces()[0].Bindings {
-		if !named[keys.Shown(b)] {
-			t.Errorf("the key list has no row for %q (%s)", keys.Shown(b), keys.Words(b))
+		if !named[bindID(b)] {
+			t.Errorf("the key list has no row for %q (%s)", bindID(b), keys.Words(b))
 		}
-		delete(named, keys.Shown(b))
+		delete(named, bindID(b))
 	}
 	for shown := range named {
 		t.Errorf("the key list names %q, which the input frame does not offer", shown)

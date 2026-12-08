@@ -27,6 +27,7 @@ func keyPopupView(m Model) string {
 }
 
 func TestKeyPopup_OpensOverAHalfWrittenDraftAndLeavesItAsItWas(t *testing.T) {
+	withOldChords(t)
 	m := frameModel(t, 110, 40)
 	m.input.SetValue("why does the parser")
 	m.input.SetCursorColumn(4)
@@ -64,6 +65,7 @@ func TestKeyPopup_OpensOverAHalfWrittenDraftAndLeavesItAsItWas(t *testing.T) {
 // the chord), and a bare /help. /help with words goes on writing the whole
 // help as a row.
 func TestKeyPopup_BareHelpOpensItAndHelpWithWordsWritesTheSheet(t *testing.T) {
+	withOldChords(t)
 	m := sendText(t, readyModel(t), "/help")
 	if m.state != stateKeyPopup {
 		t.Fatalf("bare /help did not open the key list, state %d", m.state)
@@ -100,6 +102,7 @@ func TestKeyPopup_TheChordDoesNothingWhileAttached(t *testing.T) {
 // A running turn is borrowed from, never parked: it is still the state the
 // screen goes back to, and streaming under the card.
 func TestKeyPopup_ARunningTurnKeepsRunningUnderIt(t *testing.T) {
+	withOldChords(t)
 	m := frameModel(t, 110, 40)
 	m.setTurnState(stateStreaming)
 	m, _ = pressKey(t, m, keyListChord)
@@ -112,7 +115,22 @@ func TestKeyPopup_ARunningTurnKeepsRunningUnderIt(t *testing.T) {
 	}
 }
 
+// The four acts the shipped keyboard gives no key are in the list, each
+// listed as unbound, with no bracket for a key that is not there; /help opens
+// it, since its own chord is gone.
+func TestKeyPopup_ListsTheUnboundActsAsUnbound(t *testing.T) {
+	for _, words := range []string{"the agent manager", "the backlog screen", "mouse reporting on or off", "the keys"} {
+		m, _ := frameModel(t, 110, 40).openKeyPopup()
+		mm := typeInto(t, m.(Model), words)
+		view := keyPopupView(mm)
+		if !strings.Contains(view, "unbound") || !strings.Contains(view, words) || strings.Contains(view, "[]") {
+			t.Errorf("%q should be listed as unbound:\n%s", words, view)
+		}
+	}
+}
+
 func TestKeyPopup_TypingFiltersByKeyOrWordsAndTheGroupsKeepTheirOrder(t *testing.T) {
+	withOldChords(t)
 	m, _ := pressKey(t, frameModel(t, 110, 40), keyListChord)
 	m = typeInto(t, m, "ctrl+]")
 	view := keyPopupView(m)
@@ -154,6 +172,7 @@ func TestKeyPopup_TypingFiltersByKeyOrWordsAndTheGroupsKeepTheirOrder(t *testing
 }
 
 func TestKeyPopup_PagesAndJumpsToTheEnds(t *testing.T) {
+	withOldChords(t)
 	m, _ := pressKey(t, frameModel(t, 110, 40), keyListChord)
 	p := m.screens.keyPopup()
 	first := p.card.Focus
@@ -185,6 +204,7 @@ func TestKeyPopup_PagesAndJumpsToTheEnds(t *testing.T) {
 // The list is read from the register when it opens, so a key a
 // keybindings.toml moved is listed at the keystrokes it answers.
 func TestKeyPopup_ListsAMovedKeyAtItsBoundKeystrokes(t *testing.T) {
+	withOldChords(t)
 	was := keys.Draft
 	t.Cleanup(func() { keys.Draft = was; _ = keys.Load() })
 	path := filepath.Join(t.TempDir(), "keybindings.toml")
