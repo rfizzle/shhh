@@ -13,7 +13,8 @@ Releases before v0.23.6 are in the GitHub release notes.
   enter accepts it all in one press; where something does, enter opens the
   warning first. Esc still asks again next session.
 - The palette (ctrl+/) reaches everything by name or by what it does: the
-  rail's screens head it as `SCREENS`, every act of the draft's own keys
+  rail's screens head it as `SCREENS`, one short row per screen that also
+  stands for the command opening it, every act of the draft's own keys
   without a command (reading mode, hold, history search, the queue, the
   editor, the agent walk, suspend, redraw and the rest) is a row drawn with
   its chord, and a query like `cost` or `files changed` finds rows by their

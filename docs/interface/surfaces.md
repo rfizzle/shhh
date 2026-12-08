@@ -3234,10 +3234,22 @@ rail's own door read from the one command table: a block shares its door
 with a command, and the row runs it. A screen whose command the session
 does not have is left out, as that command is.
 
+A screen is listed once. Two blocks that open the same screen are one row
+named for both — `PROCESSES AND CALLS`, `STEPS AND PLAN` — and the command
+that opens a screen is that screen's row rather than a second row under
+`COMMANDS`, with nothing typed, opened or in a query's results: the row
+draws the command at its end, is found by the command's name, aliases and
+synonyms at the rank the command would have had, so `stats` puts `SPEND`
+first, and tab writes the command, so a screen's command that takes words —
+`/diff` a path — is still a key away. Beside the block's name the row draws
+a few plain words of what the screen holds, kept on the command's row for
+this, where the command's description, written for the sheet, would be cut;
+the description is still searched.
+
 A query is matched against names first — a command's, its aliases, an act's,
 a block's — and then against what each row does and a few synonyms kept on
 the command's row for a job its name does not say: `spend`, `cost` or
-`tokens` find the spend screen and `/stats`, `files changed` the diff. What is
+`tokens` find the spend screen, `files changed` the diff. What is
 found that way is gathered under `RELATED` below every group that matched a
 name, so a query that names something keeps the order it always had. A
 description is searched by its words, never as a subsequence, and only once
@@ -3259,10 +3271,12 @@ of them whichever tier they are in. The draft's acts have no tier and sit
 behind the same row, found by typing. The opened palette is bounded by its
 panel like any list, and its fold marker counts what it had no room for.
 
-The screens stand above the core tier and take their share of the panel the
-way every group does, so on a terminal of ordinary height the empty palette
-draws a few of each and folds the rest into its marker rather than growing
-past its panel; the core tier's limit is unchanged, and a taller terminal
+With nothing typed the screens and the core tier are what the palette is
+opened for, so they come first and share the panel: both whole when it has
+room, and otherwise about half each, each folding into the one marker
+rather than the card growing past its panel. The saved chats and the files
+get what is left, a row each only once the screens and the commands keep
+three apiece. The core tier's limit is unchanged, and a taller terminal
 shows both whole.
 
 ### The key list

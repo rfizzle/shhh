@@ -2857,7 +2857,8 @@ func TestGolden_PaletteReach(t *testing.T) {
 		}
 		return []golden.Panel{
 			{Label: "nothing typed, on a taller screen · the rail's screens whole above the core tier", View: at(90, false, "")},
-			{Label: "a synonym · the spend screen and its command, found by neither name", View: at(40, false, "cost")},
+			{Label: "a synonym · the spend screen, the row /stats is, found by neither name", View: at(40, false, "cost")},
+			{Label: "a command's name · its screen's row, listed once", View: at(40, false, "stats")},
 			{Label: "a word of the description · related, under nothing that matched a name", View: at(40, false, "bill")},
 			{Label: "mid-turn, an act of the draft greyed with its reason's field", View: at(40, true, "suspend")},
 		}

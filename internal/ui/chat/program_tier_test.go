@@ -36,8 +36,8 @@ func TestProgram_HelpAndThePaletteOpenOnTheCoreTier(t *testing.T) {
 	programPress(t, tm, "enter")
 	waitForGone(t, tm, "more commands")
 	programPress(t, tm, "a", "l", "e", "r", "t", "s")
-	// The command by its name, and its screen by the rail's name for it.
-	waitForText(t, tm, "2 of")
+	// The command by its name, as its screen's row: a screen is listed once.
+	waitForAll(t, tm, "1 of", "ALERTS", "/alerts")
 	programPress(t, tm, "enter")
 	frame := finalFrame(t, tm)
 	if strings.Contains(frame, "more commands") {

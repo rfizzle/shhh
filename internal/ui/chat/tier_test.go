@@ -121,7 +121,8 @@ func TestPaletteOpensOnTheCoreTierAndTheRowOpensTheRest(t *testing.T) {
 	}
 }
 
-// Typing filters over every command whichever tier it is in.
+// Typing filters over every command whichever tier it is in. A command that
+// opens one of the rail's screens is found as that screen's row, first.
 func TestPaletteSearchFindsEveryCommandWhateverItsTier(t *testing.T) {
 	base := paletteModel(t)
 	for _, c := range slashCommands() {
@@ -129,6 +130,9 @@ func TestPaletteSearchFindsEveryCommandWhateverItsTier(t *testing.T) {
 			continue
 		}
 		m := openPaletteWith(t, base, strings.TrimPrefix(c.name, "/"))
+		if row, ok := m.paletteFocus(); ok && row.door != "" && row.text == c.name {
+			continue
+		}
 		if !slices.Contains(paletteLabels(m), c.name) {
 			t.Errorf("typing %s into the palette should find it (core %v), got %v", c.name, c.core, paletteLabels(m))
 		}

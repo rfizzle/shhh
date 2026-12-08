@@ -11,57 +11,63 @@
 
 ── layout ──────────────────────────────────────────────────
 · nothing typed, on a taller screen · the rail's screens whole above the core tier
-╭─ ctrl+/ ──────────────────────────────── 57 matches ─╮
+╭─ ctrl+/ ──────────────────────────────── 48 matches ─╮
 │ ›                                                    │
 │ SCREENS                                              │
-│ ❯ SUMMARY        every reading the sessi…  /readings │
-│   THIS TURN      every turn the session has…  /turns │
-│   ALERTS         every command this sessio…  /alerts │
-│   CHANGES        cumulative session diff, fu…  /diff │
-│   PROCESSES      the processes this session st…  /ps │
-│   CALLS          the processes this session st…  /ps │
-│   STEPS          the session's own working …  /steps │
-│   PLAN           the session's own working …  /steps │
-│   CONTEXT        the window as a meter, i…  /context │
-│   SPEND          the session's whole bill: …  /stats │
-│   TOOLS          where this session's tools c…  /mcp │
-│   RAIL           the inspector rail in full:…  /rail │
+│ ❯ SUMMARY              what the run said…  /readings │
+│   THIS TURN            every turn, and its …  /turns │
+│   ALERTS               commands that failed  /alerts │
+│   CHANGES              what changed, by file   /diff │
+│   PROCESSES AND CALLS  what is running now       /ps │
+│   STEPS AND PLAN       the session's workin…  /steps │
+│   CONTEXT              the model's window…  /context │
+│   SPEND                the session's bill     /stats │
+│   TOOLS                where the tools came f…  /mcp │
+│   RAIL                 every rail block, in …  /rail │
 │ COMMANDS                                             │
-│   /help          every key, by group, to fi…  ctrl+] │
-│   /clear         start a new session                 │
-│   /model         switch the model (bare /model open… │
-│   /permissions   what runs without askin…  shift+tab │
-│   /context       the window as a meter, itemised do… │
-│   /edit          open a file in a pane and change i… │
-│   /undo          put back what a turn changed (asks… │
-│   /exit          quit (also /quit, /q)        ctrl+c │
-│   more commands  37 more, each found by typing its … │
+│   /help                every key, by group,…  ctrl+] │
+│   /clear               start a new session           │
+│   /model               switch the model (bare /mode… │
+│   /permissions         what runs without…  shift+tab │
+│   /edit                open a file in a pane and ch… │
+│   /undo                put back what a turn changed… │
+│   /exit                quit (also /quit, /q)  ctrl+c │
+│   more commands        31 more, each found by typin… │
 │ [enter] run · [tab] complete · [↑↓] move             │
 │ [esc] back                                           │
 ╰──────────────────────────────────────────────────────╯
 
-· a synonym · the spend screen and its command, found by neither name
-╭─ ctrl+/ ─────────────────────────── 2 of 57 matches ─╮
+· a synonym · the spend screen, the row /stats is, found by neither name
+╭─ ctrl+/ ─────────────────────────── 1 of 48 matches ─╮
 │ › cost                                               │
 │ RELATED                                              │
-│ ❯ SPEND   the session's whole bill: by mode…  /stats │
-│   /stats  the session's whole bill: by model, by ch… │
+│ ❯ SPEND  the session's bill                   /stats │
+│ [enter] run · [tab] complete · [↑↓] move             │
+│ [esc] back                                           │
+╰──────────────────────────────────────────────────────╯
+
+· a command's name · its screen's row, listed once
+╭─ ctrl+/ ─────────────────────────── 2 of 48 matches ─╮
+│ › stats                                              │
+│ SCREENS                                              │
+│ ❯ SPEND    the session's bill                 /stats │
+│ COMMANDS                                             │
+│   /status  where the session is, and whether it is … │
 │ [enter] run · [tab] complete · [↑↓] move             │
 │ [esc] back                                           │
 ╰──────────────────────────────────────────────────────╯
 
 · a word of the description · related, under nothing that matched a name
-╭─ ctrl+/ ─────────────────────────── 2 of 57 matches ─╮
+╭─ ctrl+/ ─────────────────────────── 1 of 48 matches ─╮
 │ › bill                                               │
 │ RELATED                                              │
-│ ❯ SPEND   the session's whole bill: by mode…  /stats │
-│   /stats  the session's whole bill: by model, by ch… │
+│ ❯ SPEND  the session's bill                   /stats │
 │ [enter] run · [tab] complete · [↑↓] move             │
 │ [esc] back                                           │
 ╰──────────────────────────────────────────────────────╯
 
 · mid-turn, an act of the draft greyed with its reason's field
-╭─ ctrl+/ ─────────────────────────── 1 of 57 matches ─╮
+╭─ ctrl+/ ─────────────────────────── 1 of 48 matches ─╮
 │ › suspend                                            │
 │ COMMANDS                                             │
 │ ❯ ⊘ suspend  suspend shhh and go back to…  idle only │
@@ -71,57 +77,63 @@
 
 ── ansi ────────────────────────────────────────────────────
 · nothing typed, on a taller screen · the rail's screens whole above the core tier
-␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m──────────────────────────────── 57 matches ─╮␛[m
+␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m──────────────────────────────── 48 matches ─╮␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m› ␛[m␛[38;5;254m ␛[m                                                  ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[1;38;5;254mSCREENS␛[m                                              ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237mSUMMARY        every reading the sessi…  /readings␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254mTHIS TURN␛[m      ␛[38;5;244mevery turn the session has…␛[m  ␛[38;5;254m/turns␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254mALERTS␛[m         ␛[38;5;244mevery command this sessio…␛[m  ␛[38;5;254m/alerts␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254mCHANGES␛[m        ␛[38;5;244mcumulative session diff, fu…␛[m  ␛[38;5;254m/diff␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254mPROCESSES␛[m      ␛[38;5;244mthe processes this session st…␛[m  ␛[38;5;254m/ps␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254mCALLS␛[m          ␛[38;5;244mthe processes this session st…␛[m  ␛[38;5;254m/ps␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254mSTEPS␛[m          ␛[38;5;244mthe session's own working …␛[m  ␛[38;5;254m/steps␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254mPLAN␛[m           ␛[38;5;244mthe session's own working …␛[m  ␛[38;5;254m/steps␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254mCONTEXT␛[m        ␛[38;5;244mthe window as a meter, i…␛[m  ␛[38;5;254m/context␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254mSPEND␛[m          ␛[38;5;244mthe session's whole bill: …␛[m  ␛[38;5;254m/stats␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254mTOOLS␛[m          ␛[38;5;244mwhere this session's tools c…␛[m  ␛[38;5;254m/mcp␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254mRAIL␛[m           ␛[38;5;244mthe inspector rail in full:…␛[m  ␛[38;5;254m/rail␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237mSUMMARY              what the run said…  /readings␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mTHIS TURN␛[m            ␛[38;5;244mevery turn, and its …␛[m  ␛[38;5;254m/turns␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mALERTS␛[m               ␛[38;5;244mcommands that failed␛[m  ␛[38;5;254m/alerts␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mCHANGES␛[m              ␛[38;5;244mwhat changed, by file␛[m   ␛[38;5;254m/diff␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mPROCESSES AND CALLS␛[m  ␛[38;5;244mwhat is running now␛[m       ␛[38;5;254m/ps␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mSTEPS AND PLAN␛[m       ␛[38;5;244mthe session's workin…␛[m  ␛[38;5;254m/steps␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mCONTEXT␛[m              ␛[38;5;244mthe model's window…␛[m  ␛[38;5;254m/context␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mSPEND␛[m                ␛[38;5;244mthe session's bill␛[m     ␛[38;5;254m/stats␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mTOOLS␛[m                ␛[38;5;244mwhere the tools came f…␛[m  ␛[38;5;254m/mcp␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mRAIL␛[m                 ␛[38;5;244mevery rail block, in …␛[m  ␛[38;5;254m/rail␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[1;38;5;254mCOMMANDS␛[m                                             ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/help␛[m          ␛[38;5;244mevery key, by group, to fi…␛[m  ␛[38;5;254mctrl+]␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/clear␛[m         ␛[38;5;244mstart a new session␛[m                 ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/model␛[m         ␛[38;5;244mswitch the model (bare /model open…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/permissions␛[m   ␛[38;5;244mwhat runs without askin…␛[m  ␛[38;5;254mshift+tab␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/context␛[m       ␛[38;5;244mthe window as a meter, itemised do…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/edit␛[m          ␛[38;5;244mopen a file in a pane and change i…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/undo␛[m          ␛[38;5;244mput back what a turn changed (asks…␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/exit␛[m          ␛[38;5;244mquit (also /quit, /q)␛[m        ␛[38;5;254mctrl+c␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254mmore commands␛[m  ␛[38;5;244m37 more, each found by typing its …␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254m/help␛[m                ␛[38;5;244mevery key, by group,…␛[m  ␛[38;5;254mctrl+]␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254m/clear␛[m               ␛[38;5;244mstart a new session␛[m           ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254m/model␛[m               ␛[38;5;244mswitch the model (bare /mode…␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254m/permissions␛[m         ␛[38;5;244mwhat runs without…␛[m  ␛[38;5;254mshift+tab␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254m/edit␛[m                ␛[38;5;244mopen a file in a pane and ch…␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254m/undo␛[m                ␛[38;5;244mput back what a turn changed…␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254m/exit␛[m                ␛[38;5;244mquit (also /quit, /q)␛[m  ␛[38;5;254mctrl+c␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254mmore commands␛[m        ␛[38;5;244m31 more, each found by typin…␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m[enter]␛[m␛[38;5;244m run␛[m␛[38;5;244m · ␛[m␛[38;5;254m[tab]␛[m␛[38;5;244m complete␛[m␛[38;5;244m · ␛[m␛[38;5;254m[↑↓]␛[m␛[38;5;244m move␛[m             ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m                                           ␛[38;5;244m│␛[m
 ␛[38;5;244m╰──────────────────────────────────────────────────────╯␛[m
 
-· a synonym · the spend screen and its command, found by neither name
-␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m─────────────────────────── 2 of 57 matches ─╮␛[m
+· a synonym · the spend screen, the row /stats is, found by neither name
+␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m─────────────────────────── 1 of 48 matches ─╮␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m› ␛[m␛[38;5;254mcost ␛[m                                              ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[1;38;5;254mRELATED␛[m                                              ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237mSPEND   the session's whole bill: by mode…  /stats␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/stats␛[m  ␛[38;5;244mthe session's whole bill: by model, by ch…␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237mSPEND  the session's bill                   /stats␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[38;5;254m[enter]␛[m␛[38;5;244m run␛[m␛[38;5;244m · ␛[m␛[38;5;254m[tab]␛[m␛[38;5;244m complete␛[m␛[38;5;244m · ␛[m␛[38;5;254m[↑↓]␛[m␛[38;5;244m move␛[m             ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m                                           ␛[38;5;244m│␛[m
+␛[38;5;244m╰──────────────────────────────────────────────────────╯␛[m
+
+· a command's name · its screen's row, listed once
+␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m─────────────────────────── 2 of 48 matches ─╮␛[m
+␛[38;5;244m│␛[m ␛[38;5;254m› ␛[m␛[38;5;254mstats ␛[m                                             ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[1;38;5;254mSCREENS␛[m                                              ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237mSPEND    the session's bill                 /stats␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[1;38;5;254mCOMMANDS␛[m                                             ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m   ␛[38;5;254m/status␛[m  ␛[38;5;244mwhere the session is, and whether it is …␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m[enter]␛[m␛[38;5;244m run␛[m␛[38;5;244m · ␛[m␛[38;5;254m[tab]␛[m␛[38;5;244m complete␛[m␛[38;5;244m · ␛[m␛[38;5;254m[↑↓]␛[m␛[38;5;244m move␛[m             ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m                                           ␛[38;5;244m│␛[m
 ␛[38;5;244m╰──────────────────────────────────────────────────────╯␛[m
 
 · a word of the description · related, under nothing that matched a name
-␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m─────────────────────────── 2 of 57 matches ─╮␛[m
+␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m─────────────────────────── 1 of 48 matches ─╮␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m› ␛[m␛[38;5;254mbill ␛[m                                              ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[1;38;5;254mRELATED␛[m                                              ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237mSPEND   the session's whole bill: by mode…  /stats␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m│␛[m   ␛[38;5;254m/stats␛[m  ␛[38;5;244mthe session's whole bill: by model, by ch…␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m│␛[m ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237mSPEND  the session's bill                   /stats␛[m ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m[enter]␛[m␛[38;5;244m run␛[m␛[38;5;244m · ␛[m␛[38;5;254m[tab]␛[m␛[38;5;244m complete␛[m␛[38;5;244m · ␛[m␛[38;5;254m[↑↓]␛[m␛[38;5;244m move␛[m             ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m[esc]␛[m␛[38;5;244m back␛[m                                           ␛[38;5;244m│␛[m
 ␛[38;5;244m╰──────────────────────────────────────────────────────╯␛[m
 
 · mid-turn, an act of the draft greyed with its reason's field
-␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m─────────────────────────── 1 of 57 matches ─╮␛[m
+␛[38;5;244m╭─ ␛[m␛[1;38;5;254mctrl+/ ␛[m␛[38;5;244m─────────────────────────── 1 of 48 matches ─╮␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m› ␛[m␛[38;5;254msuspend ␛[m                                           ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[1;38;5;254mCOMMANDS␛[m                                             ␛[38;5;244m│␛[m
 ␛[38;5;244m│␛[m ␛[38;5;254m❯␛[m ␛[1;38;5;254;48;5;237m⊘ suspend  suspend shhh and go back to…  idle only␛[m ␛[38;5;244m│␛[m

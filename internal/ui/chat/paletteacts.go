@@ -14,6 +14,7 @@ package chat
 // of the command table and cannot come to open different things.
 
 import (
+	"cmp"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -212,31 +213,61 @@ func spellPress(spelled string) (tea.KeyPressMsg, bool) {
 	return press, press.String() == spelled
 }
 
-// paletteScreenEntries are the rail's doors as the SCREENS group, each named
-// as the rail names its block, in the order the rail click's paragraph names
-// them, a block sharing a door straight after the one it shares. A door whose
-// command this session does not have is left out, as that command is.
+// paletteScreenEntries are the rail's doors as the SCREENS group, one row per
+// screen, in the order the rail click's paragraph names them. Blocks that
+// share a door are one row named for both, since two rows that open the same
+// screen are a choice that is not one. The row stands for its command as
+// well: it carries the command's names, aliases and synonyms and writes the
+// command on tab, and the command is not listed again under COMMANDS
+// (docs/interface/surfaces.md#the-palette). It draws the command's short
+// gloss, where the description would be cut beside the block's name. A door
+// whose command this session does not have is left out, as that command is.
 func (m Model) paletteScreenEntries() []paletteEntry {
 	var out []paletteEntry
+	at := map[string]int{}
 	for _, block := range paletteDoorOrder() {
 		name := railDoorCommand(block)
+		if i, ok := at[name]; ok {
+			e := &out[i]
+			e.label += " AND " + block
+			e.match = append(e.match, block)
+			continue
+		}
 		c, ok := commands()[name]
 		if !ok || c.slash == nil {
 			continue
 		}
-		if row := c.slash; row.enabled != nil && !row.enabled(&m) {
+		row := c.slash
+		if row.enabled != nil && !row.enabled(&m) {
 			continue
 		}
-		out = append(out, paletteEntry{
+		e := paletteEntry{
 			group: paletteScreens,
 			text:  name,
 			label: block,
-			desc:  c.slash.desc,
+			desc:  cmp.Or(row.gloss, row.desc),
 			meta:  name,
-			match: []string{block, strings.TrimPrefix(name, "/")},
-			also:  append([]string{c.slash.desc}, c.slash.synonyms...),
+			match: append([]string{strings.TrimPrefix(name, "/")}, trimSlashes(row.aliases)...),
+			also:  append([]string{row.desc, row.gloss}, row.synonyms...),
 			door:  block,
-		})
+			space: row.args != "",
+		}
+		e.match = append(e.match, block)
+		if m.working() && row.idleOnly != "" {
+			e.dim, e.meta = row.idleOnly, idleOnlyMeta
+		}
+		at[name] = len(out)
+		out = append(out, e)
+	}
+	return out
+}
+
+// paletteScreenCommands is the commands a screen row already stands for, so
+// the commands group leaves them out.
+func (m Model) paletteScreenCommands() map[string]bool {
+	out := map[string]bool{}
+	for _, e := range m.paletteScreenEntries() {
+		out[e.text] = true
 	}
 	return out
 }

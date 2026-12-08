@@ -32,8 +32,8 @@ snap 04-palette-core "more commands" "SCREENS" "/help"
 keys Down Down Down Down Down Down Down Down
 snap 04b-on-the-row "❯ more commands"
 keys Enter
-snap 05-palette-opened "↓ 74 more" "/model"
+snap 05-palette-opened "↓ 60 more" "/model"
 keys "alerts"
-snap 06-search "2 of" "/alerts" "ALERTS"
+snap 06-search "1 of" "/alerts" "ALERTS"
 keys Enter
 snap 07-ran "alerts"

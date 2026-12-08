@@ -1187,6 +1187,16 @@ func emphasizeMatch(label, query string, base lipgloss.Style) string {
 		paint(label[i+len(query):])
 }
 
+// ListBudget is how many rows View gives the option list at this width,
+// after the rows it pins — the query line and a key hint that may wrap. A
+// caller that lays its own rows out to fit the card asks here rather than
+// counting the pinned rows itself. 0 means unbounded.
+func (s *Select) ListBudget(width int) int {
+	head := append(leadRows(s.Lead, width), s.queryRows(width)...)
+	tail := append(s.warningRows(width), hintRows(s.hintSegments(width), width)...)
+	return s.bodyBudget(len(head) + len(tail))
+}
+
 // bodyBudget is how many rows the option list may spend on a card of this
 // height: the total less its frame and less everything pinned above and below
 // the list. It returns 0 — unbounded — for a card with no height bound, which

@@ -67,6 +67,11 @@ type slashCommand struct {
 	// name (docs/interface/surfaces.md#the-palette). Few, and only where the
 	// name and the description both miss the word.
 	synonyms []string
+	// gloss is what the palette's screen row draws for a command that opens
+	// one of the rail's screens: a few plain words that fit beside the
+	// block's name at eighty columns, where the description, written for
+	// the command sheet, would be cut. The description stays searchable.
+	gloss string
 }
 
 // idleOnlyMeta is the short field a menu puts at the end of a row it cannot

@@ -24,7 +24,7 @@ snap 02-accept-edits "⏵⏵ accept edits"
 keys "write the plan note" Enter
 snap 03-written "The note is written under notes" "[ctrl+/] find · [ctrl+]] keys"
 keys C-/
-snap 04-palette "more commands" "SCREENS" "❯ SUMMARY" "FILES"
+snap 04-palette "more commands" "SCREENS" "❯ SUMMARY" "/help"
 keys "cost"
 snap 05-cost "› cost" "RELATED" "SPEND" "/stats"
 keys Escape
@@ -73,7 +73,7 @@ keys Escape
 sleep 0.5
 keys C-/
 keys "call"
-snap 18-call "❯ CALLS"
+snap 18-call "❯ PROCESSES AND CALLS"
 keys Enter
 snap 19-calls "/ps · 0 processes running"
 keys Escape
@@ -85,7 +85,7 @@ keys Enter
 snap 21-steps "the session has declared no working steps"
 keys C-/
 keys "pla"
-snap 22-pla "❯ PLAN"
+snap 22-pla "❯ STEPS AND PLAN"
 keys Enter
 # PLAN shares STEPS's door, so it answers as /steps does; the palette has
 # closed and the foot is back under the draft.

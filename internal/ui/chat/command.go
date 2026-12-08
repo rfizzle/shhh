@@ -827,7 +827,8 @@ default [level]   show or persist the level new sessions start on (provider.reas
 		// (manager.go).
 		{name: "/ps",
 			slash: &slashCommand{desc: "the processes this session started and the calls running now",
-				help: `the processes this session started and the tool calls running now, on one screen: each process with its command, whether it is running or how it exited, how long it has been up and where it runs; each call with its tool, its arguments in a line, how long it has run and where. [enter] opens a row onto a process's output and errors, or a call's arguments whole and what it has printed so far. [d] stops the row after asking — [y] stops it, [k] kills it — and a stopped call is answered as stopped while the rest of its round goes on`},
+				gloss: "what is running now",
+				help:  `the processes this session started and the tool calls running now, on one screen: each process with its command, whether it is running or how it exited, how long it has been up and where it runs; each call with its tool, its arguments in a line, how long it has run and where. [enter] opens a row onto a process's output and errors, or a call's arguments whole and what it has printed so far. [d] stops the row after asking — [y] stops it, [k] kills it — and a stopped call is answered as stopped while the rest of its round goes on`},
 			bare: true,
 			open: bareOpen(Model.openManager)},
 		// Where the session's tools came from, as the rail's TOOLS block
@@ -838,6 +839,7 @@ default [level]   show or persist the level new sessions start on (provider.reas
 		{name: "/mcp",
 			slash: &slashCommand{args: "[trust <name>|distrust <name>]",
 				desc:     "where this session's tools came from, and why any did not come",
+				gloss:    "where the tools came from",
 				synonyms: []string{"servers", "plugins"},
 				help:     `every place this session's tools came from on one screen, opened on the MCP servers: the built-in toolset, each server, the language servers, the binaries found on PATH and the web tools, each up or not with the tools it registered — and for one that is not up, what that costs and what would move it, in the words shhh mcp gives. On a server the checkout declared, [a] trusts the checkout or withdraws that, after asking, as /trust does; it takes effect in the next session. trust <name> and distrust <name> say where that answer is given`,
 				argSpecs: staticArgs(
@@ -874,7 +876,8 @@ default [level]   show or persist the level new sessions start on (provider.reas
 		// exactly when the question gets asked.
 		{name: "/context",
 			slash: &slashCommand{core: true, desc: "the window as a meter, itemised down to the tool",
-				help: `the window as a meter, by category, with the tools itemised. It opens the reading, one screen with a tab strip: the tabs after it are what /sources, /steps, /readings, /turns, /alerts, /stats and /safety open directly`},
+				gloss: "the model's window, itemised",
+				help:  `the window as a meter, by category, with the tools itemised. It opens the reading, one screen with a tab strip: the tabs after it are what /sources, /steps, /readings, /turns, /alerts, /stats and /safety open directly`},
 			bare: true,
 			open: openReading(tabContext)},
 		// The session's whole bill, as the rail's SPEND block reads it. It
@@ -884,6 +887,7 @@ default [level]   show or persist the level new sessions start on (provider.reas
 		// this row (attach.go).
 		{name: "/stats",
 			slash: &slashCommand{desc: "the session's whole bill: by model, by child and by turn",
+				gloss:    "the session's bill",
 				synonyms: []string{"spend", "cost", "tokens", "price", "money"},
 				help:     `the session's whole bill on one screen, as the rail's SPEND block reads it: the session total with the kinds of request that make it up, each model's share with its own kinds and what the children on it cost, each child's share by name, and each turn's cost as its close row states it. [enter] on a turn puts it in front on the turns tab. What the context window is occupied by is /context. While attached to an agent, /stats is that agent's own. It reads and changes nothing`},
 			bare: true,
@@ -893,7 +897,8 @@ default [level]   show or persist the level new sessions start on (provider.reas
 		// asks what the run has been saying about itself (readings.go).
 		{name: "/readings",
 			slash: &slashCommand{desc: "every reading the session has taken of its own run, each whole",
-				help: `every reading the session has taken of its own run on one screen, newest first: the round, the verdict, the whole reading with its reason and the instruction it was judged against, and whether it steered the turn and whether that steer was taken back. Quiet readings are kept here too. It reads and changes nothing`},
+				gloss: "what the run said of itself",
+				help:  `every reading the session has taken of its own run on one screen, newest first: the round, the verdict, the whole reading with its reason and the instruction it was judged against, and whether it steered the turn and whether that steer was taken back. Quiet readings are kept here too. It reads and changes nothing`},
 			bare: true,
 			open: openReading(tabReadings)},
 		// Every turn the session has run, as its close row reads it. It
@@ -901,7 +906,8 @@ default [level]   show or persist the level new sessions start on (provider.reas
 		// somebody asks what the turns before this one cost (turns.go).
 		{name: "/turns",
 			slash: &slashCommand{desc: "every turn the session has run, as its close row reads it, each one's review a key away",
-				help: `every turn the session has run on one screen, newest first: how it ended, its steps, tools, time and spend, what it changed, its commit and its checks' verdict — the figures its close row drew, beside the close itself — with the turn in flight on top. [enter] opens a turn's review where it changed files. A turn from an ended sitting shows its files and says its figures were not kept. It reads and changes nothing`},
+				gloss: "every turn, and its review",
+				help:  `every turn the session has run on one screen, newest first: how it ended, its steps, tools, time and spend, what it changed, its commit and its checks' verdict — the figures its close row drew, beside the close itself — with the turn in flight on top. [enter] opens a turn's review where it changed files. A turn from an ended sitting shows its files and says its figures were not kept. It reads and changes nothing`},
 			bare: true,
 			open: openReading(tabTurns)},
 		// Every alert the session has had, as the rail reads it. It reads
@@ -909,6 +915,7 @@ default [level]   show or persist the level new sessions start on (provider.reas
 		// somebody asks what has been failing and what fixed it (alerts.go).
 		{name: "/alerts",
 			slash: &slashCommand{desc: "every command this session broke, standing and superseded, each run a key away",
+				gloss:    "commands that failed",
 				synonyms: []string{"errors", "failures"},
 				help:     `every alert the session has had on one screen, standing first and then superseded, newest first: the command, its last outcome, its runs, the turn it first broke in and what answered it — a clean run or the quality gate passing, with the turn. [enter] shows each run: its turn, how it ended, how long it took and the evidence id its output was kept under where it was cut. It reads the rail's own alerts and changes nothing`},
 			bare: true,
@@ -919,6 +926,7 @@ default [level]   show or persist the level new sessions start on (provider.reas
 		// is (worksteps.go).
 		{name: "/steps",
 			slash: &slashCommand{desc: "the session's own working list, each step beside what the transcript recorded for it",
+				gloss:   "the session's working list",
 				enabled: func(m *Model) bool { return m.codingSurfaces() },
 				help:    `the session's own working list on one screen: every step it declared, the paths each said it would touch, which it has marked done and the one it is on — and beside each, the calls the transcript titled for it, or not started where there are none. It reads and changes nothing`},
 			bare: true,
@@ -948,7 +956,8 @@ default [level]   show or persist the level new sessions start on (provider.reas
 		// the rail's width, and stays (rail.go).
 		{name: "/rail",
 			slash: &slashCommand{desc: "the inspector rail in full: every block, nothing shed",
-				help: `the inspector rail in full on one screen: every block it has, none collapsed and none dropped, at any terminal size — what the rail's foot line opens when a short terminal has had to drop blocks from it, and the way to read the rail where the terminal is too narrow to draw one. The width the rail takes is /ui rail. It reads and changes nothing`},
+				gloss: "every rail block, in full",
+				help:  `the inspector rail in full on one screen: every block it has, none collapsed and none dropped, at any terminal size — what the rail's foot line opens when a short terminal has had to drop blocks from it, and the way to read the rail where the terminal is too narrow to draw one. The width the rail takes is /ui rail. It reads and changes nothing`},
 			bare: true,
 			open: bareOpen(Model.openRail)},
 		// The whole settings file, where /ui is the handful of its keys a
@@ -1001,6 +1010,7 @@ default [level]   show or persist the level new sessions start on (provider.reas
 			open: func(m Model, parts []string) (tea.Model, tea.Cmd) { return m.notesCommand(parts[1:]) }},
 		{name: "/agents",
 			slash: &slashCommand{args: "[new [brief]]", desc: "agent manager; new drafts a profile from a sentence",
+				gloss:    "the agents, and their profiles",
 				synonyms: []string{"subagents", "children"},
 				key:      keys.Shown(keys.Draft.Agents),
 				// The manager opens on a session that can spawn agents or draft
@@ -1020,6 +1030,7 @@ new [brief]   draft an agent profile from a sentence with the model's help: answ
 		// and edit hands the item file to the editor.
 		{name: "/todo",
 			slash: &slashCommand{args: "[show|edit|new|add|groom|block|open|done|drop|run|sprint|status|stop]", desc: "the project's backlog (bare /todo opens the screen)",
+				gloss:    "the project's backlog",
 				key:      keys.Shown(keys.Draft.Backlog),
 				synonyms: []string{"tasks", "issues"},
 				enabled:  func(m *Model) bool { return m.todosEnabled() },
@@ -1049,6 +1060,7 @@ new [brief]   draft an agent profile from a sentence with the model's help: answ
 		// answer the same question.
 		{name: "/diff",
 			slash: &slashCommand{args: "[path]", desc: "cumulative session diff, full screen — bare, or one file's",
+				gloss:    "what changed, by file",
 				synonyms: []string{"files changed", "changes", "edits"},
 				enabled:  func(m *Model) bool { return m.changes != nil && m.codingSurfaces() },
 				argSpecs: []argSpec{{dynamic: sessionFileArgs, fuzzy: true}},

@@ -2,6 +2,7 @@ package chat
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -148,9 +149,10 @@ func TestPalette_CountsEveryCommandTheRegistryOffers(t *testing.T) {
 	if offered != paletteCommandTotal {
 		t.Fatalf("the registry offers %d commands and the stated total is %d: a command was added or taken away, so move paletteCommandTotal", offered, paletteCommandTotal)
 	}
-	// Beside the commands, the palette reaches the rail's screens and the
-	// draft's acts, each read from its own table.
-	reach := paletteCommandTotal + len(m.paletteScreenEntries()) + len(m.paletteActEntries())
+	// Beside the commands, the palette reaches the draft's acts, read from
+	// their own table; a screen row stands for the command that opens it, so
+	// the screens add nothing to the count.
+	reach := paletteCommandTotal + len(m.paletteActEntries())
 	opened, _ := m.openPalette()
 	got := strings.Join(opened.(Model).picker.card.Chips, "")
 	if want := fmt.Sprintf("%d matches", reach); got != want {
@@ -441,6 +443,47 @@ func TestPaletteRows_CountsWhatDidNotFit(t *testing.T) {
 	}}
 	if view := ansi.Strip(card.View(40)); !strings.Contains(view, "↓ 2 more") {
 		t.Fatalf("the marker should count what is behind it:\n%s", view)
+	}
+}
+
+// With nothing typed the screens and the commands share the rows first, and
+// the sessions and the files have a row each only once both keep three. At
+// every height the rows fit the panel and the marker counts exactly what was
+// left out.
+func TestPaletteRows_TheEmptyPaletteSharesScreensAndCommandsFirst(t *testing.T) {
+	var all []paletteEntry
+	for g, n := range map[paletteGroup]int{paletteScreens: 10, paletteCommands: 8, paletteSessions: 3, paletteFiles: 5} {
+		for range n {
+			all = append(all, paletteEntry{group: g, label: "x"})
+		}
+	}
+	slices.SortStableFunc(all, func(a, b paletteEntry) int { return int(a.group) - int(b.group) })
+	for budget := 1; budget <= 40; budget++ {
+		rows := paletteRowsBy(all, budget, paletteEmptyShares)
+		if len(rows) > budget {
+			t.Fatalf("budget %d: %d rows", budget, len(rows))
+		}
+		shown, fold, per := 0, 0, map[paletteGroup]int{}
+		for _, r := range rows {
+			switch {
+			case r.fold > 0:
+				fold = r.fold
+			case !r.header:
+				shown++
+				per[r.group]++
+			}
+		}
+		if shown+fold != len(all) {
+			t.Fatalf("budget %d: %d shown and %d folded of %d", budget, shown, fold, len(all))
+		}
+		if (per[paletteSessions] > 0 || per[paletteFiles] > 0) && (per[paletteScreens] < 3 || per[paletteCommands] < 3) && shown < len(all) {
+			if per[paletteScreens] < 10 || per[paletteCommands] < 8 {
+				t.Fatalf("budget %d: the sessions or files took a row before the screens and commands kept three: %v", budget, per)
+			}
+		}
+		if d := per[paletteScreens] - per[paletteCommands]; per[paletteScreens] < 10 && per[paletteCommands] < 8 && (d > 1 || d < -1) {
+			t.Fatalf("budget %d: the screens and commands should split the rows evenly: %v", budget, per)
+		}
 	}
 }
 

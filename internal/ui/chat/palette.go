@@ -263,7 +263,13 @@ func (m *Model) refreshPalette() {
 	if p.query == "" && !p.opened {
 		shown = paletteCore(matches)
 	}
-	p.rows = paletteRows(shown, m.paletteRowBudget())
+	shares := paletteShares
+	if strings.TrimSpace(p.query) == "" {
+		shares = paletteEmptyShares
+	}
+	m.picker.card.Query = p.query
+	m.picker.card.MaxLines = m.maxConfirmPanelHeight()
+	p.rows = paletteRowsBy(shown, m.paletteRowBudget(), shares)
 
 	opts := make([]components.SelectOption, len(p.rows))
 	for i, r := range p.rows {
@@ -277,17 +283,19 @@ func (m *Model) refreshPalette() {
 		}
 	}
 	m.picker.card.Options = opts
-	m.picker.card.Query = p.query
 	m.picker.card.Chips = []string{paletteCount(len(matches), len(p.all))}
-	m.picker.card.MaxLines = m.maxConfirmPanelHeight()
 	m.picker.card.Focus = m.picker.card.FirstSelectable()
 }
 
 // paletteRowBudget is how many result rows fit the bottom panel: everything
-// the card spends before them — its frame, the query line and the hint run —
-// comes off the top. Descriptions ride their own rows' right-hand columns
-// on every row, so the focused row no longer buys one of its own.
+// the card spends before them — its frame, the query line and the hint run,
+// which wraps on a narrow terminal — comes off the top, as the card itself
+// counts it. Descriptions ride their own rows' right-hand columns on every
+// row, so the focused row no longer buys one of its own.
 func (m Model) paletteRowBudget() int {
+	if n := m.picker.card.ListBudget(m.contentWidth()); n > 0 {
+		return n
+	}
 	return max(m.maxConfirmPanelHeight()-4, 1)
 }
 
@@ -373,9 +381,14 @@ func (m Model) paletteCandidates() []paletteEntry {
 // needs an idle turn is dimmed with its reason rather than dropped.
 func (m Model) paletteCommandEntries() []paletteEntry {
 	working := m.working()
+	screens := m.paletteScreenCommands()
 	var rows []slashCommand
 	for _, c := range slashCommands() {
 		if c.enabled != nil && !c.enabled(&m) {
+			continue
+		}
+		if screens[c.name] {
+			// Its screen's row is this command's row: a screen is listed once.
 			continue
 		}
 		rows = append(rows, c)
@@ -654,8 +667,10 @@ func paletteNameRank(e paletteEntry, q string) (int, bool) {
 		hay = strings.ToLower(hay)
 		switch {
 		case hay == q:
+			// A screen row is its command's row too, so a name typed in full
+			// finds it at the command's own rank.
 			rank := 1
-			if e.group == paletteCommands {
+			if e.group == paletteCommands || e.door != "" {
 				rank = 0
 			}
 			return rank, true
@@ -681,11 +696,16 @@ func paletteNameRank(e paletteEntry, q string) (int, bool) {
 // are no sessions" by not mentioning sessions is the thing the share rule
 // exists to stop.
 func paletteRows(matches []paletteEntry, budget int) []paletteEntry {
+	return paletteRowsBy(matches, budget, paletteShares)
+}
+
+// paletteRowsBy is paletteRows with the rule that shares the budget out.
+func paletteRowsBy(matches []paletteEntry, budget int, shares func([]paletteGroupRun, int) map[paletteGroup]int) []paletteEntry {
 	if budget < 1 {
 		budget = 1
 	}
 	groups := paletteByGroup(matches)
-	take := paletteShares(groups, budget)
+	take := shares(groups, budget)
 
 	rows := make([]paletteEntry, 0, budget)
 	hidden := 0
@@ -786,6 +806,84 @@ func paletteShares(groups []paletteGroupRun, budget int) map[paletteGroup]int {
 	for _, g := range groups {
 		if left <= 0 {
 			break
+		}
+		spare := min(len(g.entries)-take[g.group], left)
+		take[g.group] += spare
+		left -= spare
+	}
+	return take
+}
+
+// paletteEmptyShares is how the rows are shared with nothing typed. The
+// screens and the commands are what an empty palette is opened for, so they
+// come first and share the rows: each is shown whole when there is room, and
+// otherwise the two split what there is about evenly and fold. The sessions
+// and the files get what is left, and a row each only once the screens and
+// the commands keep three apiece.
+func paletteEmptyShares(groups []paletteGroupRun, budget int) map[paletteGroup]int {
+	need := 0
+	for _, g := range groups {
+		need += len(g.entries) + 1
+	}
+	if need <= budget {
+		return paletteShares(groups, budget)
+	}
+	var first, rest []paletteGroupRun
+	for _, g := range groups {
+		if g.group == paletteScreens || g.group == paletteCommands {
+			first = append(first, g)
+		} else {
+			rest = append(rest, g)
+		}
+	}
+	take := make(map[paletteGroup]int, len(groups))
+	// One row for the fold marker and one for each first group's rail; a
+	// panel too short for those shows what it can and the marker counts the
+	// rest.
+	left := max(budget-1-len(first), 0)
+	needFirst := 0
+	for _, g := range first {
+		needFirst += len(g.entries)
+	}
+	if needFirst <= left {
+		for _, g := range first {
+			take[g.group] = len(g.entries)
+		}
+		left -= needFirst
+	} else {
+		reserve := 0
+		for range rest {
+			if left-reserve-2 >= 3*len(first) {
+				reserve += 2
+			}
+		}
+		spread := left - reserve
+		if len(first) > 0 {
+			share := spread / len(first)
+			for _, g := range first {
+				n := min(share, len(g.entries))
+				take[g.group] = n
+				spread -= n
+			}
+			for _, g := range first {
+				spare := min(len(g.entries)-take[g.group], spread)
+				take[g.group] += spare
+				spread -= spare
+			}
+		}
+		left = reserve + spread
+	}
+	// What is left: a rail and a row for each in turn, then more rows to
+	// whichever still has some.
+	for _, g := range rest {
+		if left >= 2 {
+			take[g.group] = 1
+			left -= 2
+		}
+	}
+	for _, g := range rest {
+		if take[g.group] == 0 {
+			continue
 		}
 		spare := min(len(g.entries)-take[g.group], left)
 		take[g.group] += spare

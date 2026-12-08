@@ -165,8 +165,9 @@ func TestPaletteActs_AnActThatCannotRunIsGreyed(t *testing.T) {
 }
 
 // Every rail door has a row in the palette's SCREENS group, named as the rail
-// names the block, and both read the one command table: the row's command is
-// the one the door runs, and the row opens what the heading's click opens.
+// names the block — two blocks sharing a door share one row, named for both —
+// and both read the one command table: the row's command is the one the door
+// runs, and the row opens what the heading's click opens.
 func TestPaletteScreens_EveryRailDoorHasARowFromTheCommandTable(t *testing.T) {
 	order := paletteDoorOrder()
 	doors := railDoorSet()
@@ -204,17 +205,21 @@ func TestPaletteScreens_EveryRailDoorHasARowFromTheCommandTable(t *testing.T) {
 	} {
 		t.Run(c.block, func(t *testing.T) {
 			m := openPaletteWith(t, c.model(t), "")
-			at := slices.IndexFunc(m.palette.all, func(e paletteEntry) bool { return e.door == c.block })
+			names := func(e paletteEntry) bool { return e.door != "" && slices.Contains(e.match, c.block) }
+			at := slices.IndexFunc(m.palette.all, names)
 			if at < 0 {
 				t.Fatalf("the palette has no row for the %s door", c.block)
 			}
 			row := m.palette.all[at]
-			if row.group != paletteScreens || row.label != c.block || row.text != railDoorCommand(c.block) {
+			if row.group != paletteScreens || !slices.Contains(strings.Split(row.label, " AND "), c.block) || row.text != railDoorCommand(c.block) {
 				t.Fatalf("the %s row should be a screen named for the block that runs %s, got %+v", c.block, railDoorCommand(c.block), row)
+			}
+			if n := len(slices.DeleteFunc(slices.Clone(m.palette.all), func(e paletteEntry) bool { return e.text != row.text })); n != 1 {
+				t.Fatalf("%s is listed %d times; its screen row is its only row", row.text, n)
 			}
 			// Asked for by the rail's own word for it, and opened.
 			m = typeChars(t, m, strings.ToLower(c.block))
-			focus := slices.IndexFunc(m.palette.rows, func(e paletteEntry) bool { return e.door == c.block })
+			focus := slices.IndexFunc(m.palette.rows, names)
 			if focus < 0 {
 				t.Fatalf("typing %q should find the %s row, got %v", strings.ToLower(c.block), c.block, paletteLabels(m))
 			}
@@ -232,12 +237,21 @@ func TestPaletteScreens_EveryRailDoorHasARowFromTheCommandTable(t *testing.T) {
 // spend screen, and a query that names something keeps the order it had.
 func TestPalette_DescriptionsAndSynonymsRankUnderNames(t *testing.T) {
 	m := paletteModel(t)
-	for _, q := range []string{"spend", "cost", "tokens"} {
+	for _, q := range []string{"spend", "cost", "tokens", "stats", "/stats"} {
 		got := openPaletteWith(t, m, q)
-		labels := paletteLabels(got)
-		if !slices.Contains(labels, components.RailSpend) || !slices.Contains(labels, "/stats") {
-			t.Errorf("%q should find the spend screen and /stats, got %v", q, labels)
+		if row, ok := got.paletteFocus(); !ok || row.label != components.RailSpend || row.text != "/stats" {
+			t.Errorf("%q should put the spend screen, which /stats opens, first; got %v", q, paletteLabels(got))
 		}
+		if slices.Contains(paletteLabels(got), "/stats") {
+			t.Errorf("%q: /stats is the spend screen's row and is not listed again, got %v", q, paletteLabels(got))
+		}
+	}
+	// Tab on a screen row writes its command, so the arguments are still a
+	// key away.
+	diff := openPaletteWith(t, m, "changes")
+	written, _ := diff.Update(tea.KeyPressMsg{Code: tea.KeyTab})
+	if v := written.(Model).input.Value(); v != "/diff " {
+		t.Errorf("tab on the CHANGES row should write its command for a path, got %q", v)
 	}
 	if got := openPaletteWith(t, m, "changed files"); !slices.Contains(paletteLabels(got), components.RailChanges) {
 		t.Errorf("a synonym of more than one word should find its screen, got %v", paletteLabels(got))
