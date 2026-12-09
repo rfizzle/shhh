@@ -26,6 +26,9 @@ Releases before v0.23.6 are in the GitHub release notes.
   - Gemini's thinking tokens are counted as output, so its costs read
     higher than before. The earlier figure was too low.
   - A key a provider echoes in its error shows as `[redacted]`.
+  - A reply the provider declined (a refusal, a blocked prompt, a content
+    filter) ends the turn in a failure that says so, on every provider. It
+    used to end as an empty or half-finished reply.
 
 ## v0.25.1 - 2026-12-09
 

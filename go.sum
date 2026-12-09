@@ -106,8 +106,8 @@ github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec h1:W09IVJc94
 github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec/go.mod h1:qqbHyh8v60DhA7CoWK5oRCqLrMHRGoxYCSS9EjAz6Eo=
 github.com/rfizzle/agentcore v0.3.0 h1:pk1zdM/k9b85E/Nid7g307K/Td8G0Cma96RdvRkR6pg=
 github.com/rfizzle/agentcore v0.3.0/go.mod h1:qTM0HbGXwT5vc4P3wRnBbSznCDLVUb73roh7JF+hIUE=
-github.com/rfizzle/llm v0.10.0 h1:PvN+6c2XDCDZiTvC+BFcXmRmPy7LiRcUJ2Leg6DRNtY=
-github.com/rfizzle/llm v0.10.0/go.mod h1:18+W1+BMVTXTIySdADiH4oTLNQIeWMo/sJznXNm9uVQ=
+github.com/rfizzle/llm v0.11.0 h1:NlyiBYk+xsqPUB7xORXYl/hKClkYH8zow9qw+nQjqkY=
+github.com/rfizzle/llm v0.11.0/go.mod h1:18+W1+BMVTXTIySdADiH4oTLNQIeWMo/sJznXNm9uVQ=
 github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06 h1:e3d0GqpC//2tTV8c43tVSNmUS/NaR0JUXyqigUuc6Co=
 github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06/go.mod h1:f2N4/YqLrDrVp5TT4AefKt4trMkR5vN6+yaqpJBUerQ=
 github.com/russross/blackfriday/v2 v2.1.0/go.mod h1:+Rmxgy9KzJVeS9/2gXHxylqXiyQDYRxCVz55jmeOWTM=
