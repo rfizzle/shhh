@@ -530,9 +530,29 @@ func sessionTmpDir() (string, error) {
 	} else if !fi.IsDir() {
 		return "", fmt.Errorf("%s is not the directory this process made", mine)
 	}
+	// The value returned is what is checked, not only the stat above: the
+	// name can be swapped between the two, and resolving follows a link. The
+	// directory must resolve to this process's own name below the resolved
+	// base.
+	got, err := resolveScratch(mine)
+	if err != nil {
+		return "", err
+	}
+	resolvedBase, err := resolvePath(base)
+	if err != nil {
+		return "", err
+	}
+	if want := filepath.Join(resolvedBase, strconv.Itoa(os.Getpid())); got != want {
+		return "", fmt.Errorf("%s resolves to %s, not the directory this process made", mine, got)
+	}
 	scratchMade = true
-	return resolvePath(mine)
+	return got, nil
 }
+
+// resolveScratch resolves the scratch directory's path. It is a variable so a
+// test can stand a different answer in for the swap between the check and the
+// resolve, which cannot be arranged without a race.
+var resolveScratch = resolvePath
 
 var (
 	scratchMu   sync.Mutex

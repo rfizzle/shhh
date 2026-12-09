@@ -114,6 +114,38 @@ func TestSessionTmpDir_StartsEmptyWhenAGoneProcessLeftItsName(t *testing.T) {
 	}
 }
 
+// The name can be swapped between the check that it is a directory and the
+// resolve that returns it. The value returned is what must be this process's
+// own name below the resolved base, so a resolve that lands elsewhere is
+// refused and nothing stays registered.
+func TestSessionTmpDir_RefusesAResolveThatLandsElsewhere(t *testing.T) {
+	testHome(t)
+	stubHostTemp(t)
+	forgetScratch(t)
+	state, err := storage.Dir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	policy, _ := workspacePolicy(t)
+	if _, err := resolvePolicy(policy, "sandbox-exec"); err != nil {
+		t.Fatal(err)
+	}
+	elsewhere := mkdir(t, filepath.Join(state, "evidence"))
+	old := resolveScratch
+	resolveScratch = func(string) (string, error) { return elsewhere, nil }
+	t.Cleanup(func() { resolveScratch = old })
+
+	if dir, err := sessionTmpDir(); err == nil {
+		t.Fatalf("sessionTmpDir() = %q, nil; want an error for a resolve that lands elsewhere", dir)
+	}
+	if _, err := resolvePolicy(policy, "sandbox-exec"); err == nil {
+		t.Fatal("a wrap was built over a scratch that resolved elsewhere")
+	}
+	if got := mask.SessionTmpDir(); got != "" {
+		t.Fatalf("%q is still registered after the refusal", got)
+	}
+}
+
 // A contained command can remove its own TMPDIR and put a link of the same
 // name in its place. The directory is then not the one this process made, and
 // the target must not become the scratch, be handed out as TMPDIR or stay
