@@ -999,10 +999,10 @@ sometimes stops one doing exactly what it was asked to do, with nobody there
 to disagree. A redirect is cheap to be wrong about — the child reads it and
 carries on — and a stop is not.
 
-A child that has answered — or stopped without reporting — can be spoken to
-again, by the same three and by the same path. There the message is a follow-up: one more turn on the
-child's own conversation, with everything it read to write its report still
-in front of it, and its answer replaces the report it gave — which is kept,
+A child that has answered — or stopped without reporting — can be spoken
+to again, by the same three and by the same path. There the message is a
+follow-up: one more turn on the child's own conversation, with everything
+it read to write its report still in front of it, and its answer replaces the report it gave — which is kept,
 folded above the new one under the turn it closed. While it can still be
 asked, a finished child keeps its name, its claimed paths, its conversation
 and, for a writer, its copy of the workspace, with what already landed as

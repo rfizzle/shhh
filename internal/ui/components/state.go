@@ -16,29 +16,29 @@ import "charm.land/lipgloss/v2"
 type State int
 
 const (
-	StateQueued    State = iota // · accepted, not started
-	StateRunning                // ▸ in flight; a host that ticks draws the frame's spinner
-	StateChecking               // ✦ the classifier is deciding
-	StateOK                     // a command returned: the kind glyph stands, the word says it
-	StateDone                   // ✓ a check passed, a turn or compaction came out well
-	StateClosed                 // ∗ a turn's close: it worked, and here is what it cost
-	StateFailed                 // ✗ it broke
-	StateDenied                 // ⊘ you said no, or a rule did
-	StateCancelled              // ■ you stopped it while it ran
-	StateStalled                // ⚠ recoverable: it will resume, or you can steer it
-	StateWaiting                // ⚠ stopped on something only you can answer
-	StateRestored               // ↺ picked up from a checkpoint
-	StateOff                    // ⊘ not in play: turned off, or waiting to be steered
-	StateUnknown                // — nothing was kept to say
-	StatePaused                 // ⚠ a turn held at its round limit
-	StateCurrent                // ▸ the working step the agent is on
-	StateToDo                   // · a step not reached yet
-	StateUp                     // ✓ a tool source that is serving
-	StateBlocked                // ⚠ a tool source that is refused until you act
-	StateStarting               // ▸ a tool source that is still coming up
-	StateError                  // ✗ a tool source that broke
-	StateIdle                   // ■ a child whose turn was cancelled, waiting to be steered
-	StateUnreported             // ⚠ a child that stopped without reporting; it can be asked again
+	StateQueued     State = iota // · accepted, not started
+	StateRunning                 // ▸ in flight; a host that ticks draws the frame's spinner
+	StateChecking                // ✦ the classifier is deciding
+	StateOK                      // a command returned: the kind glyph stands, the word says it
+	StateDone                    // ✓ a check passed, a turn or compaction came out well
+	StateClosed                  // ∗ a turn's close: it worked, and here is what it cost
+	StateFailed                  // ✗ it broke
+	StateDenied                  // ⊘ you said no, or a rule did
+	StateCancelled               // ■ you stopped it while it ran
+	StateStalled                 // ⚠ recoverable: it will resume, or you can steer it
+	StateWaiting                 // ⚠ stopped on something only you can answer
+	StateRestored                // ↺ picked up from a checkpoint
+	StateOff                     // ⊘ not in play: turned off, or waiting to be steered
+	StateUnknown                 // — nothing was kept to say
+	StatePaused                  // ⚠ a turn held at its round limit
+	StateCurrent                 // ▸ the working step the agent is on
+	StateToDo                    // · a step not reached yet
+	StateUp                      // ✓ a tool source that is serving
+	StateBlocked                 // ⚠ a tool source that is refused until you act
+	StateStarting                // ▸ a tool source that is still coming up
+	StateError                   // ✗ a tool source that broke
+	StateIdle                    // ■ a child whose turn was cancelled, waiting to be steered
+	StateUnreported              // ⚠ a child that stopped without reporting; it can be asked again
 	stateCount
 )
 

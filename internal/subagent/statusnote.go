@@ -27,6 +27,11 @@ const unreportedText = "The agent stopped without reporting. Its last message an
 // surface that draws its end says it: the rows count its tools themselves.
 const UnreportedReason = "ended on a status note"
 
+// unreportedWriterText follows unreportedText for a child that changes
+// files: its change is unfinished, so it has been neither reviewed nor
+// applied, and only a follow-up that reports puts it to review.
+const unreportedWriterText = "What it changed is still in its own copy of the workspace, neither reviewed nor applied; it is put to review only when a follow-up finishes and reports, and it is lost if the session ends first."
+
 // unreportedDetail is the lane's detail for a child that ended without a
 // report, after the state word: why it ended, and how much it did.
 func unreportedDetail(tools int) string {

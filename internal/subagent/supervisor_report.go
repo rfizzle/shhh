@@ -550,6 +550,11 @@ func (c *child) reportText() string {
 		// fence that says so, and never as a finding.
 		// See docs/capabilities/subagents.md#what-comes-back-says-what-happened-to-it.
 		sb.WriteString(unreportedText)
+		if c.profile.Writes {
+			// Its patch is not put to review until a turn reports, so the
+			// parent is told where the work is and what ends it.
+			sb.WriteString(" " + unreportedWriterText)
+		}
 		if report != "" {
 			sb.WriteString("\n\n" + statusNoteFence(st.Name))
 			sb.WriteString(report)

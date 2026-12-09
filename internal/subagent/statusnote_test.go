@@ -143,6 +143,28 @@ func TestAChildThatStopsTwiceOnAStatusNoteEndsWithoutAReport(t *testing.T) {
 	}
 }
 
+// A writer that stops twice on a note has an unfinished change nobody has
+// reviewed, and the parent is told where it is and what ends it.
+func TestAWriterWithNoReportSaysItsChangeIsUnlanded(t *testing.T) {
+	env := &scriptedEnv{steps: []streamStep{
+		silentReads("a"),
+		{text: firstNote},
+		silentReads("b"),
+		{text: secondNote},
+	}}
+	sup := New(context.Background(), Options{Root: initTestRepo(t), NewEnv: env.factory()})
+	t.Cleanup(sup.Close)
+	execTool(t, sup, SpawnToolName, `{"role":"writer","task":"fix the invariants","paths":["inv.go"]}`)
+	report := execTool(t, sup, ReportToolName, `{"name":"writer-1"}`)
+
+	if st, _ := sup.Get("writer-1"); st.State != StateUnreported {
+		t.Fatalf("state = %v, want no report", st.State)
+	}
+	if !strings.Contains(report, unreportedWriterText) {
+		t.Fatalf("the parent is not told the writer's change is unlanded:\n%s", report)
+	}
+}
+
 // A child that answers in two sentences after a few reads was never asked
 // for a status note, and its answer is its report.
 func TestAShortAnswerAfterAFewReadsStaysDone(t *testing.T) {

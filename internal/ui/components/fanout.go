@@ -33,14 +33,14 @@ import (
 type fanoutState int
 
 const (
-	FanoutQueued  fanoutState = iota // accepted, waiting for a slot
-	FanoutRunning                    // working
-	FanoutBlocked                    // waiting on an answer from you
-	FanoutIdle                       // turn cancelled, waiting for steering
-	FanoutHeld                       // parked at its own round boundary by a hold
-	FanoutDone                       // finished
-	FanoutFailed                     // broke
-	FanoutUnreported                 // stopped on a status note without reporting; takes a follow-up
+	FanoutQueued     fanoutState = iota // accepted, waiting for a slot
+	FanoutRunning                       // working
+	FanoutBlocked                       // waiting on an answer from you
+	FanoutIdle                          // turn cancelled, waiting for steering
+	FanoutHeld                          // parked at its own round boundary by a hold
+	FanoutDone                          // finished
+	FanoutFailed                        // broke
+	FanoutUnreported                    // stopped on a status note without reporting; takes a follow-up
 )
 
 // settled reports whether the lane has stopped moving, which is when its

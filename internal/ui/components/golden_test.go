@@ -1450,26 +1450,6 @@ func TestGolden_AgentList(t *testing.T) {
 	})
 }
 
-// TestGolden_FanoutBlock captures the fan-out block in the three
-// readings that matter: a batch mid-flight with one child waiting on an
-// answer, a batch where every child has stopped, and a batch nobody declared
-// a step count for, where every lane spins instead of drawing a ratio. The
-// spinner frame is fixed so the capture is about layout rather than about
-// when the test ran. The mid-flight writer started from the parent's
-// uncommitted files, and the spinning pair carry the two shapes a steer
-// leaves on a lane: one steered twice by its own reader and still off target,
-// one the orchestrator has redirected and which has taken the redirect up, so
-// the count it answered is back at zero and the source is all that is left.
-// A steer note outranks the seed line where both are true.
-//
-// The settled batch is where a stopped child is read: one lane folded open on
-// the report the child wrote, with the assumptions it stated instead of asking
-// counted on its detail line, and a reviewing lane carrying the verdict it
-// ended on beside `✓ done`.
-//
-// The batch is a card: the spawn's receipt as the header, the sentence that
-// titled it as the body where the model wrote one, and a footer row per
-// child, the blocked one the only row with a key.
 // TestGolden_ChildWithNoReport is a child that stopped on a status note
 // rather than its report, beside one that reported, on every surface that
 // draws a child's end: the fan-out card with the note folded open, the
@@ -1522,6 +1502,26 @@ func TestGolden_ChildWithNoReport(t *testing.T) {
 	})
 }
 
+// TestGolden_FanoutBlock captures the fan-out block in the three
+// readings that matter: a batch mid-flight with one child waiting on an
+// answer, a batch where every child has stopped, and a batch nobody declared
+// a step count for, where every lane spins instead of drawing a ratio. The
+// spinner frame is fixed so the capture is about layout rather than about
+// when the test ran. The mid-flight writer started from the parent's
+// uncommitted files, and the spinning pair carry the two shapes a steer
+// leaves on a lane: one steered twice by its own reader and still off target,
+// one the orchestrator has redirected and which has taken the redirect up, so
+// the count it answered is back at zero and the source is all that is left.
+// A steer note outranks the seed line where both are true.
+//
+// The settled batch is where a stopped child is read: one lane folded open on
+// the report the child wrote, with the assumptions it stated instead of asking
+// counted on its detail line, and a reviewing lane carrying the verdict it
+// ended on beside `✓ done`.
+//
+// The batch is a card: the spawn's receipt as the header, the sentence that
+// titled it as the body where the model wrote one, and a footer row per
+// child, the blocked one the only row with a key.
 func TestGolden_FanoutBlock(t *testing.T) {
 	const titled = "Documenting and verifying in parallel while I keep the loop change here."
 	captureGolden(t, "fanout-block", "fan-out block", goldenWidths, func(width int) []golden.Panel {

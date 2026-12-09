@@ -24,12 +24,12 @@ import (
 type agentState int
 
 const (
-	AgentCurrent agentState = iota // ● the agent whose surface is shown
-	AgentRunning                   // ◇ working
-	AgentBlocked                   // ⚠ waiting on the user
-	AgentDone                      // ◇ finished, ✓ in the outcome field
-	AgentFailed                    // ✗ failed
-	AgentUnreported                // ⚠ stopped without a report; takes a follow-up
+	AgentCurrent    agentState = iota // ● the agent whose surface is shown
+	AgentRunning                      // ◇ working
+	AgentBlocked                      // ⚠ waiting on the user
+	AgentDone                         // ◇ finished, ✓ in the outcome field
+	AgentFailed                       // ✗ failed
+	AgentUnreported                   // ⚠ stopped without a report; takes a follow-up
 	// AgentOffer is not an agent: it is the row at the foot of the list that
 	// opens the profile drafter (docs/interface/surfaces.md#the-agent-manager).
 	// The manager is where a person goes to ask what this session has, which
