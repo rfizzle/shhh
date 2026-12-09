@@ -683,9 +683,9 @@ var readOnlyGuards = map[string][]string{
 	"find":       {"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fls", "-fprint", "-fprint0", "-fprintf"},
 	"fd":         {"-x", "-X", "--exec", "--exec-batch"},
 	"sort":       {"-o", "--output", "--compress-program"},
-	"tree":       {"-o"},
+	"tree":       {"-o", "-R"}, // -R reruns tree with -o 00Tree.html
 	"rg":         {"--pre", "--hostname-bin", "-z", "--search-zip"},
-	"file":       {"-C", "--compile"},
+	"file":       {"-C", "--compile", "-z", "-Z", "--uncompress", "--uncompress-noreport"}, // -z hands a format libmagic cannot read to a decompressor
 	"hostname":   {"-F", "--file", "-b", "--boot"},
 	"git branch": {"-d", "-D", "-m", "-M", "-c", "-C", "--delete", "--move", "--copy", "--set-upstream-to", "-u", "--unset-upstream", "--edit-description"},
 	// A diff or a log can be told to write its output to a file, and a diff
@@ -694,7 +694,13 @@ var readOnlyGuards = map[string][]string{
 	"git diff":       gitOutput,
 	"git show":       gitOutput,
 	"git stash list": gitOutput,
-	"git tag -l":     {"-d", "-a", "-s", "-f", "-m", "-F", "-u", "-e", "--delete", "--annotate", "--sign", "--force", "--message", "--file", "--local-user", "--edit", "--create-reflog"},
+	// A blame runs the text converter by default, and the flag turns it
+	// back on after --no-textconv.
+	"git blame": {"--textconv"},
+	// Each writes the index and so runs the hook an index change starts,
+	// even with optional locks off.
+	"git describe": {"--dirty", "--broken"},
+	"git tag -l":   {"-d", "-a", "-s", "-f", "-m", "-F", "-u", "-e", "--delete", "--annotate", "--sign", "--force", "--message", "--file", "--local-user", "--edit", "--create-reflog"},
 	// env with operands runs a command; bare env just prints the environment.
 	"env": {},
 	// go env -w writes the Go environment file, and a GOFLAGS written there
@@ -727,8 +733,10 @@ var readOnlyGuards = map[string][]string{
 	"git remote -v":           {},
 }
 
-// gitOutput are the flags that make a git read write a file or run a program.
-var gitOutput = []string{"--output", "--ext-diff"}
+// gitOutput are the flags that make a git read write a file or run a program:
+// an output file, and the programs a configuration names that a flag turns
+// on — an external diff, a text converter and a signature verifier.
+var gitOutput = []string{"--output", "--ext-diff", "--textconv", "--show-signature"}
 
 // goSafeFlags is the closed list for the Go read verbs: the flags a read
 // needs, each as the go command reads it (one dash or two). A flag not on a
@@ -832,6 +840,49 @@ func hasWords(words, pattern []string) bool {
 		}
 	}
 	return true
+}
+
+// GitStartsDriver reports whether command is a listed git whose verb can
+// start a diff driver the checkout's configuration names — diff, show, log,
+// blame, stash list — and does not turn every driver off: --no-textconv and
+// --no-ext-diff on the line, before any `--`, with no later word turning one
+// back on (blame takes only the first). It is read on the words the
+// inspection list reads, so a quoted spelling is the same line; any other
+// spelling — a global option before the verb, a pipe — is never on the list
+// and draws a card of its own.
+// See docs/capabilities/approvals-and-safety.md#the-inspection-list-is-read-only-invocations.
+func GitStartsDriver(command string) bool {
+	words, ok := shellWords(command, posixShell)
+	if !ok || len(words) < 2 || words[0] != "git" {
+		return false
+	}
+	rest := words[2:]
+	switch words[1] {
+	case "diff", "show", "log", "blame":
+	case "stash":
+		if len(rest) == 0 || rest[0] != "list" {
+			return false
+		}
+		rest = rest[1:]
+	default:
+		return false
+	}
+	textconvOff, extDiffOff := false, words[1] == "blame"
+	for _, w := range rest {
+		switch {
+		case w == "--":
+			return !textconvOff || !extDiffOff
+		case w == "--no-textconv":
+			textconvOff = true
+		case w == "--no-ext-diff":
+			extDiffOff = true
+		case bannedFlag("git", w, "--textconv"):
+			textconvOff = false
+		case bannedFlag("git", w, "--ext-diff"):
+			extDiffOff = false
+		}
+	}
+	return !textconvOff || !extDiffOff
 }
 
 // ReadOnlyAllowed reports whether a command is a built-in read-only
@@ -1065,6 +1116,27 @@ const TrustGatedResult = "error: this file is one the checkout's trust covers �
 	"session loads and runs as the user. A write to it is always put to the user, in every mode, and no grant, flag or " +
 	"classifier answers it for them; this run has nobody to ask, so it is refused. Do not write it another way, " +
 	"through the shell or under another name: finish without it, and say what change you wanted and why."
+
+// NamedProgramReason is the rule name a git refused for a diff driver the
+// checkout's configuration names carries.
+const NamedProgramReason = "the checkout's configuration names a program this git would start"
+
+// NamedProgramResult is what the model reads where a git would start a diff
+// driver a checkout nobody trusted names: key is the configuration key that
+// names it, or "" where the configuration could not be read. It tells the
+// model the spelling that starts nothing and, like the other standing
+// refusals, names no setting that lifts the rule.
+// See docs/capabilities/approvals-and-safety.md#the-inspection-list-is-read-only-invocations.
+func NamedProgramResult(key string) string {
+	named := "its configuration could not be read"
+	if key != "" {
+		named = key
+	}
+	return "error: this git would start a program the checkout's configuration names (" + named + "), " +
+		"which only the user may start. The same read that starts nothing is the line with --no-textconv " +
+		"--no-ext-diff (git blame: --no-textconv). Do not run it another way; if the converted output is " +
+		"needed, say so and let the user decide."
+}
 
 // ReadingAllows reports whether a fetch's reading answers it in mode, with the
 // reason the row prints. It is a known host in auto mode and nothing else:

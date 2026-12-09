@@ -14,16 +14,21 @@ var writingForms = map[string][]string{
 	"find":     {"find . -delete", "find . -exec rm {} ;", "find . -fprint out.txt", "find . '-ok' rm {} ;"},
 	"fd":       {"fd -x rm", "fd -Hx rm", "fd --exec-batch rm", "fd --exe rm", "fd --exec-b rm"},
 	"sort":     {"sort -o out go.mod", "sort -ro out go.mod", "sort -oout go.mod", "sort --output=out go.mod", "sort --compress-program=sh go.mod", "sort --out=x go.mod", "sort --compress-prog=sh go.mod", "sort --o x go.mod"},
-	"tree":     {"tree -o out.html", "tree -Fo out.html"},
+	"tree":     {"tree -o out.html", "tree -Fo out.html", "tree -R -L 1", "tree -LR 1"},
 	"rg":       {"rg --pre ./x foo", "rg --pre=./x foo", "rg -z foo", "rg -uz foo", "rg --search-zip foo", "rg --hostname-bin ./x foo", "rg --pr=./x foo", "rg --hostname ./x foo", "rg --search foo"},
-	"file":     {"file -C", "file --compile -m x", "file --comp", "file --comp -m x"},
+	"file":     {"file -C", "file --compile -m x", "file --comp", "file --comp -m x", "file -z x", "file -Z x", "file -bz x", "file --uncompress x", "file --uncomp x", "file --uncompress-no x"},
 	"uniq":     {"uniq in out", "uniq -c in out"},
 	"date":     {"date -s 2020-01-01", "date --set=2020-01-01", "date 010100002020", "date -u -s x", "date --se=2020-01-01", "date --s 2020-01-01", "date --set 2020-01-01"},
 	"hostname": {"hostname newname", "hostname -F /etc/hostname", "hostname -b x", "hostname --fi", "hostname --bo", "hostname --fi=/etc/hostname"},
 	"env":      {"env FOO=bar sh", "env sh -c id"},
-	"git log":  {"git log --output=out", "git log --output out", "git log --outp=out", "git log --ext-d"},
-	"git diff": {"git diff --output=out", "git diff --ext-diff", "git diff --ext", "git diff --outp=out"},
-	"git show": {"git show --output=out HEAD", "git show --outp=out HEAD", "git show --ext-d HEAD"},
+	"git log": {"git log --output=out", "git log --output out", "git log --outp=out", "git log --ext-d",
+		"git log -p --textconv", "git log -p --textc", "git log --show-signature", "git log --show-sig"},
+	"git diff": {"git diff --output=out", "git diff --ext-diff", "git diff --ext", "git diff --outp=out",
+		"git diff --textconv", "git diff --textc", "git diff --show-signature", "git diff --show-sig"},
+	"git show": {"git show --output=out HEAD", "git show --outp=out HEAD", "git show --ext-d HEAD",
+		"git show --textconv HEAD", "git show --textc HEAD", "git show --show-signature HEAD", "git show --show-sig HEAD"},
+	"git blame":    {"git blame --textconv x", "git blame --textc x"},
+	"git describe": {"git describe --dirty", "git describe --dir", "git describe --broken", "git describe --bro"},
 	"git branch": {
 		"git branch topic", "git branch topic HEAD~1", "git branch -D topic", "git branch -m old new",
 		"git branch -vD topic", "git branch --set-upstream-to=origin/x", "git branch -c a b", "git branch --edit-description",
@@ -31,9 +36,10 @@ var writingForms = map[string][]string{
 		"git branch --del topic", "git branch --mo a b", "git branch --cop a b", "git branch --set-up=origin/x",
 		"git branch --unset", "git branch --edit-desc",
 	},
-	"git remote -v":           {"git remote -v add x https://example.com/x.git", "git remote -v remove origin"},
-	"git tag -l":              {"git tag -l -d v1", "git tag -ld v1", "git tag -l -a v1 -m x", "git tag -l -f v1", "git tag -l --delete v1", "git tag -l --dele v1", "git tag -l --annot v1", "git tag -l --sig v1", "git tag -l --forc v1", "git tag -l --mess=x v1", "git tag -l --fil=x v1", "git tag -l --local v1", "git tag -l --edi v1", "git tag -l --create v1"},
-	"git stash list":          {"git stash list --output=out", "git stash list --outp=out", "git stash list --ext-d"},
+	"git remote -v": {"git remote -v add x https://example.com/x.git", "git remote -v remove origin"},
+	"git tag -l":    {"git tag -l -d v1", "git tag -ld v1", "git tag -l -a v1 -m x", "git tag -l -f v1", "git tag -l --delete v1", "git tag -l --dele v1", "git tag -l --annot v1", "git tag -l --sig v1", "git tag -l --forc v1", "git tag -l --mess=x v1", "git tag -l --fil=x v1", "git tag -l --local v1", "git tag -l --edi v1", "git tag -l --create v1"},
+	"git stash list": {"git stash list --output=out", "git stash list --outp=out", "git stash list --ext-d",
+		"git stash list -p --textconv", "git stash list -p --textc", "git stash list --show-signature", "git stash list --show-sig"},
 	"go list":                 {"go list -toolexec=/tmp/x ./...", "go list -exec /tmp/x ./...", "go list -mod=mod ./...", "go list -compiled ./...", "go list -export ./...", "go list -modfile=x ./...", "go list '-toolexec' x ./..."},
 	"go doc":                  {"go doc -http fmt", "go doc --http fmt"},
 	"go mod graph":            {"go mod graph -modfile=/tmp/x"},
@@ -68,7 +74,7 @@ func abbreviable(entry string) bool {
 var noWritingForm = []string{
 	"ls", "pwd", "cat", "head", "tail", "wc", "stat", "du", "realpath", "basename",
 	"dirname", "readlink", "grep", "which", "type", "diff", "cmp", "cut", "column",
-	"git status", "git blame", "git ls-files", "git describe", "git rev-parse",
+	"git status", "git ls-files", "git rev-parse",
 	"git shortlog", "go version", "npm ls", "whoami", "printenv", "uname", "id",
 }
 
@@ -143,9 +149,57 @@ func TestInspection_AnUnrelatedLongWordIsStillARead(t *testing.T) {
 		"sort --reverse go.mod", "sort -- go.mod", "rg --hidden foo", "rg --sort path foo", "file --brief go.mod",
 		"git log --oneline -5", "git log --no-ext-diff", "hostname --fqdn", "date --utc", "date --date=yesterday",
 		"git branch --list 'x*'", "git tag -l --sort=-v:refname",
+		"git diff --no-textconv --no-ext-diff", "git log -p --no-textconv --no-ext-diff --no-show-signature",
+		"git blame --no-textconv x", "git describe --always", "git describe --tags --abbrev=0",
 	} {
 		if !ReadOnlyAllowed(c, nil) {
 			t.Errorf("%q reads and the list refuses it", c)
+		}
+	}
+}
+
+// A listed git whose verb can start a diff driver the checkout's
+// configuration names — diff, show, log, blame, stash list — starts one
+// unless the line turns every driver off; it is read on the words the
+// program is handed, so a quoted spelling is the same line, and any other
+// spelling is not a listed git at all.
+func TestGitStartsDriver(t *testing.T) {
+	if !posixShell {
+		t.Skip("commands run through a shell that does not quote the POSIX way")
+	}
+	for line, want := range map[string]bool{
+		"git diff":                                  true,
+		"git diff --cached":                         true,
+		"'git' diff":                                true,
+		"git 'diff' HEAD":                           true,
+		"git show HEAD":                             true,
+		"git log":                                   true,
+		"git log -p":                                true,
+		"git blame f":                               true,
+		"git stash list -p":                         true,
+		"git stash list":                            true,
+		"git diff --no-textconv":                    true,
+		"git diff --no-ext-diff":                    true,
+		"git blame --no-ext-diff f":                 true,
+		"git diff --no-textconv --no-ext-diff":      false,
+		"git log -p --no-ext-diff --no-textconv":    false,
+		"git show --no-textconv --no-ext-diff HEAD": false,
+		"git stash list -p --no-textconv --no-ext-diff":   false,
+		"git blame --no-textconv f":                       false,
+		"git diff --no-textconv --no-ext-diff --textconv": true,
+		"git diff --no-textconv --no-ext-diff --ext-diff": true,
+		"git status":          false,
+		"git ls-files":        false,
+		"git stash show -p":   false,
+		"git -c x=y diff":     false,
+		"git --no-pager diff": false,
+		"gitk diff":           false,
+		"git":                 false,
+		"git diff | cat":      false,
+		"":                    false,
+	} {
+		if got := GitStartsDriver(line); got != want {
+			t.Errorf("GitStartsDriver(%q) = %v, want %v", line, got, want)
 		}
 	}
 }
