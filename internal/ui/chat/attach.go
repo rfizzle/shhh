@@ -490,6 +490,8 @@ func (m Model) buildAgentRows() ([]components.AgentRow, []string) {
 			row.State = components.AgentDone
 		case st.State == subagent.StateFailed:
 			row.State = components.AgentFailed
+		case st.State == subagent.StateUnreported:
+			row.State = components.AgentUnreported
 		default:
 			row.State = components.AgentRunning
 		}

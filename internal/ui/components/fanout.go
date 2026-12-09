@@ -40,11 +40,14 @@ const (
 	FanoutHeld                       // parked at its own round boundary by a hold
 	FanoutDone                       // finished
 	FanoutFailed                     // broke
+	FanoutUnreported                 // stopped on a status note without reporting; takes a follow-up
 )
 
 // settled reports whether the lane has stopped moving, which is when its
 // progress stops being worth drawing.
-func (s fanoutState) settled() bool { return s == FanoutDone || s == FanoutFailed }
+func (s fanoutState) settled() bool {
+	return s == FanoutDone || s == FanoutFailed || s == FanoutUnreported
+}
 
 // AgentProgress is what one child reports about how it is doing: its state,
 // how far it has got against a declared step count, how many calls it has
@@ -364,6 +367,8 @@ func (p AgentProgress) rowGlyph() string {
 		return StateQueued.Mark()
 	case FanoutIdle:
 		return StateIdle.Mark()
+	case FanoutUnreported:
+		return StateUnreported.Mark()
 	}
 	return p.glyph()
 }
@@ -381,6 +386,8 @@ func (p AgentProgress) kindTone() lipgloss.Style {
 		return sty.err
 	case FanoutDone:
 		return sty.add
+	case FanoutUnreported:
+		return sty.accent
 	case FanoutQueued, FanoutIdle, FanoutHeld:
 		return sty.dim
 	default:
@@ -432,6 +439,10 @@ func (p AgentProgress) progress() string {
 		return sty.dim.Render("⏸ held")
 	case FanoutFailed:
 		return sty.err.Render("✗ failed")
+	case FanoutUnreported:
+		// It stopped, and on a note rather than a report: no meter, full or
+		// not, and no verdict, since there is no report for one to end.
+		return StateUnreported.Mark() + " " + StateUnreported.Painted()
 	}
 	if p.Planned && p.Steps > 0 {
 		text := stepsOf(p.Step, p.Steps)
@@ -759,8 +770,9 @@ func depthGroups(depths []int) [][]int {
 }
 
 // tallyStates counts a set of children by state, for the one line that heads
-// them.
-func tallyStates(states []fanoutState) (running, blocked, held, done, failed int) {
+// them. unreported is the children that stopped without a report: finished
+// like the done, and never counted among them.
+func tallyStates(states []fanoutState) (running, blocked, held, done, failed, unreported int) {
 	for _, st := range states {
 		switch st {
 		case FanoutBlocked:
@@ -771,11 +783,13 @@ func tallyStates(states []fanoutState) (running, blocked, held, done, failed int
 			done++
 		case FanoutFailed:
 			failed++
+		case FanoutUnreported:
+			unreported++
 		default:
 			running++
 		}
 	}
-	return running, blocked, held, done, failed
+	return running, blocked, held, done, failed, unreported
 }
 
 // waitingTally states a set of children in a few words, and it is the one
@@ -813,7 +827,7 @@ func tallyStates(states []fanoutState) (running, blocked, held, done, failed int
 // clause and in the same dim, since it too is a child stopped at its
 // boundary, and the lane under it says what it waits for.
 func waitingTally(states []fanoutState, slotWaits int, owed bool) string {
-	running, blocked, held, done, failed := tallyStates(states)
+	running, blocked, held, done, failed, unreported := tallyStates(states)
 	waiting := min(slotWaits, held)
 	held -= waiting
 	running += blocked
@@ -837,6 +851,9 @@ func waitingTally(states []fanoutState, slotWaits int, owed bool) string {
 		if done > 0 {
 			parts = append(parts, sty.add.Render(fmt.Sprintf("%d done", done)))
 		}
+		if unreported > 0 {
+			parts = append(parts, sty.accent.Render(fmt.Sprintf("%d %s", unreported, StateUnreported.Word())))
+		}
 		if failed > 0 {
 			parts = append(parts, sty.err.Render(fmt.Sprintf("%d failed", failed)))
 		}
@@ -859,7 +876,7 @@ func (b FanoutBlock) states() []fanoutState {
 }
 
 // counts tallies the batch for its header.
-func (b FanoutBlock) counts() (running, blocked, held, done, failed int) {
+func (b FanoutBlock) counts() (running, blocked, held, done, failed, unreported int) {
 	return tallyStates(b.states())
 }
 

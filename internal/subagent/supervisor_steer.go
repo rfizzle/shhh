@@ -56,7 +56,7 @@ func (s *Supervisor) Steer(name, text string, from SteerSource) error {
 	// A writer asked something new writes again, so its claim has to be one
 	// no live writer has taken in the meantime. It is asked before the child
 	// is locked, because the check reads every child's status.
-	if st := c.status(); st.State == StateDone && c.profile.Writes {
+	if st := c.status(); st.State.Answered() && c.profile.Writes {
 		if holder, claim, conflict := s.claimConflict(st.Paths, c.overlap); conflict {
 			return fmt.Errorf("agent %s cannot take a follow-up: %s now holds %s, which overlaps its paths", name, holder, claim)
 		}
@@ -66,7 +66,7 @@ func (s *Supervisor) Steer(name, text string, from SteerSource) error {
 	case StateFailed:
 		c.mu.Unlock()
 		return fmt.Errorf("agent %s has finished (failed); nothing to steer — agent_retry runs it again on its task", name)
-	case StateDone:
+	case StateDone, StateUnreported:
 		if err := s.followUpRefusal(c); err != nil {
 			c.mu.Unlock()
 			return err

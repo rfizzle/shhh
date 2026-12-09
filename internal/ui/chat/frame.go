@@ -1144,7 +1144,7 @@ func (m Model) childRailSegments() []components.RailSegment {
 	// reader is attached to find out (guidelines/layout-drop-order).
 	detail, drop := sty.StatusBar.Render(attachedDetail(st)), components.RailNormal
 	switch st.State {
-	case subagent.StateBlocked, subagent.StateFailed:
+	case subagent.StateBlocked, subagent.StateFailed, subagent.StateUnreported:
 		detail, drop = sty.CtxAlert.Render(st.Detail), components.RailVital
 	}
 	segs = append(segs, components.RailSegment{Text: detail, Drop: drop})

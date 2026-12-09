@@ -368,6 +368,34 @@ func TestFanoutHeaderSettles(t *testing.T) {
 	}
 }
 
+// A child that stopped on a status note rather than its report is not done:
+// its lane says so in the warning family's mark and word, the fold under it
+// is a status note rather than a report, and the settled tally counts it on
+// its own between the done and the failed.
+// See docs/capabilities/subagents.md#what-comes-back-says-what-happened-to-it.
+func TestFanoutUnreportedLaneIsNotDone(t *testing.T) {
+	lane := FanoutLane{State: FanoutUnreported, Name: "researcher-2", Tools: 24,
+		Summary: "ended on a status note · 24 tools",
+		Report:  []string{"So far: four hold.", "Next I am checking the fifth."}}
+	view := ansi.Strip(lane.View(110))
+	if !strings.Contains(view, "⚠ no report") {
+		t.Fatalf("a lane with no report should say so in mark and word: %q", view)
+	}
+	if strings.Contains(view, "✓") || strings.Contains(view, "done") {
+		t.Fatalf("a lane with no report reads as done: %q", view)
+	}
+	if !strings.Contains(view, "▸ status note · 2 lines") || strings.Contains(view, "▸ report") {
+		t.Fatalf("the fold under it should be a status note, not a report: %q", view)
+	}
+
+	settled := FanoutBlock{Lanes: []FanoutLane{
+		{State: FanoutDone, Name: "a"}, {State: FanoutUnreported, Name: "b"},
+	}}
+	if header := cardHeader(settled.View(110)); !strings.Contains(header, "1 done · 1 no report") {
+		t.Fatalf("a settled block should count the child with no report apart: %q", header)
+	}
+}
+
 // A hold parks each child at its own boundary, so the header is what says how
 // far through the fan-out that has got — and a park is not the idle a
 // cancelled turn leaves, so it has a word of its own

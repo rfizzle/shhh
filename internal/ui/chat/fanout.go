@@ -169,7 +169,7 @@ func (m Model) fanoutOutputView(e entry) *components.OutputView {
 func (m Model) fanoutLive(e entry) bool {
 	for _, st := range m.fanoutStatuses(e.fanout) {
 		switch st.State {
-		case subagent.StateDone, subagent.StateFailed:
+		case subagent.StateDone, subagent.StateFailed, subagent.StateUnreported:
 		default:
 			return true
 		}
@@ -204,7 +204,7 @@ func (m Model) childProgress(st subagent.Status) components.AgentProgress {
 	// verdict is a fact about the child the way its state is, and it is read
 	// here so the lane and the manager row say it together
 	// (docs/capabilities/subagents.md#what-comes-back-says-what-happened-to-it).
-	if st.Role == subagent.RoleReviewer {
+	if st.Role == subagent.RoleReviewer && st.State != subagent.StateUnreported {
 		p.ReportVerdict = reportVerdict(m.childReport(st))
 	}
 	// A held child is parked at its own round boundary waiting for the
@@ -236,6 +236,8 @@ func (m Model) childProgress(st subagent.Status) components.AgentProgress {
 		p.State = components.FanoutDone
 	case subagent.StateFailed:
 		p.State = components.FanoutFailed
+	case subagent.StateUnreported:
+		p.State = components.FanoutUnreported
 	default:
 		p.State = components.FanoutRunning
 	}
@@ -277,6 +279,11 @@ func childNote(st subagent.Status) string {
 	case subagent.StateFailed:
 		// The row already says "failed"; the note says why.
 		return strings.TrimPrefix(st.Detail, "failed · ")
+	case subagent.StateUnreported:
+		// The row already says "no report"; the note says what it stopped on
+		// and how much it did, and never the note's own first line, which
+		// would read as a finding.
+		return strings.TrimPrefix(st.Detail, st.State.String()+" · ")
 	}
 	return ""
 }
@@ -295,7 +302,7 @@ func (m Model) childReport(st subagent.Status) string {
 		return ""
 	}
 	switch st.State {
-	case subagent.StateDone, subagent.StateFailed:
+	case subagent.StateDone, subagent.StateFailed, subagent.StateUnreported:
 	default:
 		return ""
 	}
@@ -434,8 +441,12 @@ func (m Model) fanoutBlockFor(e entry) components.FanoutBlock {
 			lane.Report = strings.Split(report, "\n")
 			lane.ReportOpen = e.expanded
 			lane.MaxReport = maxExpandedResultLines
-			lane.Assumptions = statedAssumptions(report)
-			lane.ReportVerdict = p.ReportVerdict
+			// A status note has no assumptions or verdict to count: those are
+			// read off a report's shape, and a note is not one.
+			if st.State != subagent.StateUnreported {
+				lane.Assumptions = statedAssumptions(report)
+				lane.ReportVerdict = p.ReportVerdict
+			}
 			if st.State == subagent.StateDone {
 				// The first line without the marker that says there is more
 				// of it. The fold directly under this line says the same

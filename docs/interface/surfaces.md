@@ -2254,6 +2254,15 @@ underneath; a finished one keeps `◇` and puts its tick in the outcome field.
 Both readings come from one renderer, so the lane and the row can differ in
 that column and nowhere else.
 
+A child that [stopped without reporting](../capabilities/subagents.md#what-comes-back-says-what-happened-to-it)
+says `⚠ no report` in the outcome field, on the lane and on the row, and its
+row leads with `⚠`: it has stopped, and what it stopped on is a claim to
+check before anything is built on it. The line under it says what it ended on
+and how much it did, never the first line of its note, and the fold under the
+lane is a `status note` rather than a `report`. A settled tally counts it on
+its own, between the done and the failed. Its row offers the follow-up key a
+finished child's does, since asking it again is the cheap way to the report.
+
 A child parked by [a hold](../capabilities/subagents.md#a-hold-reaches-the-whole-fan-out)
 says `⏸ held` in that same field, on the lane and on the row alike. It is not
 the word an idle child gets: a cancelled turn waiting to be steered and a

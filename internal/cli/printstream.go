@@ -203,7 +203,8 @@ func (h headlessObserver) childLives(sup *subagent.Supervisor) func(subagent.Sta
 	// whose start was written and false for one whose end was.
 	live := map[string]bool{}
 	return func(st subagent.Status) {
-		ended := st.State == subagent.StateDone || st.State == subagent.StateFailed
+		ended := st.State == subagent.StateDone || st.State == subagent.StateFailed ||
+			st.State == subagent.StateUnreported
 		running, seen := live[st.Name]
 		if ended && seen && !running || !ended && running {
 			return

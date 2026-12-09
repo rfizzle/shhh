@@ -465,6 +465,25 @@ It is above the report and never inside it, so the report still ends on its
 own last line, and the lane below reads the report the child wrote rather than
 the fenced copy.
 
+`done` promises that what comes back is the child's report. A long silent run
+is asked by the loop for a short status note — where it has got to and what
+it will do next — and a child that answers with prose and no call has, to the
+loop, answered: the note would become its report, and the parent would build
+on *so far … next I will check …* as if it were a finding. So a child whose
+turn ended on its answer to that request is told once to carry on and end
+with its final report, or to write the report out in full if the note was
+one; it is recognised by the request it was answering, never by its wording,
+and the extra turn runs under the child's ordinary cap and budget. A child
+that stops on a note a second time ends without a report. The parent is told
+so in those words — that it stopped without reporting, that nothing handed
+over is a finding — and is given the note under a line naming it a status
+note rather than a report; the lane and the rows say `no report` where a
+finished child says `done`; and it can be asked again like a finished child,
+on everything it already read. The limit is stated: a child that stops of its
+own accord on *I will now check X*, with no status note asked of it, still
+ends `done`; and one that answered the request with its real report pays one
+more turn to say it again.
+
 The person reads it where the child ran. A lane that has stopped folds open on
 the report under its own detail line, so the words are read in the transcript
 rather than by attaching to a child nobody has a reason to attach to
@@ -980,8 +999,8 @@ sometimes stops one doing exactly what it was asked to do, with nobody there
 to disagree. A redirect is cheap to be wrong about — the child reads it and
 carries on — and a stop is not.
 
-A child that has answered can be spoken to again, by the same three and by
-the same path. There the message is a follow-up: one more turn on the
+A child that has answered — or stopped without reporting — can be spoken to
+again, by the same three and by the same path. There the message is a follow-up: one more turn on the
 child's own conversation, with everything it read to write its report still
 in front of it, and its answer replaces the report it gave — which is kept,
 folded above the new one under the turn it closed. While it can still be

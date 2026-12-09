@@ -420,7 +420,7 @@ func agentsFold(hidden []railLine, agents []InspectorAgent, width int) string {
 			}
 		}
 	}
-	if running, blocked, held, done, failed := tallyStates(states); n > 0 && running+blocked+held > 0 {
+	if running, blocked, held, done, failed, unreported := tallyStates(states); n > 0 && running+blocked+held > 0 {
 		text := sty.hint.Render(fmt.Sprintf("… %d more", n)) + sty.dim.Render(" · ") + waitingTally(states, waits, false)
 		// waitingTally leaves the finished to the rows while anything is
 		// live; here there are no rows, so they are asked for on their own.
@@ -430,6 +430,9 @@ func agentsFold(hidden []railLine, agents []InspectorAgent, width int) string {
 		}
 		for range failed {
 			ended = append(ended, FanoutFailed)
+		}
+		for range unreported {
+			ended = append(ended, FanoutUnreported)
 		}
 		finished := waitingTally(ended, 0, false)
 		if finished != "" {
@@ -538,6 +541,8 @@ func outcomeStyle(s fanoutState) lipgloss.Style {
 		return sty.err
 	case FanoutDone:
 		return sty.add
+	case FanoutUnreported:
+		return sty.accent
 	}
 	return sty.dim
 }
@@ -561,7 +566,7 @@ func (a InspectorAgent) detailRow(width int) string {
 	}
 	var parts []detailField
 	switch m, ok := AgentMeter(a.Step, a.Steps); {
-	case a.State == FanoutDone || a.State == FanoutFailed:
+	case a.State.settled():
 		if a.Detail != "" {
 			field := detailField{text: sty.dimmer.Render(a.Detail)}
 			if a.PatchKept || a.Handoff {

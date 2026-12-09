@@ -241,8 +241,11 @@ func wokenBySteer(kids []*child) string {
 // where it has one.
 func standingLine(st Status) string {
 	line := st.Name + " · " + st.Detail + steerMark(st)
-	if st.State == StateDone || st.State == StateFailed {
+	switch st.State {
+	case StateDone, StateFailed:
 		line += " · report ready"
+	case StateUnreported:
+		line += " · stopped without a report"
 	}
 	return line
 }
@@ -272,6 +275,9 @@ func (s *Supervisor) steer(caller string, raw json.RawMessage) (string, error) {
 	}
 	if before.State == StateIdle {
 		return fmt.Sprintf("Steered %s. Its turn had been cancelled, so your message starts its next one; collect it with agent_report.", args.Name), nil
+	}
+	if before.State == StateUnreported {
+		return fmt.Sprintf("Sent %s a follow-up. It had stopped without reporting, so your message starts one more turn on its own conversation, with everything it already read; collect its report with agent_report in a later step.", args.Name), nil
 	}
 	if before.State == StateDone {
 		return fmt.Sprintf("Sent %s a follow-up. It had answered, so your message starts one more turn on its own conversation, with everything it already read; its answer replaces the report you had. Collect it with agent_report in a later step.", args.Name), nil
@@ -478,7 +484,8 @@ func rosterLine(st Status) string {
 		// The one thing a roster line can say that saves a spawn: this
 		// agent has answered and can be asked again, on everything it
 		// already read.
-		detail = "done · takes a follow-up · " + strings.TrimPrefix(detail, "done · ")
+		word := st.State.String()
+		detail = word + " · takes a follow-up · " + strings.TrimPrefix(detail, word+" · ")
 	}
 	if st.Handoff != "" {
 		// The roster is where the handle is read back from for
@@ -521,7 +528,7 @@ func (c *child) reportText() string {
 	var sb strings.Builder
 	head := fmt.Sprintf("%s (%s) — %s%s", st.Name, st.Role, st.Detail, steerMark(st))
 	switch st.State {
-	case StateRunning, StateDone:
+	case StateRunning, StateDone, StateUnreported:
 	default:
 		head += " · " + plural(st.ToolCalls, "tool call")
 	}
@@ -538,6 +545,15 @@ func (c *child) reportText() string {
 		fmt.Fprintf(&sb, "It has not started: its paths overlap the claim %s holds, and it starts from the tree as it stands once that claim is released. To wait for it, wait on %s first.", st.WaitsOn, st.WaitsOn)
 	case st.State == StateFailed && report == "":
 		sb.WriteString("The agent did not finish; no final report was produced. Its durable handoff retains the completed activity.")
+	case st.State == StateUnreported:
+		// What it stopped on is handed over as the note it is, under a
+		// fence that says so, and never as a finding.
+		// See docs/capabilities/subagents.md#what-comes-back-says-what-happened-to-it.
+		sb.WriteString(unreportedText)
+		if report != "" {
+			sb.WriteString("\n\n" + statusNoteFence(st.Name))
+			sb.WriteString(report)
+		}
 	case report == "":
 		sb.WriteString("(the agent produced no final report)")
 	default:

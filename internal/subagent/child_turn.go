@@ -99,6 +99,7 @@ func (c *child) beginTurn() {
 	}
 	c.turns++
 	c.round = 0
+	c.statusAsked = false
 	// A turn is steered about the instruction it was given. The next one has
 	// a new instruction — a person's redirection through the lane, usually
 	// the answer to the very count this carries — and starting it on the last
@@ -212,6 +213,12 @@ func (c *child) interruptible(open agent.StreamFunc) agent.StreamFunc {
 	return func(msgs []llm.Message, choice string) (<-chan llm.StreamEvent, context.CancelFunc, error) {
 		c.mu.Lock()
 		cancelled, h := c.intClosed, c.headless
+		// Every request the turn makes passes here, so the last one before
+		// the turn ends says whether its reply answered the loop's progress
+		// request. A retry sends the same messages and keeps the mark; a
+		// continuation or a compaction ends on another message and clears it,
+		// which ends the turn as an answer — the side that changes nothing.
+		c.statusAsked = askedForStatus(msgs)
 		c.mu.Unlock()
 		if cancelled && h != nil {
 			h.Interrupt()

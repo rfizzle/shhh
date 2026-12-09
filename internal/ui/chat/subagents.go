@@ -139,8 +139,12 @@ func (m Model) handleSubagentEvent(ev subagent.Event) (tea.Model, tea.Cmd) {
 		// (docs/interface/surfaces.md#the-input-frame).
 		if !m.childHasLane(ev.Status) {
 			text := "✓ " + ev.Status.Name + "  " + ev.Status.Detail
-			if ev.Status.State == subagent.StateFailed {
+			switch ev.Status.State {
+			case subagent.StateFailed:
 				text = failed(ev.Status.Name, ev.Status.Detail)
+			case subagent.StateUnreported:
+				// Not a tick: it stopped, and not on a report.
+				text = components.StateUnreported.Glyph() + " " + ev.Status.Name + "  " + ev.Status.Detail
 			}
 			if ev.Status.Handoff != "" {
 				// The transcript has the room the rail has not, so the
@@ -179,7 +183,8 @@ func (m Model) handleSubagentEvent(ev subagent.Event) (tea.Model, tea.Cmd) {
 // row landing anywhere, and a block kept from the cache would go on drawing
 // it done.
 func (m *Model) reopenFrozenLane(st subagent.Status) {
-	if st.FollowUp == "" || st.State == subagent.StateDone || st.State == subagent.StateFailed {
+	if st.FollowUp == "" || st.State == subagent.StateDone || st.State == subagent.StateFailed ||
+		st.State == subagent.StateUnreported {
 		return
 	}
 	for i, e := range m.transcript {
@@ -685,7 +690,7 @@ func (m Model) liveChildNames() []string {
 	var names []string
 	for _, st := range m.wiring.Subagents.Snapshot() {
 		switch st.State {
-		case subagent.StateDone, subagent.StateFailed:
+		case subagent.StateDone, subagent.StateFailed, subagent.StateUnreported:
 		default:
 			names = append(names, st.Name)
 		}

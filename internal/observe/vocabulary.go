@@ -107,7 +107,9 @@ const (
 	ChildProvider               = record.ChildProvider
 	ChildFailed                 = record.ChildFailed
 	ChildHook                   = record.ChildHook
+	ChildUnreported             = record.ChildUnreported
 	ChildRetry                  = record.ChildRetry
+	ChildResumed                = record.ChildResumed
 	InterveneSteeredAgain       = record.InterveneSteeredAgain
 	InterveneWithdrawn          = record.InterveneWithdrawn
 	TodoNew                     = record.TodoNew

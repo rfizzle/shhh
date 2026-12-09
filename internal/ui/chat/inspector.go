@@ -769,7 +769,7 @@ func (m Model) inspectorAgents() []components.InspectorAgent {
 			}
 		}
 		switch st.State {
-		case subagent.StateDone, subagent.StateFailed:
+		case subagent.StateDone, subagent.StateFailed, subagent.StateUnreported:
 			// The supervisor's own word for how it ended, because the
 			// supervisor is the only thing that knows; the line under it
 			// says what it found or why it broke, rather than repeating the

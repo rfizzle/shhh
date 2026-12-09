@@ -269,6 +269,23 @@ func TestAgentListAnswerAndRetryKeys(t *testing.T) {
 	}
 }
 
+// A child that stopped without reporting is asked again from the manager the
+// way a finished one is: the row offers the follow-up, under the state's own
+// mark rather than a tick.
+func TestAgentListOffersAFollowUpToAChildWithNoReport(t *testing.T) {
+	row := AgentRow{State: AgentUnreported, Name: "researcher-2",
+		Progress: &AgentProgress{State: FanoutUnreported, Tools: 24}, TakesFollowUp: true}
+	if !row.followsUp() || !row.steerable() {
+		t.Fatal("a child that stopped without reporting should take a follow-up")
+	}
+	if g := ansi.Strip(row.stateGlyph()); g != "⚠" {
+		t.Fatalf("the row leads with %q, want the warning mark", g)
+	}
+	if f := ansi.Strip(row.rightField()); !strings.Contains(f, "⚠ no report") {
+		t.Fatalf("the row's outcome should say no report: %q", f)
+	}
+}
+
 func TestAgentListIgnoresKeysARowDoesNotOffer(t *testing.T) {
 	rows := managerRows()
 	// [a] away from the blocked row answers the blocked row: the key is the

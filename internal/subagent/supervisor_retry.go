@@ -64,7 +64,7 @@ func (s *Supervisor) Kill(name string) error {
 	state := c.state
 	c.mu.Unlock()
 	switch state {
-	case StateDone, StateFailed:
+	case StateDone, StateFailed, StateUnreported:
 		return fmt.Errorf("agent %s has already finished (%s)", name, state)
 	}
 	c.appendEntry(TranscriptEntry{Kind: EntrySystem, Text: "Killed by the user."})
@@ -77,11 +77,11 @@ func (s *Supervisor) Kill(name string) error {
 	c.mu.Unlock()
 	for _, d := range s.subtree(name) {
 		d.mu.Lock()
-		live := d.state != StateDone && d.state != StateFailed
+		live := !d.state.Answered() && d.state != StateFailed
 		if live {
 			d.cancelledBy = name
 		}
-		listening := d.state == StateDone && d.listening
+		listening := d.state.Answered() && d.listening
 		d.mu.Unlock()
 		if listening {
 			// A descendant that has answered stays answered, but it can no
@@ -134,7 +134,7 @@ func (s *Supervisor) Under(name string) []string {
 		state := c.state
 		c.mu.Unlock()
 		switch state {
-		case StateDone, StateFailed:
+		case StateDone, StateFailed, StateUnreported:
 		default:
 			names = append(names, c.name)
 		}
@@ -433,6 +433,7 @@ func (s *Supervisor) restart(c *child, detail string) error {
 	c.admissionFloor = floor
 	c.checkIns = 0
 	c.reporting = false
+	c.statusAsked, c.resumed = false, false
 	// A retry is a fresh conversation on the same task: no steer has reached
 	// this attempt, whatever the last one was told.
 	c.steers, c.steersAll, c.verdict, c.verdictCode, c.steerFrom = 0, 0, "", "", ""

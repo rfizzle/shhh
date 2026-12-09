@@ -28,7 +28,7 @@ func (s *Supervisor) followUpRefusal(c *child) error {
 		return ErrClosed
 	}
 	if !c.listening || c.ctx.Err() != nil {
-		return fmt.Errorf("agent %s has finished (done) and can no longer be spoken to; nothing to steer", c.name)
+		return fmt.Errorf("agent %s has finished (%s) and can no longer be spoken to; nothing to steer", c.name, c.state)
 	}
 	if c.maxTokens > 0 {
 		if left := c.maxTokens - c.fresh; left < MinChildMaxTokens {
@@ -52,10 +52,13 @@ func (s *Supervisor) followUpRefusal(c *child) error {
 // that fails must not be read as having answered with its predecessor's
 // words.
 func (c *child) claimFollowUp(text string) {
-	if c.report != "" {
+	// A status note a child stopped on is not an earlier report.
+	if c.report != "" && c.state == StateDone {
 		c.earlier = append(c.earlier, EarlierReport{Turn: c.turns, Text: c.report})
 	}
 	c.report, c.patchNote = "", ""
+	// A follow-up is a new question, with a finish turn of its own.
+	c.resumed = false
 	// A follow-up is a new ask the list was not written for, so it starts
 	// with none and names its own.
 	c.own = plan.Checklist{}

@@ -29,6 +29,7 @@ const (
 	AgentBlocked                   // ⚠ waiting on the user
 	AgentDone                      // ◇ finished, ✓ in the outcome field
 	AgentFailed                    // ✗ failed
+	AgentUnreported                // ⚠ stopped without a report; takes a follow-up
 	// AgentOffer is not an agent: it is the row at the foot of the list that
 	// opens the profile drafter (docs/interface/surfaces.md#the-agent-manager).
 	// The manager is where a person goes to ask what this session has, which
@@ -123,7 +124,10 @@ func (r AgentRow) steerable() bool {
 // followsUp reports a finished row whose message would be a follow-up
 // rather than a redirect, which the key and its field say in those words.
 func (r AgentRow) followsUp() bool {
-	return r.Progress != nil && r.Progress.State == FanoutDone && r.TakesFollowUp
+	if r.Progress == nil || !r.TakesFollowUp {
+		return false
+	}
+	return r.Progress.State == FanoutDone || r.Progress.State == FanoutUnreported
 }
 
 // agentAction is what the user asked to do with the focused row.
@@ -495,6 +499,8 @@ func (r AgentRow) stateGlyph() string {
 		return AgentProgress{State: FanoutFailed}.rowGlyph()
 	case AgentDone:
 		return AgentProgress{State: FanoutDone}.rowGlyph()
+	case AgentUnreported:
+		return AgentProgress{State: FanoutUnreported}.rowGlyph()
 	case AgentOffer:
 		return sty.accent.Render("⚙")
 	case AgentRole:

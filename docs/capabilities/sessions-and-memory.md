@@ -1262,12 +1262,18 @@ three concurrent children, thirty-two in total and a 1.2 million token budget
 each are the right numbers.
 
 So a child's attempt ends with a reason from a closed set — `done`, `budget`,
-`killed`, `cancelled`, `cap`, `provider` or `failed` — and it is recorded on
-the child's own row, beside what that attempt spent and the model it spent it
-on. A budget is only answerable next to the spend it bounded. `killed` is
-told apart from `cancelled` deliberately: both reach a child as a cancelled
-context, and one is somebody deciding the child was not worth finishing while
-the other is the child having been going fine when the session left.
+`killed`, `cancelled`, `cap`, `provider`, `unreported` or `failed` — and it is
+recorded on the child's own row, beside what that attempt spent and the model
+it spent it on. A budget is only answerable next to the spend it bounded.
+`killed` is told apart from `cancelled` deliberately: both reach a child as a
+cancelled context, and one is somebody deciding the child was not worth
+finishing while the other is the child having been going fine when the
+session left. `done` promises that the child wrote its report; `unreported`
+is the child that stopped on its answer to the loop's own request for a
+status note, was told once to carry on, and stopped on a note again
+([`subagents.md`](subagents.md#what-comes-back-says-what-happened-to-it)). It
+ended with budget to spare and work announced rather than delivered, which is
+a different question about a fan-out from any of the others.
 
 Three more facts ride the same row. **The last reading of the child's work**,
 in the summariser's own vocabulary, so a child that ended `done` while every
@@ -1281,7 +1287,11 @@ its place in the batch, but it is a separate run with its own conversation,
 its own budget and its own spend, so it gets a row of its own — and the
 attempt number is the only thing that joins that row to the one it replaces.
 The new attempt also says on its own record that it began again, because the
-row it replaces was closed before anything could replace it.
+row it replaces was closed before anything could replace it. `resumed` is the
+other word that says something began rather than ended: the child's turn
+ended on a status note, and the next turn is the one it was told to finish
+in. Counting it beside the ends that follow it is how often a note was taken
+for a stop, and how often the turn it bought ended in a report.
 
 ### Whether it worked
 

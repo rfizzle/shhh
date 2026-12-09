@@ -189,6 +189,12 @@ type child struct {
 	// stop becoming a loop: the second time a review reaches its cap it has
 	// spent the report allowance too, and it ends there with what it has.
 	reporting bool
+	// statusAsked marks a turn whose latest request ended on the loop's own
+	// progress request, so a text-only reply to it is a status note and not
+	// an answer (statusnote.go). resumed marks an answer whose one finish
+	// turn has been given; a follow-up or a retry gives it back.
+	statusAsked bool
+	resumed     bool
 	// steers is what Status.Steers reports and verdict what Status.Verdict
 	// does. They are the child's own copies under this lock rather than
 	// readings of the agent: a status is taken from whichever goroutine asked
@@ -359,7 +365,7 @@ func (c *child) set(state State, detail string) {
 	// A finished child's elapsed stops moving: its lane reports what the work
 	// took, not how long ago it happened.
 	switch state {
-	case StateDone, StateFailed:
+	case StateDone, StateFailed, StateUnreported:
 		if c.ended.IsZero() {
 			c.ended = c.at()
 		}
@@ -496,7 +502,7 @@ func (c *child) statusLocked() Status {
 		SlotWait:          c.slotWait,
 		WaitsOn:           c.waitsOn,
 		FollowUp:          c.followUp,
-		TakesFollowUp:     c.state == StateDone && c.listening,
+		TakesFollowUp:     c.state.Answered() && c.listening,
 	}
 }
 

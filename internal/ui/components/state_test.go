@@ -101,7 +101,7 @@ func TestGolden_StateTable(t *testing.T) {
 // reader's own stop is the one pair that may never be here.
 var sharedMarks = map[string][]State{
 	"⊘": {StateDenied, StateOff},
-	"⚠": {StateStalled, StateWaiting, StatePaused, StateBlocked},
+	"⚠": {StateStalled, StateWaiting, StatePaused, StateBlocked, StateUnreported},
 	"▸": {StateRunning, StateCurrent, StateStarting},
 	"·": {StateQueued, StateToDo},
 	"✓": {StateDone, StateUp},

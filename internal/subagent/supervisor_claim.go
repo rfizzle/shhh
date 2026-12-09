@@ -99,7 +99,7 @@ func (s *Supervisor) claimHeld(paths []string, nearest bool, counts func(*child,
 			continue
 		}
 		switch st.State {
-		case StateDone, StateFailed:
+		case StateDone, StateFailed, StateUnreported:
 			continue
 		}
 		if theirs, ok := ClaimOverlap(paths, st.Paths); ok {

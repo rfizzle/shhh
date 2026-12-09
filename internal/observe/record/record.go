@@ -408,11 +408,21 @@ const (
 	// breaking, and a fan-out whose children a hook turns away is a question
 	// about the hook rather than about the budget.
 	ChildHook = "hook"
+	// ChildUnreported: the child stopped twice on its answer to the loop's
+	// own request for a status note, and so ended without a report. It still
+	// takes a follow-up; the note it stopped on is not a finding.
+	// See docs/capabilities/subagents.md#what-comes-back-says-what-happened-to-it.
+	ChildUnreported = "unreported"
 	// ChildRetry: an attempt began in place of one that ended. It is filed
 	// on the new attempt's own record, because the row that ended is closed
 	// by the time anything replaces it, and it is what makes a retry visible
 	// to a reader who is not joining rows by their attempt number.
 	ChildRetry = "retry"
+	// ChildResumed: the child's turn ended on a status note and the next
+	// turn is the one it was told to finish in. Like ChildRetry it says
+	// something began rather than ended, and counting it is how often a
+	// note was taken for a stop.
+	ChildResumed = "resumed"
 )
 
 // ChildEnd is what a child's attempt is closed with, beside the outcome

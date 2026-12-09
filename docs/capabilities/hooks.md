@@ -179,7 +179,11 @@ answers again, which is asked about afresh. This is the one way a hook keeps a
 child working: the hook form of the checks a session runs as a turn closes,
 and bounded the way the child is, by its budget. On a child that ended any
 other way — a kill, a budget spent, a failure — there is nothing left to
-carry on, and what the hook says is only said.
+carry on, and what the hook says is only said. `final` is always a report and
+never a status note: a child whose turn stopped on its answer to the loop's
+request for one is told to carry on before the seam is asked, and one that
+stops on a note again ends without a report and without the seam
+([`subagents.md`](subagents.md#what-comes-back-says-what-happened-to-it)).
 
 Neither seam can change what the child is. A hook's answer has no field that
 names a role, a tool or a mode, so the child that runs is the child that was

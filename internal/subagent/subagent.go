@@ -136,10 +136,25 @@ const (
 	StateIdle    // turn cancelled; waiting for a steering message
 	StateDone
 	StateFailed
+	// StateUnreported: the child stopped twice on its answer to the loop's
+	// own request for a status note, so it ended without a report. It still
+	// takes a follow-up, as a finished child does; what it stopped on is not
+	// a finding. Appended last so no stored or compared value shifts.
+	// See docs/capabilities/subagents.md#what-comes-back-says-what-happened-to-it.
+	StateUnreported
 )
+
+// Answered reports whether a child's turn is over and it waits to be asked
+// again: it reported (done), or it stopped without a report. Both take a
+// follow-up; only done carries a report.
+func (s State) Answered() bool {
+	return s == StateDone || s == StateUnreported
+}
 
 func (s State) String() string {
 	switch s {
+	case StateUnreported:
+		return "no report"
 	case StateQueued:
 		return "queued"
 	case StateRunning:

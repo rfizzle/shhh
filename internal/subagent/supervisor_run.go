@@ -214,12 +214,12 @@ func (s *Supervisor) run(c *child) {
 		announce()
 		next, ok = s.awaitFollowUp(c)
 		c.mu.Lock()
-		if ok && c.state == StateDone {
+		if ok && c.state.Answered() {
 			// A message sent while the child was still running, and not
 			// read before it answered: it is a follow-up all the same.
 			c.claimFollowUp(next)
 		}
-		claimed := c.state != StateDone
+		claimed := !c.state.Answered()
 		if claimed {
 			done = c.done
 			announced, recorded = false, false
@@ -831,15 +831,45 @@ func (s *Supervisor) afterTurn(c *child, report string, err error, worktree stri
 		return "", false, false
 	}
 
-	c.mu.Lock()
-	c.report = report
-	tools := c.toolCalls
-	c.mu.Unlock()
-
 	// Steering that arrived during the final stream becomes the next
 	// turn instead of being dropped (the TUI's dispatchSteering
 	// semantics).
 	msgs := c.drainSteering()
+
+	// A turn that ended on the child's answer to the loop's own request for
+	// a status note has not reported: it is told once to carry on, and a
+	// second stop on a note ends it without a report. Both come before the
+	// report is stored, so a note is never read back as one, and before the
+	// seam at the child's end, which is handed reports and never notes. A
+	// child with steering waiting is answered by the steering instead.
+	// See docs/capabilities/subagents.md#what-comes-back-says-what-happened-to-it.
+	if len(msgs) == 0 && c.endedOnStatus() {
+		c.markLastAssistantCheckpoint()
+		if c.resumeOnce() {
+			c.appendEntry(TranscriptEntry{Kind: EntrySystem,
+				Text: "Stopped on a status note — told to carry on to the report."})
+			endTurn(observe.TurnDone)
+			c.signalAt(c.endRound(), observe.SignalSubagent, observe.ChildResumed)
+			c.set(StateRunning, "running · told to finish")
+			s.emitUpdate(c)
+			return statusNoteDirective, false, true
+		}
+		// The work is unfinished, so a writer's patch is not put to review
+		// here: a follow-up that finishes it is reviewed when it does.
+		c.mu.Lock()
+		c.report = report
+		tools := c.toolCalls
+		c.listening = true
+		c.mu.Unlock()
+		endTurn(observe.TurnDone)
+		finish(StateUnreported, observe.ChildUnreported, unreportedDetail(tools))
+		return "", true, true
+	}
+
+	c.mu.Lock()
+	c.report = report
+	tools := c.toolCalls
+	c.mu.Unlock()
 	// The seam at the child's end, met here rather than on the way
 	// out because here the child can still be kept: a hook that does
 	// not take this answer as the end sends it back in through Steer,

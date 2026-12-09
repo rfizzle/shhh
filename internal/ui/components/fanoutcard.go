@@ -244,7 +244,15 @@ func (l FanoutLane) reportFold(width int) []string {
 		lines = append(lines, pad+sty.dimmer.Render(Clip(
 			fmt.Sprintf("▸ turn %d report%s%s", r.Turn, detailSep, plural(len(r.Lines), "line")), room)))
 	}
-	lines = append(lines, pad+sty.dimmer.Render(Clip(mark+" report"+detailSep+plural(len(l.Report), "line"), room)))
+	// A child that stopped without reporting is folded under what it is, a
+	// status note: under `report` the fold would restate the claim the lane
+	// exists to withhold
+	// (docs/capabilities/subagents.md#what-comes-back-says-what-happened-to-it).
+	word := " report"
+	if l.State == FanoutUnreported {
+		word = " status note"
+	}
+	lines = append(lines, pad+sty.dimmer.Render(Clip(mark+word+detailSep+plural(len(l.Report), "line"), room)))
 	if !l.ReportOpen {
 		return lines
 	}
@@ -324,7 +332,7 @@ func (b FanoutBlock) cardLines(width int) ([]string, []CardLine) {
 
 // live reports whether any child is still working.
 func (b FanoutBlock) live() bool {
-	running, blocked, held, _, _ := b.counts()
+	running, blocked, held, _, _, _ := b.counts()
 	return running+blocked+held > 0
 }
 
@@ -337,7 +345,7 @@ func (b FanoutBlock) live() bool {
 // low rung's header alone, which has no rows
 // (docs/interface/departures.md#the-childrens-tally-says-who-needs-you-first).
 func (b FanoutBlock) headerOutcome() string {
-	_, blocked, held, _, _ := b.counts()
+	_, blocked, held, _, _, _ := b.counts()
 	if b.Low && blocked > 0 {
 		// The low rung's card is its header alone, so the row that says a
 		// child is waiting on you is not drawn; the header says it instead,
@@ -361,7 +369,7 @@ func (b FanoutBlock) headerOutcome() string {
 // clause dropped here is children the card no longer accounts for
 // (docs/interface/surfaces.md#the-agent-manager).
 func (b FanoutBlock) lowTally() string {
-	running, blocked, held, done, failed := b.counts()
+	running, blocked, held, done, failed, unreported := b.counts()
 	waiting := min(b.slotWaits(), held)
 	held -= waiting
 	var parts []string
@@ -371,6 +379,7 @@ func (b FanoutBlock) lowTally() string {
 		}
 	}
 	add(done, "done", sty.add)
+	add(unreported, StateUnreported.Word(), sty.accent)
 	add(failed, "failed", sty.err)
 	add(blocked, "needs you", sty.err)
 	add(held, "held", sty.dim)

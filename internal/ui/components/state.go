@@ -38,6 +38,7 @@ const (
 	StateStarting               // ▸ a tool source that is still coming up
 	StateError                  // ✗ a tool source that broke
 	StateIdle                   // ■ a child whose turn was cancelled, waiting to be steered
+	StateUnreported             // ⚠ a child that stopped without reporting; it can be asked again
 	stateCount
 )
 
@@ -64,7 +65,7 @@ func addTone(s styles) lipgloss.Style { return s.add }
 // "you cancelled it". The marks that remain shared are seven families, each a
 // departure (docs/interface/departures.md#seven-marks-stand-for-a-family-of-states)
 // told apart by the word beside the mark: `⊘` denied and off, `⚠` stalled,
-// needs you, paused and blocked, `▸` running, current and starting, and `·`
+// needs you, paused, blocked and no report, `▸` running, current and starting, and `·`
 // queued and to do, `✓` done and up, `✗` failed and error, `■` cancelled and idle.
 var stateTable = [stateCount]stateRow{
 	StateQueued:    {"·", dimTone, "queued", "accepted or not reached yet"},
@@ -89,6 +90,10 @@ var stateTable = [stateCount]stateRow{
 	StateStarting:  {"▸", spinTone, "starting", "a tool source still coming up"},
 	StateError:     {"✗", errTone, "error", "a tool source that broke"},
 	StateIdle:      {"■", dimTone, "idle", "a child waiting to be steered"},
+	// A child that stopped on a status note rather than its report: the
+	// reader has a claim to check before building on it, which is what the
+	// warning family says (docs/capabilities/subagents.md#what-comes-back-says-what-happened-to-it).
+	StateUnreported: {"⚠", accentTone, "no report", "a child that stopped without reporting; it can be asked again"},
 }
 
 // Glyph is the state's mark, unpainted: for the callers whose row runs the

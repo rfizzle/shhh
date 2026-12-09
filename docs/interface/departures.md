@@ -2437,7 +2437,7 @@ apart on a terminal with no colour
 
 - `⊘` is *not happening because someone said no*: `denied`, and `off`.
 - `⚠` is *stopped short of done and a person could act*: `stalled`, `paused`,
-  `blocked` and `needs you`.
+  `blocked`, `needs you`, and the child that stopped with `no report`.
 - `▸` is *in motion, or the working one*: `running…`, `current` and
   `starting`.
 - `·` is *not reached yet*: `queued` and `to do`.
@@ -2445,7 +2445,7 @@ apart on a terminal with no colour
 - `✗` is *it broke*: `failed`, and a tool source in `error`.
 - `■` is *you stopped it*: `cancelled`, and the `idle` child it left waiting.
 
-Giving each of the twenty-two states a mark of its own would add many marks to a
+Giving each of the twenty-three states a mark of its own would add many marks to a
 set the pages close at twenty-one, to say what a word already says. The pair
 that may never share is a refusal and the reader's own stop, and they do not.
 `internal/ui/components/state_test.go` pins the seven families and fails on an
