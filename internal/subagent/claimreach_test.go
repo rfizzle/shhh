@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rfizzle/agentcore/meter"
 )
@@ -43,6 +44,59 @@ func TestClaimReaches(t *testing.T) {
 		if got := claimReaches(tc.claim, tc.file); got != tc.want {
 			t.Errorf("claimReaches(%q, %q) = %v, want %v", tc.claim, tc.file, got, tc.want)
 		}
+	}
+}
+
+// A claim made of many `**` segments is matched in time bounded by the claim
+// and the path, not by the ways the segments can share the path out: the
+// claim comes from the model and is read once per file on the check that
+// gates an unattended landing.
+func TestClaimReaches_ManyWildcardsReturnPromptly(t *testing.T) {
+	claim := strings.Repeat("**/", 9) + "z"
+	file := strings.Repeat("d/", 39) + "y"
+	done := make(chan bool, 1)
+	go func() { done <- claimReaches(claim, file) }()
+	select {
+	case got := <-done:
+		if got {
+			t.Fatal("a claim ending in z does not reach a file ending in y")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("claimReaches did not return in two seconds")
+	}
+}
+
+// The files of the patch an integration writer reconciles are literal names:
+// one that reads as a pattern neither fails to reach itself nor widens the
+// claim.
+func TestAnIntegrationWritersKeptFilesAreLiteralNames(t *testing.T) {
+	repo := mergeRepo(t)
+	sup := New(context.Background(), Options{Root: repo, NewEnv: mergeFactory(nil)})
+	t.Cleanup(sup.Close)
+	added := func(name string) string {
+		return "diff --git a/" + name + " b/" + name + "\nnew file mode 100644\n--- /dev/null\n+++ b/" + name + "\n@@ -0,0 +1 @@\n+x\n"
+	}
+	for _, tc := range []struct {
+		name, kept string
+		files      []string
+		want       string
+	}{
+		{"a class-like name", "[notes].md", []string{"[notes].md", "outside.go"}, "outside.go"},
+		{"a wildcard name", "*", []string{"*", "outside.go"}, "outside.go"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := &child{name: "integrator-1", role: RoleWriter, profile: BuiltinProfiles()[RoleWriter], repoTop: repo,
+				paths: []string{"main.go"}, spend: meter.New(nil),
+				integrates: &integration{source: "writer-2", kept: &keptPatch{patch: added("main.go") + added(tc.kept)}}}
+			patch := added("main.go")
+			for _, f := range tc.files {
+				patch += added(f)
+			}
+			ask, _ := sup.patchAsk(c, repo, patch, nil)
+			if len(ask.Warnings) != 1 || !strings.Contains(ask.Warnings[0], tc.want) || strings.Contains(ask.Warnings[0], tc.kept) {
+				t.Fatalf("only %s should be warned of, got %q", tc.want, ask.Warnings)
+			}
+		})
 	}
 }
 

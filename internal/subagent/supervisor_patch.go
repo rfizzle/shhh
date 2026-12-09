@@ -226,28 +226,30 @@ func (s *Supervisor) patchAsk(c *child, repoTop, patch string, generated []strin
 	//
 	// An integration writer's copy is seeded with the whole of the patch it
 	// reconciles, and its patch carries those files, so they are its claim
-	// as much as the files that conflict.
-	claim := c.paths
-	if in := c.integrates; in != nil && len(claim) > 0 && in.kept != nil {
-		claim = append(slices.Clone(claim), wtree.PatchFiles(in.kept.patch)...)
+	// as much as the files that conflict. They are names, held apart from the
+	// claim, so a file called "*" widens nothing.
+	exempt := generated
+	if in := c.integrates; in != nil && in.kept != nil {
+		exempt = append(slices.Clone(generated), wtree.PatchFiles(in.kept.patch)...)
 	}
-	if outside := outsideClaim(claim, touched, generated); len(outside) > 0 {
+	if outside := outsideClaim(c.paths, touched, exempt); len(outside) > 0 {
 		ask.Warnings = append(ask.Warnings, "changes "+wtree.PatchPaths(outside)+", outside the paths it claimed")
 	}
 	return ask, touched
 }
 
 // outsideClaim is the files of a patch that no path of the writer's claim
-// reaches (claimReaches). The files a
-// generator writes are the generator's, not the writer's, and are not held
-// against it; a writer with no claim has none to leave.
-func outsideClaim(claim, files, generated []string) []string {
+// reaches (claimReaches). The files in exempt, which are literal names and
+// never patterns, are not held against it: a generator writes some, and the
+// patch an integration writer reconciles holds the rest. A writer with no
+// claim has none to leave.
+func outsideClaim(claim, files, exempt []string) []string {
 	if len(claim) == 0 {
 		return nil
 	}
 	var outside []string
 	for _, f := range files {
-		if slices.Contains(generated, f) {
+		if slices.Contains(exempt, f) {
 			continue
 		}
 		if !slices.ContainsFunc(claim, func(p string) bool { return claimReaches(p, f) }) {

@@ -155,25 +155,37 @@ func claimReaches(claim, file string) bool {
 
 // matchSegments matches path segments against pattern segments, `**` standing
 // for any number of whole segments, none included.
+//
+// The claim is the model's, so the match is bounded by the claim and the path
+// rather than by how the wildcards can share the path out: runs of `**` are
+// one, and the rest is a table over (pattern segment, name segment).
 func matchSegments(pattern, name []string) bool {
-	for len(pattern) > 0 {
-		if pattern[0] == "**" {
-			for i := 0; i <= len(name); i++ {
-				if matchSegments(pattern[1:], name[i:]) {
-					return true
-				}
-			}
-			return false
+	collapsed := make([]string, 0, len(pattern))
+	for _, p := range pattern {
+		if p == "**" && len(collapsed) > 0 && collapsed[len(collapsed)-1] == "**" {
+			continue
 		}
-		if len(name) == 0 {
-			return false
-		}
-		if ok, _ := path.Match(pattern[0], name[0]); !ok {
-			return false
-		}
-		pattern, name = pattern[1:], name[1:]
+		collapsed = append(collapsed, p)
 	}
-	return len(name) == 0
+	pattern = collapsed
+	// ok[j] is whether pattern[i:] matches name[j:], filled from the end.
+	ok := make([]bool, len(name)+1)
+	ok[len(name)] = true
+	for i := len(pattern) - 1; i >= 0; i-- {
+		if pattern[i] == "**" {
+			// Matches none or more segments: true from the first j that does.
+			for j := len(name) - 1; j >= 0; j-- {
+				ok[j] = ok[j] || ok[j+1]
+			}
+			continue
+		}
+		for j := 0; j < len(name); j++ {
+			m, _ := path.Match(pattern[i], name[j])
+			ok[j] = m && ok[j+1]
+		}
+		ok[len(name)] = false
+	}
+	return ok[0]
 }
 
 // awaitClaim holds a writer spawned with wait_for_claim until no writer
