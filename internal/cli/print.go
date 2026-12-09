@@ -1567,7 +1567,9 @@ func providerRefusedRequest(err error) bool {
 		// The ChatGPT plan's three: a spent allowance is the plan's quota,
 		// and an ineligible account or an unsupported request is refused the
 		// same way on every retry.
-		failure.ClassUsageLimit, failure.ClassNotEligible, failure.ClassUnsupported:
+		failure.ClassUsageLimit, failure.ClassNotEligible, failure.ClassUnsupported,
+		// A reply the provider declined is declined again on the same asking.
+		failure.ClassDeclined:
 		return true
 	}
 	return false

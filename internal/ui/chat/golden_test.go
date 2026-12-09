@@ -1756,6 +1756,30 @@ func TestGolden_ProviderFailures(t *testing.T) {
 	})
 }
 
+// TestGolden_DeclinedReply captures a reply the provider declined after some
+// of it had streamed: the words stay as a cut row, the card says the provider
+// declined, and nothing offers to continue what was cut.
+func TestGolden_DeclinedReply(t *testing.T) {
+	captureGolden(t, "declined-reply", "a reply the provider declined after partial text", goldenWidths, func(width int) []golden.Panel {
+		m := frameModel(t, width, 40)
+		m.modelName = "gpt-4o"
+		m.providerName = "openai"
+		m.wiring.SwitchProvider = func(string) error { return nil }
+		m.turnOutcome = components.TurnFailed
+		f := &failure.Failure{Class: failure.ClassDeclined, Provider: "openai", Message: "the response was filtered"}
+		text := "Here is how the sentinel threads through runRound:\nfirst the cap is read, then"
+		m.transcript = []entry{
+			{kind: entryUser, text: "rename the round-limit sentinel"},
+			{kind: entryStreamDrop, duration: 340 * time.Millisecond, resume: &streamResume{
+				text: text, tokens: 21, spent: true, declined: true,
+			}},
+			{kind: entryFailure, fail: f, duration: 340 * time.Millisecond},
+		}
+		m.invalidateRenderCache()
+		return []golden.Panel{{Label: "declined · the cut words, then the card with no continue", View: m.renderHistory()}}
+	})
+}
+
 // TestGolden_RoundLimitPause captures the checkpoint a turn stops on when it
 // runs out of tool rounds — the `rounds` row standing where the close
 // block would be, in the four shapes the session can produce it: a turn that

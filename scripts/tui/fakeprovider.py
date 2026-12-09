@@ -20,6 +20,9 @@ repeats once the file is used up. A line is one of:
                               answer does — the way a scene reaches a
                               failure row
 
+    finish:<reason>           end the round on that finish reason, e.g.
+                              finish:content_filter for a filtered reply
+
 `wait` is how a scene reaches a phase that is otherwise a moment wide. A
 turn is thinking from the request leaving to the first token arriving, and
 against an endpoint that answers instantly that is a frame nobody can capture
@@ -472,7 +475,12 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         calls = 0
         wrote = 0
+        # A `finish:<reason>` part names how the round ends in place of the
+        # usual stop, as a provider that filters a reply does.
+        finish = next((p.split(":", 1)[1] for p in parts if p.startswith("finish:")), None)
         for part in parts:
+            if part.startswith("finish:"):
+                continue
             if part.startswith("wait:"):
                 # Before the headers would be a request that has not been
                 # answered; after them the client is already streaming and
@@ -504,7 +512,7 @@ class Handler(BaseHTTPRequestHandler):
         # as a real provider's rounds do: a tool round that reported nothing
         # would leave the rail's count where the round before it put it.
         spent = usage(prompt_tokens(body), wrote)
-        self.wfile.write(chunk({}, "tool_calls" if calls else "stop", spent))
+        self.wfile.write(chunk({}, finish or ("tool_calls" if calls else "stop"), spent))
         self.wfile.write(b"data: [DONE]\n\n")
         self.wfile.flush()
 

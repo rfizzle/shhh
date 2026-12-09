@@ -675,3 +675,76 @@ func TestCeilingStop_RetryIsNotLiveOnATruncatedRow(t *testing.T) {
 		t.Error("the continue offer should still stand")
 	}
 }
+
+func declinedFailure() *failure.Failure {
+	return &failure.Failure{Class: failure.ClassDeclined, Provider: "openai", Message: "content filter"}
+}
+
+// A reply the provider declined is not a stall to continue: the words that
+// streamed before it stay, marked as cut, and the failure card follows them
+// with nothing that sends them back.
+func TestStreamDrop_ADeclinedReplyIsNotOfferedForContinuing(t *testing.T) {
+	m := streamed(resumeModel(t), "I can start with the first step and then")
+	calls := []llm.ToolCall{{ID: "call_1", Name: "read_file", Arguments: `{"path":"a.go"}`}}
+	before := len(m.agent.Messages())
+	updated, _ := m.Update(streamErrMsg{err: declinedFailure(), calls: calls})
+	next := updated.(Model)
+
+	drop, fail := indexOfKind(t, next, entryStreamDrop), indexOfKind(t, next, entryFailure)
+	if drop >= fail {
+		t.Errorf("the cut reply stands above its failure card, got drop at %d and failure at %d", drop, fail)
+	}
+	e := next.transcript[drop]
+	view := stripANSI(next.dropRow(e).View(110))
+	for _, want := range []string{"cut when the provider declined", "…I can start with the first step"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("the cut row should say %q, got:\n%s", want, view)
+		}
+	}
+	if len(e.resume.calls) != 0 {
+		t.Errorf("a declined reply's finished calls are not kept to run, got %+v", e.resume.calls)
+	}
+	if offers := next.dropKeys(e.resume); len(offers) != 0 {
+		t.Errorf("a declined reply offers no continue or retry, got %v", offers)
+	}
+	next.focusIdx = drop
+	if _, _, claimed := next.dropKey(keys.Shown(keys.Row.Resume)); claimed {
+		t.Error("[g] must not continue a declined reply")
+	}
+	card := stripANSI(next.failureCardFor(next.transcript[fail], rowUnselected).View(110))
+	if !strings.Contains(card, "declined") {
+		t.Errorf("the card should say the provider declined the request:\n%s", card)
+	}
+	if next.retry != nil || next.turnState() != stateInput {
+		t.Errorf("a declined reply is never waited out: retry=%v state=%v", next.retry, next.turnState())
+	}
+	if len(next.agent.Messages()) != before {
+		t.Error("nothing of a declined reply joins the conversation")
+	}
+}
+
+func TestStreamDrop_ADeclinedFailureOffersNoResend(t *testing.T) {
+	m := resumeModel(t)
+	m.wiring.SwitchProvider = func(string) error { return nil }
+	for _, o := range m.failureKeys(declinedFailure()) {
+		if strings.Contains(o.Label, "again") || strings.Contains(o.Label, "continue") {
+			t.Errorf("a declined failure offers %q, which sends the same request", o.Label)
+		}
+	}
+}
+
+func TestStreamDrop_ADeclinedReplyWithNoTextDrawsOnlyTheCard(t *testing.T) {
+	m := streamed(resumeModel(t), "")
+	calls := []llm.ToolCall{{ID: "call_1", Name: "read_file", Arguments: `{"path":"a.go"}`}}
+	updated, _ := m.Update(streamErrMsg{err: declinedFailure(), calls: calls})
+	next := updated.(Model)
+	for _, e := range next.transcript {
+		if e.kind == entryStreamDrop {
+			t.Fatal("no words were cut, so there is no cut row")
+		}
+	}
+	indexOfKind(t, next, entryFailure)
+	if next.retry != nil {
+		t.Error("a declined reply is never waited out")
+	}
+}

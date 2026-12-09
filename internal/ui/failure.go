@@ -104,6 +104,8 @@ func failureOutcome(f *failure.Failure) string {
 		return "never reached it"
 	case failure.ClassMalformed:
 		return "unreadable reply"
+	case failure.ClassDeclined:
+		return "declined by the provider"
 	case failure.ClassCancelled:
 		return components.OutcomeCancelled
 	}
@@ -129,6 +131,8 @@ func failureRemedy(f *failure.Failure) string {
 		return "shorten the prompt, or pipe less into it"
 	case failure.ClassModelNotFound:
 		return "--model <name>, or shhh providers lists what each one serves"
+	case failure.ClassDeclined:
+		return "asking the same again will be declined again — reword it, or --provider <name>"
 	case failure.ClassCancelled:
 		return "nothing was sent"
 	}

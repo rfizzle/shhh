@@ -69,7 +69,7 @@ func TestFailureReport_EveryClassSaysSomethingUseful(t *testing.T) {
 		failure.ClassAuth, failure.ClassRateLimit, failure.ClassQuota,
 		failure.ClassOverloaded, failure.ClassContextLength, failure.ClassModelNotFound,
 		failure.ClassNetwork, failure.ClassMalformed, failure.ClassCancelled,
-		failure.ClassUnclassified,
+		failure.ClassUnclassified, failure.ClassDeclined,
 	} {
 		t.Run(string(class), func(t *testing.T) {
 			report, ok := FailureReport(&failure.Failure{Class: class, Message: "because"}, "gpt-4o")

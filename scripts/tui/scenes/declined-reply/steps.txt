@@ -1,0 +1,8 @@
+# program test: none — the render is TestGolden_DeclinedReply and the decision is TestStreamDrop_ADeclinedReplyIsNotOfferedForContinuing
+#
+# A reply the provider filtered after some of it had streamed: the words stay
+# as a cut row, the failure card says the provider declined, and nothing
+# offers to continue what was cut.
+snap 01-start "Some things worth doing first"
+keys "explain the round limit" Enter
+snap 02-declined "cut when the provider declined" "The provider declined the request"

@@ -145,6 +145,8 @@ func failureSentence(f *failure.Failure) string {
 		return "The request never reached the provider."
 	case failure.ClassMalformed:
 		return "The provider's reply could not be read."
+	case failure.ClassDeclined:
+		return "The provider declined the request, so there is no reply to finish."
 	case failure.ClassCancelled:
 		return "You stopped the request."
 	case failure.ClassUsageLimit:
@@ -238,6 +240,8 @@ func failureOutcome(f *failure.Failure) string {
 		return "never reached it"
 	case failure.ClassMalformed:
 		return "unreadable reply"
+	case failure.ClassDeclined:
+		return "declined by the provider"
 	case failure.ClassCancelled:
 		return components.OutcomeCancelled
 	case failure.ClassUsageLimit:
@@ -262,6 +266,8 @@ func failureNote(f *failure.Failure) string {
 	switch f.Class {
 	case failure.ClassQuota:
 		return "waiting will not clear this one"
+	case failure.ClassDeclined:
+		return "asking the same again will be declined again"
 	case failure.ClassContextLength:
 		return "compacting keeps the plan and the recent turns"
 	case failure.ClassModelNotFound:
@@ -307,7 +313,9 @@ func (m Model) failureKeys(f *failure.Failure) []components.KeyOffer {
 		if m.canSwitchProvider() {
 			add(keys.Row.Provider, "switch provider")
 		}
-	case failure.ClassQuota:
+	case failure.ClassQuota, failure.ClassDeclined:
+		// A declined request is declined again by the same model, and the
+		// words it cut are never sent back, so only another provider is offered.
 		if m.canSwitchProvider() {
 			add(keys.Row.Provider, "switch provider")
 		}

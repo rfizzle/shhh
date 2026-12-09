@@ -1007,6 +1007,8 @@ func TestHeadlessTurnOutcome(t *testing.T) {
 		{"a plan allowance that is spent", &failure.Failure{Class: failure.ClassUsageLimit}, observe.TurnRejected},
 		{"an account the plan will not serve", &failure.Failure{Class: failure.ClassNotEligible}, observe.TurnRejected},
 		{"a request the plan does not serve", &failure.Failure{Class: failure.ClassUnsupported}, observe.TurnRejected},
+		{"a reply the provider declined", &failure.Failure{Class: failure.ClassDeclined}, observe.TurnRejected},
+		{"a declined reply, wrapped", fmt.Errorf("round 3: %w", &failure.Failure{Class: failure.ClassDeclined}), observe.TurnRejected},
 		// A failure nothing could name is no evidence that the request was
 		// wrong, so it keeps the ending it had before the split existed.
 		{"a failure nothing could name", &failure.Failure{Class: failure.ClassUnclassified}, observe.TurnFailed},

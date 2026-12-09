@@ -667,6 +667,12 @@ The other recovery rows — a dropped stream, a round-limit pause — are rows:
 the model, the class, the outcome, the provider's words under it, and the
 offered keys under those.
 
+A reply the provider declined after some of it had streamed is not a dropped
+stream. The words stay above the failure card as a cut row that offers
+nothing, because they are not a reply to finish; the card says the provider
+declined the request, and the session never retries it or runs a tool call
+the reply had completed. A script run ends it as a refusal of the request.
+
 What the session says about its own window is not a recovery row. A trim
 that elided the oldest results is a notice — one flat dim line at the glyph
 column, `·` in the slot, no band and no key — like the tree moving and a

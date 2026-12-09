@@ -89,6 +89,11 @@ type streamResume struct {
 	// Sending the words back a second time would put the model's own reply
 	// in the transcript twice and ask it to write past a copy.
 	truncated bool
+	// declined marks words the provider cut off by declining the reply. They
+	// are on screen as a record and nothing more: the offer to continue is
+	// never made, the calls are never kept, and the row is born spent, so
+	// nothing downstream mistakes it for a stall with something to finish.
+	declined bool
 }
 
 // retryWait is one bounded wait between a failed request and the next one.
@@ -149,6 +154,20 @@ func (m Model) handleStreamFailure(msg streamErrMsg) (tea.Model, tea.Cmd) {
 		// A compaction that broke discards its partial summary rather than
 		// offering to continue one (the conversation it was summarising is
 		// untouched either way), and a stop you asked for is not a stall.
+	case f.Class == failure.ClassDeclined:
+		// A declined reply is not a stall: what streamed before the decline
+		// is not a reply to finish, the calls it completed are not run, and
+		// the same request would be declined again. The words stay as a cut
+		// row above the card, and nothing is retried or continued.
+		// See docs/interface/surfaces.md#the-recovery-row.
+		if strings.TrimSpace(partial) != "" {
+			m.appendEntry(entry{kind: entryStreamDrop, duration: m.turnElapsed(), resume: &streamResume{
+				text:     partial,
+				tokens:   agent.EstimateTokens(partial),
+				spent:    true,
+				declined: true,
+			}})
+		}
 	case strings.TrimSpace(partial) != "" || len(calls) > 0:
 		return m.dropStream(f, partial, calls)
 	case f.Recoverable():
@@ -266,6 +285,19 @@ func (m Model) dropRow(e entry) components.RecoveryRow {
 			Note:      "the reply is in the conversation",
 		}
 	}
+	if res.declined {
+		return components.RecoveryRow{
+			State:     components.RecoveryBroken,
+			Verb:      components.VerbStream,
+			Subject:   "cut when the provider declined",
+			Qualifier: res.qualifier(),
+			Outcome:   "partial",
+			Duration:  turnDuration(e.duration),
+			Detail:    res.tail(),
+			MaxDetail: maxDropDetail,
+			Note:      "the partial reply stays on screen only",
+		}
+	}
 	return components.RecoveryRow{
 		State:     components.RecoveryStalled,
 		Verb:      components.VerbStream,
@@ -285,6 +317,9 @@ func (m Model) dropRow(e entry) components.RecoveryRow {
 // from a provider that never got to report usage for a request it dropped.
 func (r streamResume) qualifier() string {
 	kept := " tokens kept"
+	if r.declined {
+		kept = " tokens before the decline"
+	}
 	if r.truncated {
 		// Nothing was kept from a truncated reply, because nothing was lost:
 		// what the model wrote is what it wrote, and the count is how far it
@@ -328,7 +363,7 @@ func (r streamResume) tail() []string {
 // keys: the row is a record, and a record that rewrites itself is worse than
 // one that stops being actionable.
 func (m Model) dropKeys(res *streamResume) []components.KeyOffer {
-	if res.spent {
+	if res.spent || res.declined {
 		return nil
 	}
 	offers := []components.KeyOffer{

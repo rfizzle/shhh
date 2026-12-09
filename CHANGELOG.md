@@ -35,7 +35,10 @@ Releases before v0.23.6 are in the GitHub release notes.
   - A key a provider echoes in its error shows as `[redacted]`.
   - A reply the provider declined (a refusal, a blocked prompt, a content
     filter) ends the turn in a failure that says so, on every provider. It
-    used to end as an empty or half-finished reply.
+    used to end as an empty or half-finished reply. The chat keeps the words
+    that streamed before it as a cut reply, no longer offers to continue
+    them, never retries it, and does not run tool calls the reply had
+    completed; `shhh code -p` ends it as a rejected request.
 
 ## v0.25.1 - 2026-12-09
 
