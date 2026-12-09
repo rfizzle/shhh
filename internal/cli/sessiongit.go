@@ -2,12 +2,15 @@ package cli
 
 import (
 	"encoding/json"
+	"time"
 
 	"github.com/rfizzle/agentcore/agent"
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/logs"
+	"github.com/rfizzle/shhh/internal/process"
 	"github.com/rfizzle/shhh/internal/quality"
 	"github.com/rfizzle/shhh/internal/structural"
+	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/tools"
 	"github.com/rfizzle/shhh/internal/tree"
 	"github.com/rfizzle/shhh/internal/ui/chat"
@@ -28,10 +31,38 @@ func treeCheck(cfg config.Config) *tree.TreeCheck {
 	}
 	return &tree.TreeCheck{
 		Dir:         ".",
-		IsCommand:   func(name string) bool { return name == tools.ExecCommandName },
+		IsCommand:   writesTree,
 		ReadChanged: tools.SeenChanged,
 		Log:         func(msg string) { logs.Logger().Warn(msg) },
 	}
+}
+
+// writesTree names the calls whose work the reading counts as the session's
+// own: a command, a run of the quality gate (a check may write), and a git
+// write, which moves the head and the index itself.
+func writesTree(name string) bool {
+	return name == tools.ExecCommandName || name == quality.ToolName || name == structural.GitWriteToolName
+}
+
+// withBackground hands the tree reading the session's writers that outlive a
+// call: the processes it started, and the children standing in this checkout
+// without a worktree. Either may be nil, and a reading that is off gains
+// nothing.
+func withBackground(c *tree.TreeCheck, procs *process.Supervisor, kids *subagent.Supervisor) *tree.TreeCheck {
+	if c == nil || (procs == nil && kids == nil) {
+		return c
+	}
+	c.Background = func(since time.Time) []string {
+		var names []string
+		if procs != nil {
+			names = procs.ActiveSince(since)
+		}
+		if kids != nil {
+			names = append(names, kids.RanInCheckout(since)...)
+		}
+		return names
+	}
+	return c
 }
 
 // watchTree turns the tree reading on for a headless run and returns the

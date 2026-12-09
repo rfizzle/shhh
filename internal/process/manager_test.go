@@ -31,6 +31,24 @@ func TestSnapshot_ListsEveryProcessOldestFirst(t *testing.T) {
 	}
 }
 
+// A reading of the tree asks which processes were alive since its last one:
+// the one still running and the one that exited after it, not the one that
+// ended before it.
+func TestActiveSince_NamesTheRunningAndTheRecentlyEnded(t *testing.T) {
+	s := newTestSupervisor(t, nil)
+	execute(t, s, `{"action":"start","name":"old","command":"exit 0"}`)
+	waitFor(t, "old to exit", func() bool { return !s.Snapshot()[0].Running })
+	mark := time.Now().Add(time.Millisecond)
+	time.Sleep(5 * time.Millisecond)
+	execute(t, s, `{"action":"start","name":"recent","command":"exit 0"}`)
+	execute(t, s, `{"action":"start","name":"live","command":"sleep 30"}`)
+	waitFor(t, "recent to exit", func() bool { return !s.Snapshot()[1].Running })
+	got := strings.Join(s.ActiveSince(mark), ",")
+	if got != "recent,live" {
+		t.Errorf("ActiveSince = %q, want recent,live", got)
+	}
+}
+
 // Opening a process shows what the process tool's read returns, for each
 // stream.
 func TestTail_IsTheReadOfEachStream(t *testing.T) {

@@ -209,6 +209,86 @@ func TestTree_ACommandChangesTheAttribution(t *testing.T) {
 	}
 }
 
+func TestTree_AProcessOfTheSessionsOwnIsNamedNotDisowned(t *testing.T) {
+	cases := []struct {
+		name  string
+		names []string
+		calls bool
+		want  []string
+	}{
+		{"one", []string{"go-test"}, false, []string{
+			"1 path changed while a process of yours, go-test, ran: x",
+			"A process of yours, go-test, was running since the tree was last read, so some of this may be its doing; whatever it did not do is somebody else's. Re-read a file before editing it, and do not revert or explain changes you did not make.",
+		}},
+		{"two", []string{"a", "b"}, false, []string{
+			"Processes of yours, a and b, were running since the tree was last read, so some of this may be their doing; whatever they did not do is somebody else's.",
+		}},
+		{"with a command", []string{"go-test"}, true, []string{
+			"1 path changed since your last command: x",
+			"A command of yours ran, and a process of yours, go-test, was running since the tree was last read, so some of this may be their doing; whatever they did not do is somebody else's.",
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			ws, _ := treeFixture(t)
+			a := New(TreeCheck{
+				Dir:        ws,
+				IsCommand:  func(name string) bool { return name == "execute_command" },
+				Background: func(time.Time) []string { return c.names },
+			})
+			if c.calls {
+				a.NoteCalls([]llm.ToolCall{{ID: "c1", Name: "execute_command"}})
+			}
+			write(t, ws, "x", "")
+			n, ok := a.Next(false)
+			if !ok {
+				t.Fatal("a change while a process ran is still reported")
+			}
+			for _, w := range c.want {
+				if !strings.Contains(n.Message, w) {
+					t.Errorf("message lacks %q, got:\n%s", w, n.Message)
+				}
+			}
+			if strings.Contains(n.Message, "This session did not make") {
+				t.Errorf("a process of the session ran, got:\n%s", n.Message)
+			}
+		})
+	}
+}
+
+// A process that exited since the last reading is still the session's doing,
+// and the reading asks from the time of the last one.
+func TestTree_TheBackgroundIsAskedFromTheLastReading(t *testing.T) {
+	ws, _ := treeFixture(t)
+	var asked []time.Time
+	a := New(TreeCheck{Dir: ws, Background: func(since time.Time) []string {
+		asked = append(asked, since)
+		return nil
+	}})
+	write(t, ws, "x", "")
+	if n, _ := a.Next(false); !strings.Contains(n.Message, "outside this session") {
+		t.Errorf("nothing of the session's ran, so the old wording stands, got:\n%s", n.Message)
+	}
+	write(t, ws, "y", "")
+	a.Next(false)
+	if len(asked) != 2 || !asked[1].After(asked[0]) {
+		t.Errorf("each reading asks from the one before it, got %v", asked)
+	}
+}
+
+// What a running process made in a new directory is not reported again at
+// every boundary.
+func TestTree_AProcessesNewDirectoryIsSubtracted(t *testing.T) {
+	ws, _ := treeFixture(t)
+	a := New(TreeCheck{Dir: ws, Background: func(time.Time) []string { return []string{"go-test"} }})
+	write(t, ws, "scratch/out.txt", "")
+	a.Next(false)
+	write(t, ws, "scratch/more.txt", "")
+	if n, ok := a.Next(false); ok {
+		t.Fatalf("a directory a process made is not news again, got:\n%s", n.Message)
+	}
+}
+
 func TestTree_HeadAndBranchMovesAreReported(t *testing.T) {
 	ws, git := treeFixture(t)
 	a := treeAgent(t, ws, nil)

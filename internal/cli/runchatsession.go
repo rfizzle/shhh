@@ -635,7 +635,7 @@ func (b *screenBuild) wireCoding(w *chat.Wiring) {
 	// each asking git about the same tree a moment later.
 	opened := env.survey.Checkout
 	w.Changeset, w.Tracker = b.changes, changeset.NewTrackerFrom(".", opened)
-	w.TreeCheck = withCheckout(withSibling(treeCheck(cfg), session.sibling), opened)
+	w.TreeCheck = withCheckout(withBackground(withSibling(treeCheck(cfg), session.sibling), b.asm.ts.proc, b.sup), opened)
 	// First contact: the empty session's start screen, surveyed
 	// once here rather than assembled per frame.
 	start := withPatternsCount(buildStartInfo(env.survey, db, b.asm.ts.gate != nil, chatTrust(db, b.resume), b.proj,

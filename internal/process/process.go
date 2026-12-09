@@ -995,6 +995,20 @@ func (s *Supervisor) Snapshot() []Info {
 	return out
 }
 
+// ActiveSince names the processes that were running at any point since t: the
+// ones running now, and the ones that ended at or after it. A reading of the
+// tree asks it, because a process writes long after the call that started it
+// returned.
+func (s *Supervisor) ActiveSince(t time.Time) []string {
+	var names []string
+	for _, in := range s.Snapshot() {
+		if in.Running || !in.Ended.Before(t) {
+			names = append(names, in.Name)
+		}
+	}
+	return names
+}
+
 // Tail is what the process tool's read returns for the end of each stream:
 // the last page of stdout and of stderr, each under the read's own header
 // line, so a person opening a process reads what the model would.

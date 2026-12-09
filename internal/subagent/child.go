@@ -91,7 +91,11 @@ type child struct {
 	detail  string
 	started time.Time
 	ended   time.Time
-	step    int // announcements made, i.e. steps entered
+	// ranAt is when this child last made a call that may write anything, and
+	// zero for one that never has. The parent's tree reading asks it of a child
+	// standing in the parent's own checkout (RanInCheckout).
+	ranAt time.Time
+	step  int // announcements made, i.e. steps entered
 	// own is the working checklist the child named itself and the steps its
 	// progress lines have marked (steps.go); empty for a child that named
 	// none.
@@ -722,7 +726,20 @@ func (c *child) watchTree(a *agent.Agent, env Env) {
 	cfg := *env.TreeCheck
 	cfg.Own = c.ownPaths
 	c.watch = tree.New(cfg)
-	a.SetCallObserver(c.watch.NoteCalls)
+	a.SetCallObserver(func(calls []llm.ToolCall) {
+		c.watch.NoteCalls(calls)
+		if cfg.IsCommand == nil {
+			return
+		}
+		for _, tc := range calls {
+			if cfg.IsCommand(tc.Name) {
+				c.mu.Lock()
+				c.ranAt = c.at()
+				c.mu.Unlock()
+				return
+			}
+		}
+	})
 }
 
 // treeBoundary is the boundary hook that asks this attempt's tree reading and

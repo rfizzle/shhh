@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/rfizzle/agentcore/agent"
 	"github.com/rfizzle/llm"
@@ -335,6 +336,27 @@ func (s *Supervisor) Snapshot() []Status {
 		out[i] = c.status()
 	}
 	return out
+}
+
+// RanInCheckout names the children that stood in the parent's own checkout, with
+// no worktree of their own, and made a call that may write since t, or are
+// still working after having made one. A worktree child cannot move the
+// parent's tree and is never named.
+func (s *Supervisor) RanInCheckout(t time.Time) []string {
+	s.mu.Lock()
+	kids := make([]*child, len(s.children))
+	copy(kids, s.children)
+	s.mu.Unlock()
+	var names []string
+	for _, c := range kids {
+		c.mu.Lock()
+		shared := c.worktree == "" && !c.ranAt.IsZero() && (!c.ranAt.Before(t) || c.ended.IsZero())
+		c.mu.Unlock()
+		if shared {
+			names = append(names, "agent "+c.name)
+		}
+	}
+	return names
 }
 
 // ActiveCounts reports how many children are still working and how many of

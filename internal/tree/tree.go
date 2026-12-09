@@ -96,8 +96,18 @@ type TreeCheck struct {
 	Dir       string
 	Own       func() []string
 	IsCommand func(name string) bool
-	Budget    time.Duration
-	Log       func(msg string)
+	// Background, when set, names what the session had going since the given
+	// time that can write to the tree with no call of its own to say so: a
+	// process it started, running now or exited since, and a child working in
+	// this checkout. It is asked at each reading with the time of the last
+	// one. A command call is counted as it is made; these are the writers that
+	// outlive their call, which is why the call count alone calls their work
+	// somebody else's. Nil answers none, which is the honest answer for a
+	// surface with nothing to ask.
+	// See docs/capabilities/coding-agent.md#the-tree-can-move-under-a-session.
+	Background func(since time.Time) []string
+	Budget     time.Duration
+	Log        func(msg string)
 	// ReadChanged, when set, names the files the model has been shown whose
 	// content has since moved, as absolute paths. It is asked at every
 	// boundary alongside the status call, and answers the question the status
@@ -155,6 +165,10 @@ type TreeNotice struct {
 	// is not zero the message attributes nothing, since a command may have
 	// made any of these changes.
 	Commands int
+	// Background is what the session had running since the last snapshot that
+	// can write without a call of its own, by name. It is asked for the same
+	// reason Commands is counted.
+	Background []string
 	// Ignored is how many changed paths the tree's own ignore rules
 	// suppressed. It is on the row rather than in the message: the model is
 	// told what moved, and the reader is told how much of the movement was
@@ -195,6 +209,10 @@ type Tree struct {
 	// one takes it as the baseline.
 	based    bool
 	commands int
+	// readAt is when the last reading began, which is where the session's
+	// background work is asked from: a process that ended before it was
+	// accounted for by the reading that followed its end.
+	readAt time.Time
 	// degraded is set once a reading blew the budget; from then on only the
 	// turn boundary reads, until a reading there comes back well inside it.
 	degraded bool
@@ -264,7 +282,7 @@ func New(c TreeCheck) *Tree {
 	if c.Budget <= 0 {
 		c.Budget = DefaultTreeBudget
 	}
-	t := &Tree{cfg: c, top: opened.Top}
+	t := &Tree{cfg: c, top: opened.Top, readAt: time.Now()}
 	// A repository whose status will not read — a broken index — keeps the
 	// reading on with no baseline, so the first boundary says why through
 	// unavailable rather than the check being off from the first round with
@@ -331,14 +349,18 @@ func (t *Tree) Next(turnStart bool) (TreeNotice, bool) {
 	if !t.based {
 		// The first snapshot git would give is the baseline, not a change:
 		// there is nothing before it to have moved from.
-		t.last, t.based, t.commands = now, true, 0
+		t.last, t.based, t.commands, t.readAt = now, true, 0, t.started
 		return TreeNotice{}, false
 	}
 	own := t.ownPaths()
 	commands := t.commands
+	var background []string
+	if t.cfg.Background != nil {
+		background = t.cfg.Background(t.readAt)
+	}
 	last := t.last
-	t.noteCommandDirs(last, now, commands)
-	t.last, t.commands = now, 0
+	t.noteCommandDirs(last, now, commands+len(background))
+	t.last, t.commands, t.readAt = now, 0, t.started
 
 	n, ok := diffTree(last, now, treeAttribution{
 		own:          own,
@@ -346,6 +368,7 @@ func (t *Tree) Next(turnStart bool) (TreeNotice, bool) {
 		instructions: t.instructions,
 		read:         t.readChanged(),
 		commands:     commands,
+		background:   background,
 		sibling:      t.cfg.Sibling,
 		ignored:      t.ignoredPaths,
 	})
@@ -656,6 +679,9 @@ type treeAttribution struct {
 	read []string
 	// commands is how many command calls ran in the interval.
 	commands int
+	// background names the processes and children of the session that ran in
+	// the interval, which may have made a change as a command may.
+	background []string
 	// sibling is asked only once there is something to report — it is a
 	// store read, and a boundary where nothing moved has nothing to
 	// attribute to anybody.
@@ -700,6 +726,7 @@ func diffTree(last, now TreeSnapshot, at treeAttribution) (TreeNotice, bool) {
 		HeadMoved:   last.Head != now.Head,
 		BranchMoved: last.Branch != now.Branch || last.Detached != now.Detached,
 		Commands:    commands,
+		Background:  at.background,
 		Ignored:     ignored,
 	}
 	if !n.HeadMoved && !n.BranchMoved && n.Paths == 0 && n.ReadPaths == 0 {
@@ -714,8 +741,11 @@ func diffTree(last, now TreeSnapshot, at treeAttribution) (TreeNotice, bool) {
 		parts = append(parts, fmt.Sprintf("branch %s → %s", branchName(last), branchName(now)))
 	}
 	attribution := "outside this session"
-	if commands > 0 {
+	switch {
+	case commands > 0:
 		attribution = "since your last command"
+	case len(at.background) > 0:
+		attribution = "while " + background(at.background, "ran")
 	}
 	count := ""
 	if n.Paths > 0 {
@@ -733,10 +763,27 @@ func diffTree(last, now TreeSnapshot, at treeAttribution) (TreeNotice, bool) {
 	}
 	var b strings.Builder
 	b.WriteString("[tree: " + strings.Join(parts, " · ") + "]\n")
-	if commands > 0 {
+	switch {
+	case len(at.background) > 0:
+		// A process outlives the call that started it, so a count of calls
+		// alone would call its work somebody else's. It is named, and what it
+		// did not do is still left to somebody else.
+		lead, it := "", "its"
+		if commands > 0 {
+			lead, it = "A command of yours ran, and ", "their"
+		} else if len(at.background) > 1 {
+			it = "their"
+		}
+		pronoun := "it"
+		if it == "their" {
+			pronoun = "they"
+		}
+		b.WriteString(upperFirst(lead+background(at.background, "was running")) + " since the tree was last read, so some of this may be " + it + " doing; " +
+			"whatever " + pronoun + " did not do is somebody else's. Re-read a file before editing it, and do not revert or explain changes you did not make")
+	case commands > 0:
 		b.WriteString("A command of yours ran since the tree was last read, so some of this may be its doing; " +
 			"whatever it did not do is somebody else's. Re-read a file before editing it, and do not revert or explain changes you did not make")
-	} else {
+	default:
 		b.WriteString("This session did not make these changes. Re-read a file before editing it, and do not revert or explain them")
 	}
 	// The likely author, where there is one to name. It goes last because it
@@ -782,6 +829,27 @@ func diffTree(last, now TreeSnapshot, at treeAttribution) (TreeNotice, bool) {
 		n.Notice += " · " + grouped(n.Ignored) + " ignored"
 	}
 	return n, true
+}
+
+// background says what the session had running, in the notice's own voice: "a
+// process of yours, go-test, was running". The verb is given in the singular
+// and agrees with the count of names.
+func background(names []string, verb string) string {
+	if len(names) == 1 {
+		return "a process of yours, " + names[0] + ", " + verb
+	}
+	if verb == "was running" {
+		verb = "were running"
+	}
+	return "processes of yours, " + strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1] + ", " + verb
+}
+
+// upperFirst raises the first letter of a sentence the notice builds.
+func upperFirst(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
 }
 
 // grouped is a count with its thousands separated. A notice's numbers are

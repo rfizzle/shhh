@@ -1946,7 +1946,13 @@ what is reported is what the model could not already know from its own
 transcript. Commands are the one thing a subtraction cannot see through,
 because a command may write anything; a change that follows one is reported
 as *since your last command*, and the model, which has the command in front
-of it, is left to reconcile.
+of it, is left to reconcile. A command is not the only thing the session
+starts that writes: a quality-gate run and a git write count as one, and a
+process it started, running or exited since the last reading, or a child
+working in the checkout without a worktree, is named — *a process of yours,
+go-test, was running* — because a call that returned long ago is not a
+reason to call what its work did somebody else's. What none of them did is
+still somebody else's.
 
 Two more subtractions keep the report about somebody else. What the tree
 ignores is not the tree moving: a build cache is the session's own scratch,
