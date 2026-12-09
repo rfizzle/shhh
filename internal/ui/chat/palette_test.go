@@ -2,7 +2,6 @@ package chat
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -13,7 +12,6 @@ import (
 	"github.com/rfizzle/shhh/internal/changeset"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/storage"
-	"github.com/rfizzle/shhh/internal/ui/components"
 	"github.com/rfizzle/shhh/internal/ui/keys"
 )
 
@@ -418,80 +416,11 @@ func TestPalette_NotOpenedWhileAttached(t *testing.T) {
 	}
 }
 
-func TestPaletteRows_CountsWhatDidNotFit(t *testing.T) {
-	all := []paletteEntry{
-		{group: paletteCommands, label: "/a"},
-		{group: paletteCommands, label: "/b"},
-		{group: paletteCommands, label: "/c"},
-		{group: paletteCommands, label: "/d"},
-	}
-	rows := paletteRows(all, 4)
-	if len(rows) > 4 {
-		t.Fatalf("the budget bounds the rows, got %d", len(rows))
-	}
-	last := rows[len(rows)-1]
-	if last.header || last.label != "" {
-		t.Fatalf("a fold marker is not a rail and writes no label of its own, got %+v", last)
-	}
-	if last.fold != 2 {
-		t.Fatalf("the count should include the row it gave up for itself, got %d", last.fold)
-	}
-
-	// It draws as the fold marker every windowed list on the screen draws.
-	card := components.Select{Options: []components.SelectOption{
-		{Label: "/a"}, {Fold: last.fold},
-	}}
-	if view := ansi.Strip(card.View(40)); !strings.Contains(view, "↓ 2 more") {
-		t.Fatalf("the marker should count what is behind it:\n%s", view)
-	}
-}
-
-// With nothing typed the screens and the commands share the rows first, and
-// the sessions and the files have a row each only once both keep three. At
-// every height the rows fit the panel and the marker counts exactly what was
-// left out.
-func TestPaletteRows_TheEmptyPaletteSharesScreensAndCommandsFirst(t *testing.T) {
-	var all []paletteEntry
-	for g, n := range map[paletteGroup]int{paletteScreens: 10, paletteCommands: 8, paletteSessions: 3, paletteFiles: 5} {
-		for range n {
-			all = append(all, paletteEntry{group: g, label: "x"})
-		}
-	}
-	slices.SortStableFunc(all, func(a, b paletteEntry) int { return int(a.group) - int(b.group) })
-	for budget := 1; budget <= 40; budget++ {
-		rows := paletteRowsBy(all, budget, paletteEmptyShares)
-		if len(rows) > budget {
-			t.Fatalf("budget %d: %d rows", budget, len(rows))
-		}
-		shown, fold, per := 0, 0, map[paletteGroup]int{}
-		for _, r := range rows {
-			switch {
-			case r.fold > 0:
-				fold = r.fold
-			case !r.header:
-				shown++
-				per[r.group]++
-			}
-		}
-		if shown+fold != len(all) {
-			t.Fatalf("budget %d: %d shown and %d folded of %d", budget, shown, fold, len(all))
-		}
-		if (per[paletteSessions] > 0 || per[paletteFiles] > 0) && (per[paletteScreens] < 3 || per[paletteCommands] < 3) && shown < len(all) {
-			if per[paletteScreens] < 10 || per[paletteCommands] < 8 {
-				t.Fatalf("budget %d: the sessions or files took a row before the screens and commands kept three: %v", budget, per)
-			}
-		}
-		if d := per[paletteScreens] - per[paletteCommands]; per[paletteScreens] < 10 && per[paletteCommands] < 8 && (d > 1 || d < -1) {
-			t.Fatalf("budget %d: the screens and commands should split the rows evenly: %v", budget, per)
-		}
-	}
-}
-
 func TestPaletteRows_RailPerGroup(t *testing.T) {
 	rows := paletteRows([]paletteEntry{
 		{group: paletteCommands, label: "/a"},
 		{group: paletteFiles, label: "x.go"},
-	}, 10)
+	})
 	want := []string{"COMMANDS", "/a", "FILES", "x.go"}
 	got := make([]string, len(rows))
 	for i, r := range rows {

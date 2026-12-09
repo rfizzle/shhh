@@ -25,11 +25,11 @@ func TestProgram_HelpAndThePaletteOpenOnTheCoreTier(t *testing.T) {
 	waitForAll(t, tm, "/rewind [n]", "/compact")
 	programPress(t, tm, "pgdn", "pgdn", "pgdn", "pgdn", "pgdn", "pgdn", "pgdn", "pgdn", "pgdn")
 	programPress(t, tm, "ctrl+/")
-	waitForAll(t, tm, "SCREENS", "more commands", "/help")
-	// The rail's screens and the core commands stand above the row that
-	// opens the rest, each group in its share of the panel: five screens,
-	// then three core commands and the row.
-	for range 8 {
+	waitForAll(t, tm, "SCREENS", "SUMMARY")
+	// The list is whole and the pointer scrolls it: the rail's screens and
+	// the core commands stand above the row that opens the rest, which is the
+	// eighteenth row a key can land on.
+	for range 17 {
 		programPress(t, tm, "down")
 	}
 	waitForText(t, tm, "❯ more commands")

@@ -103,15 +103,12 @@ type paletteEntry struct {
 	// dim is why the entry cannot be acted on right now — the registry's
 	// idleOnly reason while the agent works. Empty means it can.
 	dim string
-	// fold marks the marker row that counts the matches this card had no room
-	// for, and holds that count. It is not an entry: nothing dispatches it.
-	fold int
 	// rank is how well the query matched: 0 an exact command name, 1 a
 	// prefix, 2 a subsequence, 3 a description or a synonym.
 	rank int
 	// core is the command's tier, and more marks the one row that opens the
-	// advanced tier: it holds the count of commands it stands for in fold-like
-	// fashion, and enter on it opens them instead of running anything.
+	// advanced tier: it holds the count of commands it stands for, and enter
+	// on it opens them instead of running anything.
 	core bool
 	more int
 }
@@ -152,6 +149,9 @@ type paletteState struct {
 	// opened is the advanced tier shown beside the core one. A query shows
 	// every command whichever tier it is in, so this is only the empty query's.
 	opened bool
+	// laidQuery is the query the rows were last laid out for, so a refresh
+	// can tell a new query from one that only changed the rows around it.
+	laidQuery string
 	// assign is a key of the person's own being given to the selected row,
 	// or nil (paletteassign.go).
 	assign *paletteAssign
@@ -233,9 +233,16 @@ func (m Model) updatePalette(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if row.more > 0 {
-			// The row that opens the rest opens it in place: the palette stays.
+			// The row that opens the rest opens it in place: the palette stays,
+			// the commands appear where the row was, and the pointer is on the
+			// first of them. The rows above the row are the same before and
+			// after, so its index is the first revealed command's.
+			at := m.picker.card.Focus
 			m.palette.opened = true
 			m.refreshPalette()
+			if at < len(m.palette.rows) && !m.palette.rows[at].header {
+				m.picker.card.Focus = at
+			}
 			return m, nil
 		}
 		m.closePalette()
@@ -266,9 +273,10 @@ func (m Model) updatePalette(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// refreshPalette rebuilds the card from the query: the matches, the rows that
-// fit, the count on the title rail, and the pointer back on the first row a
-// key can land on.
+// refreshPalette rebuilds the card from the query: the matches, laid out whole
+// for the card to window, and the count on the title rail. The pointer starts
+// on the first row a key can land on when the query is new, and stays on the
+// entry it was on when it is not — opening the rest, a key rebound, a resize.
 func (m *Model) refreshPalette() {
 	p := m.palette
 	matches := paletteMatches(p.all, p.query)
@@ -276,13 +284,12 @@ func (m *Model) refreshPalette() {
 	if p.query == "" && !p.opened {
 		shown = paletteCore(matches)
 	}
-	shares := paletteShares
-	if strings.TrimSpace(p.query) == "" {
-		shares = paletteEmptyShares
-	}
+	prev, had := m.paletteFocus()
+	keep := had && p.laidQuery == p.query
 	m.picker.card.Query = p.query
 	m.picker.card.MaxLines = m.maxConfirmPanelHeight()
-	p.rows = paletteRowsBy(shown, m.paletteRowBudget(), shares)
+	p.rows = paletteRows(shown)
+	p.laidQuery = p.query
 
 	opts := make([]components.SelectOption, len(p.rows))
 	for i, r := range p.rows {
@@ -291,25 +298,25 @@ func (m *Model) refreshPalette() {
 			Desc:   r.desc,
 			Meta:   r.meta,
 			Header: r.header,
-			Fold:   r.fold,
 			Dim:    r.dim != "",
 		}
 	}
 	m.picker.card.Options = opts
 	m.picker.card.Chips = []string{paletteCount(len(matches), len(p.all))}
 	m.picker.card.Focus = m.picker.card.FirstSelectable()
+	if keep {
+		// The same entry, by what it is and not where it sat: the rows around
+		// it may have moved.
+		if i := slices.IndexFunc(p.rows, prev.sameAs); i >= 0 {
+			m.picker.card.Focus = i
+		}
+	}
 }
 
-// paletteRowBudget is how many result rows fit the bottom panel: everything
-// the card spends before them — its frame, the query line and the hint run,
-// which wraps on a narrow terminal — comes off the top, as the card itself
-// counts it. Descriptions ride their own rows' right-hand columns on every
-// row, so the focused row no longer buys one of its own.
-func (m Model) paletteRowBudget() int {
-	if n := m.picker.card.ListBudget(m.contentWidth()); n > 0 {
-		return n
-	}
-	return max(m.maxConfirmPanelHeight()-4, 1)
+// sameAs reports whether two rows are the same entry: a row is found again
+// after the list around it changed by what it is called and what it does.
+func (e paletteEntry) sameAs(o paletteEntry) bool {
+	return !o.header && e.group == o.group && e.label == o.label && e.text == o.text && e.more == o.more
 }
 
 // paletteCount is the title rail's chip. It counts the matches against the
@@ -337,7 +344,7 @@ func (m Model) paletteFocus() (paletteEntry, bool) {
 	if idx < 0 || idx >= len(m.palette.rows) {
 		return paletteEntry{}, false
 	}
-	if row := m.palette.rows[idx]; row.header || row.fold > 0 {
+	if row := m.palette.rows[idx]; row.header {
 		return paletteEntry{}, false
 	}
 	return m.palette.rows[idx], true
@@ -463,7 +470,7 @@ func paletteCore(matches []paletteEntry) []paletteEntry {
 		return out
 	}
 	rest := paletteEntry{group: paletteCommands, more: hidden, label: "more commands",
-		desc: fmt.Sprintf("%d more, each found by typing its name", hidden), match: []string{"more"}}
+		desc: fmt.Sprintf("%d more, shown here when opened", hidden), match: []string{"more"}}
 	return slices.Insert(out, at, rest)
 }
 
@@ -703,61 +710,18 @@ func paletteNameRank(e paletteEntry, q string) (int, bool) {
 	return best, ok
 }
 
-// paletteRows lays the matches out as the card's rows: a rail above each
-// group that has anything in it, and the matches under it. What did not fit
-// is counted on a last row rather than dropped silently (invariant 4) — the
-// answer to it is to keep typing.
-//
-// When the budget cannot hold everything, each group that matched keeps a
-// share of it rather than the first group taking the card. A query that found
-// something in all three places has to say so: a palette that answers "there
-// are no sessions" by not mentioning sessions is the thing the share rule
-// exists to stop.
-func paletteRows(matches []paletteEntry, budget int) []paletteEntry {
-	return paletteRowsBy(matches, budget, paletteShares)
-}
-
-// paletteRowsBy is paletteRows with the rule that shares the budget out.
-func paletteRowsBy(matches []paletteEntry, budget int, shares func([]paletteGroupRun, int) map[paletteGroup]int) []paletteEntry {
-	if budget < 1 {
-		budget = 1
+// paletteRows lays the matches out as the card's rows: a rail above each group
+// that has anything in it, and the matches under it. Every match is a row —
+// the card windows the list to its panel and counts what is above and below
+// the window, so the pointer can reach all of them and nothing is left to
+// typing alone (docs/interface/surfaces.md#the-palette).
+func paletteRows(matches []paletteEntry) []paletteEntry {
+	rows := make([]paletteEntry, 0, len(matches)+4)
+	for _, g := range paletteByGroup(matches) {
+		rows = append(rows, paletteEntry{group: g.group, header: true, label: g.group.label()})
+		rows = append(rows, g.entries...)
 	}
-	groups := paletteByGroup(matches)
-	take := shares(groups, budget)
-
-	rows := make([]paletteEntry, 0, budget)
-	hidden := 0
-	for _, g := range groups {
-		n := take[g.group]
-		if n > 0 {
-			rows = append(rows, paletteEntry{group: g.group, header: true, label: g.group.label()})
-			shown := g.entries[:n]
-			// The row that opens the rest is the group's last; a share too
-			// short for the group keeps it in place of the last command.
-			if last := g.entries[len(g.entries)-1]; last.more > 0 && n > 0 && n < len(g.entries) {
-				shown = append(slices.Clone(shown[:n-1]), last)
-			}
-			rows = append(rows, shown...)
-		}
-		hidden += len(g.entries) - n
-	}
-	if hidden == 0 {
-		return rows
-	}
-	// The count needs a row of its own; the last result gives it up rather
-	// than the card overflowing its panel.
-	for len(rows)+1 > budget && len(rows) > 0 {
-		if !rows[len(rows)-1].header {
-			hidden++
-		}
-		rows = rows[:len(rows)-1]
-	}
-	rows = trimDanglingHeader(rows)
-	// A fold marker, in the words and the tone every other windowed list on
-	// the screen folds in — not a fourth group rail, which is what a bold Info
-	// heading over nothing read as
-	// (docs/interface/principles.md#fold-never-hide).
-	return append(rows, paletteEntry{fold: hidden})
+	return rows
 }
 
 // paletteGroupRun is one group's matches, in the order they will render.
@@ -778,142 +742,4 @@ func paletteByGroup(matches []paletteEntry) []paletteGroupRun {
 		runs = append(runs, paletteGroupRun{group: e.group, entries: []paletteEntry{e}})
 	}
 	return runs
-}
-
-// paletteShares is how many of each group's matches fit: all of them when
-// there is room, and otherwise an even share, with what one group cannot use
-// handed to the ones that can.
-func paletteShares(groups []paletteGroupRun, budget int) map[paletteGroup]int {
-	take := make(map[paletteGroup]int, len(groups))
-	need := 0
-	for _, g := range groups {
-		need += len(g.entries) + 1
-	}
-	if need <= budget {
-		for _, g := range groups {
-			take[g.group] = len(g.entries)
-		}
-		return take
-	}
-
-	// One row per rail, one for the count of what is left over.
-	left := budget - len(groups) - 1
-	if left < len(groups) {
-		// Too tight to seat every group: fill in order and let the count row
-		// speak for the rest.
-		for _, g := range groups {
-			n := min(max(left-1, 0), len(g.entries))
-			take[g.group] = n
-			left -= n + 1
-			if left <= 0 {
-				break
-			}
-		}
-		return take
-	}
-	// The share is taken once, before any group spends from it: read again
-	// after each group, it shrank for every group after the first, and the
-	// group drawn first — the screens, above the core tier — took the card.
-	share := left / len(groups)
-	for _, g := range groups {
-		n := min(share, len(g.entries))
-		take[g.group] = n
-		left -= n
-	}
-	// Whatever an under-full group did not use goes to the ones still short.
-	for _, g := range groups {
-		if left <= 0 {
-			break
-		}
-		spare := min(len(g.entries)-take[g.group], left)
-		take[g.group] += spare
-		left -= spare
-	}
-	return take
-}
-
-// paletteEmptyShares is how the rows are shared with nothing typed. The
-// screens and the commands are what an empty palette is opened for, so they
-// come first and share the rows: each is shown whole when there is room, and
-// otherwise the two split what there is about evenly and fold. The sessions
-// and the files get what is left, and a row each only once the screens and
-// the commands keep three apiece.
-func paletteEmptyShares(groups []paletteGroupRun, budget int) map[paletteGroup]int {
-	need := 0
-	for _, g := range groups {
-		need += len(g.entries) + 1
-	}
-	if need <= budget {
-		return paletteShares(groups, budget)
-	}
-	var first, rest []paletteGroupRun
-	for _, g := range groups {
-		if g.group == paletteScreens || g.group == paletteCommands {
-			first = append(first, g)
-		} else {
-			rest = append(rest, g)
-		}
-	}
-	take := make(map[paletteGroup]int, len(groups))
-	// One row for the fold marker and one for each first group's rail; a
-	// panel too short for those shows what it can and the marker counts the
-	// rest.
-	left := max(budget-1-len(first), 0)
-	needFirst := 0
-	for _, g := range first {
-		needFirst += len(g.entries)
-	}
-	if needFirst <= left {
-		for _, g := range first {
-			take[g.group] = len(g.entries)
-		}
-		left -= needFirst
-	} else {
-		reserve := 0
-		for range rest {
-			if left-reserve-2 >= 3*len(first) {
-				reserve += 2
-			}
-		}
-		spread := left - reserve
-		if len(first) > 0 {
-			share := spread / len(first)
-			for _, g := range first {
-				n := min(share, len(g.entries))
-				take[g.group] = n
-				spread -= n
-			}
-			for _, g := range first {
-				spare := min(len(g.entries)-take[g.group], spread)
-				take[g.group] += spare
-				spread -= spare
-			}
-		}
-		left = reserve + spread
-	}
-	// What is left: a rail and a row for each in turn, then more rows to
-	// whichever still has some.
-	for _, g := range rest {
-		if left >= 2 {
-			take[g.group] = 1
-			left -= 2
-		}
-	}
-	for _, g := range rest {
-		if take[g.group] == 0 {
-			continue
-		}
-		spare := min(len(g.entries)-take[g.group], left)
-		take[g.group] += spare
-		left -= spare
-	}
-	return take
-}
-
-// trimDanglingHeader drops a rail left with nothing under it.
-func trimDanglingHeader(rows []paletteEntry) []paletteEntry {
-	for len(rows) > 0 && rows[len(rows)-1].header {
-		rows = rows[:len(rows)-1]
-	}
-	return rows
 }

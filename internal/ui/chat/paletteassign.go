@@ -240,15 +240,10 @@ func (m *Model) writeAssign() {
 	// The command table and its completion rows carry a few chords in their
 	// words; built again, they read the keyboard the file now holds.
 	resetCommandTables()
-	row := a.row
 	m.endAssign()
 	m.palette.all = m.paletteCandidates()
+	// The refresh keeps the pointer on the row whose key was given.
 	m.refreshPalette()
-	for i, r := range m.palette.rows {
-		if !r.header && r.fold == 0 && r.label == row.label && r.text == row.text {
-			m.picker.card.Focus = i
-		}
-	}
 }
 
 // showAssign puts the assign's line and its keys on the palette's card.

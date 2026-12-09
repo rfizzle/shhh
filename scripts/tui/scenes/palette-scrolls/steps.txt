@@ -1,0 +1,27 @@
+# program test: TestProgram_HelpAndThePaletteOpenOnTheCoreTier
+#
+# The palette's list scrolls to every match
+# (docs/interface/surfaces.md#the-palette). The pointer walks down past the
+# first page and the window follows it, the markers saying what is above and
+# below; the row that opens the rest opens it where it stood, with the pointer
+# on the first command it revealed; a query still starts at the first match.
+#
+# What the captures are for: at 02 the first page, the top of the list with a
+# marker counting what is below; at 03 the pointer past it, the marker above
+# counting what scrolled away; at 04 the pointer on the row that opens the
+# rest; at 05 the rest opened and the pointer on an advanced command, no row
+# to open more; at 06 the pointer walked on to a later command; at 07 a query
+# put back on its first match.
+snap 01-start "Some things worth doing first"
+keys C-/
+snap 02-first-page "SCREENS" "❯ SUMMARY" "↓"
+keys Down Down Down Down Down Down Down Down Down Down Down
+snap 03-scrolled "↑" "↓" "❯ RAIL"
+keys Down Down Down Down Down Down Down Down Down Down
+snap 04-on-the-row "❯ more commands"
+keys Enter
+snap 05-opened "↑" "↓" "/paste"
+keys Down Down Down
+snap 06-walked "↑" "↓"
+keys "alerts"
+snap 07-query "1 of" "❯ ALERTS"

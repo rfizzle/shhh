@@ -3208,9 +3208,11 @@ list. It is titled with the chord that opened it rather than with a name for
 itself, because the card is the answer to a key that was pressed. Its count is
 of matches against the whole reach rather than of rows showing, because the
 whole point of the count is finding out that there is more; a query that
-narrowed nothing says only how much there is. What the card had no room for is
-counted on a fold marker at its foot, in the same words and the same grey
+narrowed nothing says only how much there is. Every match is a row the pointer
+can reach: the list scrolls with the pointer, and what is above and below the
+window is counted on a marker at its edge, in the same words and the same grey
 every other windowed list folds in — a marker, never a fourth group rail.
+Typing is still the fast way to a row, and no longer the only way.
 
 It greys an unreachable command exactly as the completion menu does, and for
 the same reason: the palette is where you go to look for a command you cannot
@@ -3274,15 +3276,14 @@ command's name always runs it, tab completes every command, the completion
 menu lists every command, and a query in the palette is matched against all
 of them whichever tier they are in. The draft's acts have no tier and sit
 behind the same row, found by typing. The opened palette is bounded by its
-panel like any list, and its fold marker counts what it had no room for.
+panel like any list and scrolls like one: the commands appear where the row
+was, and the pointer is on the first of them.
 
-With nothing typed the screens and the core tier are what the palette is
-opened for, so they come first and share the panel: both whole when it has
-room, and otherwise about half each, each folding into the one marker
-rather than the card growing past its panel. The saved chats and the files
-get what is left, a row each only once the screens and the commands keep
-three apiece. The core tier's limit is unchanged, and a taller terminal
-shows both whole.
+With nothing typed the list is the screens, then the commands, the saved chats
+and the files, in that order, and the first page is the top of it. The pointer
+scrolls the rest into view, and a refresh that is not a new query — opening the
+rest, a key given to a row, a resize — leaves the pointer on the row it was on,
+where a new query starts at the first match.
 
 #### A key of your own
 

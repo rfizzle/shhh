@@ -7,8 +7,8 @@
 # the screen's own esc leaves it. A query that names nothing finds a screen
 # by what it does, under RELATED.
 #
-# What the captures are for: at 04 the empty palette, SCREENS above the core
-# tier and every group in its share of the panel; at 05 `cost`, which no name
+# What the captures are for: at 04 the empty palette, SCREENS at the top of
+# a list the pointer scrolls through; at 05 `cost`, which no name
 # holds, finding the spend screen and /stats under RELATED; then each door in
 # turn — the letters typed with the block under the pointer, and the screen
 # it opened: SUMMARY's answer that there is no reading yet, THIS TURN,
@@ -24,7 +24,7 @@ snap 02-accept-edits "⏵⏵ accept edits"
 keys "write the plan note" Enter
 snap 03-written "The note is written under notes" "[ctrl+/] find"
 keys C-/
-snap 04-palette "more commands" "SCREENS" "❯ SUMMARY" "/help"
+snap 04-palette "SCREENS" "❯ SUMMARY" "↓"
 keys "cost"
 snap 05-cost "› cost" "RELATED" "SPEND" "/stats"
 keys Escape

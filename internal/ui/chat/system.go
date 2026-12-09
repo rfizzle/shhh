@@ -43,6 +43,11 @@ func (m Model) updateSystem(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 		// tail when fitting the draft to the new width re-wrapped it into a
 		// different number of rows (layout.go, syncInputHeight).
 		m.fitDraft()
+		if m.palette != nil && m.picker.card != nil {
+			// The card windows its list to the panel it was given, so a panel
+			// that changed height is a window that has to follow.
+			m.picker.card.MaxLines = m.maxConfirmPanelHeight()
+		}
 		// The transcript wraps to its pane, which is narrower than the content
 		// width while the inspector rail shows.
 		paneWidth := m.transcriptWidth()

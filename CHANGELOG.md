@@ -6,6 +6,12 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ## Unreleased
 
+### Fixed
+
+- The palette's list scrolls to every match, and `more commands` shows the
+  commands it counts, with the pointer on the first of them, instead of
+  leaving the rest to be found by typing.
+
 ## v0.25.0 - 2026-12-09
 
 Five chords that shipped bound no longer are: see the keyboard entry under

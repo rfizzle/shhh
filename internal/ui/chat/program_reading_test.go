@@ -214,14 +214,14 @@ func TestProgram_ThePaletteAndTheModelPickerOpenFromTheDraft(t *testing.T) {
 	tm := runProgram(t, m)
 
 	programPress(t, tm, "ctrl+/")
-	waitForText(t, tm, "COMMANDS")
+	waitForText(t, tm, "SCREENS")
 	programPress(t, tm, "esc")
 	send(tm, "/model")
 	waitForText(t, tm, "scripted-mini")
 
 	frame := finalFrame(t, tm)
 	frameHas(t, frame, "scripted-large", "scripted-mini")
-	if strings.Contains(frame, "COMMANDS") {
+	if strings.Contains(frame, "SCREENS") {
 		t.Fatalf("esc did not close the palette:\n%s", frame)
 	}
 }
