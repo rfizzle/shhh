@@ -266,10 +266,12 @@ A git on the list starts no diff driver, signature verifier, merge driver or
 pager the checkout's configuration names. It runs, like every command the
 session runs, with the switches git lets an environment set: no file watcher,
 no signature verifier unless asked, no pager, a submodule's changes in their
-short form, and no optional lock, so a status does not rewrite the index
+short form, a merge commit's changes shown against each parent rather than
+re-merged, and no optional lock, so a status does not rewrite the index
 ([`containment.md`](containment.md#the-hosts-own-git-runs-nothing-a-command-wrote)).
 A flag that turns one of those programs back on — `--textconv`,
-`--show-signature`, `--remerge-diff`, `--submodule`, `git describe --dirty` —
+`--show-signature`, `--remerge-diff`, `--diff-merges`, `--submodule`,
+`git describe --dirty` —
 refuses the line, and so does a format that asks for a signature to be
 verified. A diff driver — an external diff, a driver's command, a text
 converter — only a flag turns off, so on a checkout you have not trusted,

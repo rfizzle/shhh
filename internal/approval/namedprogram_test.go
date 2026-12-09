@@ -141,6 +141,22 @@ func (m markerSet) taken() []string {
 	return names
 }
 
+// bareEnv is this process's environment without any git switch it inherited
+// — a hermetic make hands every test the file watcher blanked — so a control
+// run under it is what git does with nothing of shhh's in the way.
+func bareEnv() []string {
+	var kept []string
+	for _, pair := range os.Environ() {
+		name, _, _ := strings.Cut(pair, "=")
+		if strings.HasPrefix(name, "GIT_CONFIG_KEY_") || strings.HasPrefix(name, "GIT_CONFIG_VALUE_") ||
+			name == "GIT_CONFIG_COUNT" || name == "GIT_CONFIG_PARAMETERS" || name == "GIT_OPTIONAL_LOCKS" || name == "GIT_PAGER" {
+			continue
+		}
+		kept = append(kept, pair)
+	}
+	return kept
+}
+
 // runLine runs line through sh in dir under env, as a command of the
 // session's is run.
 func runLine(dir, line string, env []string) {
@@ -342,11 +358,11 @@ func TestAListedGitStartsNothingAnUntrustedCheckoutNames(t *testing.T) {
 	// a status starts the file watcher and the index-change hook, and a diff
 	// the checkout's drivers.
 	m.taken()
-	run("git status", os.Environ())
+	run("git status", bareEnv())
 	if got := m.taken(); !slices.Contains(got, "fsmonitor") || !slices.Contains(got, "hook") {
 		t.Fatalf("under the inherited environment a status started %v, so this test proves nothing", got)
 	}
-	run("git diff", os.Environ())
+	run("git diff", bareEnv())
 	if got := m.taken(); !slices.Contains(got, "extdiff") {
 		t.Fatalf("under the inherited environment a diff started %v, so this test proves nothing", got)
 	}
@@ -464,10 +480,31 @@ func TestARemergeDiffIsNotARead(t *testing.T) {
 	if got := m.taken(); !slices.Contains(got, "merge") {
 		t.Fatalf("a re-merge started %v under the session's environment, so this test proves nothing", got)
 	}
+	runLine(repo, "git log -1 -p --no-textconv --no-ext-diff --diff-merges=remerge", hostgit.SessionEnv(os.Environ()))
+	if got := m.taken(); !slices.Contains(got, "merge") {
+		t.Fatalf("a re-merge by its other name started %v, so this test proves nothing", got)
+	}
+	// The configuration can ask for the re-merge too, for any line that says
+	// -m: the session's environment overrules it.
+	appendConfig(t, repo, "[log]\n\tdiffMerges = remerge\n")
+	const split = "git log -1 -p -m --no-textconv --no-ext-diff"
+	runLine(repo, split, bareEnv())
+	if got := m.taken(); !slices.Contains(got, "merge") {
+		t.Fatalf("log.diffMerges started %v under the inherited environment, so this test proves nothing", got)
+	}
+	if got := verdict(Router{Workspace: repo}, split); got != "ran" {
+		t.Fatalf("%q: %s, want ran", split, got)
+	}
+	runLine(repo, split, hostgit.SessionEnv(os.Environ()))
+	if got := m.taken(); slices.Contains(got, "merge") {
+		t.Errorf("%q re-merged through the checkout's driver under the session's environment", split)
+	}
 	r := Router{Workspace: repo}
 	for _, line := range []string{
 		"git log -1 -p --no-textconv --no-ext-diff --remerge-diff", "git show --no-textconv --no-ext-diff --remerge-diff HEAD",
 		"git log -1 -p --no-textconv --no-ext-diff --remerge",
+		"git log -1 -p --no-textconv --no-ext-diff --diff-merges=remerge", "git log -1 -p --no-textconv --no-ext-diff --diff-merges=r",
+		"git show --no-textconv --no-ext-diff --diff-merges remerge HEAD", "git log -1 -p --no-textconv --no-ext-diff --diff-m=r",
 	} {
 		if got := verdict(r, line); got != "list" {
 			t.Errorf("%q: %s, want list", line, got)
@@ -520,7 +557,7 @@ func TestASubmodulesDiffIsNotRead(t *testing.T) {
 	}
 
 	appendConfig(t, repo, "[diff]\n\tsubmodule = diff\n")
-	runLine(repo, "git diff --no-textconv --no-ext-diff", os.Environ())
+	runLine(repo, "git diff --no-textconv --no-ext-diff", bareEnv())
 	if got := m.taken(); !slices.Contains(got, "subtextconv") {
 		t.Fatalf("the superproject's diff.submodule started %v, so this test proves nothing", got)
 	}

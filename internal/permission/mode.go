@@ -736,9 +736,10 @@ var readOnlyGuards = map[string][]string{
 // gitOutput are the flags that make a git read write a file or run a program:
 // an output file, and the programs a configuration names that a flag turns
 // on — an external diff, a text converter, a signature verifier, the merge
-// driver a re-merge runs, and the submodule's own git, which reads the
+// driver a re-merge runs (--remerge-diff, or --diff-merges=remerge among the
+// forms that flag takes), and the submodule's own git, which reads the
 // submodule's store and takes none of the line's flags.
-var gitOutput = []string{"--output", "--ext-diff", "--textconv", "--show-signature", "--remerge-diff", "--submodule"}
+var gitOutput = []string{"--output", "--ext-diff", "--textconv", "--show-signature", "--remerge-diff", "--diff-merges", "--submodule"}
 
 // goSafeFlags is the closed list for the Go read verbs: the flags a read
 // needs, each as the go command reads it (one dash or two). A flag not on a

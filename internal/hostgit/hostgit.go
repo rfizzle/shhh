@@ -83,13 +83,16 @@ func Env(base []string) []string {
 // rule answers those. diff.submodule is held to its short form because the
 // diff form runs the submodule's own git, under the submodule's own store,
 // which the line's flags never reach; a `--submodule=` on an approved line
-// still outranks it. The submodule keys overrides carries are not here: they
-// would change what an approved commit or pull does.
+// still outranks it. log.diffMerges is held to the separate form a bare -m
+// shows, because the remerge form runs the merge driver the configuration
+// names. The submodule keys overrides carries are not here: they would change
+// what an approved commit or pull does.
 // See docs/capabilities/containment.md#the-hosts-own-git-runs-nothing-a-command-wrote.
 var sessionOverrides = [][2]string{
 	{"core.fsmonitor", ""},
 	{"log.showSignature", "false"},
 	{"diff.submodule", "short"},
+	{"log.diffMerges", "separate"},
 }
 
 // SessionPairs is the NAME=value pairs SessionEnv lays over an environment:

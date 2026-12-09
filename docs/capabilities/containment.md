@@ -765,7 +765,8 @@ gate's check — is handed the part of this that git takes from its
 environment: the fsmonitor blanked, no signature verified unless the line asks
 for one, a submodule's changes in their short form (the diff form runs the
 submodule's own git under its own store, which the line's flags never reach),
-no optional lock, so a status does not rewrite the index and run the hook that
+a merge commit's changes against each parent rather than re-merged (a
+re-merge runs the merge driver the configuration names), no optional lock, so a status does not rewrite the index and run the hook that
 rewrite starts, and `cat` for the pager. A diff refreshes the index whatever
 the lock switch says, so a diff that finds a file whose modification time
 moved and whose content did not rewrites it and runs that hook, as the host's
