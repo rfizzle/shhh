@@ -12,7 +12,6 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/BurntSushi/toml"
 	"github.com/rfizzle/agentcore/skill"
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/memory"
@@ -232,14 +231,12 @@ func (h patternsHost) inputs(full bool) (patternInputs, error) {
 	return in, nil
 }
 
-// allowlisted is the checkout's allowlist as its own file holds it.
+// allowlisted is the checkout's allowlist as its own file holds it, read
+// through the same gate the session's settings are: an untrusted or held
+// checkout's file is not opened, so it holds nothing here.
 func (h patternsHost) allowlisted() []string {
-	raw, err := os.ReadFile(config.ProjectPath(h.root))
+	c, _, err := layerProjectConfig(config.Config{}, h.root)
 	if err != nil {
-		return nil
-	}
-	var c config.Config
-	if _, err := toml.Decode(string(raw), &c); err != nil {
 		return nil
 	}
 	return c.Behavior.CommandAllowlist

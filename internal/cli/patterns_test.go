@@ -367,3 +367,33 @@ func TestAnAcceptedAllowlistProposalDoesNotHoldTheNextSession(t *testing.T) {
 		t.Fatal("a write that differs from the shown file moved the record")
 	}
 }
+
+// The checkout's allowlist is read only where the session may read the
+// checkout's settings: an untrusted or held checkout's file is not opened,
+// and a trusted one's is.
+func TestTheAllowlistIsReadOnlyFromAFileTheTrustGateLoads(t *testing.T) {
+	const settings = "[behavior]\ncommand_allowlist = [\"go test\"]\n"
+	root := trustedRoot(t, map[string]string{".shhh/config.toml": settings})
+	h := patternsHost{root: root}
+
+	withProjectTrust(t, trust.ReadTrust(root, nil))
+	if got := h.allowlisted(); len(got) != 0 {
+		t.Errorf("untrusted checkout's allowlist = %v, want none", got)
+	}
+
+	withProjectTrust(t, readTrustAt(t, root))
+	if got := h.allowlisted(); !slices.Equal(got, []string{"go test"}) {
+		t.Errorf("trusted checkout's allowlist = %v, want [go test]", got)
+	}
+
+	// A change since the answer holds the file, and a held file is not read.
+	writeFile(t, root, ".shhh/config.toml", settings+"# edited\n")
+	held := readTrustAt(t, root)
+	if !held.Held() {
+		t.Fatal("an edited settings file did not hold the checkout")
+	}
+	withProjectTrust(t, held)
+	if got := h.allowlisted(); len(got) != 0 {
+		t.Errorf("held checkout's allowlist = %v, want none", got)
+	}
+}
