@@ -1,0 +1,37 @@
+# The session reads three files, which earns the first reading at round
+# three, and fans out two researchers at round four: the spawn card is a
+# decision, so the turn pauses and a reading is taken there too. The session
+# then works on through five quick rounds while the children spawn and end.
+# The children bring the next reading three rounds after they are seen, and
+# the wall-clock floor holds it back, so for a while the reading on the rail
+# is more than three rounds behind; the wait in the tenth round is longer than
+# the floor, and the reading then lands because of the children.
+[session]
+tool:read_file:{"path":"loop.go"}
+tool:read_file:{"path":"round.go"}
+tool:read_file:{"path":"README.md"}
+Fanning the audit over two researchers.
++tool:spawn_agent:{"role":"researcher","task":"Audit the tier invariants.","name":"researcher-1"}
++tool:spawn_agent:{"role":"researcher","task":"Audit the containment invariants.","name":"researcher-2"}
+tool:read_file:{"path":"loop.go"}
+tool:read_file:{"path":"round.go"}
+tool:read_file:{"path":"README.md"}
+tool:read_file:{"path":"loop.go"}
+tool:read_file:{"path":"round.go"}
+wait:21
++tool:read_file:{"path":"README.md"}
+The audit is under way and both researchers have reported.
+
+[researcher-1]
+tool:read_file:{"path":"loop.go"}
+PASS on the tier invariants.
+
+[researcher-2]
+tool:read_file:{"path":"round.go"}
+PASS on the containment invariants.
+
+[reading]
+tool:session_summary:{"summary":"Reading the loop, the round counter and the README before auditing.","state":"on_target"}
+tool:session_summary:{"summary":"About to fan the audit out over two researchers.","state":"on_target"}
+tool:session_summary:{"summary":"Auditing the repo with two researchers, both of which have reported; the session is still reading.","state":"on_target"}
+tool:session_summary:{"summary":"The audit is done: both researchers reported.","state":"on_target"}

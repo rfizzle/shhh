@@ -2195,6 +2195,27 @@ inverted: the approval classifier
 because a wrong yes is unsafe, and the summariser fails soft because a status
 block that vanishes when one request times out is a block nobody trusts again.
 
+**A reading that is behind says so.** A reading taken this round or within
+three rounds reads as it always has: `as of round 8` and its verdict. Past
+three rounds the stamp becomes `round 3 · 5 rounds ago`, and the verdict is
+no longer drawn as the state of the session: no glyph, dim, the word
+and the round it was true at (`· on target at round 3`; the same shape for
+`has enough`, `off target` and `unclear`), and a departure that is behind no
+longer asks for attention. No new state word is added. `stale` keeps its
+meaning, a refresh that failed or a reading past twice the interval, and is
+said after the age (`round 3 · 25 rounds ago · stale`): the age says how old
+the sentence is, `stale` says the session has also failed to replace it. The
+frame's status row says the same in the same words.
+
+**A child spawned or ended brings the next reading.** A reading falls due on
+the interval, and also when a sub-agent has been spawned or has ended since the
+last one, because what the session is doing has changed whatever the round
+count says. It falls due the first-reading span of rounds after the change is
+seen, under the same wall-clock floor as every reading, so a fan-out of several
+children is one reading and not one for each. A reading taken sooner can
+interrupt sooner when it is off target; the floor is what bounds that, so the
+worst case is one reading, and one interruption, per floor.
+
 **A reading with something to say is also in the transcript.** The rail holds
 one reading and bounds it to three lines, which is what a rail is for — it is
 a column of standing status, and a block that grew would push the counts under

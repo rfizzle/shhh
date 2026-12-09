@@ -54,6 +54,7 @@ import (
 	"github.com/rfizzle/agentcore/agent"
 	"github.com/rfizzle/shhh/internal/digest"
 	"github.com/rfizzle/shhh/internal/observe"
+	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/ui/components"
 	"github.com/rfizzle/shhh/internal/ui/keys"
 )
@@ -107,6 +108,13 @@ type summaryState struct {
 	// conversation) and it must leave this too: the second steer of a turn
 	// whose first was taken back is the first one anybody read.
 	steers int
+	// roster is the children as the last reading was asked about them, as
+	// rosterSignature words it, and rosterPending marks that the session has
+	// since seen them change and has told the schedule so. It is told once per
+	// reading: a fan-out whose children end one round apart is one reason for
+	// the next reading, not one each.
+	roster        string
+	rosterPending bool
 	// inFlight marks a reading already asked for; a second is never sent.
 	inFlight bool
 	// runID is the run the in-flight reading belongs to, so a verdict that
@@ -139,6 +147,7 @@ type summaryState struct {
 func (s *summaryState) startTurn() {
 	s.last = nil
 	s.schedule = agent.SummarySchedule{}
+	s.rosterPending = false
 	s.interventions = nil
 	s.steers = 0
 }
@@ -161,6 +170,7 @@ func (s *summaryState) startTurn() {
 func (m *Model) summarySteered() {
 	m.summary.gen++
 	m.summary.schedule = agent.SummarySchedule{}
+	m.summary.rosterPending = false
 	if !m.summary.inFlight {
 		return
 	}
@@ -312,10 +322,59 @@ func (m Model) summaryDue() bool {
 // summaryCmd takes a reading if one is due, and is a no-op otherwise — so
 // every call site is one line and none of them has to know the schedule.
 func (m *Model) summaryCmd() tea.Cmd {
+	m.noteRoster()
 	if !m.summaryDue() {
 		return nil
 	}
 	return m.forceSummaryCmd()
+}
+
+// noteRoster makes a reading fall due for a child that was spawned or has
+// ended since the last one. It is a call on the schedule's own interruption
+// bound and not a rule of its own: the reading comes the first-reading span of
+// rounds after the change was seen, under the same wall-clock floor as every
+// reading, so a fan-out of several children is one reading and a burst of
+// endings cannot be a burst of requests. It only ever brings a reading
+// sooner, never later, and a turn that has not been read yet is left to its
+// first reading, which reads the roster anyway.
+// See docs/interface/surfaces.md#the-session-summary.
+func (m *Model) noteRoster() {
+	if !m.summaryEnabled() || m.summary.rosterPending || m.summary.schedule.LastRound() == 0 {
+		return
+	}
+	if m.rosterSignature() == m.summary.roster {
+		return
+	}
+	m.summary.rosterPending = true
+	m.summary.schedule.Intervened(m.agent.Rounds())
+}
+
+// rosterSignature is the children as one comparable string: each name and
+// whether it is still at work. A state change inside the live states (running
+// to blocked and back) is not a change the reading would say anything about.
+func (m Model) rosterSignature() string {
+	if m.wiring.Subagents == nil {
+		return ""
+	}
+	var sb strings.Builder
+	for _, st := range m.wiring.Subagents.Snapshot() {
+		sb.WriteString(st.Name)
+		if childEnded(st.State) {
+			sb.WriteString(":ended;")
+		} else {
+			sb.WriteString(":live;")
+		}
+	}
+	return sb.String()
+}
+
+// childEnded reports whether a child's lifecycle is over.
+func childEnded(s subagent.State) bool {
+	switch s {
+	case subagent.StateDone, subagent.StateFailed, subagent.StateUnreported:
+		return true
+	}
+	return false
 }
 
 // summaryCloseCmd is the reading a turn ends on, derived from the model
@@ -346,6 +405,7 @@ func (m *Model) forceSummaryCmd() tea.Cmd {
 		return nil
 	}
 	m.summary.inFlight = true
+	m.summary.roster, m.summary.rosterPending = m.rosterSignature(), false
 	m.summary.runID = m.agent.RunID()
 	summarizer := m.summary.writer
 	runID, gen := m.summary.runID, m.summary.gen
@@ -429,7 +489,7 @@ func (m Model) summaryRequest() reading.SummaryRequest {
 	req := reading.SummaryRequest{
 		Target:   m.summaryTarget,
 		Plan:     m.summaryPlan(),
-		Activity: m.summaryActivity(),
+		Activity: m.summaryActivityAndRoster(),
 		Changes:  m.summaryChanges(),
 		Alerts:   m.summaryAlerts(),
 		// What the session has been over without writing anything, from the
@@ -506,6 +566,63 @@ func (m Model) summaryActivity() []string {
 		rows = rows[len(rows)-summaryActivityRows:]
 	}
 	return rows
+}
+
+// summaryRosterChildren bounds the children the digest lists by name; the
+// tally line counts them all.
+const summaryRosterChildren = 8
+
+// summaryRoster is the session's sub-agents as the digest names them: one
+// tally and a row per child, in spawn order. Each row is the name, the role,
+// the supervisor's state word and the count of tools it has called, and
+// nothing a child read, wrote, reported or was told. The summariser's own
+// digest has no field for children, so the rows ride the activity grid
+// (an agent is something the session called, and "agent · name · state" is
+// the same shape as "tool · target · outcome"), which also keeps them to words
+// the supervisor chose from a closed set.
+// See docs/capabilities/coding-agent.md#the-verdict-is-a-steering-signal-so-the-digest-is-a-boundary.
+func (m Model) summaryRoster() []string {
+	if m.wiring.Subagents == nil {
+		return nil
+	}
+	snapshot := m.wiring.Subagents.Snapshot()
+	if len(snapshot) == 0 {
+		return nil
+	}
+	counts := map[subagent.State]int{}
+	var order []subagent.State
+	for _, st := range snapshot {
+		if counts[st.State] == 0 {
+			order = append(order, st.State)
+		}
+		counts[st.State]++
+	}
+	slices.Sort(order)
+	var states []string
+	for _, s := range order {
+		states = append(states, fmt.Sprintf("%d %s", counts[s], s))
+	}
+	rows := []string{reading.SummaryActivity("agents", fmt.Sprintf("%d spawned", len(snapshot)), strings.Join(states, " · "))}
+	for i, st := range snapshot {
+		if i == summaryRosterChildren {
+			break
+		}
+		rows = append(rows, reading.SummaryActivity("agent",
+			fmt.Sprintf("%s (%s)", st.Name, st.Role),
+			fmt.Sprintf("%s · %s", st.State, plural(st.ToolCalls, "tool"))))
+	}
+	return rows
+}
+
+// summaryActivityAndRoster is the digest's activity grid with the roster at
+// its end, where the summariser's own bound on the grid cannot take it off:
+// the recent work gives up the rows the roster needs.
+func (m Model) summaryActivityAndRoster() []string {
+	activity, roster := m.summaryActivity(), m.summaryRoster()
+	if room := summaryActivityRows - len(roster); len(activity) > room {
+		activity = activity[len(activity)-max(room, 0):]
+	}
+	return append(activity, roster...)
 }
 
 // rowOutcome is the digest's word for how a call came back, read off the
@@ -587,6 +704,7 @@ func (m Model) inspectorSummary() *components.InspectorSummary {
 		Reason: v.Reason,
 		Round:  v.Round,
 		Stale:  m.summaryStale(),
+		Age:    max(m.agent.Rounds()-v.Round, 0),
 	}
 }
 

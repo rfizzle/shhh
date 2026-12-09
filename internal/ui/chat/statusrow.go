@@ -57,7 +57,12 @@ func (m Model) statusVerdict() string {
 		return ""
 	}
 	row := components.SummaryLabel(s.State)
-	if s.Round > 0 {
+	switch {
+	case s.Behind():
+		// Not the state of the session: no glyph, and how far behind.
+		row = components.SummaryBehindLabel(s.State, s.Round) +
+			sty.StatusBar.Render(fmt.Sprintf(" · %d rounds ago", s.Age))
+	case s.Round > 0:
 		row += sty.StatusBar.Render(fmt.Sprintf(" · as of round %d", s.Round))
 	}
 	if s.Stale {

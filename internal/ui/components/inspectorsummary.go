@@ -35,7 +35,45 @@ type InspectorSummary struct {
 	// or one still in flight past its interval. The heading says so rather
 	// than letting an old sentence pass for a current one.
 	Stale bool
+	// Age is how many rounds the session has gone on since the reading was
+	// taken. Past SummaryBehindRounds the heading says how far and the verdict
+	// is no longer drawn as the state of the session.
+	Age int
 }
+
+// SummaryBehindRounds is how far behind the session a reading may be and still
+// be drawn as current. Three is the schedule's own first-reading round: a
+// reading older than the span the schedule counts a first reading in is one
+// the reader should not take for the present.
+const SummaryBehindRounds = 3
+
+// Behind reports whether the reading is too old to be drawn as the session's
+// state.
+func (s InspectorSummary) Behind() bool { return s.Round > 0 && s.Age > SummaryBehindRounds }
+
+// summaryStamp is the heading's right-hand field: the round the reading was
+// taken at, and past the bound how many rounds ago that was.
+func (s InspectorSummary) summaryStamp() string {
+	switch {
+	case s.Round <= 0:
+		return ""
+	case s.Behind():
+		return fmt.Sprintf("round %d · %d rounds ago", s.Round, s.Age)
+	}
+	return fmt.Sprintf("as of round %d", s.Round)
+}
+
+// SummaryBehindLabel is the verdict of a reading that is behind: dim, with the
+// round it was true at and no state glyph, so it cannot be read as a claim
+// about now (docs/interface/surfaces.md#the-session-summary).
+func SummaryBehindLabel(s SummaryTone, round int) string {
+	return sty.dim.Render(fmt.Sprintf("· %s at round %d", SummaryWord(s), round))
+}
+
+// summaryTitle is the heading's left part. It is one small piece so the
+// heading can take a suffix after the word SUMMARY without the rest of the
+// block knowing.
+func summaryTitle() string { return "SUMMARY" }
 
 // SummaryTone is the rail's rendering of a summary's state. It mirrors
 // sidejobs.SummaryState; the component keeps its own type for the same reason
@@ -83,8 +121,8 @@ func (r InspectorRail) summaryBlock(width int) (railBlock, bool) {
 		return railBlock{}, false
 	}
 	var fields []string
-	if s.Round > 0 {
-		fields = append(fields, fmt.Sprintf("as of round %d", s.Round))
+	if stamp := s.summaryStamp(); stamp != "" {
+		fields = append(fields, stamp)
 	}
 	metaStyle := sty.dim
 	if s.Stale {
@@ -93,22 +131,26 @@ func (r InspectorRail) summaryBlock(width int) (railBlock, bool) {
 		fields, metaStyle = append(fields, "stale"), sty.accent
 	}
 	meta := strings.Join(fields, " · ")
-	b := railBlock{heading: railHeading("SUMMARY", meta, metaStyle, width), class: railLive}
-	if s.State == SummaryOffTarget {
+	title := summaryTitle()
+	b := railBlock{heading: railHeading(title, meta, metaStyle, width), class: railLive}
+	if s.State == SummaryOffTarget && !s.Behind() {
 		// A run that has left its instruction is the one reading that asks
-		// something of the reader.
+		// something of the reader. One that is behind asks nothing: it is not
+		// known to still be true.
 		b.class = railAsks
 	}
 	// Collapsed, the verdict moves into the heading beside the round it was
 	// taken at, and a stale reading still says so.
 	collapsed := SummaryLabel(s.State)
-	if s.Round > 0 {
+	if s.Behind() {
+		collapsed = SummaryBehindLabel(s.State, s.Round) + sty.dim.Render(fmt.Sprintf(" · %d rounds ago", s.Age))
+	} else if s.Round > 0 {
 		collapsed += sty.dim.Render(fmt.Sprintf(" · round %d", s.Round))
 	}
 	if s.Stale {
 		collapsed += sty.dim.Render(" · ") + sty.accent.Render("stale")
 	}
-	b.collapsedHeading = railHeading("SUMMARY", collapsed, metaStyle, width)
+	b.collapsedHeading = railHeading(title, collapsed, metaStyle, width)
 
 	lines := Wrap(s.Text, width-inspectorIndent)
 	if len(lines) > summaryLines {
@@ -127,7 +169,11 @@ func (r InspectorRail) summaryBlock(width int) (railBlock, bool) {
 		b.add(row)
 	}
 
-	b.rows = append(b.rows, railLine{text: indentRow(SummaryLabel(s.State), width), pinned: true, stated: true})
+	verdict := SummaryLabel(s.State)
+	if s.Behind() {
+		verdict = SummaryBehindLabel(s.State, s.Round)
+	}
+	b.rows = append(b.rows, railLine{text: indentRow(verdict, width), pinned: true, stated: true})
 	// The reason gets its own rows rather than a suffix on the state row: it
 	// is the whole content of a departure, and at 46 columns a suffix is a
 	// reason clipped mid-word. It follows its state the way an alert's note

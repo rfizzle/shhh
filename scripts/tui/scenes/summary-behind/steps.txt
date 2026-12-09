@@ -1,0 +1,26 @@
+# program test: none — the aged heading and verdict are goldens in the
+#   components package, and the roster and the schedule are unit tests; this
+#   scene is the driven capture of both together.
+#
+# The SUMMARY block when the session has moved past its reading, and when a
+# child brings the next one (docs/interface/surfaces.md#the-session-summary).
+# The pane is 130 columns, the narrowest the rail is drawn at.
+#
+# What the captures are read for: the reading taken where the spawn card
+# stopped the turn is at round 4, and the session works on past it while the
+# children spawn and end; at 03 the session is more than three rounds past
+# it, so the stamp reads `round 4 · N rounds ago` and the verdict is the dim
+# `· on target at round 4` with no glyph; at 04 the reading the children
+# brought is on the rail, `as of round 10`, with the tick back.
+setup printf 'package agent\n\nfunc loop() {}\n' > loop.go; printf 'package agent\n\nconst ceiling = 150\n' > round.go; printf '# agent\n\nInstall with go install.\n' > README.md
+snap 01-start "Some things worth doing first"
+keys "audit the repo" Enter
+snap 02-spawn-card "Start 2 researchers"
+keys y
+snap 03-behind "rounds ago" "on target at round 4"
+sleep 8
+snap 04-child-reading "as of round 10" "with two researchers"
+keys C-c
+snap 06-quit-armed "again quits"
+keys C-c
+snap 07-exit "that is everything the screen was holding"

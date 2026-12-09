@@ -1378,6 +1378,12 @@ yardstick along, and keeps the verdict a closed enum rather than prose, so the
 policy branches on a value instead of on a sentence written by whatever it is
 judging.
 
+The digest names the session's sub-agents the same way: each by name, role,
+the supervisor's state word and how many tools it has called, with a one-line
+tally. It names nothing a child read, wrote, reported or was told, so a reading
+can say what the session has spawned without a child's output being able to
+reach the thing that steers.
+
 The run never moves its own target, and a steer typed into the running turn is
 added to what was already asked rather than replacing it — the anchor is a
 rule about the run, not about the person it is working for, and a reading that
