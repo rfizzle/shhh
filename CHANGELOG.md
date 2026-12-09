@@ -45,6 +45,12 @@ Releases before v0.23.6 are in the GitHub release notes.
     them, never retries it, and does not run tool calls the reply had
     completed; `shhh code -p` ends it as a rejected request.
 
+### Fixed
+
+- A model a gateway profile does not declare now says so, naming the model and
+  the profile and pointing at `shhh providers`. It used to print the setup
+  survey, "no model provider configured", with the profile ticked as ready.
+
 ## v0.25.1 - 2026-12-09
 
 A security release. Every entry under Security needed a checkout you had

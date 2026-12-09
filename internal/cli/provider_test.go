@@ -13,6 +13,7 @@ import (
 	"github.com/rfizzle/agentcore/meter"
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/shhh/internal/config"
+	"github.com/rfizzle/shhh/internal/profile"
 	"github.com/rfizzle/shhh/internal/resolve"
 	"github.com/rfizzle/shhh/internal/testhttp"
 )
@@ -167,6 +168,33 @@ func TestTryProvider_ChatGPTWithoutASignInIsTheSignInError(t *testing.T) {
 	}
 	if providerTokens("openai-responses") != nil || providerTokens("openai") != nil {
 		t.Fatal("no key route is handed a token source")
+	}
+}
+
+// A profile that does not declare the model the person passed is the reason
+// the run cannot start, and the answer says so: not that no provider is
+// configured, which the survey would say with the profile ticked as ready.
+func TestResolveProvider_AnUndeclaredModelIsNotTheSetupSurvey(t *testing.T) {
+	profile.Register([]profile.Profile{{
+		Name: "agoda", BaseURL: "https://gw.example/v1", APIKey: "k", StrictModels: true,
+		Models: []profile.Model{{ID: "gemini-real"}},
+	}})
+	t.Cleanup(func() { profile.Register(nil) })
+	_, _, err := resolveProvider(context.Background(), config.Config{}, providerRequest{
+		Provider: "agoda", FlagProvider: "agoda", Model: "gemini-does-not-exist-9",
+	})
+	if err == nil {
+		t.Fatal("an undeclared model resolved")
+	}
+	for _, want := range []string{`"gemini-does-not-exist-9"`, `"agoda"`, "shhh providers"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q does not name %s", err, want)
+		}
+	}
+	for _, banned := range []string{"no model provider configured", "looked in", "--provider"} {
+		if strings.Contains(err.Error(), banned) {
+			t.Errorf("error %q carries the survey's %q", err, banned)
+		}
 	}
 }
 

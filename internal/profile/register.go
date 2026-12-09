@@ -148,7 +148,20 @@ func (p Profile) permits(model string) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("provider %q: model %q is not in the declared catalog", p.Name, model)
+	return &UndeclaredModelError{Profile: p.Name, Model: model}
+}
+
+// UndeclaredModelError is a strict profile's refusal of a model it does not
+// declare. It is its own type so the caller that would otherwise treat any
+// resolution failure as "nothing is configured" can tell this one apart: the
+// profile is there and ready, and the model is what is wrong.
+type UndeclaredModelError struct {
+	Profile, Model string
+}
+
+func (e *UndeclaredModelError) Error() string {
+	return fmt.Sprintf("provider %q: model %q is not in the declared catalog; `shhh providers` lists the models it declares",
+		e.Profile, e.Model)
 }
 
 func (p Profile) restrict(inner llm.Provider) llm.Provider {

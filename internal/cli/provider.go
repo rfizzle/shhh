@@ -25,6 +25,7 @@ import (
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/llm/failure"
 	"github.com/rfizzle/shhh/internal/config"
+	"github.com/rfizzle/shhh/internal/profile"
 	"github.com/rfizzle/shhh/internal/resolve"
 	"github.com/rfizzle/shhh/internal/ui"
 	"github.com/spf13/cobra"
@@ -241,6 +242,14 @@ func resolveProvider(ctx context.Context, cfg config.Config, req providerRequest
 	p, err := tryProvider(cfg, req)
 	if err == nil {
 		return p, req, nil
+	}
+
+	// The provider the person chose is there and ready; the model is what it
+	// does not declare. The survey would tick the profile and tell them to
+	// pass the flag they passed.
+	var undeclared *profile.UndeclaredModelError
+	if errors.As(err, &undeclared) {
+		return nil, req, err
 	}
 
 	if genericKeyWithheld(cfg, req.Checkout, req.FlagProvider, req.Provider) {
