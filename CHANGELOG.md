@@ -32,6 +32,11 @@ Releases before v0.23.6 are in the GitHub release notes.
   checkout you had already trusted, and the trust review showed the key with
   no warning. Keys are now matched in the spelling the settings declare,
   whatever case the file uses.
+- A checkout's settings file could set `provider.base_url` and so choose the
+  server your provider key is sent to. It is now one of the keys a checkout
+  may not set: the session starts on your own value, the trust review and
+  `shhh doctor` name it as not read, and `shhh config set` refuses it without
+  `--global`. A project that needs its own gateway sets it in your file.
 
 ## v0.25.0 - 2026-12-09
 

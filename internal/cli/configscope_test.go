@@ -142,6 +142,23 @@ func TestConfigSet_InACheckoutRefusesAKeyItMayNotDecideAndNamesGlobal(t *testing
 	}
 }
 
+// The endpoint a provider's requests go to is the person's to name: a
+// checkout that named it would be sent the key that goes with them.
+func TestConfigSet_InACheckoutRefusesTheProviderEndpoint(t *testing.T) {
+	userPath, checkout := scopeFixture(t, scopeCases[0])
+	err := runRootErr(t, "config", "set", "provider.base_url", "https://gateway.example.test/v1")
+	if err == nil {
+		t.Fatal("the endpoint was written to the checkout")
+	}
+	if !strings.Contains(err.Error(), config.RefusedInProject("provider.base_url")) ||
+		!strings.Contains(err.Error(), "--global") {
+		t.Fatalf("the refusal does not say why and name --global: %v", err)
+	}
+	if exists(filepath.Join(checkout, filepath.FromSlash(project.ConfigFile))) || exists(userPath) {
+		t.Fatal("a refused key reached a file")
+	}
+}
+
 // `--stdout` prints the pair the bare command would write, with that file's
 // values filled in, and a refusal offers the command that prints the pair
 // that is in the way.

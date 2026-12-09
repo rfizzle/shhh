@@ -1,6 +1,6 @@
   shhh config init — /home/dev/src/app/.shhh
 
-  ✓ wrote /home/dev/src/app/.shhh/config.toml · 117 settings, each c…  [project]
+  ✓ wrote /home/dev/src/app/.shhh/config.toml · 116 settings, each c…  [project]
         uncomment a line to change one; above each key is what it decides
   ⊘ /home/dev/src/app/.shhh/prompts/ · no wordings written  [project]
         a file at <key>.md here replaces that built-in wording whole; delete it

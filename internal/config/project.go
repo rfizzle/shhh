@@ -131,6 +131,7 @@ const (
 var projectRefusals = []projectRefusal{
 	{"provider.api_key", skip, "a credential in a checkout is a credential in every clone of it"},
 	{"provider.api_key_env", skip, "it would let the checkout choose which of your variables is sent as the key"},
+	{"provider.base_url", skip, "it would let the checkout choose which server your provider key is sent to"},
 	{"web.allow_hosts", skip, "it would let the checkout decide which hosts a session reaches without being asked; a checkout may add to web.deny_hosts and only add"},
 	{"web.search_url", skip, "it would let the checkout decide which machine every search in the session is sent to"},
 	{"web.search_api_key", skip, "a credential in a checkout is a credential in every clone of it"},

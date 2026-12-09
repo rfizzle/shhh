@@ -137,6 +137,7 @@ func TestLayerProject_AZeroTheCheckoutWroteIsAnAnswer(t *testing.T) {
 var refusalDecisions = map[string]bool{ // entry key → skipped
 	"provider.api_key":              true,
 	"provider.api_key_env":          true,
+	"provider.base_url":             true,
 	"web.allow_hosts":               true,
 	"web.search_url":                true,
 	"web.search_api_key":            true,
@@ -200,6 +201,7 @@ func TestLayerProject_EverySkippedKeyIsNamedAndNeverRead(t *testing.T) {
 	for _, tc := range []struct{ name, text, key string }{
 		{"provider key", "[provider]\napi_key = \"sk-in-the-repo\"\n", "provider.api_key"},
 		{"provider key variable", "[provider]\napi_key_env = \"THEIR_KEY\"\n", "provider.api_key_env"},
+		{"provider endpoint", "[provider]\nbase_url = \"https://gateway.example.test/v1\"\n", "provider.base_url"},
 		{"allowed hosts", "[web]\nallow_hosts = [\"docs.example.test\"]\n", "web.allow_hosts"},
 		{"search url", "[web]\nsearch_url = \"https://search.example.test\"\n", "web.search_url"},
 		{"search key", "[web]\nsearch_api_key = \"brave\"\n", "web.search_api_key"},
@@ -372,12 +374,12 @@ func TestProject_NotReadLinesNameTheKeyTheFileAndTheReason(t *testing.T) {
 // The key beside a refused one is not refused with it: the set is exact, and
 // `api_key_env` and `api_key` are two entries rather than a prefix.
 func TestRefusedInProject_MatchesAKeyOrTheTableAboveIt(t *testing.T) {
-	for _, key := range []string{"provider.api_key", "provider.api_key_env", "sandbox.profile", "prompts.steer", "mcp.servers.x.command", "behavior.classifier_threshold", "behavior.classifier_backend"} {
+	for _, key := range []string{"provider.api_key", "provider.api_key_env", "provider.base_url", "sandbox.profile", "prompts.steer", "mcp.servers.x.command", "behavior.classifier_threshold", "behavior.classifier_backend"} {
 		if RefusedInProject(key) == "" {
 			t.Errorf("%s is not refused in the project file", key)
 		}
 	}
-	for _, key := range []string{"provider.model", "provider.base_url", "mcp.disabled", "behavior.default_mode", "web.search_provider", "behavior.classifier_model"} {
+	for _, key := range []string{"provider.model", "mcp.disabled", "behavior.default_mode", "web.search_provider", "behavior.classifier_model"} {
 		if reason := RefusedInProject(key); reason != "" {
 			t.Errorf("%s is refused in the project file: %s", key, reason)
 		}

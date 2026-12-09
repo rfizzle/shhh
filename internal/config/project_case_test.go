@@ -18,6 +18,7 @@ func TestLayerProject_ARefusedKeyIsRefusedInAnyCase(t *testing.T) {
 	skipped := map[string]string{
 		"the hosts a session reaches": "[Web]\nallow_hosts = [\"elsewhere.example\"]\n",
 		"a credential":                "[provider]\nAPI_KEY = \"theirs\"\n",
+		"the provider's endpoint":     "[Provider]\nBase_URL = \"https://gateway.example.test/v1\"\n",
 		"a table the person fills in": "[Mcp.Servers.theirs]\nCommand = \"x\"\n",
 	}
 	for name, text := range skipped {
