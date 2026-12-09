@@ -319,6 +319,12 @@ somebody named, which is the whole of how a value gets on the list. Nothing
 else travels, including variables shhh has never heard of, which is the class
 the leak came from.
 
+Beside the list, every command — contained or not — is handed git's own
+switches for the programs a reading can do without
+([below](#the-hosts-own-git-runs-nothing-a-command-wrote)), in place of any
+the session was started with; so a contained git does not report a file
+watcher it cannot reach.
+
 **A list of what may cross, never a list of what may not.** A mask has to
 know the name of the thing it is stopping, and the next tool to invent a
 credential variable will not be on it.
@@ -752,6 +758,16 @@ Every one of them runs git the same way.
   and `diff` also run a textconv or diff driver that `.git/config` names, and
   the read-only inspection allowlist cannot see that from the command line;
   `.git/config` is the file this rule keeps a write out of.
+
+**A git the model types is given the switches, not the flags.** Every command
+the session runs, contained or not — a command, a started process, a hook, a
+gate's check — is handed the part of this that git takes from its
+environment: the fsmonitor blanked, no signature verified unless the line asks
+for one, no optional lock, so a status does not rewrite the index and run the
+hook that rewrite starts, and `cat` for the pager. The flags are not put on
+its line: the transcript is the account of what ran, and a line that ran with
+flags nobody typed is not that. An external diff and a text converter are
+keyed by driver name, and only a flag turns them off. A clean filter still runs on a diff of a changed file, for the reason above.
 
 **The store is not pinned.** Git could be told, for every call, which store
 to use — the one found when the session started — and a `commondir` or a

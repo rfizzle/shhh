@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/rfizzle/shhh/internal/hostgit"
 )
 
 // Container sandboxes: a disposable engine-managed workspace for long
@@ -238,6 +240,9 @@ func (c Container) ExecArgv(command string, env ...string) []string {
 	for _, name := range env {
 		argv = append(argv, "--env", name)
 	}
+	for _, pair := range hostgit.SessionPairs() {
+		argv = append(argv, "--env", pair)
+	}
 	return append(argv, c.Record.Name, "/bin/sh", "-c", command)
 }
 
@@ -296,6 +301,14 @@ func (c Container) HelperArgv(e HelperExec, argv []string) ([]string, error) {
 		out = append(out, "--env", name)
 	}
 	for _, pair := range e.Env {
+		out = append(out, "--env", pair)
+	}
+	// The git switches every command the session runs gets, by value and
+	// last, so they are in the container whatever the client's own
+	// environment holds and a start's pair of the same name does not outrank
+	// them.
+	// See docs/capabilities/containment.md#a-contained-command-carries-almost-no-environment.
+	for _, pair := range hostgit.SessionPairs() {
 		out = append(out, "--env", pair)
 	}
 	stdin, hangup := stdinNull, hangupStop

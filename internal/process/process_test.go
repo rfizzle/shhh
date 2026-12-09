@@ -218,6 +218,13 @@ func TestEnv_RestrictedToPathHomePlusExplicit(t *testing.T) {
 	if !strings.Contains(out, "PATH=") || !strings.Contains(out, "HOME=") {
 		t.Errorf("PATH and HOME should be present, got %q", out)
 	}
+	// A started process is a command the session runs, and git's switches
+	// for the programs a reading can do without reach it too.
+	for _, want := range []string{"GIT_CONFIG_KEY_0=core.fsmonitor", "GIT_PAGER=cat", "GIT_OPTIONAL_LOCKS=0"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("%s should be present, got %q", want, out)
+		}
+	}
 }
 
 // A captured command inherits the whole environment and has the

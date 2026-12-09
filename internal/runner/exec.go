@@ -14,6 +14,7 @@ import (
 	"syscall"
 
 	"github.com/rfizzle/shhh/internal/history"
+	"github.com/rfizzle/shhh/internal/hostgit"
 	"github.com/rfizzle/shhh/internal/shell"
 	"github.com/rfizzle/shhh/internal/tools"
 )
@@ -95,15 +96,22 @@ func SessionEnvNames() []string {
 	return names
 }
 
-// Environ is the inherited environment, masked, plus the session's pairs —
-// or nil when there is neither a mask nor a pair, which leaves exec.Cmd to
-// inherit exactly as before.
+// Environ is the inherited environment, masked, plus the session's pairs,
+// with the git switches every command the session runs is given
+// (hostgit.SessionEnv) last. It is never nil: a session with neither a mask
+// nor a pair still hands every command those switches.
+// See docs/capabilities/containment.md#a-contained-command-carries-almost-no-environment.
 func Environ() []string {
+	return hostgit.SessionEnv(environ())
+}
+
+// environ is Environ before the git switches.
+func environ() []string {
 	sessionMu.RLock()
 	env, mask, after := sessionEnv, sessionMask, sessionPath
 	sessionMu.RUnlock()
 	if len(env) == 0 && mask == nil && after == "" {
-		return nil
+		return os.Environ()
 	}
 	// os.Environ allocates a fresh slice on every call, so filtering it in
 	// place cannot reach anything but this command's own copy.
@@ -128,10 +136,7 @@ func Environ() []string {
 // PathValue is the PATH a captured command is handed: this process's own,
 // with whatever the session put after it.
 func PathValue() string {
-	if env := Environ(); env != nil {
-		return pathOf(env)
-	}
-	return os.Getenv("PATH")
+	return pathOf(environ())
 }
 
 // pathOf is the PATH an environment sets, the last pair winning as it does

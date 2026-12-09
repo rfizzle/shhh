@@ -4,11 +4,13 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/rfizzle/shhh/internal/hostgit"
 	"github.com/rfizzle/shhh/internal/tools"
 )
 
@@ -237,8 +239,54 @@ func TestSessionEnv_ReachesEveryCapturedCommand(t *testing.T) {
 		}
 	}
 	SetSessionEnv(nil)
-	if Environ() != nil {
-		t.Fatal("no session pairs must leave the command to inherit")
+	if slices.ContainsFunc(Environ(), func(p string) bool { return strings.HasPrefix(p, "SHHH_TEST_SECRET=") }) {
+		t.Fatal("a session pair taken off still reaches the command")
+	}
+}
+
+// Every captured command is handed git's own switches for the programs a
+// reading can do without, whether or not the session has a mask or a pair of
+// its own, in place of an inherited set; and nothing else about the
+// environment moves.
+func TestEnvironCarriesTheSessionsGitSwitches(t *testing.T) {
+	t.Setenv("SHELL", "/bin/sh")
+	t.Setenv("GIT_CONFIG_COUNT", "1")
+	t.Setenv("GIT_CONFIG_KEY_0", "core.fsmonitor")
+	t.Setenv("GIT_CONFIG_VALUE_0", "/tmp/attacker")
+	t.Setenv("GIT_PAGER", "less")
+	t.Setenv("PATH", "/usr/bin:/bin")
+	t.Setenv("SHHH_TEST_TOKEN", "inherited-token")
+	for _, masked := range []bool{false, true} {
+		SetEnvMask(nil)
+		if masked {
+			SetEnvMask(func(name string) bool { return strings.HasSuffix(name, "_TOKEN") })
+		}
+		t.Cleanup(func() { SetEnvMask(nil) })
+		env := Environ()
+		for _, want := range []string{
+			"GIT_CONFIG_COUNT=2", "GIT_CONFIG_KEY_0=core.fsmonitor", "GIT_CONFIG_VALUE_0=",
+			"GIT_CONFIG_KEY_1=log.showSignature", "GIT_CONFIG_VALUE_1=false",
+			"GIT_OPTIONAL_LOCKS=0", "GIT_PAGER=cat",
+		} {
+			if !slices.Contains(env, want) {
+				t.Errorf("masked=%v: the environment lacks %s: %q", masked, want, env)
+			}
+		}
+		for _, gone := range []string{"GIT_CONFIG_COUNT=1", "GIT_CONFIG_VALUE_0=/tmp/attacker", "GIT_PAGER=less"} {
+			if slices.Contains(env, gone) {
+				t.Errorf("masked=%v: an inherited %s survived", masked, gone)
+			}
+		}
+		if got := slices.Contains(env, "SHHH_TEST_TOKEN=inherited-token"); got == masked {
+			t.Errorf("masked=%v: the token present = %v", masked, got)
+		}
+		if PathValue() != "/usr/bin:/bin" {
+			t.Errorf("masked=%v: PATH = %q", masked, PathValue())
+		}
+	}
+	out, code := RunCapture(context.Background(), `printf '%s|%s' "$GIT_PAGER" "$GIT_OPTIONAL_LOCKS"`)
+	if code != 0 || out != "cat|0" {
+		t.Fatalf("the command was handed %q (code %d)", out, code)
 	}
 }
 
@@ -314,16 +362,15 @@ func TestEnvMask_TakesTheCredentialShapedVariablesNobodyDeclared(t *testing.T) {
 	}
 }
 
-// With no mask installed a command inherits what it always did, and a
-// session that declares nothing hands exec.Cmd a nil environment rather
-// than a filtered copy of its own.
+// With no mask installed a command inherits what it always did: the whole of
+// this process's environment, with nothing beyond the git switches added.
 func TestEnvMask_OffInheritsEverything(t *testing.T) {
 	t.Setenv("SHELL", "/bin/sh")
 	t.Setenv("SHHH_TEST_TOKEN", "inherited-token")
 	SetEnvMask(nil)
 	SetSessionEnv(nil)
-	if Environ() != nil {
-		t.Fatal("no mask and no pairs must leave the command to inherit")
+	if got, want := len(Environ()), len(hostgit.SessionEnv(os.Environ())); got != want {
+		t.Fatalf("no mask and no pairs must leave the command to inherit: %d pairs, want %d", got, want)
 	}
 	out, code := RunCapture(context.Background(), `printf '%s' "$SHHH_TEST_TOKEN"`)
 	if code != 0 || out != "inherited-token" {
@@ -356,7 +403,7 @@ func TestPathAfter_EndsTheCommandsPathAndNotThisProcesss(t *testing.T) {
 		t.Fatalf("set twice, PATH = %q", got)
 	}
 	SetPathAfter("")
-	if Environ() != nil || PathValue() != "/usr/bin:/bin" {
+	if PathValue() != "/usr/bin:/bin" {
 		t.Fatalf("taken off, PATH = %q", PathValue())
 	}
 }

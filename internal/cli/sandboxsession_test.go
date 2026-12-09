@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/rfizzle/shhh/internal/config"
+	"github.com/rfizzle/shhh/internal/hostgit"
 	"github.com/rfizzle/shhh/internal/process"
 	"github.com/rfizzle/shhh/internal/sandbox"
 	"github.com/rfizzle/shhh/internal/scope"
@@ -136,7 +137,7 @@ func TestSandboxContainmentValues(t *testing.T) {
 	if got := c.TailRun(context.Background(), "echo one; echo two", func(l string) { lines = append(lines, l) }); got.ExitCode != 0 || strings.Join(lines, ",") != "one,two" {
 		t.Errorf("TailRun = %+v, lines %q", got, lines)
 	}
-	calls := engineCalls(t, log)
+	calls := withoutGitSwitches(engineCalls(t, log))
 	want := "exec -i --workdir /workspace shhh-sbx-"
 	helper := helperCall(" --stdin=null --hangup=stop -- /bin/sh -c echo from-the-container")
 	if !strings.Contains(calls, want) || !helper.MatchString(calls) {
@@ -383,7 +384,7 @@ func TestContainerProcessOutputIsRead(t *testing.T) {
 	// The session's command marker crosses with the session's own pairs
 	// wherever an earlier test in the process opened a session's secrets;
 	// it is not what this test is about.
-	calls := strings.ReplaceAll(engineCalls(t, log), "--env "+sessionCommandEnv+" ", "")
+	calls := strings.ReplaceAll(withoutGitSwitches(engineCalls(t, log)), "--env "+sessionCommandEnv+" ", "")
 	want := "exec -i --workdir /workspace shhh-sbx-"
 	helper := helperCall(" --stdin=inherit --hangup=stop -- /bin/sh -c echo ready; sleep 30")
 	if !strings.Contains(calls, want) || !helper.MatchString(calls) {
@@ -489,6 +490,15 @@ const (
 
 // helperCall matches the helper's part of an exec in the engine's log: its
 // argument, the fresh token every exec is handed, then rest.
+// withoutGitSwitches is an engine log with the git switches every exec
+// carries taken out, for a test about something else.
+func withoutGitSwitches(calls string) string {
+	for _, pair := range hostgit.SessionPairs() {
+		calls = strings.ReplaceAll(calls, "--env "+pair+" ", "")
+	}
+	return calls
+}
+
 func helperCall(rest string) *regexp.Regexp {
 	return regexp.MustCompile(regexp.QuoteMeta(sandbox.HelperPath+" "+sandbox.ExecArg+" --id=") + "[0-9a-f]{16}" + regexp.QuoteMeta(rest))
 }

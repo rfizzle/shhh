@@ -39,6 +39,125 @@ func TestEnvReplacesWhateverConfigWasInherited(t *testing.T) {
 	}
 }
 
+// Every command the session runs is handed git's own switches for the
+// programs a reading can do without, in place of whatever it inherited: an
+// inherited numbered set would renumber them, GIT_CONFIG_PARAMETERS would be
+// read after them, and an inherited pager or lock setting is replaced.
+func TestSessionEnvReplacesWhatWasInherited(t *testing.T) {
+	base := []string{
+		"HOME=/home/someone",
+		"GIT_CONFIG_COUNT=1",
+		"GIT_CONFIG_KEY_0=core.fsmonitor",
+		"GIT_CONFIG_VALUE_0=/tmp/attacker",
+		"GIT_CONFIG_PARAMETERS='core.fsmonitor'='/tmp/attacker'",
+		"GIT_OPTIONAL_LOCKS=1",
+		"GIT_PAGER=/tmp/attacker",
+	}
+	env := SessionEnv(base)
+	want := []string{
+		"HOME=/home/someone",
+		"GIT_CONFIG_COUNT=2",
+		"GIT_CONFIG_KEY_0=core.fsmonitor", "GIT_CONFIG_VALUE_0=",
+		"GIT_CONFIG_KEY_1=log.showSignature", "GIT_CONFIG_VALUE_1=false",
+		"GIT_OPTIONAL_LOCKS=0",
+		"GIT_PAGER=cat",
+	}
+	if !slices.Equal(env, want) {
+		t.Fatalf("SessionEnv(base) =\n%q\nwant\n%q", env, want)
+	}
+	if !slices.Equal(SessionPairs(), want[1:]) {
+		t.Fatalf("SessionPairs() = %q, want %q", SessionPairs(), want[1:])
+	}
+	if got := SessionEnv(nil); !slices.Contains(got, "GIT_PAGER=cat") || len(got) <= len(want)-1 {
+		t.Fatalf("a nil base is this process's environment with the pairs, got %q", got)
+	}
+}
+
+// shhh's own git keeps exactly its own overrides, whatever the session's
+// environment it is handed carries: the session's pairs are dropped, not
+// merged, so a reading of the index between rounds still refreshes it.
+func TestEnvStillCarriesOnlyItsThreeOverrides(t *testing.T) {
+	env := Env(SessionEnv([]string{"HOME=/home/someone"}))
+	want := []string{
+		"HOME=/home/someone",
+		"GIT_CONFIG_COUNT=3",
+		"GIT_CONFIG_KEY_0=core.fsmonitor", "GIT_CONFIG_VALUE_0=",
+		"GIT_CONFIG_KEY_1=diff.ignoreSubmodules", "GIT_CONFIG_VALUE_1=all",
+		"GIT_CONFIG_KEY_2=submodule.recurse", "GIT_CONFIG_VALUE_2=false",
+	}
+	if !slices.Equal(env, want) {
+		t.Fatalf("Env(SessionEnv(base)) =\n%q\nwant\n%q", env, want)
+	}
+}
+
+// The drivers reported are the checkout's own — its local and worktree
+// configuration, and what that includes — and never the person's global
+// configuration; a directory outside any repository names none, and a store
+// that cannot be read is an error, never an empty answer.
+func TestDiffDriversReadsTheCheckoutsOwnScopeOnly(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	ctx := context.Background()
+	repo := func(t *testing.T, config string) string {
+		t.Helper()
+		dir := t.TempDir()
+		if out, err := Command(ctx, dir, "init", "-q").CombinedOutput(); err != nil {
+			t.Fatalf("git init: %v: %s", err, out)
+		}
+		f, err := os.OpenFile(filepath.Join(dir, ".git", "config"), os.O_APPEND|os.O_WRONLY, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		if _, err := f.WriteString(config); err != nil {
+			t.Fatal(err)
+		}
+		return dir
+	}
+
+	local := repo(t, "[diff \"x\"]\n\ttextconv = mk\n")
+	if got, err := DiffDrivers(ctx, local); err != nil || !slices.Equal(got, []string{"diff.x.textconv"}) {
+		t.Fatalf("a local converter: got %q, %v", got, err)
+	}
+	ext := repo(t, "[diff]\n\texternal = mk\n[diff \"Y\"]\n\tcommand = mk\n[diff \"z\"]\n\tcachetextconv = true\n")
+	if got, err := DiffDrivers(ctx, ext); err != nil || !slices.Equal(got, []string{"diff.external", "diff.Y.command"}) &&
+		!slices.Equal(got, []string{"diff.external", "diff.y.command"}) {
+		t.Fatalf("an external diff and a driver command: got %q, %v", got, err)
+	}
+
+	included := repo(t, "[include]\n\tpath = ../inc.cfg\n")
+	if err := os.WriteFile(filepath.Join(included, "inc.cfg"), []byte("[diff \"x\"]\n\ttextconv = mk\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := DiffDrivers(ctx, included); err != nil || !slices.Equal(got, []string{"diff.x.textconv"}) {
+		t.Fatalf("a converter a working-tree file includes: got %q, %v", got, err)
+	}
+
+	if err := os.WriteFile(filepath.Join(home, ".gitconfig"), []byte("[diff \"g\"]\n\ttextconv = mine\n[diff]\n\texternal = mine\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := DiffDrivers(ctx, repo(t, "")); err != nil || len(got) != 0 {
+		t.Fatalf("the person's global configuration is theirs: got %q, %v", got, err)
+	}
+	if got, err := DiffDrivers(ctx, t.TempDir()); err != nil || len(got) != 0 {
+		t.Fatalf("outside a repository: got %q, %v", got, err)
+	}
+
+	broken := t.TempDir()
+	if err := os.WriteFile(filepath.Join(broken, ".git"), []byte("gitdir: "+filepath.Join(broken, "missing")+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := DiffDrivers(ctx, broken); err == nil {
+		t.Fatalf("a store that cannot be read answered %q and no error", got)
+	}
+	bad := repo(t, "[diff \"x\"\n\ttextconv = mk\n")
+	if got, err := DiffDrivers(ctx, bad); err == nil {
+		t.Fatalf("a configuration that does not parse answered %q and no error", got)
+	}
+}
+
 func TestCommandPutsEachVerbsFlagsAfterIt(t *testing.T) {
 	cases := []struct {
 		args []string

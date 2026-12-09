@@ -188,6 +188,59 @@ func TestBwrapUnsharesTheNamespacesAndRebuildsTheEnvironment(t *testing.T) {
 	}
 }
 
+// A contained command is handed git's switches for the programs a reading can
+// do without, past the allowlist and in place of anything a declared name
+// carried, under both mechanisms and in the report an empty one prints.
+func TestAContainedCommandGetsTheSessionsGitSwitches(t *testing.T) {
+	testHome(t)
+	t.Setenv("PATH", "/usr/bin:/bin")
+	policy, _ := workspacePolicy(t)
+	policy.Env = []string{"PATH=/usr/bin:/bin", "GIT_PAGER=less", "GIT_CONFIG_COUNT=1"}
+	policy.SecretNames = []string{"GIT_PAGER", "GIT_CONFIG_COUNT"}
+	want := []string{
+		"GIT_CONFIG_COUNT=2", "GIT_CONFIG_KEY_0=core.fsmonitor", "GIT_CONFIG_VALUE_0=",
+		"GIT_CONFIG_KEY_1=log.showSignature", "GIT_CONFIG_VALUE_1=false",
+		"GIT_OPTIONAL_LOCKS=0", "GIT_PAGER=cat",
+	}
+
+	for _, mechanism := range []string{"", "bwrap", "sandbox-exec"} {
+		s, err := resolvePolicy(policy, mechanism)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, pair := range want {
+			if !slices.Contains(s.env, pair) {
+				t.Errorf("%q: the spec's environment lacks %s: %q", mechanism, pair, s.env)
+			}
+		}
+		for _, gone := range []string{"GIT_PAGER=less", "GIT_CONFIG_COUNT=1"} {
+			if slices.Contains(s.env, gone) {
+				t.Errorf("%q: a declared %s outranked the switch", mechanism, gone)
+			}
+		}
+	}
+
+	argv, err := Wrap(Availability{Mechanism: "bwrap", OK: true}, policy, "true")
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := strings.Join(argv, " ")
+	for _, set := range []string{"--setenv GIT_CONFIG_KEY_0 core.fsmonitor", "--setenv GIT_CONFIG_VALUE_0  ", "--setenv GIT_PAGER cat", "--setenv GIT_OPTIONAL_LOCKS 0"} {
+		if !strings.Contains(line, set) {
+			t.Errorf("the bubblewrap argv lacks %q: %v", set, argv)
+		}
+	}
+	argv, err = Wrap(Availability{Mechanism: "sandbox-exec", OK: true}, policy, "true")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pair := range want {
+		if !slices.Contains(argv, pair) {
+			t.Errorf("the Seatbelt argv lacks %s: %v", pair, argv)
+		}
+	}
+}
+
 // The address is gone from the environment, but the path is a convention as
 // much as an address, so each mechanism also refuses the socket itself.
 func TestTheAgentSocketIsMaskedByBothMechanisms(t *testing.T) {

@@ -24,6 +24,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/rfizzle/shhh/internal/hostgit"
 	"github.com/rfizzle/shhh/internal/shell"
 )
 
@@ -584,7 +585,10 @@ func (s *Supervisor) start(name, command, cwd string, extraEnv map[string]string
 
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = dir
-	cmd.Env = append(env, s.env...)
+	// A started process is a command the session runs too, and is handed the
+	// git switches every one gets.
+	// See docs/capabilities/containment.md#a-contained-command-carries-almost-no-environment.
+	cmd.Env = hostgit.SessionEnv(append(env, s.env...))
 	cmd.SysProcAttr = sysProcAttr(tty)
 	cmd.WaitDelay = waitDelay
 

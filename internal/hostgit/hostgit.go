@@ -56,27 +56,131 @@ var overrides = [][2]string{
 // renumber it or be renumbered by it, and either way the override this exists
 // for is the one that goes missing. GIT_CONFIG_PARAMETERS — what `git -c`
 // hands its children — goes too, because git reads it after the numbered set
-// and it would win.
+// and it would win. The session's switches (SessionEnv) go as well: an index
+// read without its refresh reports a file whose stat moved as changed.
 func Env(base []string) []string {
 	if base == nil {
 		base = os.Environ()
 	}
-	kept := make([]string, 0, len(base)+1+2*len(overrides))
-	for _, pair := range base {
-		if strings.HasPrefix(pair, "GIT_CONFIG_COUNT=") ||
-			strings.HasPrefix(pair, "GIT_CONFIG_KEY_") ||
-			strings.HasPrefix(pair, "GIT_CONFIG_VALUE_") ||
-			strings.HasPrefix(pair, "GIT_CONFIG_PARAMETERS=") {
-			continue
-		}
-		kept = append(kept, pair)
-	}
+	kept := withoutGitSwitches(base)
 	kept = append(kept, "GIT_CONFIG_COUNT="+strconv.Itoa(len(overrides)))
 	for i, o := range overrides {
 		n := strconv.Itoa(i)
 		kept = append(kept, "GIT_CONFIG_KEY_"+n+"="+o[0], "GIT_CONFIG_VALUE_"+n+"="+o[1])
 	}
 	return kept
+}
+
+// sessionOverrides is what every command the session runs is told, contained
+// or not, through the same numbered variables: the configuration keys whose
+// program a reading can do without and that git lets the environment turn
+// off. The file watcher is a program git execs on a status, a diff and a
+// blame, and a contained command cannot reach the daemon one names anyway, so
+// it prints an error on every call; the signature verifier is one a log runs
+// when the configuration asks it to show signatures. An external diff and a
+// text converter are not here: they are keyed by driver name, and an empty
+// value makes git run an empty program and fail, so the inspection list's
+// rule answers those. Nor are the submodule keys overrides carries: they would
+// change what an approved commit or pull does.
+// See docs/capabilities/containment.md#the-hosts-own-git-runs-nothing-a-command-wrote.
+var sessionOverrides = [][2]string{
+	{"core.fsmonitor", ""},
+	{"log.showSignature", "false"},
+}
+
+// SessionPairs is the NAME=value pairs SessionEnv lays over an environment:
+// sessionOverrides as numbered variables, no optional lock — the index a
+// status would rewrite, and the hook that rewrite runs — and `cat` for the
+// pager. A mechanism that rebuilds a command's environment from names of its
+// own hands these on by value.
+func SessionPairs() []string {
+	pairs := make([]string, 0, 3+2*len(sessionOverrides))
+	pairs = append(pairs, "GIT_CONFIG_COUNT="+strconv.Itoa(len(sessionOverrides)))
+	for i, o := range sessionOverrides {
+		n := strconv.Itoa(i)
+		pairs = append(pairs, "GIT_CONFIG_KEY_"+n+"="+o[0], "GIT_CONFIG_VALUE_"+n+"="+o[1])
+	}
+	return append(pairs, "GIT_OPTIONAL_LOCKS=0", "GIT_PAGER=cat")
+}
+
+// SessionEnv is base with the git switches every command the session runs
+// gets (SessionPairs) in place of whatever base carried under those names,
+// for the reason Env drops an inherited set; a nil base is this process's
+// environment. It changes an approved command only in what a reading can do
+// without: `--show-signature` on a line still outranks it.
+func SessionEnv(base []string) []string {
+	if base == nil {
+		base = os.Environ()
+	}
+	return append(withoutGitSwitches(base), SessionPairs()...)
+}
+
+// withoutGitSwitches is base without the variables Env and SessionEnv set:
+// the numbered configuration, GIT_CONFIG_PARAMETERS, the optional-lock switch
+// and the pager. Both drop all of them, so shhh's own git handed a session's
+// environment keeps exactly its own overrides and still refreshes the index.
+func withoutGitSwitches(base []string) []string {
+	kept := make([]string, 0, len(base)+3+2*len(overrides))
+	for _, pair := range base {
+		if strings.HasPrefix(pair, "GIT_CONFIG_COUNT=") ||
+			strings.HasPrefix(pair, "GIT_CONFIG_KEY_") ||
+			strings.HasPrefix(pair, "GIT_CONFIG_VALUE_") ||
+			strings.HasPrefix(pair, "GIT_CONFIG_PARAMETERS=") ||
+			strings.HasPrefix(pair, "GIT_OPTIONAL_LOCKS=") ||
+			strings.HasPrefix(pair, "GIT_PAGER=") {
+			continue
+		}
+		kept = append(kept, pair)
+	}
+	return kept
+}
+
+// DiffDrivers is the keys of dir's checkout's own configuration — local and
+// worktree scope, and whatever those include — that name a program a diff
+// starts: diff.external, diff.<driver>.command and diff.<driver>.textconv. A
+// global or system key is the person's own program and is not reported, and
+// the command-scope rows are Env's. Outside a repository git lists no local
+// scope, so the answer is none; a configuration git cannot read is an error,
+// which a caller reads as one that names a program.
+// See docs/capabilities/approvals-and-safety.md#the-inspection-list-is-read-only-invocations.
+func DiffDrivers(ctx context.Context, dir string) ([]string, error) {
+	out, err := Output(ctx, dir, "config", "--list", "-z", "--show-scope")
+	if err != nil {
+		return nil, err
+	}
+	// Each record is scope NUL key LF value NUL; a key with no value has no
+	// LF, which reads the same here.
+	fields := strings.Split(out, "\x00")
+	var keys []string
+	for i := 0; i+1 < len(fields); i += 2 {
+		scope, record := fields[i], fields[i+1]
+		if scope != "local" && scope != "worktree" {
+			continue
+		}
+		key, _, _ := strings.Cut(record, "\n")
+		if diffDriverKey(key) {
+			keys = append(keys, key)
+		}
+	}
+	return keys, nil
+}
+
+// diffDriverKey reports whether a key, as git lists it (section and name
+// lower-cased, a subsection as written), names a program a diff starts.
+func diffDriverKey(key string) bool {
+	if key == "diff.external" {
+		return true
+	}
+	rest, ok := strings.CutPrefix(key, "diff.")
+	if !ok {
+		return false
+	}
+	i := strings.LastIndexByte(rest, '.')
+	if i <= 0 {
+		return false
+	}
+	name := rest[i+1:]
+	return name == "textconv" || name == "command"
 }
 
 // verbFlags are the flags Command puts after a verb that takes them. Each

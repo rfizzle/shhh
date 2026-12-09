@@ -31,6 +31,14 @@ func TestContainerHelperArgv(t *testing.T) {
 	command := `echo "a; b" | wc -l`
 	head := []string{"/usr/bin/docker", "exec", "-i"}
 	helper := []string{"shhh-sbx-abc", HelperPath, ExecArg}
+	// Every exec carries git's switches by value, last, whatever the client's
+	// environment holds: the container was made with none of it.
+	git := []string{
+		"--env", "GIT_CONFIG_COUNT=2",
+		"--env", "GIT_CONFIG_KEY_0=core.fsmonitor", "--env", "GIT_CONFIG_VALUE_0=",
+		"--env", "GIT_CONFIG_KEY_1=log.showSignature", "--env", "GIT_CONFIG_VALUE_1=false",
+		"--env", "GIT_OPTIONAL_LOCKS=0", "--env", "GIT_PAGER=cat",
+	}
 	cat := func(parts ...[]string) []string {
 		var out []string
 		for _, p := range parts {
@@ -45,20 +53,20 @@ func TestContainerHelperArgv(t *testing.T) {
 		want []string
 	}{
 		{"a command", HelperExec{Secrets: []string{"API_TOKEN"}}, []string{"/bin/sh", "-c", command},
-			cat(head, []string{"--workdir", "/workspace", "--env", "API_TOKEN"}, helper,
+			cat(head, []string{"--workdir", "/workspace", "--env", "API_TOKEN"}, git, helper,
 				[]string{"--stdin=null", "--hangup=stop", "--", "/bin/sh", "-c", command})},
 		{"a tailed command", HelperExec{}, []string{"/bin/sh", "-c", "go test ./..."},
-			cat(head, []string{"--workdir", "/workspace"}, helper,
+			cat(head, []string{"--workdir", "/workspace"}, git, helper,
 				[]string{"--stdin=null", "--hangup=stop", "--", "/bin/sh", "-c", "go test ./..."})},
-		{"a process", HelperExec{Dir: sub, TTY: true, Inherit: true, Secrets: []string{"API_TOKEN"}, Env: []string{"PORT=3001"}},
+		{"a process", HelperExec{Dir: sub, TTY: true, Inherit: true, Secrets: []string{"API_TOKEN"}, Env: []string{"PORT=3001", "GIT_PAGER=less"}},
 			[]string{"npm", "run", "dev"},
-			cat(head, []string{"-t", "--workdir", "/workspace/pkg/api", "--env", "API_TOKEN", "--env", "PORT=3001"}, helper,
+			cat(head, []string{"-t", "--workdir", "/workspace/pkg/api", "--env", "API_TOKEN", "--env", "PORT=3001", "--env", "GIT_PAGER=less"}, git, helper,
 				[]string{"--stdin=inherit", "--hangup=stop", "--", "npm", "run", "dev"})},
 		{"a hook", HelperExec{IgnoreHangup: true, Timeout: 30 * time.Second}, []string{"/bin/sh", "-c", "./notify"},
-			cat(head, []string{"--workdir", "/workspace"}, helper,
+			cat(head, []string{"--workdir", "/workspace"}, git, helper,
 				[]string{"--stdin=null", "--hangup=ignore", "--timeout=30s", "--", "/bin/sh", "-c", "./notify"})},
 		{"a gate check", HelperExec{Dir: ws}, []string{"go", "vet", "./..."},
-			cat(head, []string{"--workdir", "/workspace"}, helper,
+			cat(head, []string{"--workdir", "/workspace"}, git, helper,
 				[]string{"--stdin=null", "--hangup=stop", "--", "go", "vet", "./..."})},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

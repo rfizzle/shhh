@@ -21,6 +21,7 @@ import (
 	"syscall"
 
 	"github.com/rfizzle/shhh/internal/config"
+	"github.com/rfizzle/shhh/internal/hostgit"
 	"github.com/rfizzle/shhh/internal/sandbox/hostnet"
 	"github.com/rfizzle/shhh/internal/scope/mask"
 	"github.com/rfizzle/shhh/internal/shell"
@@ -684,6 +685,12 @@ func agentSocketPath() string {
 // containment that is not happening.
 func resolvePolicy(p Policy, mechanism string) (spec, error) {
 	s := spec{shell: shellPath(), env: containedEnv(p.Env, p.SecretNames), agentSocket: agentSocketPath(), privateGoCache: p.PrivateGoCache}
+	// Past the allowlist, and here rather than in a later mutator, so the
+	// report `shhh doctor` prints is what a command is told: a contained git
+	// is handed the switches every command the session runs gets, and so no
+	// longer reports a file watcher it cannot reach.
+	// See docs/capabilities/containment.md#a-contained-command-carries-almost-no-environment.
+	s.env = hostgit.SessionEnv(s.env)
 
 	switch p.Profile {
 	case "", ProfileWorkspace:

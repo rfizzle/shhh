@@ -153,7 +153,12 @@ func TestExecArgvCommandRidesUnparsed(t *testing.T) {
 	}
 	command := `echo "a; b" | wc -l`
 	argv := c.ExecArgv(command)
-	want := []string{"/usr/bin/podman", "exec", "--workdir", workspaceMount, "shhh-sbx-abc", "/bin/sh", "-c", command}
+	want := []string{"/usr/bin/podman", "exec", "--workdir", workspaceMount,
+		"--env", "GIT_CONFIG_COUNT=2",
+		"--env", "GIT_CONFIG_KEY_0=core.fsmonitor", "--env", "GIT_CONFIG_VALUE_0=",
+		"--env", "GIT_CONFIG_KEY_1=log.showSignature", "--env", "GIT_CONFIG_VALUE_1=false",
+		"--env", "GIT_OPTIONAL_LOCKS=0", "--env", "GIT_PAGER=cat",
+		"shhh-sbx-abc", "/bin/sh", "-c", command}
 	if !slices.Equal(argv, want) {
 		t.Errorf("ExecArgv = %v, want %v", argv, want)
 	}
