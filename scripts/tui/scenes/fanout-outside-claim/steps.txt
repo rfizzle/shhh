@@ -1,0 +1,21 @@
+# program test: TestProgram_ASpawnCardStartsTheChildrenAsLanes,
+#   TestProgram_AChildsRequestIsAnsweredFromItsCard
+#
+# One writer claims loop.go and also writes notes.txt in its copy. Nothing
+# stops the write; what the captures are for is the patch card it comes back
+# on, which names notes.txt as outside the paths the writer claimed
+# (docs/capabilities/subagents.md#a-writer-starts-from-your-tree).
+setup printf 'package agent\n\nfunc loop() {\n    for round := 0; round < limit; round++ {\n        step()\n    }\n}\n' > loop.go
+setup git add loop.go
+setup git config user.email tui@shhh
+setup git config user.name tui
+setup git commit -q -m 'seed the repository'
+snap 01-start "Some things worth doing first"
+# Accept edits, so the writer's edits inside its own copy go through without a
+# card of their own: the card this scene reads is the patch.
+keys BTab
+keys "stop the loop when it is stopped" Enter
+snap 02-spawn-card "Start a writer" "claims loop.go"
+sleep 1
+keys y
+snap 03-patch-card "apply patch" "outside the paths it claimed" "notes.txt"

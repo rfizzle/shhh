@@ -309,6 +309,20 @@ to an integration writer like any other conflict. Only both sides saying so
 counts. A writer already running that did not allow it keeps its files to
 itself, so allowing overlap is never a way around a refused claim.
 
+**A claim is checked at the patch, not at the write.** The paths a writer is
+spawned with are what it agreed to change, and the spawn's description tells
+the model that a change outside them is put to the person. Nothing stops the
+write in the writer's own copy, because a writer that finds it needs another
+file should be able to show why, in a patch. What the claim promises is
+checked where the patch is put to the person: a file the patch changes that
+no claimed path reaches, by the same reading of globs and prefixes the
+overlap between live writers uses, is named on the card as a warning of the
+kind a clash with an earlier landing is, and a kept patch reviewed from its
+row is held to it the same way. A file the landing regenerates is the
+generator's and is not counted. A writer that claimed nothing is unknown, as
+its row says, and is not warned of, in a run nobody is watching as in a
+session: a run that did not ask for a claim did not agree to one.
+
 ## Spawning is a decision
 
 Starting a child is an approval-gated call, like an edit or a command. It

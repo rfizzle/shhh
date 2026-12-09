@@ -1,0 +1,15 @@
+# One queue per agent: the session, and the writer it claims loop.go for.
+[session]
+One writer over the loop's condition.
++tool:spawn_agent:{"role":"writer","task":"Stop the loop when it is stopped, and leave a note about it.","name":"writer-1","paths":["loop.go"]}
+The writer is working on loop.go.
+
+# The writer changes the loop and, past its claim, writes a note beside it.
+[writer-1]
+tool:read_file:{"path":"loop.go"}
+tool:write_file:{"path":"loop.go","content":"package agent\n\nfunc loop() {\n    for round := 0; round < limit && !stopped; round++ {\n        step()\n    }\n}\n"}
+tool:write_file:{"path":"notes.txt","content":"the loop now stops when it is stopped\n"}
+The loop now stops when it is stopped.
+
+[reading]
+One writer claims loop.go.

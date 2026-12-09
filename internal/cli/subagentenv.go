@@ -22,7 +22,7 @@ func scopeNote(paths []string) string {
 		return ""
 	}
 	return "\n\n# Scope\nYour changes are scoped to: " + strings.Join(paths, ", ") +
-		". Other agents may be working elsewhere in the repository at the same time. Keep every change inside your scope; if the task appears to need a change outside it, describe that in your report instead of making it."
+		". Other agents may be working elsewhere in the repository at the same time. Keep every change inside your scope; if the task appears to need a change outside it, describe that in your report instead of making it. A patch that changes a file outside your scope is put to the person with that file named, and a run nobody is watching declines it."
 }
 
 // childExtra is the standing context every child is given on top of its role

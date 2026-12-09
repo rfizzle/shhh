@@ -3,6 +3,7 @@ package subagent
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/rfizzle/shhh/internal/diff"
@@ -135,7 +136,7 @@ func (s *Supervisor) reviewPatch(c *child) (landed bool) {
 			return false
 		}
 
-		ask, touched := s.patchAsk(c, c.repoTop, land)
+		ask, touched := s.patchAsk(c, c.repoTop, land, generated)
 		ask.Merged = merged
 		ask.Regenerated = ran
 		if regenErr != nil {
@@ -191,7 +192,7 @@ func (s *Supervisor) reviewPatch(c *child) (landed bool) {
 // door it arrives by: a writer finishing, or a patch kept from one that did
 // not land being reviewed from its row. The two are one path so that what
 // the card warns about and where it measures are the same either way.
-func (s *Supervisor) patchAsk(c *child, repoTop, patch string) (*Ask, []string) {
+func (s *Supervisor) patchAsk(c *child, repoTop, patch string, generated []string) (*Ask, []string) {
 	name := c.name
 	hunks, files := wtree.PatchHunks(patch)
 	adds, dels := diff.Stats(hunks)
@@ -217,7 +218,35 @@ func (s *Supervisor) patchAsk(c *child, repoTop, patch string) (*Ask, []string) 
 	if len(reconciled) > 0 {
 		ask.Reconciles = strings.Join(reconciled, ", ") + " with " + c.integrates.sourceName() + "'s"
 	}
+	// A claim is what the writer agreed to change, and nothing stops the write
+	// in its copy, so it is held to at the patch: a file outside it is put to
+	// the person as a warning, which both automatic answers already stop on.
+	// A writer that claimed nothing is unknown and is not warned of.
+	// See docs/capabilities/subagents.md#a-writer-starts-from-your-tree.
+	if outside := outsideClaim(c.paths, touched, generated); len(outside) > 0 {
+		ask.Warnings = append(ask.Warnings, "changes "+wtree.PatchPaths(outside)+", outside the paths it claimed")
+	}
 	return ask, touched
+}
+
+// outsideClaim is the files of a patch that no path of the writer's claim
+// reaches, by the reading the claims between live writers use. The files a
+// generator writes are the generator's, not the writer's, and are not held
+// against it; a writer with no claim has none to leave.
+func outsideClaim(claim, files, generated []string) []string {
+	if len(claim) == 0 {
+		return nil
+	}
+	var outside []string
+	for _, f := range files {
+		if slices.Contains(generated, f) {
+			continue
+		}
+		if _, ok := ClaimOverlap([]string{f}, claim); !ok {
+			outside = append(outside, f)
+		}
+	}
+	return outside
 }
 
 // landPatch applies an approved patch to the real checkout, records which
@@ -498,7 +527,7 @@ func (s *Supervisor) ReviewKept(name string) (*Ask, error) {
 			land, merged = m.Patch, m.Moved
 		}
 	}
-	ask, touched := s.patchAsk(c, k.repoTop, land)
+	ask, touched := s.patchAsk(c, k.repoTop, land, k.generated)
 	ask.Merged = merged
 	// What the patch was kept without is regenerated over it as it lands,
 	// in a copy of the checkout as it stands then (awaitKept).

@@ -594,8 +594,9 @@ same refusal, and a request a child's own policy still stops to ask about is
 refused, because nothing here was given the standing to allow it. A writer's
 patch is the one exception, and only where the run may write at all: the run
 asked for the work and the tree is checked afterwards, so what is left to
-refuse is a patch that overlaps one already landed — which is what gets
-refused.
+refuse is a patch that overlaps one already landed, and one that changes a
+file outside the paths its writer claimed — which are what get refused. A
+writer that claimed no paths is not held to any.
 
 A served session gets the roles unconditionally, because a client attached to
 it can answer the spawn card the way it answers every other. A scripted
