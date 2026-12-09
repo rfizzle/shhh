@@ -6,6 +6,14 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ## Unreleased
 
+## v0.25.1 - 2026-12-09
+
+A security release. Every entry under Security needed a checkout you had
+already trusted; if you have accepted a trust review for a repository you do
+not control, update. Four keys a checkout's settings file could set are no
+longer read from it: `provider.base_url`, `otel.endpoint`,
+`secrets.env_mask` and `mcp.env_mask`.
+
 ### Changed
 
 - A key a checkout's own settings file may not set no longer stops every
