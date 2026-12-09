@@ -6,8 +6,10 @@
 # this machine's own failure and the real runner's to report; no program test
 # fakes one.
 #
-# A non-zero exit, the command ceiling, and a reader cancellation each leave a
-# distinct command row. Read the cells against the activity-row failure states;
+# A non-zero exit, a command still running at its ceiling, and a reader
+# cancellation each leave a distinct command row. The ceiling moves the command
+# to the background whether or not it has printed, so its row says it was moved
+# and not that it timed out; the timed-out row is the activity row's golden. Read the cells against the activity-row failure states;
 # inspect the picture for the failure and stopped tones.
 snap 01-start "Some things worth doing first"
 keys "run the checks" Enter
@@ -18,15 +20,14 @@ snap 04-failure-answer "The failed command is recorded"
 keys "wait for the checks" Enter
 snap 05-timeout-card "sleep 5"
 keys y
-snap 06-timed-out "timed out" "timed out ·"
-snap 07-timeout-answer "The timed-out command is recorded"
+snap 06-moved "moved to the background"
+snap 07-moved-answer "The moved command is recorded"
 keys "watch the command" Enter
 snap 08-stop-card "waiting"
 keys y
 snap 09-running "running…"
 keys C-c
-# The row's own outcome field: the timed-out row above already says its
-# command was stopped, so a bare `cancelled` is on the screen before this press.
+# The row's own outcome field.
 snap 10-stopped "cancelled · "
 snap 11-answered "The stopped command is recorded"
 # A command that never starts. The checkout the session stands in is removed
