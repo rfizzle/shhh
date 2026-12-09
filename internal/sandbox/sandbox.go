@@ -521,6 +521,15 @@ func sessionTmpDir() (string, error) {
 	if err := os.MkdirAll(mine, 0o700); err != nil {
 		return "", err
 	}
+	// A contained command can remove its own scratch and put a link of the
+	// same name there; MkdirAll takes a link to a directory for the
+	// directory, and the link's target would become the scratch. Anything
+	// but a real directory is refused.
+	if fi, err := os.Lstat(mine); err != nil {
+		return "", err
+	} else if !fi.IsDir() {
+		return "", fmt.Errorf("%s is not the directory this process made", mine)
+	}
 	scratchMade = true
 	return resolvePath(mine)
 }
@@ -810,6 +819,8 @@ func (s *spec) privatiseTmp(mechanism string) error {
 	case "sandbox-exec":
 		dir, err := sessionTmpDir()
 		if err != nil {
+			// Nothing stays registered from an earlier good call.
+			mask.SetSessionTmpDir("")
 			return fmt.Errorf("wrap unsupported: cannot make a private tmpdir: %w", err)
 		}
 		s.tmpdir = dir

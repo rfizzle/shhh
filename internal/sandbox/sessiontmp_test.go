@@ -113,3 +113,43 @@ func TestSessionTmpDir_StartsEmptyWhenAGoneProcessLeftItsName(t *testing.T) {
 		t.Fatalf("a later call must keep this process's own files: %v", err)
 	}
 }
+
+// A contained command can remove its own TMPDIR and put a link of the same
+// name in its place. The directory is then not the one this process made, and
+// the target must not become the scratch, be handed out as TMPDIR or stay
+// registered from the call before.
+func TestSessionTmpDir_RefusesAScratchReplacedByALink(t *testing.T) {
+	testHome(t)
+	stubHostTemp(t)
+	forgetScratch(t)
+	state, err := storage.Dir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	policy, _ := workspacePolicy(t)
+	if _, err := resolvePolicy(policy, "sandbox-exec"); err != nil {
+		t.Fatal(err)
+	}
+	if mask.SessionTmpDir() == "" {
+		t.Fatal("the first call should have registered the scratch")
+	}
+
+	mine := filepath.Join(state, "tmp", strconv.Itoa(os.Getpid()))
+	target := mkdir(t, filepath.Join(state, "evidence"))
+	if err := os.RemoveAll(mine); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, mine); err != nil {
+		t.Fatal(err)
+	}
+
+	if dir, err := sessionTmpDir(); err == nil {
+		t.Fatalf("sessionTmpDir() = %q, nil; want an error for a link in place of the directory", dir)
+	}
+	if _, err := resolvePolicy(policy, "sandbox-exec"); err == nil {
+		t.Fatal("a wrap was built over a scratch that is a link")
+	}
+	if got := mask.SessionTmpDir(); got != "" {
+		t.Fatalf("%q is still registered after the refusal", got)
+	}
+}

@@ -200,6 +200,10 @@ func TestScratch_AHardLinkInTheScratchIsNotTheScratchs(t *testing.T) {
 		if !refusedAsDataDir(out, err) {
 			t.Errorf("read_file of a hard link to %s = %q, %v; want the refusal", name, out, err)
 		}
+		// The path-only entry, which callers that never open the file use.
+		if err := RefuseSecret(path); err == nil || !strings.Contains(err.Error(), "never shown to the model") {
+			t.Errorf("RefuseSecret of a hard link to %s = %v; want the refusal", name, err)
+		}
 		out, err = runTool(t, DocumentSymbolName, map[string]any{"path": path + ".md"})
 		if err == nil && strings.Contains(out, secretMarker) {
 			t.Errorf("outline of %s: the content reached the answer", name)

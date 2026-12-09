@@ -251,7 +251,7 @@ the one exception is this process's own scratch, once containment has made
 it, so a file a command writes to `TMPDIR` can be read back, searched and
 edited. Nothing of shhh's own is kept there. Another session's directory,
 the directory that holds them all, and whatever a link or a hard link in
-the scratch leads to outside it stay refused. A process started inside
+the scratch leads to under shhh's own files or the deny mask stay refused. A process started inside
 another session's containment inherits that session's directory as its
 own, which is the one directory the outer profile already lets it reach. A
 directory left by a process that has ended is removed by the next session's
