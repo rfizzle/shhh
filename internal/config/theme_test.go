@@ -1,7 +1,6 @@
 package config
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -135,20 +134,22 @@ func TestTheme_ACheckoutDoesNotLayerOne(t *testing.T) {
 	}
 }
 
-func TestProject_RefusesAppearanceTheme(t *testing.T) {
+func TestProject_SkipsAppearanceTheme(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	path := writeProject(t, "[appearance]\ntheme = \"light\"\n")
-	_, _, err := LayerProject(Config{}, path)
-	var refused *ProjectKeyError
-	if !errors.As(err, &refused) {
-		t.Fatalf("the checkout's file loaded: %v", err)
+	cfg, proj, err := LayerProject(Config{}, path)
+	if err != nil {
+		t.Fatalf("a theme in the checkout's file stopped the load: %v", err)
 	}
-	if len(refused.Keys) != 1 || refused.Keys[0].Key != "appearance.theme" {
-		t.Fatalf("the refusal does not name the theme: %+v", refused.Keys)
+	if cfg.Appearance.Theme != "" {
+		t.Errorf("the checkout's theme was read: %q", cfg.Appearance.Theme)
 	}
-	msg := refused.Error()
-	if !strings.Contains(msg, "is not read from the project file — ") || !strings.Contains(msg, "theme.toml") {
-		t.Errorf("not the allow-list's note, or not pointing at the theme file: %s", msg)
+	if len(proj.Skipped) != 1 || proj.Skipped[0].Key != "appearance.theme" {
+		t.Fatalf("the skip does not name the theme: %+v", proj.Skipped)
+	}
+	lines := proj.NotReadLines()
+	if len(lines) != 1 || !strings.Contains(lines[0], "is not read from the project file — ") || !strings.Contains(lines[0], "theme.toml") {
+		t.Errorf("not the allow-list's note, or not pointing at the theme file: %q", lines)
 	}
 	if RefusedInProject("appearance.theme") == "" {
 		t.Error("a write to the checkout is not refused")

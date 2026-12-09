@@ -149,12 +149,17 @@ func WriteReference(path string, write bool) (stale bool, err error) {
 func RefusedTable() string {
 	var b strings.Builder
 	b.WriteString(refusedBegin + "\n\n")
-	b.WriteString("| Key | Why not |\n|---|---|\n")
+	b.WriteString("| Key | Why not | Then |\n|---|---|---|\n")
 	var reasons []string
 	keys := map[string][]string{}
+	then := map[string]string{}
 	for _, r := range projectRefusals {
 		if _, ok := keys[r.Reason]; !ok {
 			reasons = append(reasons, r.Reason)
+			then[r.Reason] = "the load stops"
+			if r.Skip {
+				then[r.Reason] = "the session starts without it and says so"
+			}
 		}
 		shown := "`" + r.Key + "`"
 		if !isSetting(r.Key) {
@@ -163,7 +168,7 @@ func RefusedTable() string {
 		keys[r.Reason] = append(keys[r.Reason], shown)
 	}
 	for _, reason := range reasons {
-		fmt.Fprintf(&b, "| %s | %s |\n", cell(strings.Join(keys[reason], ", ")), cell(reason))
+		fmt.Fprintf(&b, "| %s | %s | %s |\n", cell(strings.Join(keys[reason], ", ")), cell(reason), then[reason])
 	}
 	b.WriteString("\n" + refusedEnd)
 	return b.String()

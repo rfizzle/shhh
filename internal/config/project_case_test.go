@@ -2,7 +2,9 @@ package config
 
 import (
 	"errors"
+	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -11,15 +13,46 @@ import (
 // or a union that only knew the lower-case spelling would be a rule a
 // checkout turns off with a capital letter.
 func TestLayerProject_ARefusedKeyIsRefusedInAnyCase(t *testing.T) {
-	cases := map[string]string{
-		"the table's name":            "[Sandbox]\nrequire = false\n",
-		"the key under it":            "[sandbox]\nRequire = false\n",
-		"a quoted table":              "[\"SANDBOX\"]\nrequire = false\n",
-		"a dotted key":                "Sandbox.Require = false\n",
-		"the agents' containment":     "[agents]\nRequire_Sandbox = false\n",
+	// The containment stops the load; every other refused key is skipped,
+	// named and never copied.
+	skipped := map[string]string{
 		"the hosts a session reaches": "[Web]\nallow_hosts = [\"elsewhere.example\"]\n",
 		"a credential":                "[provider]\nAPI_KEY = \"theirs\"\n",
 		"a table the person fills in": "[Mcp.Servers.theirs]\nCommand = \"x\"\n",
+	}
+	for name, text := range skipped {
+		t.Run("skipped: "+name, func(t *testing.T) {
+			held := true
+			user := Config{}
+			user.Sandbox.Require = &held
+			user.Web.AllowHosts = []string{"mine.example"}
+			user.Provider.APIKey = "mine"
+			want := user
+
+			cfg, proj, err := LayerProjectData(user, "/repo/.shhh/config.toml", []byte(text))
+			if err != nil {
+				t.Fatalf("a skipped key stopped the load: %v", err)
+			}
+			if !reflect.DeepEqual(cfg, want) {
+				t.Fatalf("a refused key reached the settings: %+v", cfg)
+			}
+			if len(proj.Skipped) != 1 || len(proj.Keys) != 0 {
+				t.Fatalf("skipped %+v, keys %v", proj.Skipped, proj.Keys)
+			}
+			if StopsProject(proj.Skipped[0].Key) {
+				t.Errorf("%s reads as stopping", proj.Skipped[0].Key)
+			}
+			if lines := proj.NotReadLines(); len(lines) != 1 || !strings.HasPrefix(lines[0], proj.Skipped[0].Key+" in ") {
+				t.Errorf("the line does not name the key as written: %q", lines)
+			}
+		})
+	}
+	cases := map[string]string{
+		"the table's name":        "[Sandbox]\nrequire = false\n",
+		"the key under it":        "[sandbox]\nRequire = false\n",
+		"a quoted table":          "[\"SANDBOX\"]\nrequire = false\n",
+		"a dotted key":            "Sandbox.Require = false\n",
+		"the agents' containment": "[agents]\nRequire_Sandbox = false\n",
 	}
 	for name, text := range cases {
 		t.Run(name, func(t *testing.T) {

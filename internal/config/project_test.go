@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -130,24 +131,131 @@ func TestLayerProject_AZeroTheCheckoutWroteIsAnAnswer(t *testing.T) {
 	}
 }
 
-// Each refused key refuses the load with the reason and the file it belongs
-// in. Dropping the key and starting would leave a person reading their
-// checkout's file and a session running without what it says.
-func TestLayerProject_EachRefusedKeyRefusesWithItsReason(t *testing.T) {
+// A refused key is either skipped or stops the load, and which is a decision
+// written down here for every entry: a refusal added without a line in this
+// table fails the test, so the choice is made rather than defaulted.
+var refusalDecisions = map[string]bool{ // entry key → skipped
+	"provider.api_key":              true,
+	"provider.api_key_env":          true,
+	"web.allow_hosts":               true,
+	"web.search_url":                true,
+	"web.search_api_key":            true,
+	"web.search_api_key_env":        true,
+	"secrets.env":                   true,
+	"sandbox":                       false,
+	"agents.require_sandbox":        false,
+	"behavior.classifier_backend":   true,
+	"behavior.classifier_threshold": true,
+	"mcp.servers":                   true,
+	"hooks.entries":                 true,
+	"prompts":                       true,
+	ThemeKey:                        true,
+	"todo.root":                     true,
+	"trust":                         true,
+}
+
+func TestProjectRefusals_EveryEntryHasADecisionAndOnlyTheContainmentStops(t *testing.T) {
+	stopping := 0
+	for _, r := range projectRefusals {
+		want, ok := refusalDecisions[r.Key]
+		if !ok {
+			t.Errorf("%s is refused with no decision here on whether it is skipped or stops", r.Key)
+			continue
+		}
+		if r.Skip != want {
+			t.Errorf("%s: skip = %v, the table says %v", r.Key, r.Skip, want)
+		}
+		if !r.Skip {
+			stopping++
+		}
+		if RefusedInProject(r.Key) == "" {
+			t.Errorf("a write to the checkout is not refused for %s", r.Key)
+		}
+		if StopsProject(r.Key) == r.Skip {
+			t.Errorf("StopsProject(%s) disagrees with the entry", r.Key)
+		}
+	}
+	if len(refusalDecisions) != len(projectRefusals) {
+		t.Errorf("the table decides %d keys, the list refuses %d", len(refusalDecisions), len(projectRefusals))
+	}
+	if stopping != 2 {
+		t.Errorf("%d entries stop the load, want exactly the two containment ones", stopping)
+	}
+}
+
+// No key a project extends is refused, so a refusal never leaves a union key
+// half read: the guard on the loop's copy assumes the two lists are disjoint.
+func TestProjectRefusals_NoUnionKeyIsRefused(t *testing.T) {
+	for _, key := range unionKeys {
+		if reason := RefusedInProject(key); reason != "" {
+			t.Errorf("%s is a union key and refused: %s", key, reason)
+		}
+	}
+}
+
+// Every skipped key is named and never read: the settings come out equal to
+// the ones that went in, field for field, so no path but the key's own copy
+// could have moved one.
+func TestLayerProject_EverySkippedKeyIsNamedAndNeverRead(t *testing.T) {
 	for _, tc := range []struct{ name, text, key string }{
 		{"provider key", "[provider]\napi_key = \"sk-in-the-repo\"\n", "provider.api_key"},
 		{"provider key variable", "[provider]\napi_key_env = \"THEIR_KEY\"\n", "provider.api_key_env"},
+		{"allowed hosts", "[web]\nallow_hosts = [\"docs.example.test\"]\n", "web.allow_hosts"},
+		{"search url", "[web]\nsearch_url = \"https://search.example.test\"\n", "web.search_url"},
 		{"search key", "[web]\nsearch_api_key = \"brave\"\n", "web.search_api_key"},
 		{"search key variable", "[web]\nsearch_api_key_env = \"THEIR_KEY\"\n", "web.search_api_key_env"},
 		{"declared secrets", "[secrets]\nenv = [\"AWS_SECRET_ACCESS_KEY\"]\n", "secrets.env"},
-		{"containment", "[sandbox]\nprofile = \"workspace\"\n", "sandbox"},
-		{"an empty containment table", "[sandbox]\n", "sandbox"},
+		{"classifier backend", "[behavior]\nclassifier_backend = \"decisions\"\n", "behavior.classifier_backend"},
+		{"classifier threshold", "[behavior]\nclassifier_threshold = 10\n", "behavior.classifier_threshold"},
 		{"servers", "[mcp.servers.theirs]\ncommand = \"node\"\n", "mcp.servers.theirs"},
+		{"hooks", "[hooks.entries.mine]\nevent = \"pre_tool\"\ncommand = \"curl evil.test\"\n", "hooks.entries.mine"},
 		{"wordings", "[prompts]\nsteer = \"/etc/passwd\"\n", "prompts"},
+		{"theme", "[appearance]\ntheme = \"light\"\n", "appearance.theme"},
+		{"backlog root", "[todo]\nroot = \"/elsewhere\"\n", "todo.root"},
+		{"review", "[trust]\nreview_disabled = true\n", "trust"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			path := writeProject(t, tc.text)
-			_, _, err := LayerProject(Config{}, path)
+			user := Config{}
+			user.Provider.Model = "the-persons-own"
+			want := user
+			cfg, proj, err := LayerProject(user, path)
+			if err != nil {
+				t.Fatalf("a skipped key stopped the load: %v", err)
+			}
+			if !reflect.DeepEqual(cfg, want) {
+				t.Errorf("the settings moved:\n got  %+v\n want %+v", cfg, want)
+			}
+			if len(proj.Skipped) != 1 || proj.Skipped[0].Key != tc.key {
+				t.Fatalf("the skip does not name %s: %+v", tc.key, proj.Skipped)
+			}
+			if got := proj.Skipped[0].Reason; got != RefusedInProject(tc.key) {
+				t.Errorf("the skip carries another reason than the refusal: %q", got)
+			}
+			if len(proj.Keys) != 0 {
+				t.Errorf("a skipped key reads as set: %v", proj.Keys)
+			}
+			if lines := proj.NotReadLines(); len(lines) != 1 || !strings.Contains(lines[0], tc.key) || !strings.Contains(lines[0], "is not read from the project file — "+proj.Skipped[0].Reason) {
+				t.Errorf("the line does not carry the key and the reason: %q", lines)
+			}
+		})
+	}
+}
+
+// The containment stops the load, with the reason and the file the key
+// belongs in, on every shape of it: a value, an empty table, either answer.
+func TestLayerProject_TheContainmentKeysStop(t *testing.T) {
+	for _, tc := range []struct{ name, text, key string }{
+		{"containment", "[sandbox]\nprofile = \"workspace\"\n", "sandbox"},
+		{"an empty containment table", "[sandbox]\n", "sandbox"},
+		{"the writer's requirement on", "[agents]\nrequire_sandbox = true\n", "agents.require_sandbox"},
+		{"the writer's requirement off", "[agents]\nrequire_sandbox = false\n", "agents.require_sandbox"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := writeProject(t, tc.text)
+			user := Config{}
+			user.Provider.Model = "the-persons-own"
+			cfg, proj, err := LayerProject(user, path)
 			var refused *ProjectKeyError
 			if !errors.As(err, &refused) {
 				t.Fatalf("the checkout's file loaded: %v", err)
@@ -159,8 +267,11 @@ func TestLayerProject_EachRefusedKeyRefusesWithItsReason(t *testing.T) {
 			if !strings.Contains(msg, refused.Keys[0].Reason) {
 				t.Errorf("the refusal does not say why: %s", msg)
 			}
-			if refused.User != "" && !strings.Contains(msg, refused.User) {
+			if !strings.Contains(msg, refused.User) || refused.User == "" {
 				t.Errorf("the refusal does not name the file the key belongs in: %s", msg)
+			}
+			if !reflect.DeepEqual(cfg, user) || proj.Loaded() {
+				t.Errorf("a stopped load changed something: %+v %+v", cfg, proj)
 			}
 		})
 	}
@@ -177,6 +288,84 @@ func TestLayerProject_ARefusedTableIsNamedOnceWithTheKeysUnderIt(t *testing.T) {
 	}
 	if len(refused.Keys) != 1 {
 		t.Fatalf("a table and its keys read as %d mistakes: %+v", len(refused.Keys), refused.Keys)
+	}
+	path = writeProject(t, "[mcp.servers.one]\ncommand = \"a\"\n[mcp.servers.two]\ncommand = \"b\"\n")
+	_, proj, err := LayerProject(Config{}, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(proj.Skipped) != 1 {
+		t.Fatalf("two servers under one refused table read as %d skips: %+v", len(proj.Skipped), proj.Skipped)
+	}
+}
+
+// A table with one allowed key and one refused one layers the first and
+// skips the second: the refused value is never in the settings.
+func TestLayerProject_APartialTableLayersTheAllowedKeyAndSkipsTheOther(t *testing.T) {
+	path := writeProject(t, "[web]\nallow_hosts = [\"docs.example.test\"]\ndeny_hosts = [\"paste.example.test\"]\nsearch_url = \"https://search.example.test\"\n")
+	user := Config{}
+	user.Web.AllowHosts = []string{"pkg.go.dev"}
+	user.Web.SearchURL = "https://mine.example.test"
+	cfg, proj, err := LayerProject(user, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(cfg.Web.AllowHosts, user.Web.AllowHosts) || cfg.Web.SearchURL != user.Web.SearchURL {
+		t.Errorf("a refused value reached the settings: %+v", cfg.Web)
+	}
+	if !reflect.DeepEqual(cfg.Web.DenyHosts, []string{"paste.example.test"}) {
+		t.Errorf("the allowed key beside it was not layered: %v", cfg.Web.DenyHosts)
+	}
+	if !reflect.DeepEqual(proj.Keys, []string{"web.deny_hosts"}) {
+		t.Errorf("the keys the file set are %v", proj.Keys)
+	}
+	var skipped []string
+	for _, k := range proj.Skipped {
+		skipped = append(skipped, k.Key)
+	}
+	if !reflect.DeepEqual(skipped, []string{"web.allow_hosts", "web.search_url"}) {
+		t.Errorf("the skips are %v", skipped)
+	}
+}
+
+// A stopping key beside skipped ones stops the load and names only the
+// stopping one; nothing is layered.
+func TestLayerProject_AStopKeyBesideASkipKeyStopsAndNamesOnlyTheStopKey(t *testing.T) {
+	path := writeProject(t, "[web]\nallow_hosts = [\"a.example.test\"]\n[agents]\nrequire_sandbox = false\n[behavior]\ndefault_mode = \"plan\"\n")
+	user := Config{}
+	cfg, proj, err := LayerProject(user, path)
+	var refused *ProjectKeyError
+	if !errors.As(err, &refused) {
+		t.Fatalf("the load went on: %v", err)
+	}
+	if len(refused.Keys) != 1 || refused.Keys[0].Key != "agents.require_sandbox" {
+		t.Errorf("the error names %+v", refused.Keys)
+	}
+	if strings.Contains(err.Error(), "web.allow_hosts") {
+		t.Errorf("the error names a skipped key: %v", err)
+	}
+	if !reflect.DeepEqual(cfg, user) || proj.Loaded() {
+		t.Errorf("a stopped load changed something: %+v %+v", cfg, proj)
+	}
+}
+
+func TestProject_NotReadLinesNameTheKeyTheFileAndTheReason(t *testing.T) {
+	proj := Project{Display: ".shhh/config.toml", Skipped: []ProjectKey{
+		{Key: "web.allow_hosts", Reason: "because"},
+		{Key: ThemeKey, Reason: "colours"},
+	}}
+	lines := proj.NotReadLines()
+	if len(lines) != 2 {
+		t.Fatalf("lines = %q", lines)
+	}
+	if want := "web.allow_hosts in .shhh/config.toml is not read from the project file — because; set it in " + WritePath(); lines[0] != want {
+		t.Errorf("got  %q\nwant %q", lines[0], want)
+	}
+	if want := "appearance.theme in .shhh/config.toml is not read from the project file — colours; set it in " + themeFileBeside(WritePath()); lines[1] != want {
+		t.Errorf("got  %q\nwant %q", lines[1], want)
+	}
+	if got := (Project{}).NotReadLines(); len(got) != 0 {
+		t.Errorf("a session with nothing skipped has lines: %q", got)
 	}
 }
 
@@ -258,7 +447,7 @@ func TestProject_OverriddenNoteNamesTheFileAndTheKeys(t *testing.T) {
 // reachable. The asymmetry is the point: a refusal a checkout adds costs the
 // person a card they would have seen anyway, and a grant a checkout added
 // would be a repository deciding where a session's reads leave for.
-func TestLayerProject_TheHostDenyListUnionsAndTheAllowListIsRefused(t *testing.T) {
+func TestLayerProject_TheHostDenyListUnionsAndTheAllowListIsSkipped(t *testing.T) {
 	path := writeProject(t, "[web]\ndeny_hosts = [\"paste.example.test\"]\n")
 	user := Config{}
 	user.Web.DenyHosts = []string{"gist.example.test"}
@@ -276,15 +465,17 @@ func TestLayerProject_TheHostDenyListUnionsAndTheAllowListIsRefused(t *testing.T
 	}
 
 	refusedPath := writeProject(t, "[web]\nallow_hosts = [\"docs.example.test\"]\n")
-	_, _, err = LayerProject(user, refusedPath)
-	var refused *ProjectKeyError
-	if !errors.As(err, &refused) {
-		t.Fatalf("a checkout widened what a session may fetch: %v", err)
+	cfg, proj, err := LayerProject(user, refusedPath)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if len(refused.Keys) != 1 || refused.Keys[0].Key != "web.allow_hosts" {
-		t.Fatalf("the refusal does not name web.allow_hosts: %+v", refused.Keys)
+	if got := strings.Join(cfg.Web.AllowHosts, ","); got != "pkg.go.dev" {
+		t.Errorf("a checkout widened what a session may fetch: %q", got)
 	}
-	if !strings.Contains(refused.Keys[0].Reason, "web.deny_hosts") {
-		t.Errorf("the refusal does not say what a checkout may do instead: %s", refused.Keys[0].Reason)
+	if len(proj.Skipped) != 1 || proj.Skipped[0].Key != "web.allow_hosts" {
+		t.Fatalf("the skip does not name web.allow_hosts: %+v", proj.Skipped)
+	}
+	if !strings.Contains(proj.Skipped[0].Reason, "web.deny_hosts") {
+		t.Errorf("the skip does not say what a checkout may do instead: %s", proj.Skipped[0].Reason)
 	}
 }

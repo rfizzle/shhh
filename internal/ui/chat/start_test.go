@@ -536,6 +536,59 @@ func TestStartScreen_NamesTheWordingsTheCheckoutSupplied(t *testing.T) {
 	}
 }
 
+// A key the checkout's file named and the load did not read is said on the
+// settings row, by name for one or two and by count past that, so a person who
+// wrote a restriction there is not left believing it is in force.
+func TestStartScreen_NamesTheKeysTheSettingsFileHadNotRead(t *testing.T) {
+	for _, tc := range []struct {
+		not  []NotReadKey
+		want string
+	}{
+		{[]NotReadKey{{Key: "web.allow_hosts"}}, "not read: web.allow_hosts · this checkout's own, over yours · /status says why"},
+		{[]NotReadKey{{Key: "web.allow_hosts"}, {Key: "todo.root"}}, "not read: web.allow_hosts, todo.root"},
+		{[]NotReadKey{{Key: "behavior.scope_dirs"}, {Key: "behavior.scope_dirs"}}, "not read: behavior.scope_dirs ·"},
+		{[]NotReadKey{{Key: "a.b"}, {Key: "c.d"}, {Key: "e.f"}}, "not read: 3 keys · this checkout's own, over yours · /status says why"},
+	} {
+		info := startFixture()
+		info.Project.ConfigFile = ".shhh/config.toml"
+		info.NotRead = tc.not
+		if view := startText(startModel(t, info)); !strings.Contains(view, tc.want) {
+			t.Errorf("the settings row lacks %q:\n%s", tc.want, view)
+		}
+	}
+	info := startFixture()
+	info.Project.ConfigFile = ".shhh/config.toml"
+	if view := startText(startModel(t, info)); strings.Contains(view, "not read") {
+		t.Errorf("a file with nothing skipped says something was:\n%s", view)
+	}
+}
+
+// On a narrow pane the row clips, so the verdict leads and a long key or a
+// pair of them cannot push it off.
+func TestStartScreen_TheNotReadVerdictSurvivesANarrowPane(t *testing.T) {
+	long := "mcp.servers." + strings.Repeat("n", 48)
+	for name, not := range map[string][]NotReadKey{
+		"a pair":        {{Key: "web.allow_hosts"}, {Key: "behavior.scope_dirs"}},
+		"a long key":    {{Key: long}},
+		"two long ones": {{Key: "behavior.classifier_threshold"}, {Key: "behavior.classifier_backend"}},
+	} {
+		info := startFixture()
+		info.Project.ConfigFile = ".shhh/config.toml"
+		info.NotRead = not
+		m := New([]llm.Message{{Role: llm.RoleSystem, Content: "sys"}}, mockStream, Wiring{Start: new(info)})
+		updated, _ := m.Update(tea.WindowSizeMsg{Width: 60, Height: 40})
+		view := startText(updated.(Model))
+		for _, line := range strings.Split(view, "\n") {
+			if strings.Contains(line, "not read") {
+				t.Logf("%s: %s", name, line)
+			}
+		}
+		if !strings.Contains(view, "not read") {
+			t.Errorf("%s: the row lost its verdict at 60 columns:\n%s", name, view)
+		}
+	}
+}
+
 // A session opened in a directory that is part of no project reads a backlog
 // that is somewhere else, and the screen says where. A list whose location
 // the reader cannot account for is a list they cannot trust they are adding

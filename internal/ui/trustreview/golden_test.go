@@ -165,6 +165,29 @@ func TestGolden_Warning(t *testing.T) {
 		})
 }
 
+// A settings file naming keys the loader skips: the summary warns, and the
+// file opened says on each key's row that it is not read. Scope entries read
+// as not read here whatever they are, there being no scope classifier in this
+// package.
+func TestGolden_SettingsNotRead(t *testing.T) {
+	files := map[string]string{
+		project.ConfigFile: "[behavior]\ncommand_allowlist = [\"make\"]\nscope_dirs = [\"/\"]\n[web]\nallow_hosts = [\"docs.example.test\"]\n",
+	}
+	root := seed(t, files)
+	r := Build(root, trust.ReadTrust(root, nil), nil)
+	captureGolden(t, "trust-review-settings-not-read", "the trust review over a settings file with keys the load skips",
+		func(width int) []golden.Panel {
+			s := shown(r)
+			summary := s.View(width)
+			s.Update(press(keys.TrustReview.Inside))
+			s.Update(press(keys.Screen.Take))
+			return []golden.Panel{
+				{Label: "the summary warns", View: summary},
+				{Label: "the settings file, opened", View: s.View(width)},
+			}
+		})
+}
+
 // notLoading is a checkout two of whose kinds do not load whatever is
 // answered: a skills directory that is a link out of the checkout, and one
 // past the walk's bound; and a hook whose command carries credentials and

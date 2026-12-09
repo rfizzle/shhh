@@ -1574,6 +1574,10 @@ func TestGolden_StartScreen(t *testing.T) {
 				i.Project.ConfigFile = ".shhh/config.toml"
 				i.Wordings = []string{"steer", "todo_standards", "todo_review"}
 			})},
+			{Label: "the checkout's settings named a key that is not read", View: build(func(i *StartInfo) {
+				i.Project.ConfigFile = ".shhh/config.toml"
+				i.NotRead = []NotReadKey{{Key: "web.allow_hosts", Reason: "x"}}
+			})},
 			{Label: "typing dismissed the list · the facts stay", View: typed()},
 			{Label: "the machine's first session · three keys above the key row", View: func() string {
 				m := frameModel(t, width, 40)

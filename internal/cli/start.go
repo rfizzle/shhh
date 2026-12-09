@@ -111,7 +111,10 @@ func buildStartInfo(survey project.Info, db *storage.DB, gateEnabled bool, trust
 	// on, and a session running on settings the reader never wrote is one
 	// they cannot account for from their own file alone.
 	survey.ConfigFile = proj.Display
-	info := chat.StartInfo{Project: survey, Trust: trust, Wordings: wordings}
+	info := chat.StartInfo{Project: survey, Trust: trust, Wordings: wordings, NotReadLines: proj.NotReadLines()}
+	for _, k := range proj.Skipped {
+		info.NotRead = append(info.NotRead, chat.NotReadKey{Key: k.Key, Reason: k.Reason})
+	}
 	// The profile is named only where it is not the one shhh ships: a line
 	// saying `code` on every session in every Go checkout is a line nobody
 	// reads by the third one (todoprofile.go).

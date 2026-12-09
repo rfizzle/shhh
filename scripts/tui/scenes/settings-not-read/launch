@@ -1,0 +1,6 @@
+# The person trusts the checkout, a pull adds settings to it, and the next
+# sitting opens on the review. There is no key that reaches outside a
+# session, so the answer and the edit are made here. The file names two keys
+# the load skips: a scope directory only the person grants, and the hosts a
+# session may reach.
+$SHHH_BIN trust --yes && printf '[behavior]\ncommand_allowlist = ["make"]\nscope_dirs = ["/"]\n[web]\nallow_hosts = ["docs.example.test"]\n' > .shhh/config.toml && $SHHH_BIN code

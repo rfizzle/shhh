@@ -1,0 +1,28 @@
+# program test: none — the review runs before the session's program starts,
+#   in a program of its own; the keys are those of the trust review's tests
+#
+# A trusted checkout whose settings file names a key it may not set opens on
+# the review, and the session that follows runs without the key and says so
+# (docs/capabilities/configuration.md#a-refused-key-is-skipped-and-named).
+# The golden is trust-review-settings-not-read.
+#
+# What the capture is for: the review warns on the summary before the accept,
+# the file opened says on each key's own row that it is not read and why, the
+# start screen's settings row names the key, and /status says why in the
+# words the load built. The scope directory is the one the real classifier
+# calls sensitive, so the reason read here is the person's to accept.
+setup mkdir -p .shhh
+snap 01-review "[enter] see warning" ".shhh/config.toml" "not read"
+# The review takes no key until it has been drawn and has settled.
+sleep 0.6
+keys Enter
+snap 02-opened "web.allow_hosts" "not read:" "behavior.scope_dirs" "granting / puts everything under it in scope"
+keys a
+snap 02b-confirm "accept 1 file in 1 kind?"
+keys y
+snap 03-start "settings" ".shhh/config.toml" "not read: web.allow_hosts, behavior.scope_dirs"
+keys "/status" Enter
+snap 04-status "Settings" "is not read from the project file"
+keys C-c
+sleep 0.3
+keys C-c

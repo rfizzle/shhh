@@ -133,6 +133,29 @@ func TestARefusedKindIsNamedNotDropped(t *testing.T) {
 	}
 }
 
+// /status names the keys the file had not read, with the sentences the load
+// built, and says nothing for a file with none or a session with no start
+// screen.
+func TestStatus_NamesTheKeysTheSettingsFileHadNotRead(t *testing.T) {
+	info := startFixture()
+	info.Project.ConfigFile = ".shhh/config.toml"
+	m := startModel(t, info)
+	if got := m.settingsStatus(); got != "" {
+		t.Errorf("a file with nothing skipped has a block: %q", got)
+	}
+	info.NotRead = []NotReadKey{{Key: "web.allow_hosts"}, {Key: "todo.root"}}
+	info.NotReadLines = []string{"web.allow_hosts in .shhh/config.toml is not read from the project file — r1; set it in ~/c.toml", "todo.root in .shhh/config.toml is not read from the project file — r2; set it in ~/c.toml"}
+	want := "Settings\n.shhh/config.toml is in force without web.allow_hosts and todo.root.\n" +
+		"web.allow_hosts in .shhh/config.toml is not read from the project file — r1; set it in ~/c.toml.\n" +
+		"todo.root in .shhh/config.toml is not read from the project file — r2; set it in ~/c.toml."
+	if got := startModel(t, info).settingsStatus(); got != want {
+		t.Errorf("status = %q\nwant     %q", got, want)
+	}
+	if got := (Model{}).settingsStatus(); got != "" {
+		t.Errorf("a session with no start screen has a block: %q", got)
+	}
+}
+
 // Thousands of refused paths are one sentence per kind and a count, on the
 // row and in /status.
 func TestManyRefusalsStayBoundedOnScreen(t *testing.T) {

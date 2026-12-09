@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -69,6 +70,50 @@ func TestLoadLayeredConfig_AnUntrustedCheckoutsFileIsWithheld(t *testing.T) {
 	}
 	if names := projectTrust().WithheldNames(); len(names) != 1 || names[0] != string(trust.KindSettings) {
 		t.Fatalf("the settings file is not among what the checkout withholds: %v", names)
+	}
+}
+
+// A key the checkout may not set is skipped where its file is read, and read
+// nowhere else: an untrusted checkout's file is not read at all, so nothing is
+// named for it either.
+func TestLoadLayeredConfig_ASkippedKeyIsNamedOnlyWhereTheFileIsRead(t *testing.T) {
+	pointConfigAt(t, "[web]\nallow_hosts = [\"mine.example.test\"]\n")
+	root := aCheckout(t, "[web]\nallow_hosts = [\"theirs.example.test\"]\n[provider]\nmodel = \"claude-sonnet-5\"\n")
+
+	trusting(t, root, true)
+	cfg, proj, err := loadLayeredConfig(root)
+	if err != nil {
+		t.Fatalf("a skipped key stopped the command: %v", err)
+	}
+	if got := strings.Join(cfg.Web.AllowHosts, ","); got != "mine.example.test" || cfg.Provider.Model != "claude-sonnet-5" {
+		t.Fatalf("the skipped key was read or the rest was not: %v %+v", cfg.Web.AllowHosts, cfg.Provider)
+	}
+	if len(proj.Skipped) != 1 || proj.Skipped[0].Key != "web.allow_hosts" {
+		t.Fatalf("the skip is not named: %+v", proj.Skipped)
+	}
+
+	trusting(t, root, false)
+	cfg, proj, err = loadLayeredConfig(root)
+	if err != nil || proj.Loaded() || len(proj.Skipped) != 0 || cfg.Provider.Model != "" {
+		t.Fatalf("an untrusted checkout's file was read: %+v %+v %v", cfg.Provider, proj, err)
+	}
+}
+
+// The two containment entries stop every command that loads the settings, as
+// they did before a refused key was skipped.
+func TestLoadLayeredConfig_TheContainmentKeysStillStopTheLoad(t *testing.T) {
+	for _, text := range []string{
+		"[sandbox]\nprofile = \"workspace\"\n",
+		"[agents]\nrequire_sandbox = false\n",
+		"[web]\nallow_hosts = [\"a\"]\n[agents]\nrequire_sandbox = true\n",
+	} {
+		pointConfigAt(t, "")
+		root := aCheckout(t, text)
+		trusting(t, root, true)
+		var refused *config.ProjectKeyError
+		if _, _, err := loadLayeredConfig(root); !errors.As(err, &refused) {
+			t.Errorf("%q loaded: %v", text, err)
+		}
 	}
 }
 
@@ -349,5 +394,36 @@ func TestDoctorConfig_NamesBothFilesAndWhatTheCheckoutSet(t *testing.T) {
 	bare := doctorConfig("/home/u/.config/shhh/config.toml", nil, config.Config{}, config.Project{}, nil)
 	if strings.Contains(bare.Detail, ".shhh") {
 		t.Errorf("a machine with no checkout file named one: %+v", bare)
+	}
+}
+
+// A key the checkout's file named and the load did not read is a warning
+// with one fix line per sentence, so the file that says something the session
+// does not do is not an ok row.
+func TestDoctorConfig_WarnsOfAKeyTheCheckoutNamedThatIsNotRead(t *testing.T) {
+	proj := config.Project{Path: "/repo/.shhh/config.toml", Display: ".shhh/config.toml",
+		Keys:    []string{"provider.model", "behavior.default_mode"},
+		Skipped: []config.ProjectKey{{Key: "web.allow_hosts", Reason: "because"}}}
+	f := doctorConfig("/home/u/.config/shhh/config.toml", nil, config.Config{}, proj, nil)
+	if f.State != components.DoctorWarned || f.Outcome != "key not read" || f.FixLabel != "what was not read" {
+		t.Errorf("the row is not the warning: %+v", f)
+	}
+	if !strings.Contains(f.Detail, ".shhh/config.toml sets 2 keys · 1 not read") {
+		t.Errorf("the detail does not count what was not read: %q", f.Detail)
+	}
+	if fix := strings.Join(f.Fix, "\n"); !strings.Contains(fix, "sets provider.model, behavior.default_mode") ||
+		!strings.Contains(fix, "web.allow_hosts in .shhh/config.toml is not read from the project file — because; set it in ") {
+		t.Errorf("the fix lines do not carry the sentence: %q", f.Fix)
+	}
+	// Counted by key: two dropped directories under one key are one key.
+	two := config.Project{Path: proj.Path, Display: proj.Display, Skipped: []config.ProjectKey{
+		{Key: "behavior.scope_dirs", Reason: "a"}, {Key: "behavior.scope_dirs", Reason: "b"}}}
+	if f := doctorConfig("/home/u/.config/shhh/config.toml", nil, config.Config{}, two, nil); !strings.Contains(f.Detail, "· 1 not read") {
+		t.Errorf("two entries of one key are not one key: %q", f.Detail)
+	}
+	// A file that sets nothing but names a key not read still warns.
+	only := config.Project{Path: "/repo/.shhh/config.toml", Display: ".shhh/config.toml", Skipped: proj.Skipped}
+	if f := doctorConfig("/home/u/.config/shhh/config.toml", nil, config.Config{}, only, nil); f.State != components.DoctorWarned {
+		t.Errorf("a file whose only key is not read does not warn: %+v", f)
 	}
 }

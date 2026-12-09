@@ -148,6 +148,29 @@ func joinAnd(names []string) string {
 // checkout rather than of the servers.
 func (m Model) trustStatus() string { return m.trust().status() }
 
+// settingsStatus is the keys the checkout's settings file named that the load
+// did not read, in words, and "" when there are none. It reads the start
+// screen's answer, so a conversation session, which draws none, says nothing
+// here; the line printed before every session still said it.
+func (m Model) settingsStatus() string {
+	if m.start == nil || len(m.start.NotRead) == 0 {
+		return ""
+	}
+	// A notice of several lines is drawn as it came, neither wrapped nor
+	// clipped, and a reason is a sentence long enough to run off the pane, so
+	// the lines are wrapped here at the width they will be drawn at.
+	wrap := func(line string) string {
+		return m.wordWrap(line, max(m.contentWidth()-components.GridPointerWidth-2, 0))
+	}
+	var sb strings.Builder
+	sb.WriteString("Settings\n")
+	sb.WriteString(wrap(fmt.Sprintf("%s is in force without %s.", m.start.Project.ConfigFile, joinAnd(notReadKeys(m.start.NotRead)))))
+	for _, line := range m.start.NotReadLines {
+		sb.WriteString("\n" + wrap(line+"."))
+	}
+	return sb.String()
+}
+
 // status is trustStatus of a standing handed over rather than read off the
 // start screen, which is what /safety holds in a conversation: that session
 // draws no start screen, and its checkout was answered for all the same.

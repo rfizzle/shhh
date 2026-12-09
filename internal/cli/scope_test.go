@@ -166,8 +166,8 @@ func TestScopePromptBlockForAGrantOfTheRootNamesTheWholeFilesystem(t *testing.T)
 }
 
 // The real classes, not a stand-in: a checkout's settings naming the root
-// are refused, one naming a sibling directory load, and the person's own file
-// keeps granting the root.
+// are dropped and named, one naming a sibling directory loads, and the
+// person's own file keeps granting the root.
 func TestACheckoutCannotGrantTheRootThroughScopeDirs(t *testing.T) {
 	write := func(dir, text string) string {
 		t.Helper()
@@ -181,9 +181,10 @@ func TestACheckoutCannotGrantTheRootThroughScopeDirs(t *testing.T) {
 		return path
 	}
 	repo := t.TempDir()
-	if _, _, err := config.LayerProject(config.Config{}, write(repo, "[behavior]\nscope_dirs = [\"/\"]\n")); err == nil ||
-		!strings.Contains(err.Error(), "behavior.scope_dirs is not read from the project file") {
-		t.Fatalf("a checkout naming / in scope_dirs = %v, want a refusal", err)
+	rootCfg, rootProj, err := config.LayerProject(config.Config{}, write(repo, "[behavior]\nscope_dirs = [\"/\"]\n"))
+	if err != nil || len(rootCfg.Behavior.ScopeDirs) != 0 || len(rootProj.Skipped) != 1 ||
+		!strings.Contains(rootProj.NotReadLines()[0], "behavior.scope_dirs in .shhh/config.toml is not read from the project file") {
+		t.Fatalf("a checkout naming / in scope_dirs = %v, %+v, %v, want it dropped and named", rootCfg.Behavior.ScopeDirs, rootProj.Skipped, err)
 	}
 	other := t.TempDir()
 	cfg, _, err := config.LayerProject(config.Config{}, write(other, "[behavior]\nscope_dirs = [\"../shared\"]\n"))

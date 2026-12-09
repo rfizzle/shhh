@@ -236,6 +236,13 @@ func buildSessionEnv(cmd *cobra.Command, session chatSession, ledger *meter.Ledg
 		_ = report.Fprintln(os.Stderr, report.Row{State: report.Warn, Subject: note})
 	}
 	restampProjectTrust()
+	// And the keys its settings file named that the load did not read, beside
+	// the trust note and for the same reason: the session starts on the
+	// person's own value for each, and a headless run has no screen that says
+	// which (docs/capabilities/configuration.md#a-refused-key-is-skipped-and-named).
+	for _, line := range ProjectConfigFrom(cmd.Context()).NotReadLines() {
+		_ = report.Fprintln(os.Stderr, report.Row{State: report.Warn, Subject: "settings: " + line})
+	}
 	// And the tools the checkout declared that its commands will not find,
 	// for the same reason and to both kinds of session: the headless one is
 	// the one that cannot be offered the install, and says so.

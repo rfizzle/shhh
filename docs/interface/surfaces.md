@@ -3595,7 +3595,7 @@ use, never a rule of its own.
 A command that is a file in the checkout says that the file's content is not
 covered. An agent profile names the prompt file it reads when it loads, which
 is not reviewed. A settings file the loader would refuse whole says, above
-its keys, that nothing in it loads.
+its keys, that nothing in it loads; a key it skips says so on that key's row.
 
 A file opened shows everything it declares, then the change since it was
 accepted where a copy was kept, or what would load where none was. It is

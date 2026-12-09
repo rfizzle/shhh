@@ -657,6 +657,12 @@ func (m *Model) statusCommand() (string, tea.Cmd) {
 	if m.defaults.Delegation != "" {
 		text += "\n\nDelegation\n" + m.defaults.Delegation
 	}
+	// And the keys the checkout's settings file named that were not read,
+	// before what the checkout was not allowed to put here: the file is in
+	// force and these are the lines of it that are not (trust.go).
+	if settings := m.settingsStatus(); settings != "" {
+		text += "\n\n" + settings
+	}
 	// And what the checkout was not allowed to put here, for the same
 	// reason: a session is not only what it has, it is also what it is
 	// missing and why (trust.go).

@@ -20,6 +20,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -60,6 +61,10 @@ type Project struct {
 	// file's order rather than the settings table's because this list is
 	// read as a description of that file.
 	Keys []string
+	// Skipped are the keys the file named and the load did not read, in the
+	// file's order, each with the reason. Nothing in this list reached the
+	// settings in force: the session runs on the person's own value.
+	Skipped []ProjectKey
 }
 
 // Loaded reports whether the project file is in force.
@@ -96,10 +101,25 @@ func UnionsInProject(key string) bool { return slices.Contains(unionKeys, canoni
 
 // projectRefusal is one key a checkout may not set and the reason, phrased
 // to follow "is not read from the project file — ".
+//
+// Skip says what the load does with the key. The zero value stops the load, so
+// a refusal added later fails closed and a key has to be opted into being
+// skipped. A skipped key is never copied and the session runs on the person's
+// own value, named wherever the project file is named; a stopping one is the
+// containment itself, where the same word tightens or widens by its value and a
+// session less contained than its file says is the failure the gate exists for.
+// See docs/capabilities/configuration.md#a-refused-key-is-skipped-and-named.
 type projectRefusal struct {
 	Key    string
+	Skip   bool
 	Reason string
 }
+
+// What the load does with a refused key; see projectRefusal.
+const (
+	stop = false
+	skip = true
+)
 
 // projectRefusals is the whole of what a checkout may not decide. It is
 // short on purpose: trust is the second gate rather than the only one, and
@@ -109,51 +129,57 @@ type projectRefusal struct {
 // covers every key under it and `provider.api_key` does not cover
 // `provider.api_key_env` beside it.
 var projectRefusals = []projectRefusal{
-	{"provider.api_key", "a credential in a checkout is a credential in every clone of it"},
-	{"provider.api_key_env", "it would let the checkout choose which of your variables is sent as the key"},
-	{"web.allow_hosts", "it would let the checkout decide which hosts a session reaches without being asked; a checkout may add to web.deny_hosts and only add"},
-	{"web.search_url", "it would let the checkout decide which machine every search in the session is sent to"},
-	{"web.search_api_key", "a credential in a checkout is a credential in every clone of it"},
-	{"web.search_api_key_env", "it would let the checkout choose which of your variables is sent as the search key"},
-	{"secrets.env", "it declares which of your environment variables a session may spend, which is about the machine rather than the tree"},
-	{"sandbox", "it decides what a contained command may reach, which is the containment itself"},
-	{"agents.require_sandbox", "it decides whether a writer's commands are contained, which is the containment itself"},
-	{"behavior.classifier_backend", "the decisions backend is not sent your classifier wording, so a checkout choosing it could drop refusals that wording adds"},
-	{"behavior.classifier_threshold", "a lower bar lets more calls run without asking, and a checkout may add a refusal but never take one away"},
-	{"mcp.servers", "a server is a program to start, and a checkout names its servers in " + project.StateDir + "/mcp.json instead"},
-	{"hooks.entries", "a hook is a command to run, and a checkout names its hooks in " + project.StateDir + "/hooks.json instead"},
-	{"prompts", "it points at a file anywhere on the machine and replaces what a session is told"},
-	{ThemeKey, "the colours under your eyes are yours to choose, not the repository's"},
-	{"todo.root", "it names a directory on the machine, and a session standing in this checkout reads this checkout's backlog whatever it says"},
-	{"trust", "it decides whether you are shown what a checkout would load before it loads, which is yours and not the checkout's"},
+	{"provider.api_key", skip, "a credential in a checkout is a credential in every clone of it"},
+	{"provider.api_key_env", skip, "it would let the checkout choose which of your variables is sent as the key"},
+	{"web.allow_hosts", skip, "it would let the checkout decide which hosts a session reaches without being asked; a checkout may add to web.deny_hosts and only add"},
+	{"web.search_url", skip, "it would let the checkout decide which machine every search in the session is sent to"},
+	{"web.search_api_key", skip, "a credential in a checkout is a credential in every clone of it"},
+	{"web.search_api_key_env", skip, "it would let the checkout choose which of your variables is sent as the search key"},
+	{"secrets.env", skip, "it declares which of your environment variables a session may spend, which is about the machine rather than the tree"},
+	{"sandbox", stop, "it decides what a contained command may reach, which is the containment itself"},
+	{"agents.require_sandbox", stop, "it decides whether a writer's commands are contained, which is the containment itself"},
+	{"behavior.classifier_backend", skip, "the decisions backend is not sent your classifier wording, so a checkout choosing it could drop refusals that wording adds"},
+	{"behavior.classifier_threshold", skip, "a lower bar lets more calls run without asking, and a checkout may add a refusal but never take one away"},
+	{"mcp.servers", skip, "a server is a program to start, and a checkout names its servers in " + project.StateDir + "/mcp.json instead"},
+	{"hooks.entries", skip, "a hook is a command to run, and a checkout names its hooks in " + project.StateDir + "/hooks.json instead"},
+	{"prompts", skip, "it points at a file anywhere on the machine and replaces what a session is told"},
+	{ThemeKey, skip, "the colours under your eyes are yours to choose, not the repository's"},
+	{"todo.root", skip, "it names a directory on the machine, and a session standing in this checkout reads this checkout's backlog whatever it says"},
+	{"trust", skip, "it decides whether you are shown what a checkout would load before it loads, which is yours and not the checkout's"},
 }
 
 // RefusedInProject is the reason a checkout may not set a key, and "" for
 // every key it may. It is what a write to the checkout asks before it writes, so
 // the refusal a write gets and the refusal a load gives are the same
-// sentence about the same set.
+// sentence about the same set. A write refuses every refused key, skipped or
+// stopping: a value written there would be read by no session.
 func RefusedInProject(key string) string {
-	_, reason := refusalFor(canonicalKey(key))
-	return reason
+	return refusalFor(canonicalKey(key)).Reason
 }
 
-// refusalFor is the reason with the entry that matched beside it. The entry
-// is what a listing counts by, so a table refused with three keys under it
-// is one refusal rather than three.
-func refusalFor(key string) (string, string) {
+// StopsProject reports whether a checkout naming this key stops the load
+// rather than having the key skipped.
+func StopsProject(key string) bool {
+	r := refusalFor(canonicalKey(key))
+	return r.Reason != "" && !r.Skip
+}
+
+// refusalFor is the entry that matched the key, and the zero entry when none
+// did. The entry is what a listing counts by, so a table refused with three
+// keys under it is one refusal rather than three.
+func refusalFor(key string) projectRefusal {
 	for _, r := range projectRefusals {
 		if key == r.Key || strings.HasPrefix(key, r.Key+".") {
-			return r.Key, r.Reason
+			return r
 		}
 	}
-	return "", ""
+	return projectRefusal{}
 }
 
-// ProjectKeyError is the project file naming a key it may not set. It
-// refuses the load the way an unknown key does, rather than dropping the key
-// and starting: a person reading their project file and a session running
-// without what it says is the failure the whole arrangement exists to
-// prevent.
+// ProjectKeyError is the project file naming a key it may not set that stops
+// the load: the containment itself, where a session running without what the
+// file says is the failure the whole arrangement exists to prevent. Every
+// other refused key is skipped and named instead.
 type ProjectKeyError struct {
 	Path string
 	Keys []ProjectKey
@@ -220,23 +246,33 @@ func LayerProjectData(cfg Config, path string, data []byte) (Config, Project, er
 	if err := unknownKeys(path, UpdateProject, meta.Undecoded()); err != nil {
 		return cfg, Project{}, err
 	}
-	if err := refusedKeys(path, meta); err != nil {
+	skipped, err := refusedKeys(path, meta)
+	if err != nil {
 		return cfg, Project{}, err
 	}
 	if err := checkTrailers(path, over); err != nil {
 		return cfg, Project{}, err
 	}
 	root := filepath.Dir(filepath.Dir(path))
-	if err := sensitiveScopeDirs(path, root, over.Behavior.ScopeDirs); err != nil {
-		return cfg, Project{}, err
-	}
-	proj := Project{Path: path, Display: relativeToRoot(root, path)}
+	kept, dropped := ordinaryScopeDirs(root, over.Behavior.ScopeDirs)
+	over.Behavior.ScopeDirs = kept
+	proj := Project{Path: path, Display: relativeToRoot(root, path), Skipped: append(skipped, dropped...)}
 	for _, k := range meta.Keys() {
 		key := canonicalKey(k.String())
 		// A table is the header over the keys beneath it and decides
 		// nothing by itself; the keys under it each arrive here in turn.
 		switch meta.Type(k...) {
 		case "Hash", "ArrayHash":
+			continue
+		}
+		// A refused key is never copied. The same test that named it as
+		// refused decides this, so no second list can drift from the first.
+		if refusalFor(key).Reason != "" {
+			continue
+		}
+		// Every entry the file named for the scope was dropped: the key
+		// contributed nothing and must not read as the project's.
+		if key == scopeDirsKey && len(kept) == 0 && len(dropped) > 0 {
 			continue
 		}
 		if err := layerKey(&cfg, over, key, root); err != nil {
@@ -247,13 +283,17 @@ func LayerProjectData(cfg Config, path string, data []byte) (Config, Project, er
 	return cfg, proj, nil
 }
 
-// sensitiveScopeDirs refuses a checkout that grants a directory the scope
-// calls sensitive or refused: the filesystem root, the home directory, shhh's
-// own stores. Naming one is a grant only the person makes, in their own file or
-// with /add-dir; a checkout the person merely trusted must not widen the
-// working scope past what a trusted checkout could always reach.
+const scopeDirsKey = "behavior.scope_dirs"
+
+// ordinaryScopeDirs splits the directories a checkout names for the working
+// scope into the ordinary ones, rooted at the checkout, and the ones the scope
+// calls sensitive or refused — the filesystem root, the home directory,
+// shhh's own stores — each named with why. Naming one of those is a grant only
+// the person makes, in their own file or with /add-dir; a checkout the person
+// merely trusted must not widen the working scope past what a trusted checkout
+// could always reach, and its ordinary siblings are still granted.
 // See docs/capabilities/containment.md#two-classes-of-directory-never-come-along.
-func sensitiveScopeDirs(path, root string, dirs []string) error {
+func ordinaryScopeDirs(root string, dirs []string) (kept []string, dropped []ProjectKey) {
 	for _, dir := range rootedDirs(root, dirs) {
 		// With no classifier registered nothing can say a directory is
 		// ordinary, so none is: the grant stays the person's.
@@ -262,13 +302,17 @@ func sensitiveScopeDirs(path, root string, dirs []string) error {
 			ordinary, reason = ScopeDirClass(dir)
 		}
 		if !ordinary {
-			return &ProjectKeyError{Path: path, User: WritePath(), Keys: []ProjectKey{{
-				Key:    "behavior.scope_dirs",
-				Reason: dir + " is sensitive (" + reason + "), and only you grant that",
-			}}}
+			dropped = append(dropped, ProjectKey{
+				Key: scopeDirsKey,
+				// The entry is the checkout's text and reaches the terminal,
+				// so it is quoted: a control byte in it prints as an escape.
+				Reason: strconv.Quote(dir) + " is sensitive (" + reason + "), and only you grant that",
+			})
+			continue
 		}
+		kept = append(kept, dir)
 	}
-	return nil
+	return kept, dropped
 }
 
 // ScopeDirClass says whether a directory is an ordinary one a checkout may
@@ -283,29 +327,54 @@ var ScopeDirClass func(dir string) (ordinary bool, reason string)
 // the first thing the file wrote under that refusal — the table's own header
 // where it wrote one — because that is the line the person goes to delete. A
 // header counts by itself, so an empty `[sandbox]` is refused for the reason
-// a full one is.
-func refusedKeys(path string, meta toml.MetaData) error {
-	var keys []ProjectKey
+// a full one is. The keys that stop the load come back as the error, naming
+// only them; the rest come back as skipped, in the file's order.
+func refusedKeys(path string, meta toml.MetaData) (skipped []ProjectKey, err error) {
+	var stopped []ProjectKey
 	var seen []string
 	for _, k := range meta.Keys() {
 		key := k.String()
-		under, reason := refusalFor(canonicalKey(key))
-		if reason == "" || slices.Contains(seen, under) {
+		r := refusalFor(canonicalKey(key))
+		if r.Reason == "" || slices.Contains(seen, r.Key) {
 			continue
 		}
-		seen = append(seen, under)
+		seen = append(seen, r.Key)
 		// The key as the file wrote it: that is the line the person finds.
-		keys = append(keys, ProjectKey{Key: key, Reason: reason})
+		if r.Skip {
+			skipped = append(skipped, ProjectKey{Key: key, Reason: r.Reason})
+		} else {
+			stopped = append(stopped, ProjectKey{Key: key, Reason: r.Reason})
+		}
 	}
-	if len(keys) == 0 {
-		return nil
+	if len(stopped) == 0 {
+		return skipped, nil
 	}
 	user := WritePath()
-	if len(keys) == 1 && keys[0].Key == ThemeKey {
-		// The theme has a file of its own, and that is where it belongs.
-		user = themeFileBeside(user)
+	if len(stopped) == 1 {
+		user = userFileFor(stopped[0].Key)
 	}
-	return &ProjectKeyError{Path: path, Keys: keys, User: user}
+	return nil, &ProjectKeyError{Path: path, Keys: stopped, User: user}
+}
+
+// userFileFor is the file a key refused in the project file belongs in: the
+// person's config, and for the theme the file of its own beside it.
+func userFileFor(key string) string {
+	if canonicalKey(key) == ThemeKey {
+		return themeFileBeside(WritePath())
+	}
+	return WritePath()
+}
+
+// NotReadLines is one sentence per key the file named and the load did not
+// read, in the file's order: the key, that it is not read from the project
+// file, why, and the file it belongs in. Every surface that names a skipped
+// key takes its words from here, so no two word it differently.
+func (p Project) NotReadLines() []string {
+	var out []string
+	for _, k := range p.Skipped {
+		out = append(out, k.Key+" in "+p.Display+" is not read from the project file — "+k.Reason+"; set it in "+userFileFor(k.Key))
+	}
+	return out
 }
 
 // canonicalKey is a key in the spelling the settings are declared in. The

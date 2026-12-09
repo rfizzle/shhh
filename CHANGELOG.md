@@ -6,6 +6,17 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ## Unreleased
 
+### Changed
+
+- A key a checkout's own settings file may not set no longer stops every
+  command. The session starts on your own value for it, and the trust review,
+  the start screen, `/status`, `shhh doctor` and a line on stderr before a
+  headless run each name the key as not read and say why; a sensitive
+  directory in `behavior.scope_dirs` is dropped and named while its ordinary
+  neighbours are still granted. The `[sandbox]` table and
+  `agents.require_sandbox` still stop the load, and `shhh config set` still
+  refuses every one of these keys without `--global`.
+
 ### Fixed
 
 - The palette's list scrolls to every match, and `more commands` shows the

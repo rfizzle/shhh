@@ -178,6 +178,47 @@ func TestRead_ASettingsFileTheLoaderRefusesSaysNothingLoads(t *testing.T) {
 	}
 }
 
+// A key the loader skips is noted on its own row as not read, and the rows
+// do not say nothing loads; the containment still says it stops the load.
+// With no scope classifier in this package every absolute scope entry reads
+// as not read, which is the fail-closed answer.
+func TestRead_ASettingsKeyTheLoaderSkipsIsNotedOnItsRow(t *testing.T) {
+	es, _, err := Read(trust.KindSettings, project.ConfigFile, []byte("[web]\nallow_hosts = [\"docs.example.test\"]\n[behavior]\nscope_dirs = [\"/\"]\n"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := texts(es)
+	if strings.Contains(got, "nothing in this file loads") {
+		t.Errorf("a file that loads says it does not: %q", got)
+	}
+	for _, e := range es {
+		if !e.Warns {
+			t.Errorf("a row naming a key not read does not warn: %q", e.Text)
+		}
+	}
+	for _, want := range []string{"web.allow_hosts = [\"docs.example.test\"] · not read: it would let the checkout decide", "behavior.scope_dirs = [\"/\"] · not read: \"/\" is sensitive"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("rows lack %q:\n%s", want, got)
+		}
+	}
+	// A capital letter does not turn the note off: the key is judged in the
+	// spelling the settings declare.
+	es, _, _ = Read(trust.KindSettings, project.ConfigFile, []byte("[Web]\nAllow_Hosts = [\"a\"]\n[Behavior]\nScope_Dirs = [\"/\"]\n"), nil)
+	got = texts(es)
+	if strings.Contains(got, "nothing in this file loads") || strings.Count(got, " · not read: ") != 2 {
+		t.Errorf("a capitalised skipped key is not noted on its row: %q", got)
+	}
+	es, _, _ = Read(trust.KindSettings, project.ConfigFile, []byte("[Sandbox]\nRequire = false\n"), nil)
+	if got = texts(es); !strings.Contains(got, "nothing in this file loads") || !strings.Contains(got, " · refused: ") {
+		t.Errorf("a capitalised containment key does not stop: %q", got)
+	}
+	es, _, _ = Read(trust.KindSettings, project.ConfigFile, []byte("[sandbox]\nprofile = \"workspace\"\n[web]\nallow_hosts = [\"a\"]\n"), nil)
+	got = texts(es)
+	if !strings.Contains(got, "nothing in this file loads") || strings.Contains(got, "not read: ") {
+		t.Errorf("a file the containment stops reads as loading: %q", got)
+	}
+}
+
 // A credential in a settings value, nested or not, is named and not shown.
 func TestRead_SettingsSecretsAreNamed(t *testing.T) {
 	es, _, _ := Read(trust.KindSettings, project.ConfigFile, []byte("servers = [{name = \"a\", token = \"tok-1\"}]\nurl = \"https://u:pw-2@h/x?key=k-3\"\n[provider]\napi_key = \"sk-4\"\n"), nil)

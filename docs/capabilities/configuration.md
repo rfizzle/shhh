@@ -44,10 +44,8 @@ does not want run here, and may never drop one the person refuses
 everywhere; `web.deny_hosts` is the same rule about the same act one layer
 out, which is why the host list a checkout may *not* set is the allowing
 one. The checkout's scope directories are resolved against the checkout, so
-a relative path means the same directory in every clone. They may also name
-an absolute sensitive directory when the checkout deliberately develops it;
-the checkout is trusted before its file is read, and the resulting scope grant
-is shown as sensitive. Every other list is a complete answer and overrides
+a relative path means the same directory in every clone. A sensitive
+directory among them is not granted, as below. Every other list is a complete answer and overrides
 like a scalar.
 
 A short set of keys is refused in the project file, whatever the answer
@@ -56,32 +54,60 @@ clone of it, or one that reaches past the tree onto the machine:
 
 <!-- BEGIN generated refused keys — written by `make docs` from projectRefusals in internal/config/project.go; edit the list, not this. -->
 
-| Key | Why not |
-|---|---|
-| `provider.api_key`, `web.search_api_key` | a credential in a checkout is a credential in every clone of it |
-| `provider.api_key_env` | it would let the checkout choose which of your variables is sent as the key |
-| `web.allow_hosts` | it would let the checkout decide which hosts a session reaches without being asked; a checkout may add to web.deny_hosts and only add |
-| `web.search_url` | it would let the checkout decide which machine every search in the session is sent to |
-| `web.search_api_key_env` | it would let the checkout choose which of your variables is sent as the search key |
-| `secrets.env` | it declares which of your environment variables a session may spend, which is about the machine rather than the tree |
-| `[sandbox]` | it decides what a contained command may reach, which is the containment itself |
-| `agents.require_sandbox` | it decides whether a writer's commands are contained, which is the containment itself |
-| `behavior.classifier_backend` | the decisions backend is not sent your classifier wording, so a checkout choosing it could drop refusals that wording adds |
-| `behavior.classifier_threshold` | a lower bar lets more calls run without asking, and a checkout may add a refusal but never take one away |
-| `[mcp.servers]` | a server is a program to start, and a checkout names its servers in .shhh/mcp.json instead |
-| `[hooks.entries]` | a hook is a command to run, and a checkout names its hooks in .shhh/hooks.json instead |
-| `[prompts]` | it points at a file anywhere on the machine and replaces what a session is told |
-| `appearance.theme` | the colours under your eyes are yours to choose, not the repository's |
-| `todo.root` | it names a directory on the machine, and a session standing in this checkout reads this checkout's backlog whatever it says |
-| `[trust]` | it decides whether you are shown what a checkout would load before it loads, which is yours and not the checkout's |
+| Key | Why not | Then |
+|---|---|---|
+| `provider.api_key`, `web.search_api_key` | a credential in a checkout is a credential in every clone of it | the session starts without it and says so |
+| `provider.api_key_env` | it would let the checkout choose which of your variables is sent as the key | the session starts without it and says so |
+| `web.allow_hosts` | it would let the checkout decide which hosts a session reaches without being asked; a checkout may add to web.deny_hosts and only add | the session starts without it and says so |
+| `web.search_url` | it would let the checkout decide which machine every search in the session is sent to | the session starts without it and says so |
+| `web.search_api_key_env` | it would let the checkout choose which of your variables is sent as the search key | the session starts without it and says so |
+| `secrets.env` | it declares which of your environment variables a session may spend, which is about the machine rather than the tree | the session starts without it and says so |
+| `[sandbox]` | it decides what a contained command may reach, which is the containment itself | the load stops |
+| `agents.require_sandbox` | it decides whether a writer's commands are contained, which is the containment itself | the load stops |
+| `behavior.classifier_backend` | the decisions backend is not sent your classifier wording, so a checkout choosing it could drop refusals that wording adds | the session starts without it and says so |
+| `behavior.classifier_threshold` | a lower bar lets more calls run without asking, and a checkout may add a refusal but never take one away | the session starts without it and says so |
+| `[mcp.servers]` | a server is a program to start, and a checkout names its servers in .shhh/mcp.json instead | the session starts without it and says so |
+| `[hooks.entries]` | a hook is a command to run, and a checkout names its hooks in .shhh/hooks.json instead | the session starts without it and says so |
+| `[prompts]` | it points at a file anywhere on the machine and replaces what a session is told | the session starts without it and says so |
+| `appearance.theme` | the colours under your eyes are yours to choose, not the repository's | the session starts without it and says so |
+| `todo.root` | it names a directory on the machine, and a session standing in this checkout reads this checkout's backlog whatever it says | the session starts without it and says so |
+| `[trust]` | it decides whether you are shown what a checkout would load before it loads, which is yours and not the checkout's | the session starts without it and says so |
 
 <!-- END generated refused keys -->
 
 Refusing them rather than leaning on trust alone is the second gate: the
 field's other harnesses let a project file set nearly anything, and trust is
 one answer given once, months before the commit that adds a key to that
-file. A refused key stops the load with the reason and the file the key
-belongs in, the way an unknown key does.
+file.
+
+### A refused key is skipped and named
+
+A refused key is not read: it is never copied into the settings, the session
+starts on the person's own value for it, and every place that names the
+project file names the key as not read, with the reason and the file it
+belongs in. That is the session a checkout gets that does not trust the file at
+all, so a refused key gains the checkout nothing by being written, and a
+file a person accepted on Monday does not keep a command from starting on
+Friday because a teammate added a line.
+
+Two entries stop the load instead, the way an unknown key does: the
+`[sandbox]` table and `agents.require_sandbox`. They are the containment
+itself, and the same word in them tightens or widens by its value, so a
+session that skipped the line would be less contained than the file it
+names says, which is the one failure the gate exists to prevent. A refusal
+added later stops until it is deliberately listed as skippable. When the file
+names both kinds, the load stops and names only the stopping ones.
+
+A sensitive directory in `behavior.scope_dirs` is dropped and named, one
+line per directory, and the ordinary ones beside it are granted: the reason
+is about the directory, and the sibling the key exists for is still wanted.
+
+It is said where the person looks: on the key's own row in the trust
+review before the accept, in the start screen's settings row, in `/status`,
+in the doctor, and on the line printed beside the trust note before a
+session that has no screen to say it on. The model is told nothing new; it
+meets the person's own settings, and a skipped key does not invite it to
+negotiate for one.
 
 The project file is read only where the checkout is trusted. Until then
 it is withheld with the rest of what the checkout declares and named on the

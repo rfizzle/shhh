@@ -17,19 +17,21 @@ import (
 // review never shows as effective a key the session would refuse. A key
 // whose value is a secret shows that it is set and never the value.
 //
-// The loader takes a checkout's settings file whole or not at all: one key
-// it refuses or does not know and nothing in the file loads. So the file is
-// put to the loader's own check first, over a scratch configuration, and a
-// refusal leads the rows as what it is, rather than the keys under it reading
-// as if they took effect.
+// The loader skips a key it refuses to a checkout and loads the rest, and
+// takes the file whole or not at all only for the containment, a key it does
+// not know or a file that will not parse. So the file is put to the loader's
+// own check first, over a scratch configuration: a stop leads the rows as what
+// it is, rather than the keys under it reading as if they took effect, and a
+// skipped key says it is not read on its own row.
 func settingEntries(data, was []byte) ([]Entry, error) {
 	now, err := flatSettings(data)
 	if err != nil {
 		return nil, err
 	}
 	var out []Entry
-	if _, _, err := config.LayerProjectData(config.Config{}, ".shhh/config.toml", data); err != nil {
-		out = append(out, Entry{Text: "nothing in this file loads: " + err.Error(), Warns: true})
+	_, proj, loadErr := config.LayerProjectData(config.Config{}, ".shhh/config.toml", data)
+	if loadErr != nil {
+		out = append(out, Entry{Text: "nothing in this file loads: " + loadErr.Error(), Warns: true})
 	}
 	var before map[string]any
 	compare := was != nil
@@ -65,12 +67,28 @@ func settingEntries(data, was []byte) ([]Entry, error) {
 		default:
 			text = k + " = " + valueText(v)
 		}
-		refused := false
+		warns := false
 		if reason := config.RefusedInProject(k); reason != "" && has {
-			text += " · refused: " + reason
-			refused = true
+			// A file that loads nothing refuses every refused key in it;
+			// one that loads skips all but the containment.
+			verb := "not read: "
+			if loadErr != nil || config.StopsProject(k) {
+				verb = "refused: "
+			}
+			text += " · " + verb + reason
+			warns = true
 		}
-		out = append(out, Entry{Text: text, Key: true, Warns: refused})
+		if has && loadErr == nil {
+			for _, d := range proj.Skipped {
+				// A refused key's own reason is on its row already; this
+				// is the entries dropped from a key that is allowed.
+				if strings.EqualFold(d.Key, k) && config.RefusedInProject(k) == "" {
+					text += " · not read: " + d.Reason
+					warns = true
+				}
+			}
+		}
+		out = append(out, Entry{Text: text, Key: true, Warns: warns})
 	}
 	return out, nil
 }

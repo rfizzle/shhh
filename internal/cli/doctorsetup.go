@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"strconv"
 	"strings"
 
 	"github.com/rfizzle/shhh/internal/cli/doctor"
@@ -242,15 +243,32 @@ func withProjectFile(f doctor.Finding, proj config.Project) doctor.Finding {
 		return f
 	}
 	f.Detail = doctor.JoinDetail(f.Detail, proj.Display+" sets "+countOf(len(proj.Keys), "key", "keys"))
-	if len(proj.Keys) == 0 {
-		return f
+	if len(proj.Keys) > 0 {
+		// One line naming the file and its keys, so it still says whose keys
+		// these are under whatever label the credential warning below may put on
+		// the block.
+		f.Fix = append(f.Fix, proj.Display+" sets "+strings.Join(proj.Keys, ", "))
+		if f.FixLabel == "" {
+			f.FixLabel = "show what this checkout sets"
+		}
 	}
-	// One line naming the file and its keys, so it still says whose keys
-	// these are under whatever label the credential warning below may put on
-	// the block.
-	f.Fix = append(f.Fix, proj.Display+" sets "+strings.Join(proj.Keys, ", "))
-	if f.FixLabel == "" {
-		f.FixLabel = "show what this checkout sets"
+	// A key the file named and the load did not read is a warning: the file
+	// says something this session does not do, and the person who wrote it
+	// may believe it does
+	// (docs/capabilities/configuration.md#a-refused-key-is-skipped-and-named).
+	if lines := proj.NotReadLines(); len(lines) > 0 {
+		// Counted by key: two directories dropped from one key are one key
+		// not read, as the start screen and /status count.
+		keys := map[string]bool{}
+		for _, k := range proj.Skipped {
+			keys[k.Key] = true
+		}
+		f.Detail = doctor.JoinDetail(f.Detail, strconv.Itoa(len(keys))+" not read")
+		f.Outcome = "key not read"
+		f.State = components.DoctorWarned
+		f.Consequence = "the checkout's file says something this session does not do"
+		f.FixLabel = "what was not read"
+		f.Fix = append(f.Fix, lines...)
 	}
 	return f
 }

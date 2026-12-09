@@ -102,6 +102,24 @@ type StartBranch struct {
 	Pushed bool
 }
 
+// NotReadKey is one key of the checkout's settings file that was not read, and
+// why.
+type NotReadKey struct {
+	Key    string
+	Reason string
+}
+
+// notReadKeys is the distinct keys, in the order the file wrote them.
+func notReadKeys(not []NotReadKey) []string {
+	var keys []string
+	for _, n := range not {
+		if !slices.Contains(keys, n.Key) {
+			keys = append(keys, n.Key)
+		}
+	}
+	return keys
+}
+
 // StartInfo is everything the start screen renders, gathered once by the CLI
 // at session start.
 type StartInfo struct {
@@ -113,6 +131,13 @@ type StartInfo struct {
 	// the checkout's settings file is: a session running words the reader
 	// never wrote is one they cannot account for from their own files.
 	Wordings []string
+	// NotRead are the keys the checkout's settings file named and the load
+	// did not read, one per key or dropped scope entry, and NotReadLines the
+	// sentences that say so. They are on the screen and in /status for the
+	// reason the file is: a person who wrote a restriction in the checkout
+	// and believes it is in force is the failure the skip must not leave.
+	NotRead      []NotReadKey
+	NotReadLines []string
 	// Profile is the backlog profile this project's items are written in and
 	// worked under, and the zero value is the one a checkout of code has
 	// always run. It is on the screen beside the root for the reason the
@@ -498,9 +523,18 @@ func startNotes(info StartInfo) []components.StartNote {
 	// account for from their own file alone
 	// (docs/capabilities/configuration.md#two-files-one-resolution-order).
 	if file := info.Project.ConfigFile; file != "" {
+		detail := "this checkout's own, over yours"
+		// The verdict words lead, then the keys: the detail clips at the
+		// pane's edge, and a long key must not push "not read" off the row.
+		switch not := notReadKeys(info.NotRead); {
+		case len(not) == 1 || len(not) == 2:
+			detail = "not read: " + strings.Join(not, ", ") + " · " + detail + " · /status says why"
+		case len(not) > 2:
+			detail = fmt.Sprintf("not read: %d keys · %s · /status says why", len(not), detail)
+		}
 		notes = append(notes, components.StartNote{
 			Label: "settings", Value: file,
-			Detail: "this checkout's own, over yours",
+			Detail: detail,
 		})
 	}
 	// And the wordings it handed the machinery, which are the same fact
