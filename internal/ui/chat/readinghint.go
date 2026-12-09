@@ -114,6 +114,8 @@ func (m Model) readingModeKeys() []hintSeg {
 		// A card prints no key of its own; the bar says what enter does to
 		// the one under the cursor (docs/interface/surfaces.md#the-step).
 		segs = append(segs, segAs(keys.Reading.Expand, words).At(readingGivesExpand))
+	} else if words, ok := m.focusedAuthoredWords(); ok {
+		segs = append(segs, segAs(keys.Reading.Expand, words).At(readingGivesExpand))
 	} else if m.focusedExpands() {
 		segs = append(segs, seg(keys.Reading.Expand).At(readingGivesExpand))
 	} else {

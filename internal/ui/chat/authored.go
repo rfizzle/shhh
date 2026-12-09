@@ -67,6 +67,26 @@ func authoredFolds(e entry, width int) bool {
 	return len(authoredRows(e, width)) > authoredBound
 }
 
+// What enter does to a long message the person did not write, in the words a
+// group line's fold uses.
+const (
+	authoredFoldWords   = "fold it"
+	authoredUnfoldWords = "unfold it"
+)
+
+// focusedAuthoredWords is those words for the row under reading mode's
+// cursor, and whether the row is one that folds.
+func (m Model) focusedAuthoredWords() (string, bool) {
+	es := *m.entries()
+	if m.focusIdx < 0 || m.focusIdx >= len(es) || !authoredFolds(es[m.focusIdx], m.transcriptWidth()) {
+		return "", false
+	}
+	if es[m.focusIdx].expanded {
+		return authoredFoldWords, true
+	}
+	return authoredUnfoldWords, true
+}
+
 // authoredBlock draws a message the person did not write: the head, the
 // words on the column a prompt's words are on, the foot of a fold, and the
 // rule a sent message closes with.

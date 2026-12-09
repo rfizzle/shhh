@@ -176,3 +176,59 @@ func TestEachAuthorIsHeadedInItsOwnWords(t *testing.T) {
 		t.Errorf("only the person's follow-up and the unattributed entry take the prompt mark, got %d:\n%s", n, got)
 	}
 }
+
+// The reading-mode bar says what enter does to a folded brief and to an
+// unfolded one, as it does for a group line.
+func TestTheHintSaysUnfoldAndFoldForABrief(t *testing.T) {
+	m := authoredChild(t, 21)
+	next, _ := m.enterFocusMode()
+	m = next.(Model)
+	m.focusIdx = 0
+	if got := ansi.Strip(joinSegs(m.readingModeKeys())); !strings.Contains(got, "[enter] unfold it") {
+		t.Errorf("a folded brief offers to unfold: %q", got)
+	}
+	(*m.entries())[0].expanded = true
+	if got := ansi.Strip(joinSegs(m.readingModeKeys())); !strings.Contains(got, "[enter] fold it") {
+		t.Errorf("an unfolded brief offers to fold: %q", got)
+	}
+}
+
+// A brief that is six rows at the transcript's width and seven at the width
+// reading mode draws a row at is folded and unfoldable, or neither, in both
+// modes: the drawing, the expand check and the select check agree. A row is
+// only drawn at the narrower width when it is selectable, which needs seven
+// rows at the wider one already, so the two never part.
+func TestABriefAtTheBoundIsFoldedAndUnfoldableInBothModes(t *testing.T) {
+	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: blockingEnv(), Now: goldenClock})
+	t.Cleanup(sup.Close)
+	m := newSubagentModel(t, sup)
+	wide := m.transcriptWidth()
+	var task string
+	for k := 20; k < 400 && task == ""; k++ {
+		text := strings.TrimSpace(strings.Repeat("alpha ", k))
+		e := entry{kind: entryUser, text: text}
+		if len(authoredRows(e, wide)) == authoredBound && len(authoredRows(e, wide-2)) == authoredBound+1 {
+			task = text
+		}
+	}
+	if task == "" {
+		t.Skip("no brief wraps to six rows at the transcript's width and seven two columns in")
+	}
+	spawnWithBrief(t, sup, task)
+	m.attach("researcher-1")
+
+	es := *m.entries()
+	e := es[0]
+	folds := strings.Contains(drawnChild(m), "unfold")
+	if m.rowExpands(e) != folds || m.selectableRow(e) != folds {
+		t.Errorf("drawn folded %v, expandable %v, selectable %v: they must agree", folds, m.rowExpands(e), m.selectableRow(e))
+	}
+	next, _ := m.enterFocusMode()
+	m = next.(Model)
+	m.focusIdx = 0
+	units := m.transcriptUnits(*m.entries(), m.transcriptWidth(), true, 0)
+	body, _, _ := joinUnits(units, entry{}, false)
+	if reading := strings.Contains(ansi.Strip(body), "unfold"); reading != folds {
+		t.Errorf("folded in the transcript %v but in reading mode %v", folds, reading)
+	}
+}
