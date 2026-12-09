@@ -755,9 +755,9 @@ Every one of them runs git the same way.
   directory or an included file outside the workspace is refused to the file
   tools but is not in a container sandbox at all, since its one writable mount
   is the workspace, so nothing contained can write it. Git's `log`, `show`
-  and `diff` also run a textconv or diff driver that `.git/config` names, and
-  the read-only inspection allowlist cannot see that from the command line;
-  `.git/config` is the file this rule keeps a write out of.
+  and `diff` also run a textconv or diff driver that `.git/config` names,
+  which the command line cannot show and the inspection list's rule reads the
+  configuration for; `.git/config` is the file this rule keeps a write out of.
 
 **A git the model types is given the switches, not the flags.** Every command
 the session runs, contained or not — a command, a started process, a hook, a
@@ -767,7 +767,11 @@ for one, no optional lock, so a status does not rewrite the index and run the
 hook that rewrite starts, and `cat` for the pager. The flags are not put on
 its line: the transcript is the account of what ran, and a line that ran with
 flags nobody typed is not that. An external diff and a text converter are
-keyed by driver name, and only a flag turns them off. A clean filter still runs on a diff of a changed file, for the reason above.
+keyed by driver name, and only a flag turns them off; where a checkout you
+have not trusted names one, the git that would start it is refused and the
+model is told the spelling that does not
+([the inspection list](approvals-and-safety.md#the-inspection-list-is-read-only-invocations)).
+A clean filter still runs on a diff of a changed file, for the reason above.
 
 **The store is not pinned.** Git could be told, for every call, which store
 to use — the one found when the session started — and a `commondir` or a

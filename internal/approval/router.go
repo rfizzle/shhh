@@ -14,8 +14,11 @@
 package approval
 
 import (
+	"context"
 	"os"
+	"time"
 
+	"github.com/rfizzle/shhh/internal/hostgit"
 	"github.com/rfizzle/shhh/internal/observe"
 	"github.com/rfizzle/shhh/internal/permission"
 	"github.com/rfizzle/shhh/internal/radius"
@@ -45,6 +48,11 @@ type Router struct {
 	// Containment is the refusal every command gets where the session was
 	// told to contain its commands and nothing can; empty where it can.
 	Containment string
+	// OwnPrograms is the checkout's trust answer to whether a program it
+	// carries may be run by something shhh starts — the one a commit takes
+	// for its hooks, taken here for a diff driver its configuration names.
+	// The zero value withholds.
+	OwnPrograms bool
 }
 
 // Call is one gated call as the rules read it. Each door builds it with
@@ -193,6 +201,42 @@ func (r Router) Masked(c Call) (Refusal, bool) {
 		return Refusal{}, false
 	}
 	return Refusal{Result: "error: " + err.Error(), Reason: MaskedReason, Code: observe.ReasonSafety}, true
+}
+
+// namedProgramWait is how long the configuration read NamedProgram makes may
+// take; one that takes longer is one that could not be read.
+const namedProgramWait = 5 * time.Second
+
+// NamedProgram refuses a git line that would start a diff driver an
+// untrusted checkout's own configuration names — an external diff, a
+// driver's command, a text converter — unless the line turns them off. Only
+// a flag turns those off, and the line the model typed is what runs, so the
+// refusal tells it the spelling that starts nothing. A configuration that
+// cannot be read is one that names a program. Like Masked it is answered
+// before any mode, grant, flag, allowlist or judge; a trusted checkout runs
+// the line as typed, as its commits run its hooks.
+// See docs/capabilities/approvals-and-safety.md#the-inspection-list-is-read-only-invocations.
+func (r Router) NamedProgram(c Call) (Refusal, bool) {
+	if c.Command == "" || c.Write || c.Host != "" || r.OwnPrograms || !permission.GitStartsDriver(c.Command) {
+		return Refusal{}, false
+	}
+	w := r.where(c.InDir)
+	dir := w.Dir
+	if dir == "" {
+		dir = w.Root
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), namedProgramWait)
+	defer cancel()
+	keys, err := hostgit.DiffDrivers(ctx, dir)
+	key := ""
+	switch {
+	case err != nil:
+	case len(keys) == 0:
+		return Refusal{}, false
+	default:
+		key = keys[0]
+	}
+	return Refusal{Result: permission.NamedProgramResult(key), Reason: permission.NamedProgramReason, Code: observe.ReasonSafety}, true
 }
 
 // Disposable is what a run whose machine is disposable still refuses a

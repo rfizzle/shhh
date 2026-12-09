@@ -156,6 +156,7 @@ func (m Model) rules() approval.Router {
 		Scope:       m.wiring.Scope,
 		Workspace:   m.wiring.Workspace,
 		Containment: refusal,
+		OwnPrograms: m.wiring.OwnPrograms,
 	}
 }
 
@@ -210,6 +211,9 @@ func (m Model) ruleRefusal(req *approvalRequest) (r approval.Refusal, why string
 		if r, ok = m.rules().Masked(ruleCall(req)); ok {
 			return r, maskedWhy, true
 		}
+		if r, ok = m.rules().NamedProgram(ruleCall(req)); ok {
+			return r, namedProgramWhy, true
+		}
 		return r, "", false
 	}
 	switch {
@@ -236,6 +240,12 @@ const irreplaceableWhy = "refused by rule: it destroys something no session may 
 // for a path it names, in the shape of irreplaceableWhy and for its reason.
 const maskedWhy = "refused by rule: it names a path behind the deny mask or one of shhh's own files, in any mode, " +
 	"and nothing lifts that; run it yourself with ! if you mean it"
+
+// namedProgramWhy is the sentence `/permissions why` prints under a git
+// refused for a diff driver the checkout's configuration names. The reader is
+// told what lifts it, because trusting the checkout is theirs to do.
+const namedProgramWhy = "refused by rule: the checkout is not trusted and its configuration names a program this git would start; " +
+	"trust the checkout (/trust) if that is what you mean, or run it yourself with !"
 
 // gitPathWhy is the sentence `/permissions why` prints under a write refused
 // for the path it names: git runs or reads it as configuration on the host.

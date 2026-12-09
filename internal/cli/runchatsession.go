@@ -526,6 +526,7 @@ func (b *screenBuild) wiring() chat.Wiring {
 		KeepCacheReadings:    asm.caches.keep,
 		Secrets:              chat.Secrets{Manage: secretsManager(session.vault), Scrub: session.vault.ScrubMessage},
 		Scope:                asm.sc,
+		OwnPrograms:          projectTrust().RunsOwnPrograms(),
 		MaxToolRounds:        maxRoundsFor(cfg, session.maxRounds, session.maxRoundsSet),
 		ConfigWriter:         configWriter(proj),
 		ConfigScreen:         configSessionOpener(env),

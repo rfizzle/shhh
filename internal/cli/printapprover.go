@@ -520,6 +520,9 @@ func (r headlessApproval) admitCommand(tc llm.ToolCall, call permission.Classifi
 	if !refused {
 		refusal, refused = r.rules.Masked(ruled)
 	}
+	if !refused {
+		refusal, refused = r.rules.NamedProgram(ruled)
+	}
 	if refused {
 		r.refuse(tc, command, refusal.Code)
 		return refusal.Result
@@ -693,6 +696,7 @@ func unattendedRules(cfg config.Config, sc *scope.Scope, containment string) app
 		DenyHosts:   cfg.Web.DenyHosts,
 		Scope:       sc,
 		Containment: containment,
+		OwnPrograms: projectTrust().RunsOwnPrograms(),
 	}
 }
 

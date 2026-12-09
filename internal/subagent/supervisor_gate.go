@@ -176,10 +176,12 @@ func (s *Supervisor) refuseUncontained(c *child, tc llm.ToolCall) (string, bool)
 // it names, filed with the safety table's, in the order the session asks:
 // a write to a path git runs or reads as configuration, then a command naming
 // a path the read tools refuse (approval.Router.Masked), read from the
-// child's own directory against the scope ruledAction reads. No mode, grant,
-// classifier or person answers either.
+// child's own directory against the scope ruledAction reads, then a git that
+// would start a diff driver the checkout names (approval.Router.NamedProgram),
+// under the parent's trust answer, ownPrograms. No mode, grant, classifier or
+// person answers any of them.
 // See docs/capabilities/approvals-and-safety.md#a-command-that-names-a-protected-path-is-refused.
-func refusePaths(c *child, name string, rooted json.RawMessage, a permission.Action, title string, added func() []string) (string, bool) {
+func refusePaths(c *child, name string, rooted json.RawMessage, a permission.Action, title string, added func() []string, ownPrograms bool) (string, bool) {
 	var refusal approval.Refusal
 	switch {
 	case tools.IsMutating(name) && slices.ContainsFunc(tools.WrittenPaths(name, string(rooted)), func(p string) bool {
@@ -187,8 +189,12 @@ func refusePaths(c *child, name string, rooted json.RawMessage, a permission.Act
 	}):
 		refusal = approval.Refusal{Result: tools.GitProgramPathResult, Reason: permission.DenyReasonGitPath}
 	case a.Kind == permission.ActionCommand && a.Command != "":
-		rules := approval.Router{Scope: childScope(c, added), Workspace: c.root}
-		refusal, _ = rules.Masked(approval.CallOf(name, permission.Classified{Tier: permission.TierCommand, Action: a}))
+		rules := approval.Router{Scope: childScope(c, added), Workspace: c.root, OwnPrograms: ownPrograms}
+		call := approval.CallOf(name, permission.Classified{Tier: permission.TierCommand, Action: a})
+		refusal, _ = rules.Masked(call)
+		if refusal.Result == "" {
+			refusal, _ = rules.NamedProgram(call)
+		}
 	}
 	if refusal.Result == "" {
 		return "", false
@@ -233,7 +239,7 @@ func (s *Supervisor) resolveGated(c *child, tc llm.ToolCall) string {
 	// write the host's next git run is safe from. The path is the rooted one,
 	// read against the child's own directory. So is a command naming a path
 	// the read tools refuse.
-	if result, refused := refusePaths(c, tc.Name, rooted, action, title, s.opts.ScopeDirs); refused {
+	if result, refused := refusePaths(c, tc.Name, rooted, action, title, s.opts.ScopeDirs, s.opts.OwnPrograms); refused {
 		return result
 	}
 	policy := s.childPolicy(c)

@@ -554,6 +554,12 @@ type Options struct {
 	// parent's.
 	ReadOnlyExtra    []string
 	ReadOnlyDisabled bool
+	// OwnPrograms is the parent checkout's trust answer to whether a program
+	// it carries may be run: a writer's worktree is a copy of that checkout
+	// and not a trust key of its own. False refuses a child's git that would
+	// start a diff driver the configuration names.
+	// See docs/capabilities/approvals-and-safety.md#the-inspection-list-is-read-only-invocations.
+	OwnPrograms bool
 	// ScopeDirs reports the parent session's working scope — the
 	// directories a child's commands may write to on top of its own
 	// worktree. Nil leaves children scoped to their worktree alone, which is

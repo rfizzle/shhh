@@ -324,6 +324,7 @@ func buildSupervisor(ctx context.Context, a *assembly, session chatSession, reco
 		DenyHosts:        cfg.Web.DenyHosts,
 		ReadOnlyExtra:    cfg.Behavior.ReadOnlyCommands,
 		ReadOnlyDisabled: !cfg.ReadOnlyAutoEnabled(),
+		OwnPrograms:      projectTrust().RunsOwnPrograms(),
 		// Children get the same auto-mode classifier the parent uses, so an
 		// auto-mode session does not turn into one prompt per child command.
 		Classifier: classifier,

@@ -262,6 +262,27 @@ reaches a shell in any mode, plan and read-only included. What a person wants
 beyond that is their own allowlist entry, which skips these guards and is theirs
 to answer for.
 
+A git on the list starts nothing the checkout's configuration names. It runs,
+like every command the session runs, with the switches git lets an
+environment set: no file watcher, no signature verifier, no pager, and no
+opportunistic rewrite of the index — the one write a status makes, and the
+one that runs a hook
+([`containment.md`](containment.md#the-hosts-own-git-runs-nothing-a-command-wrote)).
+A flag that turns one of those programs back on — `--textconv`,
+`--show-signature`, `git describe --dirty` — refuses the line. A diff driver
+— an external diff, a driver's command, a text converter — only a flag turns
+off, so on a checkout you have not trusted, `git diff`, `git show`, `git log`,
+`git blame` and `git stash list` are refused where the checkout's own
+configuration names one, or cannot be read, unless the line says
+`--no-textconv --no-ext-diff` (a blame, `--no-textconv`); the refusal tells the
+model that spelling, and is answered before any mode, grant, flag or judge,
+as the deny list is. A trusted checkout runs them as typed: that is the line
+trust draws for a commit's hooks
+([below](#the-writing-half-of-git-is-a-tool-too)). A driver in your own global
+configuration is yours and is not read. A clean filter is not turned off, for
+the reason the host's own git gives
+([`containment.md`](containment.md#the-hosts-own-git-runs-nothing-a-command-wrote)).
+
 The blast-radius block on an approval card reads the same table. A command the
 list refuses is never reported as touching nothing: it is a write, or "shhh
 cannot tell what it writes", so the card never says less than the list does.
@@ -1304,7 +1325,9 @@ because they are all `--no-verify` reaches: the post-commit and
 reference-transaction hooks still run, as do the checkout's clean and smudge
 filters on a stage and its post-checkout hook on a switch, so the card and the
 receipt say which were held back rather than that nothing of the checkout's
-ran.
+ran. The same answer decides whether a git the model types may start a diff
+driver the checkout's configuration names
+([the inspection list](#the-inspection-list-is-read-only-invocations)).
 
 What it cannot do, it says. An empty index is refused by name rather than
 turned into an empty commit; `--allow-empty` has no field. An identity nobody

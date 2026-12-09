@@ -149,6 +149,11 @@ type Wiring struct {
 	// contained commands read it off the UI goroutine, and because a grant
 	// made on a card has to be the grant the sandbox sees on the next command.
 	Scope *scope.Scope
+	// OwnPrograms is the checkout's trust answer to whether a program it
+	// carries may be run — a commit's hooks, a diff driver its configuration
+	// names. False refuses a git that would start such a driver.
+	// See docs/capabilities/approvals-and-safety.md#the-inspection-list-is-read-only-invocations.
+	OwnPrograms bool
 	// Containment is what assistant commands run inside.
 	Containment Containment
 	// Secrets enables /secret, and its scrub is installed on the loop so the
