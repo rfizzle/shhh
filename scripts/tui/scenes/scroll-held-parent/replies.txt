@@ -1,0 +1,7 @@
+# One long answer, a pause, then a round of calls: the view is scrolled up
+# through the answer when the round's call is announced and its result lands.
+[session]
+- row 01 of the survey\n- row 02 of the survey\n- row 03 of the survey\n- row 04 of the survey\n- row 05 of the survey\n- row 06 of the survey\n- row 07 of the survey\n- row 08 of the survey\n- row 09 of the survey\n- row 10 of the survey\n- row 11 of the survey\n- row 12 of the survey\n- row 13 of the survey\n- row 14 of the survey\n- row 15 of the survey\n- row 16 of the survey\n- row 17 of the survey\n- row 18 of the survey\n- row 19 of the survey\n- row 20 of the survey\n- row 21 of the survey\n- row 22 of the survey\n- row 23 of the survey\n- row 24 of the survey\n- row 25 of the survey\n- row 26 of the survey\n- row 27 of the survey\n- row 28 of the survey\n- row 29 of the survey\n- row 30 of the survey\n- row 31 of the survey\n- row 32 of the survey\n- row 33 of the survey\n- row 34 of the survey\n- row 35 of the survey\n- row 36 of the survey\n- row 37 of the survey\n- row 38 of the survey\n- row 39 of the survey\n- row 40 of the survey
++wait:15
++tool:read_file:{"path":"loop.go"}
+The survey is done.

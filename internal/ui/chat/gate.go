@@ -286,8 +286,7 @@ func (m Model) settleCloseGate() (tea.Model, tea.Cmd) {
 		return m, cmd
 	}
 	m.syncViewport()
-	m.viewport.SetLines(m.renderHistoryLines())
-	m.viewport.GotoBottom()
+	m.redrawTranscript()
 	return m, m.autosaveCmd()
 }
 
@@ -298,7 +297,6 @@ func (m Model) settleCloseGate() (tea.Model, tea.Cmd) {
 // that could not finish inside its budget must not be handed more of one for
 // having failed a check.
 func (m Model) resumeForCloseGate() (tea.Model, tea.Cmd) {
-	m.atBottom = true
 	m.invalidateRenderCache()
 	// Through the tool loop rather than straight to a request, because
 	// everything a round boundary owes the next round is owed here too: the
@@ -310,8 +308,7 @@ func (m Model) resumeForCloseGate() (tea.Model, tea.Cmd) {
 	if !ok {
 		return next, cmd
 	}
-	resumed.viewport.SetLines(resumed.renderHistoryLines())
-	resumed.viewport.GotoBottom()
+	resumed.redrawTranscript()
 	return resumed, tea.Batch(cmd, resumed.autosaveCmd())
 }
 

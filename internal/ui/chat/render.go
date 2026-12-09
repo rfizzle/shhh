@@ -122,6 +122,22 @@ func (m *Model) flushStream() {
 		return
 	}
 	m.streamDirty = false
+	m.redrawTranscript()
+}
+
+// redrawTranscript repaints the transcript on screen from its entries and
+// keeps the reader where they were: a view at the live end follows it, and a
+// view the reader scrolled away from keeps its top line, whichever agent's
+// transcript is on screen and whatever moved. It is the one way an event
+// that is not the reader's own act repaints the pane. Only the reader's own
+// act (sending a message, answering a card, steering the child on screen,
+// walking back with pgdn) goes to the end, and says so itself.
+//
+// A reader off the live end is told so by the notice rail, which draws it
+// for any transcript the viewport shows (navigate.go).
+//
+// See docs/interface/surfaces.md#the-transcript-keeps-the-place-it-was-left.
+func (m *Model) redrawTranscript() {
 	m.viewport.SetLines(m.renderHistoryLines())
 	if m.atBottom {
 		m.viewport.GotoBottom()

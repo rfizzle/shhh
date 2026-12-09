@@ -169,10 +169,7 @@ func (m Model) handleSubagentEvent(ev subagent.Event) (tea.Model, tea.Cmd) {
 	}
 	m.reopenFrozenLane(ev.Status)
 	m.syncViewport()
-	m.viewport.SetLines(m.renderHistoryLines())
-	if m.atBottom {
-		m.viewport.GotoBottom()
-	}
+	m.redrawTranscript()
 	return m, listenSubagents(m.wiring.Subagents.Events())
 }
 

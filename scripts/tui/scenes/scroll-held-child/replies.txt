@@ -1,0 +1,12 @@
+# The session spawns one reader and then, twenty seconds on, runs a round of
+# its own: a call announced and its result landed. The reader finishes at once
+# with a report long enough to scroll.
+[session]
+Putting a reader on the round accounting.
++tool:spawn_agent:{"role":"researcher","task":"Read loop.go and report where the round counter is read.","name":"reader-1"}
+wait:20
++tool:read_file:{"path":"loop.go"}
+The reader is done.
+
+[reader-1]
+- row 01 of the report\n- row 02 of the report\n- row 03 of the report\n- row 04 of the report\n- row 05 of the report\n- row 06 of the report\n- row 07 of the report\n- row 08 of the report\n- row 09 of the report\n- row 10 of the report\n- row 11 of the report\n- row 12 of the report\n- row 13 of the report\n- row 14 of the report\n- row 15 of the report\n- row 16 of the report\n- row 17 of the report\n- row 18 of the report\n- row 19 of the report\n- row 20 of the report\n- row 21 of the report\n- row 22 of the report\n- row 23 of the report\n- row 24 of the report\n- row 25 of the report\n- row 26 of the report\n- row 27 of the report\n- row 28 of the report\n- row 29 of the report\n- row 30 of the report\n- row 31 of the report\n- row 32 of the report\n- row 33 of the report\n- row 34 of the report\n- row 35 of the report\n- row 36 of the report\n- row 37 of the report\n- row 38 of the report\n- row 39 of the report\n- row 40 of the report\n- row 41 of the report\n- row 42 of the report\n- row 43 of the report\n- row 44 of the report\n- row 45 of the report\n- row 46 of the report\n- row 47 of the report\n- row 48 of the report\n- row 49 of the report\n- row 50 of the report\n- row 51 of the report\n- row 52 of the report\n- row 53 of the report\n- row 54 of the report\n- row 55 of the report\n- row 56 of the report\n- row 57 of the report\n- row 58 of the report\n- row 59 of the report\n- row 60 of the report

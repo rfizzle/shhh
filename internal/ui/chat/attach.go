@@ -1092,10 +1092,7 @@ func (m Model) cycleAttachedMode() (tea.Model, tea.Cmd) {
 			m.noteChild(name, fmt.Sprintf("mode set to %s — %s", next, next.Describe()))
 		}
 	}
-	m.viewport.SetLines(m.renderHistoryLines())
-	if m.atBottom {
-		m.viewport.GotoBottom()
-	}
+	m.redrawTranscript()
 	return m, nil
 }
 

@@ -798,9 +798,13 @@ func (m Model) handoverNotice() bool {
 // noticeLine assembles the notice rail: update notice, queued
 // steering, blocked sub-agents, and the latest auto-mode denial. Empty —
 // rail hidden — when there is nothing to say; orchestrator-scoped, so it
-// hides while attached.
+// hides while attached, except for the one notice that is about the
+// transcript on screen and not the session: that it is off its live end.
 func (m Model) noticeLine() string {
 	if m.attachedTo != "" {
+		if note := m.followNotice(); note != "" {
+			return fitNotice([]noticePart{{text: sty.Frame.NoticeInfo.Render(note)}}, m.contentWidth())
+		}
 		return ""
 	}
 	var parts []noticePart

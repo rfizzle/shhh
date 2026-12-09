@@ -1,0 +1,21 @@
+# program test: TestProgram_AttachingMovesTheKeyboardIntoAChild
+#
+# A finished child on screen, scrolled up, while the session runs a round of
+# its own. The reader scrolled back through the child's report and means to
+# stay there: nothing the session does moves the view.
+#
+# What the capture is for: the child's transcript keeps its top line from the
+# snap taken once scrolled up to the snap taken after the session's round has
+# landed, and the rail still says the view is off the live end.
+setup printf 'package agent\n\nfunc loop() {\n    for round := 0; round < limit; round++ {\n        step()\n    }\n}\n' > loop.go
+snap 01-start "Some things worth doing first"
+keys "who reads the round counter" Enter
+snap 02-spawn-card "Start a researcher"
+sleep 1
+keys y
+snap 03-spawned "reader-1"
+keys "/attach reader-1" Enter
+snap 04-attached "orchestrator · reader-1" "row 60 of the report"
+keys PgUp PgUp
+snap 05-scrolled-up "row 20 of the report" "lines below" "row 01 of the report"
+snap 06-after-round "parent round 2 of 150" "lines below" "row 01 of the report"

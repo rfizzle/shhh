@@ -384,8 +384,7 @@ func (m Model) updateTurn(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 		m.streaming = ""
 		m.events = nil
 		m.cancel = nil
-		m.viewport.SetLines(m.renderHistoryLines())
-		m.viewport.GotoBottom()
+		m.redrawTranscript()
 		if len(auto) > 0 {
 			// The command is made before m is returned: it holds the round's
 			// stop on m, and a return list evaluates m in no promised order.
@@ -415,8 +414,7 @@ func (m Model) updateTurn(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 				toolResult: r.Result, duration: r.Duration, gate: gateOf(r.Call.Name, r.Value)})
 			m.appendPicture(r.Call.ID, m.callReceipt(r.Call.Name, r.Call.Arguments, r.Result, r.Value, r.Attachments...))
 		}
-		m.viewport.SetLines(m.renderHistoryLines())
-		m.viewport.GotoBottom()
+		m.redrawTranscript()
 		if m.agent.QueuedApprovals() > 0 {
 			return answered(m.advanceApprovalQueue())
 		}
@@ -697,8 +695,7 @@ func (m Model) finishReply(msg doneMsg) (tea.Model, tea.Cmd) {
 			return next, cmd
 		}
 	}
-	m.viewport.SetLines(m.renderHistoryLines())
-	m.viewport.GotoBottom()
+	m.redrawTranscript()
 	return m, m.autosaveCmd()
 }
 
@@ -815,8 +812,7 @@ func (m Model) finishCommand(msg cmdDoneMsg) (tea.Model, tea.Cmd) {
 			toolResult += "\n" + hostnet.DeclinedSentence
 		}
 		m.agent.ResolveApproval(toolResult)
-		m.viewport.SetLines(m.renderHistoryLines())
-		m.viewport.GotoBottom()
+		m.redrawTranscript()
 		return m.advanceApprovalQueue()
 	}
 	m.setTurnState(stateInput)
@@ -835,8 +831,7 @@ func (m Model) finishCommand(msg cmdDoneMsg) (tea.Model, tea.Cmd) {
 	if next, cmd, sent := m.dispatchFollowUp(); sent {
 		return next, cmd
 	}
-	m.viewport.SetLines(m.renderHistoryLines())
-	m.viewport.GotoBottom()
+	m.redrawTranscript()
 	return m, m.autosaveCmd()
 }
 
@@ -893,7 +888,6 @@ func (m Model) finishApprovedTool(msg approvedToolDoneMsg) (tea.Model, tea.Cmd) 
 	} else {
 		m.appendEntry(row)
 	}
-	m.viewport.SetLines(m.renderHistoryLines())
-	m.viewport.GotoBottom()
+	m.redrawTranscript()
 	return m.advanceApprovalQueue()
 }

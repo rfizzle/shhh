@@ -1964,8 +1964,7 @@ func (m *Model) syncViewport() {
 	m.resizeSelection(w)
 	m.viewport.SetHeight(h)
 	m.viewport.SetWidth(w)
-	m.viewport.SetLines(m.renderHistoryLines())
-	m.viewport.GotoBottom()
+	m.redrawTranscript()
 }
 
 // executableField is the card's row for a write that also makes the file

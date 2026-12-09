@@ -855,6 +855,21 @@ no line of its own after the work: it is a row of the card.
 
 ## Panels
 
+### The transcript keeps the place it was left
+
+A transcript follows its live end only while the reader is at it. Scroll away
+and it stays where it was put: the top line holds through a repaint and
+through the pane gaining or losing a row above the input frame, whichever
+agent's transcript is on screen and whichever agent moved. A round of the
+session's landing while the reader reads back through a finished child does
+not take them to the bottom.
+
+Only the reader's own act goes to the end: sending a message, answering a
+card, steering the agent on screen, a retry or a granted extension they asked
+for, and walking back with the key the notice names. No agent's event does.
+A transcript off its live end says so on the notice rail, in a child's view as
+in the session's: how many rows are below and the key back to the end.
+
 ### Reading mode
 
 The transcript gets a cursor, and the keyboard moves to it. This is the one

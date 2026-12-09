@@ -1,0 +1,15 @@
+# program test: TestProgram_AttachingMovesTheKeyboardIntoAChild
+#
+# The session's own transcript, scrolled up through a long answer, while the
+# round that answer asked for lands. The reader scrolled back and means to
+# stay there: a call announced and its result landed do not move the view.
+#
+# What the capture is for: the top line of the transcript is the same in the
+# snap taken once scrolled up and the snap taken after the round has landed.
+setup printf 'package agent\n\nfunc loop() {\n    for round := 0; round < limit; round++ {\n        step()\n    }\n}\n' > loop.go
+snap 01-start "Some things worth doing first"
+keys "survey the round accounting" Enter
+snap 02-answered "row 40 of the survey"
+keys PgUp PgUp
+snap 03-scrolled-up "row 01 of the survey"
+snap 04-after-round "✓ done" "row 01 of the survey" "lines below"

@@ -494,8 +494,7 @@ func (m Model) finishDryRun(msg dryRunDoneMsg) (tea.Model, tea.Cmd) {
 	if req != nil && req.call.ID == msg.call {
 		req.dryRunning = false
 	}
-	m.viewport.SetLines(m.renderHistoryLines())
-	m.viewport.GotoBottom()
+	m.redrawTranscript()
 	if !pending {
 		return m, nil
 	}

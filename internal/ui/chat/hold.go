@@ -108,8 +108,7 @@ func (m Model) holdTurn() (tea.Model, tea.Cmd) {
 	m.setTurnState(stateInput)
 	m.invalidateRenderCache()
 	m.syncViewport()
-	m.viewport.SetLines(m.renderHistoryLines())
-	m.viewport.GotoBottom()
+	m.redrawTranscript()
 	return m, m.autosaveCmd()
 }
 
