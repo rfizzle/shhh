@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 
 	"github.com/rfizzle/shhh/internal/config"
@@ -481,6 +482,10 @@ var hostTempCandidates = func() []string { return []string{"/tmp", os.TempDir()}
 // when a session ends — so the sweep is here, where the next session is
 // already reading the directory it is about to write in.
 //
+// A new process can be given the number of one that has gone before any sweep
+// reached it, and would find that one's files in what the readers may read.
+// The first time this process makes its directory it removes what is there.
+//
 // A contained shhh process can itself start a contained command. Its inherited
 // TMPDIR is already a private directory below this base, but the outer profile
 // grants it only that directory, not permission to create a sibling for the
@@ -502,11 +507,28 @@ func sessionTmpDir() (string, error) {
 	}
 	sweepSessionTmpDirs(base)
 	mine := filepath.Join(base, strconv.Itoa(os.Getpid()))
+	scratchMu.Lock()
+	defer scratchMu.Unlock()
+	if !scratchMade {
+		// The first time this process makes its directory, what is there is
+		// not this process's: it is a gone process's that had the same number
+		// and was not swept (the sweep leaves the live pid's alone). The
+		// readers read this directory, so it starts empty.
+		if err := os.RemoveAll(mine); err != nil {
+			return "", err
+		}
+	}
 	if err := os.MkdirAll(mine, 0o700); err != nil {
 		return "", err
 	}
+	scratchMade = true
 	return resolvePath(mine)
 }
+
+var (
+	scratchMu   sync.Mutex
+	scratchMade bool
+)
 
 // sweepSessionTmpDirs removes the scratch directories of sessions that have
 // ended. A name that is not a pid is left alone: this directory is shhh's
@@ -791,6 +813,11 @@ func (s *spec) privatiseTmp(mechanism string) error {
 			return fmt.Errorf("wrap unsupported: cannot make a private tmpdir: %w", err)
 		}
 		s.tmpdir = dir
+		// Registered here and not in sessionTmpDir: only here is this
+		// directory what TMPDIR names. Bubblewrap's copies of it (the Go
+		// build cache, the proxy's socket) are not TMPDIR and stay unread.
+		// See docs/capabilities/containment.md#the-temporary-directory-is-the-sessions-own.
+		mask.SetSessionTmpDir(dir)
 	}
 	// A workspace or a working directory inside the host's tmpdir is not a
 	// place the command may write unless something granted it, but it is

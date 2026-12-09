@@ -87,6 +87,30 @@ func SetDenyExtra(paths []string) {
 	extra = append([]string(nil), paths...)
 }
 
+var (
+	scratchMu sync.RWMutex
+	scratch   string
+)
+
+// SetSessionTmpDir records the directory containment points a contained
+// command's TMPDIR at where the mechanism cannot give it a filesystem of its
+// own: the one directory under shhh's own files the readers may read. The
+// sandbox sets it, resolved, where it builds the wrap; it replaces what was
+// set before, and "" is no directory at all.
+// See docs/capabilities/containment.md#the-temporary-directory-is-the-sessions-own.
+func SetSessionTmpDir(dir string) {
+	scratchMu.Lock()
+	defer scratchMu.Unlock()
+	scratch = dir
+}
+
+// SessionTmpDir is the directory SetSessionTmpDir recorded, or "".
+func SessionTmpDir() string {
+	scratchMu.RLock()
+	defer scratchMu.RUnlock()
+	return scratch
+}
+
 // Denied is the fixed mask and the person's additions: every path a
 // model-named read is refused under. The grantable credential stores are not
 // here, because a person can grant one.
