@@ -23,10 +23,14 @@ Carry on from where you stopped and finish the task; when it is done, end with y
 // status note twice, ahead of the note itself.
 const unreportedText = "The agent stopped without reporting. Its last message answered a request for a status note, it was told once to carry on, and it stopped on a status note again. Nothing below is a finding: it is where the agent said it had got to. Its conversation and everything it read are intact, so a follow-up with agent_steer telling it to finish and report is the cheap next step; a new agent would start from nothing."
 
+// UnreportedReason is why a child with no report ended, in the words every
+// surface that draws its end says it: the rows count its tools themselves.
+const UnreportedReason = "ended on a status note"
+
 // unreportedDetail is the lane's detail for a child that ended without a
 // report, after the state word: why it ended, and how much it did.
 func unreportedDetail(tools int) string {
-	return StateUnreported.String() + " · ended on a status note · " + plural(tools, "tool")
+	return StateUnreported.String() + " · " + UnreportedReason + " · " + plural(tools, "tool")
 }
 
 // statusNoteFence is the line a stopped child's last note is handed to the

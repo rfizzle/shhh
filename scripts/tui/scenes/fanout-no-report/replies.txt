@@ -1,0 +1,58 @@
+# One queue per agent: two researchers, one that reports and one that stops
+# on its answer to the loop's request for a status note, twice.
+#
+# The sentence and the spawns are one reply, so the transcript titles the
+# step with the sentence rather than closing a turn before the calls were
+# asked for.
+[session]
+Auditing the invariants in two halves.
++tool:spawn_agent:{"role":"researcher","task":"Audit the tier invariants.","name":"researcher-1"}
++tool:spawn_agent:{"role":"researcher","task":"Audit the containment invariants.","name":"researcher-2"}
+Both halves are out.
+
+# The child that reports: one read and its report.
+[researcher-1]
+tool:read_file:{"path":"tiers.go"}
+PASS on all three tier invariants.\n\nEach dispatcher refuses the other tiers' tools.
+
+# Twelve silent reads cross the loop's checkpoint threshold, so the reply
+# after them answers its request for a status note, with prose and no call.
+# The child is told once to carry on; the wait at the head of its next reply
+# holds that turn open long enough to be read, and the twelve reads in it
+# earn the request again, which it answers with a note again.
+#
+# The first line of a reply may not begin with +: a leading + continues the
+# reply above it, and with nothing above it the provider refuses to start.
+[researcher-2]
+tool:read_file:{"path":"inv01.go"}
++tool:read_file:{"path":"inv02.go"}
++tool:read_file:{"path":"inv03.go"}
++tool:read_file:{"path":"inv04.go"}
++tool:read_file:{"path":"inv05.go"}
++tool:read_file:{"path":"inv06.go"}
++tool:read_file:{"path":"inv07.go"}
++tool:read_file:{"path":"inv08.go"}
++tool:read_file:{"path":"inv09.go"}
++tool:read_file:{"path":"inv10.go"}
++tool:read_file:{"path":"inv11.go"}
++tool:read_file:{"path":"inv12.go"}
+Checking the five containment invariants. So far: two hold. Next I am checking the third.
+wait:15
++tool:read_file:{"path":"inv01.go"}
++tool:read_file:{"path":"inv02.go"}
++tool:read_file:{"path":"inv03.go"}
++tool:read_file:{"path":"inv04.go"}
++tool:read_file:{"path":"inv05.go"}
++tool:read_file:{"path":"inv06.go"}
++tool:read_file:{"path":"inv07.go"}
++tool:read_file:{"path":"inv08.go"}
++tool:read_file:{"path":"inv09.go"}
++tool:read_file:{"path":"inv10.go"}
++tool:read_file:{"path":"inv11.go"}
++tool:read_file:{"path":"inv12.go"}
+Still on the containment invariants. So far: four hold. Next I am checking the fifth.
+
+# The readings of the children's runs take a reply of their own rather than
+# one of anybody's rounds.
+[reading]
+Auditing the invariants.

@@ -2257,8 +2257,8 @@ that column and nowhere else.
 A child that [stopped without reporting](../capabilities/subagents.md#what-comes-back-says-what-happened-to-it)
 says `⚠ no report` in the outcome field, on the lane and on the row, and its
 row leads with `⚠`: it has stopped, and what it stopped on is a claim to
-check before anything is built on it. The line under it says what it ended on
-and how much it did, never the first line of its note, and the fold under the
+check before anything is built on it. The line under it says what it ended
+on, never the first line of its note, and the fold under the
 lane is a `status note` rather than a `report`. A settled tally counts it on
 its own, between the done and the failed. Its row offers the follow-up key a
 finished child's does, since asking it again is the cheap way to the report.

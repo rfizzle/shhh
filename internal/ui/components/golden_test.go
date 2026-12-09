@@ -1470,6 +1470,58 @@ func TestGolden_AgentList(t *testing.T) {
 // The batch is a card: the spawn's receipt as the header, the sentence that
 // titled it as the body where the model wrote one, and a footer row per
 // child, the blocked one the only row with a key.
+// TestGolden_ChildWithNoReport is a child that stopped on a status note
+// rather than its report, beside one that reported, on every surface that
+// draws a child's end: the fan-out card with the note folded open, the
+// manager's rows, and the rail's map.
+// See docs/capabilities/subagents.md#what-comes-back-says-what-happened-to-it.
+func TestGolden_ChildWithNoReport(t *testing.T) {
+	captureGolden(t, "child-no-report", "a child that stopped without reporting", goldenWidths, func(width int) []golden.Panel {
+		card := FanoutBlock{
+			Body:    "Auditing the invariants in two halves.",
+			Elapsed: "1m41s",
+			Lanes: []FanoutLane{
+				{State: FanoutDone, Name: "researcher-1", Task: "the tier invariants",
+					Tools: 14, Spend: "$0.04", Elapsed: "58s",
+					Summary: "PASS on all three tier invariants",
+					Report:  []string{"PASS on all three tier invariants.", "", "Each dispatcher refuses the others' tools."}},
+				{State: FanoutUnreported, Name: "researcher-2", Task: "the containment invariants",
+					Tools: 24, Spend: "$0.06", Elapsed: "1m41s",
+					Summary:    "ended on a status note",
+					ReportOpen: true, MaxReport: 32,
+					Report: []string{"Still on the invariants. So far: four hold.",
+						"Next I am checking the fifth."}},
+			},
+		}
+		folded := card
+		folded.Lanes = append([]FanoutLane{}, card.Lanes...)
+		folded.Lanes[1].ReportOpen = false
+		progress := func(p AgentProgress) *AgentProgress { return &p }
+		list := &AgentList{Focus: 2, Rows: []AgentRow{
+			{State: AgentCurrent, Name: "orchestrator", Task: "this session", Status: "round 4 · idle", Spend: "$0.12"},
+			{State: AgentDone, Name: "researcher-1", Task: "the tier invariants", TakesFollowUp: true,
+				Progress: progress(AgentProgress{State: FanoutDone, Tools: 14, Spend: "$0.04"}),
+				Note:     "PASS on all three tier invariants"},
+			{State: AgentUnreported, Name: "researcher-2", Task: "the containment invariants", TakesFollowUp: true,
+				Progress: progress(AgentProgress{State: FanoutUnreported, Tools: 24, Spend: "$0.06"}),
+				Note:     "ended on a status note"},
+		}}
+		rail := InspectorRail{Agents: []InspectorAgent{
+			{Name: "orchestrator", Detail: "round 4 · idle", Spend: "$0.12", Self: true, State: FanoutRunning},
+			{Name: "researcher-1", Outcome: "done", Detail: "PASS on all three tier invariants",
+				Spend: "$0.04", Tools: 14, State: FanoutDone},
+			{Name: "researcher-2", Outcome: "no report", Detail: "ended on a status note",
+				Spend: "$0.06", Tools: 24, State: FanoutUnreported},
+		}}
+		return []golden.Panel{
+			{Label: "card · one reported, one stopped on a note, the note open", View: card.View(width)},
+			{Label: "card · the note folded", View: folded.View(width)},
+			{Label: "manager · the row with no report offers the follow-up", View: list.View(width)},
+			{Label: "rail · the map", View: rail.View(width, 0)},
+		}
+	})
+}
+
 func TestGolden_FanoutBlock(t *testing.T) {
 	const titled = "Documenting and verifying in parallel while I keep the loop change here."
 	captureGolden(t, "fanout-block", "fan-out block", goldenWidths, func(width int) []golden.Panel {

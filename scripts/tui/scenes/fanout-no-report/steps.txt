@@ -1,0 +1,42 @@
+# program test: TestProgram_ASpawnCardStartsTheChildrenAsLanes,
+#   TestProgram_AttachingMovesTheKeyboardIntoAChild,
+#   TestProgram_ASettledLaneOpensOnItsReport
+#
+# Two researchers at 110 columns: one reports, and one stops on its answer to
+# the loop's request for a status note, is told once to carry on, and stops on
+# a note again. What the captures are for is that the second is never drawn
+# `done`: its own transcript says it was told to carry on, its lane and its
+# row say `⚠ no report` with the note folded as a `status note`, and the
+# manager still offers it the follow-up key.
+# (docs/capabilities/subagents.md#what-comes-back-says-what-happened-to-it)
+setup for i in 01 02 03 04 05 06 07 08 09 10 11 12; do printf 'package fixture\n' > "inv${i}.go"; done; printf 'package fixture\n' > tiers.go
+snap 01-start "Some things worth doing first"
+keys "audit the invariants" Enter
+# Spawning is gated; the card lands a moment after the enter, so the answer
+# waits out its grace window.
+snap 02-spawn-card "Start 2 researchers"
+sleep 1
+keys y
+# The child that reported settles first; the other is in the turn it was told
+# to finish in, held by its scripted wait.
+snap 03-one-done "✓ done" "researcher-2"
+keys "/attach researcher-2" Enter
+snap 04-told-to-finish "told to carry on to the report" "Checking the five containment invariants"
+# The finish turn stops on a note again, and the child ends without a report:
+# its own frame says so.
+snap 05-no-report-attached "no report · ended on a status note"
+keys Escape
+snap 06-lanes "⚠ no report" "✓ done" "1 done · 1 no report"
+keys "/agents" Enter
+snap 07-manager "⚠ no report · " "ended on a status note"
+# Both children have settled, so the rows stand still: the pointer walks to
+# the one with no report, and its row offers the follow-up a finished child's
+# does.
+keys j j
+snap 08-follow-up "[s] follow up" "❯ ⚠ researcher-2"
+keys Escape
+sleep 0.5
+keys C-c
+snap 09-quit-armed "again quits"
+keys C-c
+snap 10-exit "that is everything the screen was holding"

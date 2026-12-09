@@ -375,7 +375,7 @@ func TestFanoutHeaderSettles(t *testing.T) {
 // See docs/capabilities/subagents.md#what-comes-back-says-what-happened-to-it.
 func TestFanoutUnreportedLaneIsNotDone(t *testing.T) {
 	lane := FanoutLane{State: FanoutUnreported, Name: "researcher-2", Tools: 24,
-		Summary: "ended on a status note · 24 tools",
+		Summary: "ended on a status note",
 		Report:  []string{"So far: four hold.", "Next I am checking the fifth."}}
 	view := ansi.Strip(lane.View(110))
 	if !strings.Contains(view, "⚠ no report") {

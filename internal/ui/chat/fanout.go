@@ -280,10 +280,10 @@ func childNote(st subagent.Status) string {
 		// The row already says "failed"; the note says why.
 		return strings.TrimPrefix(st.Detail, "failed · ")
 	case subagent.StateUnreported:
-		// The row already says "no report"; the note says what it stopped on
-		// and how much it did, and never the note's own first line, which
-		// would read as a finding.
-		return strings.TrimPrefix(st.Detail, st.State.String()+" · ")
+		// The row already says "no report" and counts the tools; the note
+		// says what it stopped on, and never the note's own first line,
+		// which would read as a finding.
+		return subagent.UnreportedReason
 	}
 	return ""
 }
