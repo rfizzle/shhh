@@ -154,22 +154,24 @@ var projectRefusals = []projectRefusal{
 // sentence about the same set. A write refuses every refused key, skipped or
 // stopping: a value written there would be read by no session.
 func RefusedInProject(key string) string {
-	return refusalFor(canonicalKey(key)).Reason
+	return refusalFor(canonicalSegments(strings.Split(key, "."))).Reason
 }
 
 // StopsProject reports whether a checkout naming this key stops the load
 // rather than having the key skipped.
 func StopsProject(key string) bool {
-	r := refusalFor(canonicalKey(key))
+	r := refusalFor(canonicalSegments(strings.Split(key, ".")))
 	return r.Reason != "" && !r.Skip
 }
 
-// refusalFor is the entry that matched the key, and the zero entry when none
-// did. The entry is what a listing counts by, so a table refused with three
-// keys under it is one refusal rather than three.
-func refusalFor(key string) projectRefusal {
+// refusalFor is the entry that matched the key's canonical segments, and the
+// zero entry when none did. The entry is what a listing counts by, so a table
+// refused with three keys under it is one refusal rather than three. The
+// match is by segment, so a name holding a dot never reads as two.
+func refusalFor(segs []string) projectRefusal {
 	for _, r := range projectRefusals {
-		if key == r.Key || strings.HasPrefix(key, r.Key+".") {
+		head := strings.Split(r.Key, ".")
+		if len(segs) >= len(head) && slices.Equal(segs[:len(head)], head) {
 			return r
 		}
 	}
@@ -250,6 +252,9 @@ func LayerProjectData(cfg Config, path string, data []byte) (Config, Project, er
 	if err != nil {
 		return cfg, Project{}, err
 	}
+	if err := checkRepeats(path, meta); err != nil {
+		return cfg, Project{}, err
+	}
 	if err := checkTrailers(path, over); err != nil {
 		return cfg, Project{}, err
 	}
@@ -258,7 +263,8 @@ func LayerProjectData(cfg Config, path string, data []byte) (Config, Project, er
 	over.Behavior.ScopeDirs = kept
 	proj := Project{Path: path, Display: relativeToRoot(root, path), Skipped: append(skipped, dropped...)}
 	for _, k := range meta.Keys() {
-		key := canonicalKey(k.String())
+		segs := canonicalSegments(k)
+		key := keyText(segs)
 		// A table is the header over the keys beneath it and decides
 		// nothing by itself; the keys under it each arrive here in turn.
 		switch meta.Type(k...) {
@@ -267,7 +273,7 @@ func LayerProjectData(cfg Config, path string, data []byte) (Config, Project, er
 		}
 		// A refused key is never copied. The same test that named it as
 		// refused decides this, so no second list can drift from the first.
-		if refusalFor(key).Reason != "" {
+		if refusalFor(segs).Reason != "" {
 			continue
 		}
 		// Every entry the file named for the scope was dropped: the key
@@ -275,7 +281,7 @@ func LayerProjectData(cfg Config, path string, data []byte) (Config, Project, er
 		if key == scopeDirsKey && len(kept) == 0 && len(dropped) > 0 {
 			continue
 		}
-		if err := layerKey(&cfg, over, key, root); err != nil {
+		if err := layerKey(&cfg, over, segs, root); err != nil {
 			return cfg, Project{}, fmt.Errorf("config %s: %w", path, err)
 		}
 		proj.Keys = append(proj.Keys, key)
@@ -334,7 +340,7 @@ func refusedKeys(path string, meta toml.MetaData) (skipped []ProjectKey, err err
 	var seen []string
 	for _, k := range meta.Keys() {
 		key := k.String()
-		r := refusalFor(canonicalKey(key))
+		r := refusalFor(canonicalSegments(k))
 		if r.Reason == "" || slices.Contains(seen, r.Key) {
 			continue
 		}
@@ -354,6 +360,26 @@ func refusedKeys(path string, meta toml.MetaData) (skipped []ProjectKey, err err
 		user = userFileFor(stopped[0].Key)
 	}
 	return nil, &ProjectKeyError{Path: path, Keys: stopped, User: user}
+}
+
+// checkRepeats refuses a file that writes one key twice in two spellings. The
+// decoder takes them for the same field and keeps one, and which one is not
+// the file's to say, so a value the person read in the file would not be the
+// value the session ran on. The same spelling twice is the parser's own error.
+func checkRepeats(path string, meta toml.MetaData) error {
+	written := map[string]string{}
+	for _, k := range meta.Keys() {
+		switch meta.Type(k...) {
+		case "Hash", "ArrayHash":
+			continue
+		}
+		canon := keyText(canonicalSegments(k))
+		if first, ok := written[canon]; ok && first != k.String() {
+			return fmt.Errorf("config %s: %s is written twice, as %s and as %s; keep one", path, canon, first, k.String())
+		}
+		written[canon] = k.String()
+	}
+	return nil
 }
 
 // userFileFor is the file a key refused in the project file belongs in: the
@@ -383,8 +409,20 @@ func (p Project) NotReadLines() []string {
 // not set, which lists it extends and never replaces — would be a rule a
 // capital letter turns off. A segment that names an entry of a table the
 // person fills in is theirs and is kept as written.
+//
+// A key typed by a person arrives as one dotted string and is cut at the dots
+// here; a key the decoder returned is already in segments, and goes through
+// canonicalSegments so that a name holding a dot, or a spelling that folds onto
+// a field by Unicode, is read as the decoder read it.
 func canonicalKey(key string) string {
-	segs := strings.Split(key, ".")
+	return strings.Join(canonicalSegments(strings.Split(key, ".")), ".")
+}
+
+// canonicalSegments is the key's segments in the spelling the settings are
+// declared in, as a copy. A segment it cannot place is kept as written, with
+// everything after it.
+func canonicalSegments(in []string) []string {
+	segs := slices.Clone(in)
 	t := reflect.TypeOf(Config{})
 	for i, seg := range segs {
 		for t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice {
@@ -394,7 +432,7 @@ func canonicalKey(key string) string {
 		case reflect.Struct:
 			idx, ok := fieldIndex(t, seg)
 			if !ok {
-				return strings.Join(segs, ".")
+				return segs
 			}
 			f := t.Field(idx)
 			tag, _, _ := strings.Cut(f.Tag.Get("toml"), ",")
@@ -405,22 +443,27 @@ func canonicalKey(key string) string {
 		case reflect.Map:
 			t = t.Elem()
 		default:
-			return strings.Join(segs, ".")
+			return segs
 		}
 	}
-	return strings.Join(segs, ".")
+	return segs
 }
+
+// keyText is a key's segments as a surface prints them: dotted, with a
+// segment that needs quoting quoted, so a name holding a dot reads as one name.
+func keyText(segs []string) string { return toml.Key(segs).String() }
 
 // layerKey copies one key's value out of the project file's config and into the
 // global file's, unioning where the key is one of the three that extend. root is
 // the checkout's, so a relative scope directory the file names is the
 // directory beside it rather than one beside whoever ran the command.
-func layerKey(dst *Config, src Config, key, root string) error {
-	from, ok := fieldAt(reflect.ValueOf(src), strings.Split(key, "."))
+func layerKey(dst *Config, src Config, segs []string, root string) error {
+	key := keyText(segs)
+	from, ok := fieldAt(reflect.ValueOf(src), segs)
 	if !ok {
 		return fmt.Errorf("%s", UnknownKeyMessage(key))
 	}
-	return atField(reflect.ValueOf(dst).Elem(), strings.Split(key, "."), func(f reflect.Value) error {
+	return atField(reflect.ValueOf(dst).Elem(), segs, func(f reflect.Value) error {
 		if !from.Type().AssignableTo(f.Type()) {
 			return fmt.Errorf("config key %s: a %s cannot be layered over a %s", key, from.Type(), f.Type())
 		}
