@@ -265,8 +265,9 @@ func TestEnvironCarriesTheSessionsGitSwitches(t *testing.T) {
 		t.Cleanup(func() { SetEnvMask(nil) })
 		env := Environ()
 		for _, want := range []string{
-			"GIT_CONFIG_COUNT=2", "GIT_CONFIG_KEY_0=core.fsmonitor", "GIT_CONFIG_VALUE_0=",
+			"GIT_CONFIG_COUNT=3", "GIT_CONFIG_KEY_0=core.fsmonitor", "GIT_CONFIG_VALUE_0=",
 			"GIT_CONFIG_KEY_1=log.showSignature", "GIT_CONFIG_VALUE_1=false",
+			"GIT_CONFIG_KEY_2=diff.submodule", "GIT_CONFIG_VALUE_2=short",
 			"GIT_OPTIONAL_LOCKS=0", "GIT_PAGER=cat",
 		} {
 			if !slices.Contains(env, want) {

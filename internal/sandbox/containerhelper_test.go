@@ -34,9 +34,10 @@ func TestContainerHelperArgv(t *testing.T) {
 	// Every exec carries git's switches by value, last, whatever the client's
 	// environment holds: the container was made with none of it.
 	git := []string{
-		"--env", "GIT_CONFIG_COUNT=2",
+		"--env", "GIT_CONFIG_COUNT=3",
 		"--env", "GIT_CONFIG_KEY_0=core.fsmonitor", "--env", "GIT_CONFIG_VALUE_0=",
 		"--env", "GIT_CONFIG_KEY_1=log.showSignature", "--env", "GIT_CONFIG_VALUE_1=false",
+		"--env", "GIT_CONFIG_KEY_2=diff.submodule", "--env", "GIT_CONFIG_VALUE_2=short",
 		"--env", "GIT_OPTIONAL_LOCKS=0", "--env", "GIT_PAGER=cat",
 	}
 	cat := func(parts ...[]string) []string {

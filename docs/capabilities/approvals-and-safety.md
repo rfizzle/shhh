@@ -262,27 +262,35 @@ reaches a shell in any mode, plan and read-only included. What a person wants
 beyond that is their own allowlist entry, which skips these guards and is theirs
 to answer for.
 
-A git on the list starts nothing the checkout's configuration names. It runs,
-like every command the session runs, with the switches git lets an
-environment set: no file watcher, no signature verifier, no pager, and no
-opportunistic rewrite of the index — the one write a status makes, and the
-one that runs a hook
+A git on the list starts no diff driver, signature verifier, merge driver or
+pager the checkout's configuration names. It runs, like every command the
+session runs, with the switches git lets an environment set: no file watcher,
+no signature verifier unless asked, no pager, a submodule's changes in their
+short form, and no optional lock, so a status does not rewrite the index
 ([`containment.md`](containment.md#the-hosts-own-git-runs-nothing-a-command-wrote)).
 A flag that turns one of those programs back on — `--textconv`,
-`--show-signature`, `git describe --dirty` — refuses the line, and so does a
-format that asks for a signature to be verified. A diff driver
-— an external diff, a driver's command, a text converter — only a flag turns
-off, so on a checkout you have not trusted, `git diff`, `git show`, `git log`,
-`git blame` and `git stash list` are refused where the checkout's own
-configuration names one, or cannot be read, unless the line says
-`--no-textconv --no-ext-diff` (a blame, `--no-textconv`); the refusal tells the
-model that spelling, and is answered before any mode, grant, flag or judge,
-as the deny list is. A trusted checkout runs them as typed: that is the line
-trust draws for a commit's hooks
-([below](#the-writing-half-of-git-is-a-tool-too)). A driver in your own global
-configuration is yours and is not read. A clean filter is not turned off, for
-the reason the host's own git gives
-([`containment.md`](containment.md#the-hosts-own-git-runs-nothing-a-command-wrote)).
+`--show-signature`, `--remerge-diff`, `--submodule`, `git describe --dirty` —
+refuses the line, and so does a format that asks for a signature to be
+verified. A diff driver — an external diff, a driver's command, a text
+converter — only a flag turns off, so on a checkout you have not trusted,
+`git diff`, `git show`, `git log`, `git blame` and `git stash list` are
+refused where the checkout's own configuration names one, or cannot be read,
+unless the line says `--no-textconv --no-ext-diff` (a blame,
+`--no-textconv`); the refusal tells the model that spelling. A format the
+checkout's own configuration names that verifies a signature no flag turns
+off, so there `git log`, `git show`, `git stash list` and `git shortlog` are
+refused whatever the line says, and the model is told no spelling avoids it.
+Both are answered before any mode, grant, flag or judge, as the deny list is.
+A trusted checkout runs them as typed: that is the line trust draws for a
+commit's hooks ([below](#the-writing-half-of-git-is-a-tool-too)). A driver or
+format in your own global configuration is yours and is not read. Two things
+the checkout names still run, as they do for the host's own reading of the
+tree
+([`containment.md`](containment.md#the-hosts-own-git-runs-nothing-a-command-wrote)):
+a clean filter, on a status or a diff of a filtered file whose modification
+time moved, and the index-change hook, on a diff that finds a file whose
+modification time moved and whose content did not, since a diff refreshes the
+index whatever the lock switch says.
 
 The blast-radius block on an approval card reads the same table. A command the
 list refuses is never reported as touching nothing: it is a write, or "shhh

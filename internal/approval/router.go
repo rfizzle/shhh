@@ -207,17 +207,23 @@ func (r Router) Masked(c Call) (Refusal, bool) {
 // take; one that takes longer is one that could not be read.
 const namedProgramWait = 5 * time.Second
 
-// NamedProgram refuses a git line that would start a diff driver an
-// untrusted checkout's own configuration names — an external diff, a
-// driver's command, a text converter — unless the line turns them off. Only
-// a flag turns those off, and the line the model typed is what runs, so the
-// refusal tells it the spelling that starts nothing. A configuration that
-// cannot be read is one that names a program. Like Masked it is answered
-// before any mode, grant, flag, allowlist or judge; a trusted checkout runs
-// the line as typed, as its commits run its hooks.
+// NamedProgram refuses a git line that would start a program an untrusted
+// checkout's own configuration names. A diff driver — an external diff, a
+// driver's command, a text converter — only a flag turns off, and the line
+// the model typed is what runs, so a line that would start one is refused
+// with the spelling that starts no driver. A format that verifies a
+// signature no flag turns off, so a line that prints commits on a checkout
+// naming one is refused whatever it says, and offered no spelling. A
+// configuration that cannot be read is one that names both. Like Masked it is
+// answered before any mode, grant, flag, allowlist or judge; a trusted
+// checkout runs the line as typed, as its commits run its hooks.
 // See docs/capabilities/approvals-and-safety.md#the-inspection-list-is-read-only-invocations.
 func (r Router) NamedProgram(c Call) (Refusal, bool) {
-	if c.Command == "" || c.Write || c.Host != "" || r.OwnPrograms || !permission.GitStartsDriver(c.Command) {
+	if c.Command == "" || c.Write || c.Host != "" || r.OwnPrograms {
+		return Refusal{}, false
+	}
+	drivers, formats := permission.GitStartsDriver(c.Command), permission.GitFormatsCommits(c.Command)
+	if !drivers && !formats {
 		return Refusal{}, false
 	}
 	w := r.where(c.InDir)
@@ -227,16 +233,31 @@ func (r Router) NamedProgram(c Call) (Refusal, bool) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), namedProgramWait)
 	defer cancel()
-	keys, err := hostgit.DiffDrivers(ctx, dir)
-	key := ""
-	switch {
-	case err != nil:
-	case len(keys) == 0:
-		return Refusal{}, false
-	default:
-		key = keys[0]
+	keys, err := hostgit.NamedPrograms(ctx, dir)
+	refuse := func(result string) (Refusal, bool) {
+		return Refusal{Result: result, Reason: permission.NamedProgramReason, Code: observe.ReasonSafety}, true
 	}
-	return Refusal{Result: permission.NamedProgramResult(key), Reason: permission.NamedProgramReason, Code: observe.ReasonSafety}, true
+	if err != nil {
+		if formats {
+			return refuse(permission.SignatureFormatResult(""))
+		}
+		return refuse(permission.NamedProgramResult(""))
+	}
+	if formats {
+		for _, key := range keys {
+			if hostgit.FormatKey(key) {
+				return refuse(permission.SignatureFormatResult(key))
+			}
+		}
+	}
+	if drivers {
+		for _, key := range keys {
+			if !hostgit.FormatKey(key) {
+				return refuse(permission.NamedProgramResult(key))
+			}
+		}
+	}
+	return Refusal{}, false
 }
 
 // Disposable is what a run whose machine is disposable still refuses a

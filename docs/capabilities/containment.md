@@ -763,15 +763,21 @@ Every one of them runs git the same way.
 the session runs, contained or not — a command, a started process, a hook, a
 gate's check — is handed the part of this that git takes from its
 environment: the fsmonitor blanked, no signature verified unless the line asks
-for one, no optional lock, so a status does not rewrite the index and run the
-hook that rewrite starts, and `cat` for the pager. The flags are not put on
-its line: the transcript is the account of what ran, and a line that ran with
-flags nobody typed is not that. An external diff and a text converter are
-keyed by driver name, and only a flag turns them off; where a checkout you
-have not trusted names one, the git that would start it is refused and the
-model is told the spelling that does not
+for one, a submodule's changes in their short form (the diff form runs the
+submodule's own git under its own store, which the line's flags never reach),
+no optional lock, so a status does not rewrite the index and run the hook that
+rewrite starts, and `cat` for the pager. A diff refreshes the index whatever
+the lock switch says, so a diff that finds a file whose modification time
+moved and whose content did not rewrites it and runs that hook, as the host's
+own reading between rounds does. The flags are not put on its line: the
+transcript is the account of what ran, and a line that ran with flags nobody
+typed is not that. An external diff and a text converter are keyed by driver
+name, and only a flag turns them off; where a checkout you have not trusted
+names one, the git that would start it is refused and the model is told the
+spelling that does not
 ([the inspection list](approvals-and-safety.md#the-inspection-list-is-read-only-invocations)).
-A clean filter still runs on a diff of a changed file, for the reason above.
+A clean filter still runs on a status or a diff of a filtered file whose
+modification time moved, for the reason above.
 
 **The store is not pinned.** Git could be told, for every call, which store
 to use — the one found when the session started — and a `commondir` or a

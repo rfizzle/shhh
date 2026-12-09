@@ -80,12 +80,16 @@ func Env(base []string) []string {
 // when the configuration asks it to show signatures. An external diff and a
 // text converter are not here: they are keyed by driver name, and an empty
 // value makes git run an empty program and fail, so the inspection list's
-// rule answers those. Nor are the submodule keys overrides carries: they would
-// change what an approved commit or pull does.
+// rule answers those. diff.submodule is held to its short form because the
+// diff form runs the submodule's own git, under the submodule's own store,
+// which the line's flags never reach; a `--submodule=` on an approved line
+// still outranks it. The submodule keys overrides carries are not here: they
+// would change what an approved commit or pull does.
 // See docs/capabilities/containment.md#the-hosts-own-git-runs-nothing-a-command-wrote.
 var sessionOverrides = [][2]string{
 	{"core.fsmonitor", ""},
 	{"log.showSignature", "false"},
+	{"diff.submodule", "short"},
 }
 
 // SessionPairs is the NAME=value pairs SessionEnv lays over an environment:
@@ -135,15 +139,18 @@ func withoutGitSwitches(base []string) []string {
 	return kept
 }
 
-// DiffDrivers is the keys of dir's checkout's own configuration — local and
-// worktree scope, and whatever those include — that name a program a diff
-// starts: diff.external, diff.<driver>.command and diff.<driver>.textconv. A
-// global or system key is the person's own program and is not reported, and
-// the command-scope rows are Env's. Outside a repository git lists no local
-// scope, so the answer is none; a configuration git cannot read is an error,
-// which a caller reads as one that names a program.
+// NamedPrograms is the keys of dir's checkout's own configuration — local and
+// worktree scope, and whatever those include — that name a program a reading
+// starts: a diff driver (diff.external, diff.<driver>.command,
+// diff.<driver>.textconv), and a format that verifies a signature (a
+// pretty.<name> or format.pretty whose value holds %G), which starts the
+// verifier whatever the line says. A global or system key is the person's
+// own and is not reported, and the command-scope rows are Env's. Outside a
+// repository git lists no local scope, so the answer is none; a
+// configuration git cannot read is an error, which a caller reads as one that
+// names a program.
 // See docs/capabilities/approvals-and-safety.md#the-inspection-list-is-read-only-invocations.
-func DiffDrivers(ctx context.Context, dir string) ([]string, error) {
+func NamedPrograms(ctx context.Context, dir string) ([]string, error) {
 	out, err := Output(ctx, dir, "config", "--list", "-z", "--show-scope")
 	if err != nil {
 		return nil, err
@@ -157,12 +164,19 @@ func DiffDrivers(ctx context.Context, dir string) ([]string, error) {
 		if scope != "local" && scope != "worktree" {
 			continue
 		}
-		key, _, _ := strings.Cut(record, "\n")
-		if diffDriverKey(key) {
+		key, value, _ := strings.Cut(record, "\n")
+		if diffDriverKey(key) || FormatKey(key) && strings.Contains(value, "%G") {
 			keys = append(keys, key)
 		}
 	}
 	return keys, nil
+}
+
+// FormatKey reports whether a key, as git lists it, is one that names a
+// commit format: a pretty.<name> alias or format.pretty. NamedPrograms
+// reports one only where its value verifies a signature.
+func FormatKey(key string) bool {
+	return key == "format.pretty" || strings.HasPrefix(key, "pretty.")
 }
 
 // diffDriverKey reports whether a key, as git lists it (section and name

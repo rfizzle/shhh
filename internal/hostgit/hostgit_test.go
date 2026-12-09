@@ -56,9 +56,10 @@ func TestSessionEnvReplacesWhatWasInherited(t *testing.T) {
 	env := SessionEnv(base)
 	want := []string{
 		"HOME=/home/someone",
-		"GIT_CONFIG_COUNT=2",
+		"GIT_CONFIG_COUNT=3",
 		"GIT_CONFIG_KEY_0=core.fsmonitor", "GIT_CONFIG_VALUE_0=",
 		"GIT_CONFIG_KEY_1=log.showSignature", "GIT_CONFIG_VALUE_1=false",
+		"GIT_CONFIG_KEY_2=diff.submodule", "GIT_CONFIG_VALUE_2=short",
 		"GIT_OPTIONAL_LOCKS=0",
 		"GIT_PAGER=cat",
 	}
@@ -94,7 +95,7 @@ func TestEnvStillCarriesOnlyItsThreeOverrides(t *testing.T) {
 // configuration, and what that includes — and never the person's global
 // configuration; a directory outside any repository names none, and a store
 // that cannot be read is an error, never an empty answer.
-func TestDiffDriversReadsTheCheckoutsOwnScopeOnly(t *testing.T) {
+func TestNamedProgramsReadsTheCheckoutsOwnScopeOnly(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
@@ -118,30 +119,41 @@ func TestDiffDriversReadsTheCheckoutsOwnScopeOnly(t *testing.T) {
 	}
 
 	local := repo(t, "[diff \"x\"]\n\ttextconv = mk\n")
-	if got, err := DiffDrivers(ctx, local); err != nil || !slices.Equal(got, []string{"diff.x.textconv"}) {
+	if got, err := NamedPrograms(ctx, local); err != nil || !slices.Equal(got, []string{"diff.x.textconv"}) {
 		t.Fatalf("a local converter: got %q, %v", got, err)
 	}
 	ext := repo(t, "[diff]\n\texternal = mk\n[diff \"Y\"]\n\tcommand = mk\n[diff \"z\"]\n\tcachetextconv = true\n")
-	if got, err := DiffDrivers(ctx, ext); err != nil || !slices.Equal(got, []string{"diff.external", "diff.Y.command"}) &&
+	if got, err := NamedPrograms(ctx, ext); err != nil || !slices.Equal(got, []string{"diff.external", "diff.Y.command"}) &&
 		!slices.Equal(got, []string{"diff.external", "diff.y.command"}) {
 		t.Fatalf("an external diff and a driver command: got %q, %v", got, err)
+	}
+	// A format that verifies a signature is a program the configuration
+	// chooses too: a pretty alias or format.pretty holding %G, and no other.
+	formats := repo(t, "[pretty]\n\tsig = %h %G?\n\tplain = %h %s\n[format]\n\tpretty = %GS\n")
+	if got, err := NamedPrograms(ctx, formats); err != nil || !slices.Equal(got, []string{"pretty.sig", "format.pretty"}) {
+		t.Fatalf("a signature format: got %q, %v", got, err)
+	}
+	for key, want := range map[string]bool{"pretty.sig": true, "format.pretty": true, "diff.x.textconv": false, "diff.external": false} {
+		if FormatKey(key) != want {
+			t.Errorf("FormatKey(%q) = %v", key, !want)
+		}
 	}
 
 	included := repo(t, "[include]\n\tpath = ../inc.cfg\n")
 	if err := os.WriteFile(filepath.Join(included, "inc.cfg"), []byte("[diff \"x\"]\n\ttextconv = mk\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := DiffDrivers(ctx, included); err != nil || !slices.Equal(got, []string{"diff.x.textconv"}) {
+	if got, err := NamedPrograms(ctx, included); err != nil || !slices.Equal(got, []string{"diff.x.textconv"}) {
 		t.Fatalf("a converter a working-tree file includes: got %q, %v", got, err)
 	}
 
 	if err := os.WriteFile(filepath.Join(home, ".gitconfig"), []byte("[diff \"g\"]\n\ttextconv = mine\n[diff]\n\texternal = mine\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := DiffDrivers(ctx, repo(t, "")); err != nil || len(got) != 0 {
+	if got, err := NamedPrograms(ctx, repo(t, "")); err != nil || len(got) != 0 {
 		t.Fatalf("the person's global configuration is theirs: got %q, %v", got, err)
 	}
-	if got, err := DiffDrivers(ctx, t.TempDir()); err != nil || len(got) != 0 {
+	if got, err := NamedPrograms(ctx, t.TempDir()); err != nil || len(got) != 0 {
 		t.Fatalf("outside a repository: got %q, %v", got, err)
 	}
 
@@ -149,11 +161,11 @@ func TestDiffDriversReadsTheCheckoutsOwnScopeOnly(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(broken, ".git"), []byte("gitdir: "+filepath.Join(broken, "missing")+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := DiffDrivers(ctx, broken); err == nil {
+	if got, err := NamedPrograms(ctx, broken); err == nil {
 		t.Fatalf("a store that cannot be read answered %q and no error", got)
 	}
 	bad := repo(t, "[diff \"x\"\n\ttextconv = mk\n")
-	if got, err := DiffDrivers(ctx, bad); err == nil {
+	if got, err := NamedPrograms(ctx, bad); err == nil {
 		t.Fatalf("a configuration that does not parse answered %q and no error", got)
 	}
 }

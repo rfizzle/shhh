@@ -23,12 +23,18 @@ var writingForms = map[string][]string{
 	"env":      {"env FOO=bar sh", "env sh -c id"},
 	"git log": {"git log --output=out", "git log --output out", "git log --outp=out", "git log --ext-d",
 		"git log -p --textconv", "git log -p --textc", "git log --show-signature", "git log --show-sig",
-		"git log --format=%G?", "git log --pretty=format:%GG", "git log --format '%h %GS'"},
+		"git log --format=%G?", "git log --pretty=format:%GG", "git log --format '%h %GS'",
+		"git log -1 -p --no-textconv --no-ext-diff --remerge-diff", "git log --remerge", "git log --remerge-d",
+		"git log -p --submodule=diff", "git log -p --submodule", "git log -p --subm=diff"},
 	"git diff": {"git diff --output=out", "git diff --ext-diff", "git diff --ext", "git diff --outp=out",
-		"git diff --textconv", "git diff --textc", "git diff --show-signature", "git diff --show-sig"},
+		"git diff --textconv", "git diff --textc", "git diff --show-signature", "git diff --show-sig",
+		"git diff --remerge-diff", "git diff --remerge",
+		"git diff --no-textconv --no-ext-diff --submodule=diff", "git diff --submodule", "git diff --subm=log"},
 	"git show": {"git show --output=out HEAD", "git show --outp=out HEAD", "git show --ext-d HEAD",
 		"git show --textconv HEAD", "git show --textc HEAD", "git show --show-signature HEAD", "git show --show-sig HEAD",
-		"git show -s --format=%GK HEAD"},
+		"git show -s --format=%GK HEAD",
+		"git show --no-textconv --no-ext-diff --remerge-diff HEAD", "git show --remerge HEAD",
+		"git show --submodule=diff HEAD", "git show --subm HEAD"},
 	"git shortlog": {"git shortlog --format=%G?"},
 	"git blame":    {"git blame --textconv x", "git blame --textc x"},
 	"git describe": {"git describe --dirty", "git describe --dir", "git describe --broken", "git describe --bro"},
@@ -44,7 +50,8 @@ var writingForms = map[string][]string{
 	"git tag -l":    {"git tag -l -d v1", "git tag -ld v1", "git tag -l -a v1 -m x", "git tag -l -f v1", "git tag -l --delete v1", "git tag -l --dele v1", "git tag -l --annot v1", "git tag -l --sig v1", "git tag -l --forc v1", "git tag -l --mess=x v1", "git tag -l --fil=x v1", "git tag -l --local v1", "git tag -l --edi v1", "git tag -l --create v1", "git tag -l --format='%(signature)'"},
 	"git stash list": {"git stash list --output=out", "git stash list --outp=out", "git stash list --ext-d",
 		"git stash list -p --textconv", "git stash list -p --textc", "git stash list --show-signature", "git stash list --show-sig",
-		"git stash list --format=%G?"},
+		"git stash list --format=%G?", "git stash list --remerge-diff", "git stash list --remerge",
+		"git stash list -p --submodule=diff", "git stash list -p --subm"},
 	"go list":                 {"go list -toolexec=/tmp/x ./...", "go list -exec /tmp/x ./...", "go list -mod=mod ./...", "go list -compiled ./...", "go list -export ./...", "go list -modfile=x ./...", "go list '-toolexec' x ./..."},
 	"go doc":                  {"go doc -http fmt", "go doc --http fmt"},
 	"go mod graph":            {"go mod graph -modfile=/tmp/x"},
@@ -156,6 +163,7 @@ func TestInspection_AnUnrelatedLongWordIsStillARead(t *testing.T) {
 		"git branch --list 'x*'", "git tag -l --sort=-v:refname",
 		"git diff --no-textconv --no-ext-diff", "git log -p --no-textconv --no-ext-diff --no-show-signature",
 		"git blame --no-textconv x", "git describe --always", "git describe --tags --abbrev=0",
+		"git log --stat --since=yesterday --summary", "git show --stat HEAD",
 	} {
 		if !ReadOnlyAllowed(c, nil) {
 			t.Errorf("%q reads and the list refuses it", c)
@@ -168,6 +176,34 @@ func TestInspection_AnUnrelatedLongWordIsStillARead(t *testing.T) {
 // unless the line turns every driver off; it is read on the words the
 // program is handed, so a quoted spelling is the same line, and any other
 // spelling is not a listed git at all.
+// A listed git that prints commits through a format — log, show, stash list,
+// shortlog — is that line whatever its flags, since no flag stops a format the
+// configuration chooses; any other spelling is not a listed git.
+func TestGitFormatsCommits(t *testing.T) {
+	if !posixShell {
+		t.Skip("commands run through a shell that does not quote the POSIX way")
+	}
+	for line, want := range map[string]bool{
+		"git log":                             true,
+		"git log --oneline":                   true,
+		"git log --no-textconv --no-ext-diff": true,
+		"'git' show -s HEAD":                  true,
+		"git stash list":                      true,
+		"git shortlog -s HEAD":                true,
+		"git diff":                            false,
+		"git blame f":                         false,
+		"git stash show":                      false,
+		"git status":                          false,
+		"git -c x=y log":                      false,
+		"git log | cat":                       false,
+		"":                                    false,
+	} {
+		if got := GitFormatsCommits(line); got != want {
+			t.Errorf("GitFormatsCommits(%q) = %v, want %v", line, got, want)
+		}
+	}
+}
+
 func TestGitStartsDriver(t *testing.T) {
 	if !posixShell {
 		t.Skip("commands run through a shell that does not quote the POSIX way")

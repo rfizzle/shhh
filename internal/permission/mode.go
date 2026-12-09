@@ -735,8 +735,10 @@ var readOnlyGuards = map[string][]string{
 
 // gitOutput are the flags that make a git read write a file or run a program:
 // an output file, and the programs a configuration names that a flag turns
-// on — an external diff, a text converter and a signature verifier.
-var gitOutput = []string{"--output", "--ext-diff", "--textconv", "--show-signature"}
+// on — an external diff, a text converter, a signature verifier, the merge
+// driver a re-merge runs, and the submodule's own git, which reads the
+// submodule's store and takes none of the line's flags.
+var gitOutput = []string{"--output", "--ext-diff", "--textconv", "--show-signature", "--remerge-diff", "--submodule"}
 
 // goSafeFlags is the closed list for the Go read verbs: the flags a read
 // needs, each as the go command reads it (one dash or two). A flag not on a
@@ -1124,7 +1126,7 @@ const NamedProgramReason = "the checkout's configuration names a program this gi
 // NamedProgramResult is what the model reads where a git would start a diff
 // driver a checkout nobody trusted names: key is the configuration key that
 // names it, or "" where the configuration could not be read. It tells the
-// model the spelling that starts nothing and, like the other standing
+// model the spelling that starts no diff driver and, like the other standing
 // refusals, names no setting that lifts the rule.
 // See docs/capabilities/approvals-and-safety.md#the-inspection-list-is-read-only-invocations.
 func NamedProgramResult(key string) string {
@@ -1133,9 +1135,45 @@ func NamedProgramResult(key string) string {
 		named = key
 	}
 	return "error: this git would start a program the checkout's configuration names (" + named + "), " +
-		"which only the user may start. The same read that starts nothing is the line with --no-textconv " +
+		"which only the user may start. The same read that starts no diff driver is the line with --no-textconv " +
 		"--no-ext-diff (git blame: --no-textconv). Do not run it another way; if the converted output is " +
 		"needed, say so and let the user decide."
+}
+
+// SignatureFormatResult is what the model reads where a git that prints
+// commits runs on a checkout nobody trusted whose configuration names a
+// format that verifies a signature: key is the configuration key, or "" where
+// the configuration could not be read. No flag stops a format the
+// configuration chooses, so it offers no spelling, and like the other
+// standing refusals it names no setting that lifts the rule.
+// See docs/capabilities/approvals-and-safety.md#the-inspection-list-is-read-only-invocations.
+func SignatureFormatResult(key string) string {
+	named := "its configuration could not be read"
+	if key != "" {
+		named = key + " asks for a signature to be verified"
+	}
+	return "error: this git would print commits in a format the checkout's configuration chooses (" + named + "), " +
+		"which starts a signature verifier only the user may start. No spelling of this command avoids it on this " +
+		"checkout. Do not run it another way; say what you wanted to read and let the user decide."
+}
+
+// GitFormatsCommits reports whether command is a listed git that prints
+// commits through a format the configuration can choose — log, show, stash
+// list, shortlog — whatever its flags, read on the words GitStartsDriver
+// reads.
+// See docs/capabilities/approvals-and-safety.md#the-inspection-list-is-read-only-invocations.
+func GitFormatsCommits(command string) bool {
+	words, ok := shellWords(command, posixShell)
+	if !ok || len(words) < 2 || words[0] != "git" {
+		return false
+	}
+	switch words[1] {
+	case "log", "show", "shortlog":
+		return true
+	case "stash":
+		return len(words) > 2 && words[2] == "list"
+	}
+	return false
 }
 
 // ReadingAllows reports whether a fetch's reading answers it in mode, with the
