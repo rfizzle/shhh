@@ -6,6 +6,8 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ## Unreleased
 
+## v0.26.0 - 2026-12-09
+
 ### Security
 
 - A gateway profile's model listing no longer follows a redirect. The
