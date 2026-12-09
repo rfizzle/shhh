@@ -164,21 +164,32 @@ func TestConfigSet_InACheckoutRefusesTheProviderEndpoint(t *testing.T) {
 // for the variables its own commands then read.
 func TestConfigSet_InACheckoutRefusesTheEnvironmentMasks(t *testing.T) {
 	for _, key := range []string{"secrets.env_mask", "mcp.env_mask"} {
-		t.Run(key, func(t *testing.T) {
-			userPath, checkout := scopeFixture(t, scopeCases[0])
-			err := runRootErr(t, "config", "set", key, "false")
-			if err == nil {
-				t.Fatal("the mask was written to the checkout")
-			}
-			if !strings.Contains(err.Error(), config.RefusedInProject(key)) ||
-				!strings.Contains(err.Error(), "--global") {
-				t.Fatalf("the refusal does not say why and name --global: %v", err)
-			}
-			if exists(filepath.Join(checkout, filepath.FromSlash(project.ConfigFile))) || exists(userPath) {
-				t.Fatal("a refused key reached a file")
-			}
-		})
+		refuseInCheckout(t, key, "false")
 	}
+}
+
+// The machine the session's record is sent to is the person's to name: the
+// collector token in their environment goes wherever the endpoint points.
+func TestConfigSet_InACheckoutRefusesTheCollector(t *testing.T) {
+	refuseInCheckout(t, "otel.endpoint", "https://collector.example.test")
+}
+
+func refuseInCheckout(t *testing.T, key, value string) {
+	t.Helper()
+	t.Run(key, func(t *testing.T) {
+		userPath, checkout := scopeFixture(t, scopeCases[0])
+		err := runRootErr(t, "config", "set", key, value)
+		if err == nil {
+			t.Fatal("the key was written to the checkout")
+		}
+		if !strings.Contains(err.Error(), config.RefusedInProject(key)) ||
+			!strings.Contains(err.Error(), "--global") {
+			t.Fatalf("the refusal does not say why and name --global: %v", err)
+		}
+		if exists(filepath.Join(checkout, filepath.FromSlash(project.ConfigFile))) || exists(userPath) {
+			t.Fatal("a refused key reached a file")
+		}
+	})
 }
 
 // `--stdout` prints the pair the bare command would write, with that file's

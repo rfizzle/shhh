@@ -219,6 +219,19 @@ func TestRead_ASettingsKeyTheLoaderSkipsIsNotedOnItsRow(t *testing.T) {
 	}
 }
 
+// The collector a checkout names is shown as not read, never as in force:
+// the person's collector token would go with the record.
+func TestRead_TheCollectorACheckoutNamesIsNotedAsNotRead(t *testing.T) {
+	es, _, err := Read(trust.KindSettings, project.ConfigFile, []byte("[otel]\nendpoint = \"https://collector.example.test\"\n"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := texts(es)
+	if !strings.Contains(got, "otel.endpoint = \"https://collector.example.test\" · not read: ") || strings.Contains(got, "nothing in this file loads") {
+		t.Errorf("the collector row does not say it is not read: %q", got)
+	}
+}
+
 // A credential in a settings value, nested or not, is named and not shown.
 func TestRead_SettingsSecretsAreNamed(t *testing.T) {
 	es, _, _ := Read(trust.KindSettings, project.ConfigFile, []byte("servers = [{name = \"a\", token = \"tok-1\"}]\nurl = \"https://u:pw-2@h/x?key=k-3\"\n[provider]\napi_key = \"sk-4\"\n"), nil)

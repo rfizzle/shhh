@@ -135,6 +135,7 @@ var projectRefusals = []projectRefusal{
 	{"provider.base_url", skip, "it would let the checkout choose which server your provider key is sent to"},
 	{"web.allow_hosts", skip, "it would let the checkout decide which hosts a session reaches without being asked; a checkout may add to web.deny_hosts and only add"},
 	{"web.search_url", skip, "it would let the checkout decide which machine every search in the session is sent to"},
+	{"otel.endpoint", skip, "it decides which machine the session's record is sent to, and the collector token in your environment goes with it"},
 	{"web.search_api_key", skip, "a credential in a checkout is a credential in every clone of it"},
 	{"web.search_api_key_env", skip, "it would let the checkout choose which of your variables is sent as the search key"},
 	{"secrets.env", skip, "it declares which of your environment variables a session may spend, which is about the machine rather than the tree"},

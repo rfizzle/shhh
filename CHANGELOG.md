@@ -44,6 +44,12 @@ Releases before v0.23.6 are in the GitHub release notes.
   you had already trusted. Both are now keys a checkout may not set, and a
   file that names either stops the load with the line to move to your own
   file; `shhh config set` refuses them without `--global`.
+- A checkout's settings file could set `otel.endpoint`, and the collector token
+  in your `OTEL_EXPORTER_OTLP_HEADERS` was then sent to the machine it named
+  when a session ended. It needed a checkout you had already trusted. It is
+  now one of the keys a checkout may not set: the session starts on your own
+  value, the trust review and `shhh doctor` name it as not read, and `shhh
+  config set` refuses it without `--global`.
 
 ## v0.25.0 - 2026-12-09
 

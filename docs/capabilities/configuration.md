@@ -61,6 +61,7 @@ clone of it, or one that reaches past the tree onto the machine:
 | `provider.base_url` | it would let the checkout choose which server your provider key is sent to | the session starts without it and says so |
 | `web.allow_hosts` | it would let the checkout decide which hosts a session reaches without being asked; a checkout may add to web.deny_hosts and only add | the session starts without it and says so |
 | `web.search_url` | it would let the checkout decide which machine every search in the session is sent to | the session starts without it and says so |
+| `otel.endpoint` | it decides which machine the session's record is sent to, and the collector token in your environment goes with it | the session starts without it and says so |
 | `web.search_api_key_env` | it would let the checkout choose which of your variables is sent as the search key | the session starts without it and says so |
 | `secrets.env` | it declares which of your environment variables a session may spend, which is about the machine rather than the tree | the session starts without it and says so |
 | `[sandbox]` | it decides what a contained command may reach, which is the containment itself | the load stops |
