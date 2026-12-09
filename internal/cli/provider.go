@@ -104,15 +104,16 @@ func tryProvider(cfg config.Config, req providerRequest) (llm.Provider, error) {
 	}
 	baseURL, configBase := providerBase(cfg, req.Checkout, req.FlagProvider, req.Provider, req.BaseURL)
 	p, err := llm.Resolve(req.Provider, llm.ResolveOpts{
-		APIKey:            apiKey,
-		Model:             req.Model,
-		BaseURL:           baseURL,
-		TokenSource:       providerTokens(req.Provider),
-		ConfigAPIKey:      configKey,
-		ConfigBaseURL:     configBase,
-		ConfigName:        cfg.ProviderDisplayName(),
-		CacheTTL:          cfg.ProviderCacheTTL(),
-		StreamIdleSeconds: cfg.ProviderStreamIdle(),
+		APIKey:                apiKey,
+		Model:                 req.Model,
+		BaseURL:               baseURL,
+		TokenSource:           providerTokens(req.Provider),
+		ConfigAPIKey:          configKey,
+		ConfigBaseURL:         configBase,
+		ConfigName:            cfg.ProviderDisplayName(),
+		CacheTTL:              cfg.ProviderCacheTTL(),
+		StreamIdleSeconds:     cfg.ProviderStreamIdle(),
+		DropThoughtSignatures: dropThoughtSignatures(),
 	})
 	if err != nil && genericKeyWithheld(cfg, req.Checkout, req.FlagProvider, req.Provider) {
 		err = fmt.Errorf("%w\n%s", err, withheldKeyNote(req.Provider))
@@ -292,15 +293,16 @@ func resolveProvider(ctx context.Context, cfg config.Config, req providerRequest
 	}
 	baseURL, configBase := providerBase(cfg, next.Checkout, next.FlagProvider, next.Provider, next.BaseURL)
 	p, err = llm.Resolve(next.Provider, llm.ResolveOpts{
-		APIKey:            apiKey,
-		Model:             next.Model,
-		BaseURL:           baseURL,
-		TokenSource:       providerTokens(next.Provider),
-		ConfigAPIKey:      configKey,
-		ConfigBaseURL:     configBase,
-		ConfigName:        cfg.ProviderDisplayName(),
-		CacheTTL:          cfg.ProviderCacheTTL(),
-		StreamIdleSeconds: cfg.ProviderStreamIdle(),
+		APIKey:                apiKey,
+		Model:                 next.Model,
+		BaseURL:               baseURL,
+		TokenSource:           providerTokens(next.Provider),
+		ConfigAPIKey:          configKey,
+		ConfigBaseURL:         configBase,
+		ConfigName:            cfg.ProviderDisplayName(),
+		CacheTTL:              cfg.ProviderCacheTTL(),
+		StreamIdleSeconds:     cfg.ProviderStreamIdle(),
+		DropThoughtSignatures: dropThoughtSignatures(),
 	})
 	if err != nil {
 		return nil, req, err
@@ -435,3 +437,10 @@ func reportFailure(err error, model string) error {
 func isTerminal(f *os.File) bool {
 	return isatty.IsTerminal(f.Fd()) || isatty.IsCygwinTerminal(f.Fd())
 }
+
+// dropThoughtSignatures is a TEMPORARY switch for the live check of the
+// Gemini backend's signature handling: SHHH_DROP_THOUGHT_SIGNATURES=1 makes
+// that backend keep no signature from a reply and send none from history. It
+// is not a setting, is documented nowhere, and goes before this branch is
+// merged: either a settings key takes its place or nothing does.
+func dropThoughtSignatures() bool { return os.Getenv("SHHH_DROP_THOUGHT_SIGNATURES") == "1" }

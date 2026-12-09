@@ -346,15 +346,16 @@ func buildSessionEnv(cmd *cobra.Command, session chatSession, ledger *meter.Ledg
 		}
 		baseURL, configBase := providerBase(cfg, proj, flag, name, baseURL)
 		next, rErr := llm.Resolve(name, llm.ResolveOpts{
-			APIKey:            apiKey,
-			Model:             model,
-			BaseURL:           baseURL,
-			TokenSource:       providerTokens(name),
-			ConfigAPIKey:      configKey,
-			ConfigBaseURL:     configBase,
-			ConfigName:        cfg.ProviderDisplayName(),
-			CacheTTL:          cfg.ProviderCacheTTL(),
-			StreamIdleSeconds: cfg.ProviderStreamIdle(),
+			APIKey:                apiKey,
+			Model:                 model,
+			BaseURL:               baseURL,
+			TokenSource:           providerTokens(name),
+			ConfigAPIKey:          configKey,
+			ConfigBaseURL:         configBase,
+			ConfigName:            cfg.ProviderDisplayName(),
+			CacheTTL:              cfg.ProviderCacheTTL(),
+			StreamIdleSeconds:     cfg.ProviderStreamIdle(),
+			DropThoughtSignatures: dropThoughtSignatures(),
 		})
 		if rErr != nil {
 			return rErr
