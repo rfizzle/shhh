@@ -52,7 +52,7 @@ func TestTheGateIsHeldInAutoMode(t *testing.T) {
 	if r.WrapIn == nil {
 		t.Fatal("the gate's generators are held too")
 	}
-	if got := r.Refusals([]string{"--setenv", "HTTPS_PROXY", "http://" + p.NetToken + "@127.0.0.1:3128"}); got != "" {
+	if got, _ := r.Refusals([]string{"--setenv", "HTTPS_PROXY", "http://" + p.NetToken + "@127.0.0.1:3128"}); got != "" {
 		t.Fatalf("nothing refused, nothing said: %q", got)
 	}
 	if q := gateNet(config.Config{Sandbox: config.SandboxConfig{Profile: "workspace"}}, n, sandbox.Policy{}); q.Net != nil {

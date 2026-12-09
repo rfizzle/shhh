@@ -49,8 +49,9 @@ func holdGate(r *quality.Runner, cfg config.Config, n *hostnet.Net, avail sandbo
 		p.ReadOnlyWorkspace = !allowWrite
 		return sandbox.WrapArgv(avail, p, argv)
 	}
-	r.Refusals = func(argv []string) string {
-		return hostnet.RefusalSentence(n.Refused(hostnet.TokenOf(argv)), false)
+	r.Refusals = func(argv []string) (string, []string) {
+		hosts := n.Refused(hostnet.TokenOf(argv))
+		return hostnet.RefusalSentence(hosts, false), hosts
 	}
 	// A generator writes in the tree it was pointed at, so the policy is
 	// stood in that tree.

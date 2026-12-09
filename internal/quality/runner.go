@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -110,6 +111,9 @@ type CheckResult struct {
 	// Output and carried whatever the verdict: a check that passed with
 	// tests skipped has to say so.
 	Skips []string
+	// Refused is the hosts the session's network policy refused the check's
+	// command, from the containment and not from its output.
+	Refused []string
 	// Flaked marks a check that failed and then passed when it was run
 	// again, alone, over the same tree. It counts as passed, and it is
 	// never silent: Output and EvidenceID stay the first run's, the failure
@@ -190,8 +194,11 @@ type Runner struct {
 	WrapIn func(dir string, argv []string) ([]string, error)
 	// Refusals is what containment refused a check's wrapped argv — a host
 	// the network would not reach — as a sentence added under the check's
-	// output, so a red check says why; nil, or "", adds nothing.
-	Refusals func(argv []string) string
+	// output, so a red check says why; nil, or "", adds nothing. It answers
+	// the sentence and the hosts it names, and a check that was refused a
+	// host and then failed is a gate that could not run, not a failing tree.
+	// See docs/capabilities/approvals-and-safety.md#a-gate-chooses-one-execution-boundary.
+	Refusals func(argv []string) (sentence string, hosts []string)
 	// Mechanism names the containment mechanism Wrap uses, for the result's
 	// containment line.
 	Mechanism string
@@ -572,6 +579,10 @@ func (r *Runner) execute(ctx context.Context, suiteName string) *Result {
 		res.Reason = firstError(res.Checks)
 	case anyFailed(res.Checks):
 		res.Verdict = VerdictFail
+		if reason := refusedReason(res.Checks); reason != "" {
+			res.Verdict = VerdictBlocked
+			res.Reason = reason
+		}
 	default:
 		res.Verdict = VerdictPass
 	}
@@ -689,8 +700,9 @@ func (r *Runner) spawnCheck(ctx context.Context, dir, suite string, check Check,
 		captured = scrub(captured)
 	}
 	if r.Refusals != nil {
-		if s := r.Refusals(argv); s != "" {
+		if s, hosts := r.Refusals(argv); s != "" {
 			captured = strings.TrimRight(captured, "\n") + "\n" + s + "\n"
+			cr.Refused = hosts
 		}
 	}
 	if store && r.Evidence != nil && captured != "" {
@@ -736,6 +748,43 @@ func firstError(checks []CheckResult) string {
 		}
 	}
 	return ""
+}
+
+// refusedReason is why a run in which every failed check was refused a host
+// is blocked, and "" for any other run: a check that failed without a
+// refusal failed on the tree, and the run is then a failure whatever else
+// was refused. A check that was refused and still passed does not count.
+// Where the host is the Go module proxy, it says what lets the check run.
+func refusedReason(checks []CheckResult) string {
+	var first *CheckResult
+	var hosts []string
+	for i, c := range checks {
+		if c.OK() || c.NotRun != "" {
+			continue
+		}
+		if len(c.Refused) == 0 {
+			return ""
+		}
+		if first == nil {
+			first = &checks[i]
+		}
+		for _, h := range c.Refused {
+			if !slices.Contains(hosts, h) {
+				hosts = append(hosts, h)
+			}
+		}
+	}
+	if first == nil {
+		return ""
+	}
+	reason := fmt.Sprintf("check %q failed after the session's network policy refused it %s: this says nothing about the tree",
+		first.Name, strings.Join(hosts, ", "))
+	if slices.ContainsFunc(hosts, func(h string) bool { return strings.HasSuffix(h, "golang.org") }) {
+		reason += "; the Go modules it needs are not on this machine, and they are fetched once with the network open (go mod download), by the person or by a command they approve"
+	} else {
+		reason += "; it needs that host reachable, which the person has to allow"
+	}
+	return reason
 }
 
 func anyFailed(checks []CheckResult) bool {

@@ -1745,6 +1745,17 @@ A suite sets this with `rerun_failed`: `1`, the default when the key is
 absent, runs a failed check once more, and `0` lets every failure stand. No
 other number is accepted.
 
+A check that failed after the session's network policy refused its command a
+host is not a failing tree. The refusal is read from the containment, not from
+the check's output, and when every check that failed was refused one, the run
+is **blocked** and says which host, and the record of the session says
+blocked too. A check that failed on the tree in the same run keeps the run
+failed, and a refusal that did not stop its check from passing changes
+nothing. For a Go check the result adds that the modules it needs are fetched
+once with the network open (`go mod download`), by the person or by a command
+they approve; the gate does not fetch them itself, and it reports after the
+fact rather than looking for an uncached module before it starts.
+
 The suite can also be told to run on its own, as a turn closes over work it
 changed. That changes nothing about what a check may do — the commands are
 still only the ones in your file, still run read-only and contained where a
