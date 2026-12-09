@@ -315,11 +315,15 @@ the model that a change outside them is put to the person. Nothing stops the
 write in the writer's own copy, because a writer that finds it needs another
 file should be able to show why, in a patch. What the claim promises is
 checked where the patch is put to the person: a file the patch changes that
-no claimed path reaches, by the same reading of globs and prefixes the
-overlap between live writers uses, is named on the card as a warning of the
+no claimed path reaches is named on the card as a warning of the
 kind a clash with an earlier landing is, and a kept patch reviewed from its
-row is held to it the same way. A file the landing regenerates is the
-generator's and is not counted. A writer that claimed nothing is unknown, as
+row is held to it the same way. A claim reaches what is under it and what its
+wildcards match, and nothing that only begins with its text: a claim on
+`internal/web` does not reach `internal/webhook`. That is stricter than the
+reading that orders two writers, which is generous on purpose. A file moved is
+a deletion and an addition, so both ends are counted. A file the landing
+regenerates is the generator's and is not counted, and an integration writer is
+held to the files it reconciles and the rest of the patch it was handed. A writer that claimed nothing is unknown, as
 its row says, and is not warned of, in a run nobody is watching as in a
 session: a run that did not ask for a claim did not agree to one.
 

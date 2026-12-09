@@ -223,14 +223,22 @@ func (s *Supervisor) patchAsk(c *child, repoTop, patch string, generated []strin
 	// the person as a warning, which both automatic answers already stop on.
 	// A writer that claimed nothing is unknown and is not warned of.
 	// See docs/capabilities/subagents.md#a-writer-starts-from-your-tree.
-	if outside := outsideClaim(c.paths, touched, generated); len(outside) > 0 {
+	//
+	// An integration writer's copy is seeded with the whole of the patch it
+	// reconciles, and its patch carries those files, so they are its claim
+	// as much as the files that conflict.
+	claim := c.paths
+	if in := c.integrates; in != nil && len(claim) > 0 && in.kept != nil {
+		claim = append(slices.Clone(claim), wtree.PatchFiles(in.kept.patch)...)
+	}
+	if outside := outsideClaim(claim, touched, generated); len(outside) > 0 {
 		ask.Warnings = append(ask.Warnings, "changes "+wtree.PatchPaths(outside)+", outside the paths it claimed")
 	}
 	return ask, touched
 }
 
 // outsideClaim is the files of a patch that no path of the writer's claim
-// reaches, by the reading the claims between live writers use. The files a
+// reaches (claimReaches). The files a
 // generator writes are the generator's, not the writer's, and are not held
 // against it; a writer with no claim has none to leave.
 func outsideClaim(claim, files, generated []string) []string {
@@ -242,7 +250,7 @@ func outsideClaim(claim, files, generated []string) []string {
 		if slices.Contains(generated, f) {
 			continue
 		}
-		if _, ok := ClaimOverlap([]string{f}, claim); !ok {
+		if !slices.ContainsFunc(claim, func(p string) bool { return claimReaches(p, f) }) {
 			outside = append(outside, f)
 		}
 	}

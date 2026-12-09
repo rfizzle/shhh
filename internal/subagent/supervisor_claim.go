@@ -3,6 +3,7 @@ package subagent
 import (
 	"context"
 	"encoding/json"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -125,6 +126,54 @@ func ClaimOverlap(paths, held []string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// claimReaches reports whether one claimed path contains a file: the question
+// a patch is asked, as ClaimOverlap is the question two claims are. It is
+// stricter than that on purpose — a claim on internal/web does not reach
+// internal/webhook — and the file is always a literal name, never read as a
+// pattern. A claim without a wildcard reaches itself and what is under it; one
+// with a wildcard reaches a file its segments match, or a directory above it
+// they match.
+// See docs/capabilities/subagents.md#a-writer-starts-from-your-tree.
+func claimReaches(claim, file string) bool {
+	claim = strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(filepath.ToSlash(claim)), "./"), "/")
+	if claim == "" || claim == "." {
+		return true
+	}
+	if !strings.ContainsAny(claim, "*?[") {
+		return file == claim || strings.HasPrefix(file, claim+"/")
+	}
+	pattern, name := strings.Split(claim, "/"), strings.Split(file, "/")
+	for i := 1; i <= len(name); i++ {
+		if matchSegments(pattern, name[:i]) {
+			return true
+		}
+	}
+	return false
+}
+
+// matchSegments matches path segments against pattern segments, `**` standing
+// for any number of whole segments, none included.
+func matchSegments(pattern, name []string) bool {
+	for len(pattern) > 0 {
+		if pattern[0] == "**" {
+			for i := 0; i <= len(name); i++ {
+				if matchSegments(pattern[1:], name[i:]) {
+					return true
+				}
+			}
+			return false
+		}
+		if len(name) == 0 {
+			return false
+		}
+		if ok, _ := path.Match(pattern[0], name[0]); !ok {
+			return false
+		}
+		pattern, name = pattern[1:], name[1:]
+	}
+	return len(name) == 0
 }
 
 // awaitClaim holds a writer spawned with wait_for_claim until no writer

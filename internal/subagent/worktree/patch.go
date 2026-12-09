@@ -23,7 +23,7 @@ func WorktreePatch(worktree string) (string, error) {
 	if err := stageAll(worktree); err != nil {
 		return "", err
 	}
-	return hostgit.Output(context.Background(), worktree, "diff", "--cached", "--binary")
+	return hostgit.Output(context.Background(), worktree, "diff", "--cached", "--binary", "--no-renames")
 }
 
 // stageAll is `git add -A` over a copy a child wrote, with every gitlink the
@@ -244,13 +244,47 @@ func PatchFiles(patch string) []string {
 	return files
 }
 
-// ParseGitDiffPath extracts the b/ path from a "diff --git a/x b/x" line.
+// ParseGitDiffPath extracts the path from a "diff --git a/x b/x" line. A
+// patch here is made without rename detection, so the two halves are one
+// path; git does not quote a space, so the halves are what tells a file
+// named "evil b/pkg/x.go" from one in pkg. A header that is not that — halves
+// that differ, or a quote that does not close — comes back whole, as a name no
+// claim reaches, rather than as a path it could be mistaken for.
 func ParseGitDiffPath(line string) string {
 	rest := strings.TrimPrefix(line, "diff --git ")
-	if i := strings.Index(rest, " b/"); i >= 0 {
-		return rest[i+3:]
+	left, right, ok := splitDiffHeader(rest)
+	if !ok || !strings.HasPrefix(left, "a/") || left[2:] != strings.TrimPrefix(right, "b/") || !strings.HasPrefix(right, "b/") {
+		return line
 	}
-	return rest
+	return left[2:]
+}
+
+// splitDiffHeader is the two halves of a header's names, C-unquoted where git
+// quoted them.
+func splitDiffHeader(rest string) (left, right string, ok bool) {
+	if strings.HasPrefix(rest, `"`) {
+		end := 1
+		for end < len(rest) && rest[end] != '"' {
+			if rest[end] == '\\' {
+				end++
+			}
+			end++
+		}
+		if end >= len(rest) || len(rest) < end+3 || rest[end+1] != ' ' {
+			return "", "", false
+		}
+		l, err1 := strconv.Unquote(rest[:end+1])
+		r, err2 := strconv.Unquote(rest[end+2:])
+		return l, r, err1 == nil && err2 == nil
+	}
+	if len(rest)%2 == 0 || len(rest) < 5 {
+		return "", "", false
+	}
+	half := (len(rest) - 1) / 2
+	if rest[half] != ' ' {
+		return "", "", false
+	}
+	return rest[:half], rest[half+1:], true
 }
 
 func atoiDefault(s string, def int) int {
