@@ -161,8 +161,8 @@ assembled.
   ([`docs/capabilities/approvals-and-safety.md#the-classifier-fails-closed`](docs/capabilities/approvals-and-safety.md#the-classifier-fails-closed)).
 - **Every way of starting a program takes the containment wrap**
   (`chat.Containment.Run`, `process.Supervisor`), including a new one.
-- **Anything that persists tool output takes the secret scrub before it
-  writes.** The executor wrap only sees a result after it is on disk.
+- **Anything that persists what the model read or a tool printed takes the
+  secret scrub before it writes**, never the file a tool wrote. The executor wrap only sees a result after it is on disk.
 - **Every git shhh runs on the host goes through `hostgit.Command`**, never a
   bare `exec.Command("git", …)`.
 - **`CGO_ENABLED=0`.** The build is pure Go (`modernc.org/sqlite`).

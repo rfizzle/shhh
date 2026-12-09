@@ -73,6 +73,13 @@ the excerpt on screen and the buffer the model pages back hold the same
 clean text. A value the model never saw but the disk kept is the leak that
 lasts longest, and it is the one nothing on screen would report.
 
+The record of what each turn changed is the one copy that is not scrubbed. It
+holds each changed file as it was, because undo puts that content back and a
+scrubbed copy would leave a placeholder in the person's own file. The model
+never reads it, and it lives as long as its conversation does. A file the
+person keeps a value in, a project's `.env`, can therefore sit in it until
+the conversation's window prunes it.
+
 The cached page is the one written from the deepest place — the fetcher
 writes it before anything has read the page, so it is under every other
 door. What is scrubbed there is the address as well as the text: a URL
