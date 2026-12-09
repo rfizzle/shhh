@@ -15,6 +15,7 @@ import (
 	"github.com/rfizzle/agentcore/meter"
 	"github.com/rfizzle/llm"
 	llmeffort "github.com/rfizzle/llm/effort"
+	"github.com/rfizzle/llm/failure"
 	"github.com/rfizzle/llm/pricing"
 	"github.com/rfizzle/shhh/internal/approval"
 	"github.com/rfizzle/shhh/internal/clipboard"
@@ -163,7 +164,13 @@ func newCmdCmd() *cobra.Command {
 			ctx, cancel := context.WithCancel(cmd.Context())
 			defer cancel()
 
-			events, err := p.StreamCompletion(ctx, messages, compOpts)
+			// The first request is the one a busy provider turns away, and
+			// nothing is on screen yet, so it waits the stall out on stderr
+			// like the piped run. A failure after the first event is the
+			// screen's own failure row, and is not retried here.
+			events, err := startStream(ctx, run.retry(), func() (<-chan llm.StreamEvent, error) {
+				return p.StreamCompletion(ctx, messages, compOpts)
+			})
 			if err != nil {
 				run.outcome = observe.TurnFailed
 				return reportFailure(err, run.resolved.Model)
@@ -434,6 +441,72 @@ func (r *oneShotRun) finish() {
 	recorder.end()
 }
 
+// retry is how this run waits out a busy provider: by the session's own
+// count (behavior.provider_retries), saying so on stderr, which a script
+// reading stdout for the answer does not read.
+func (r *oneShotRun) retry() *raw.Retry {
+	return &raw.Retry{Limit: r.cfg.Behavior.ProviderRetries, Stderr: os.Stderr}
+}
+
+// startStream asks for a stream and waits out a busy provider before the
+// screen sees any of it. The provider reports a request's own failure as the
+// stream's one terminal event and not as the call's error, so the first
+// event is read here: a failure waiting can fix is handed to the retry, and
+// the abandoned stream is drained so nothing is left blocked on it. Any
+// other first event, a failure waiting cannot fix included, is replayed to
+// the caller with the rest of the stream unchanged, which ends when the
+// source does or when ctx does.
+func startStream(ctx context.Context, rt *raw.Retry, ask func() (<-chan llm.StreamEvent, error)) (<-chan llm.StreamEvent, error) {
+	var out <-chan llm.StreamEvent
+	err := rt.Do(ctx, func() error {
+		src, err := ask()
+		if err != nil {
+			return err
+		}
+		var first llm.StreamEvent
+		var ok bool
+		select {
+		case first, ok = <-src:
+		case <-ctx.Done():
+			go drain(src)
+			return ctx.Err()
+		}
+		if ok && first.Err != nil {
+			if f, isFailure := failure.As(first.Err); isFailure && f.Recoverable() {
+				go drain(src)
+				return first.Err
+			}
+		}
+		fwd := make(chan llm.StreamEvent)
+		go func() {
+			defer close(fwd)
+			if ok {
+				select {
+				case fwd <- first:
+				case <-ctx.Done():
+					return
+				}
+			}
+			for ev := range src {
+				select {
+				case fwd <- ev:
+				case <-ctx.Done():
+					return
+				}
+			}
+		}()
+		out = fwd
+		return nil
+	})
+	return out, err
+}
+
+// drain reads a stream to its end so the producer is never left blocked.
+func drain(ch <-chan llm.StreamEvent) {
+	for range ch {
+	}
+}
+
 // runPiped is the run with nobody in front of it: the bare command on
 // stdout, and a failure that ends the process.
 func (r *oneShotRun) runPiped() error {
@@ -444,6 +517,7 @@ func (r *oneShotRun) runPiped() error {
 		SystemPromptExtra: r.promptExtra,
 		Stdout:            os.Stdout,
 		Stderr:            os.Stderr,
+		Retry:             r.retry(),
 	})
 	if err != nil {
 		// Piped output has no chrome by contract, so the failure

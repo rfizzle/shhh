@@ -23,7 +23,10 @@ Releases before v0.23.6 are in the GitHub release notes.
   - A request is sent once. Anthropic's SDK used to retry twice by itself; a
     busy or rate-limited answer now reaches shhh at once and is retried by
     the session's own count (`behavior.provider_retries`), waiting as long
-    as the provider asked. A one-shot `shhh cmd` does not retry.
+    as the provider asked. A one-shot `shhh cmd` (and `--raw`) waits the
+    same way before it shows anything, saying so on stderr, and the
+    auto-mode classifier waits up to five seconds between attempts instead
+    of asking again at once.
   - Replies that used to end quietly now fail and say why: a reply that is
     not a stream, an error sent part-way through one, a dropped connection.
   - A 429 that names a wait is a rate limit and is waited out, whatever its

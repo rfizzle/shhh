@@ -990,6 +990,25 @@ that reads *waiting*. Every attempt is also written to the diagnostic log
 with its class and its wait, so a run that went quiet can be told from a run
 that hung after the fact, when the screen it was said on is gone.
 
+### A busy provider is waited out where an answer is needed
+
+A request is sent once, so a busy answer reaches shhh at once and the calls
+that need an answer wait it out. The session's loops do, on the schedule above.
+So does the one-shot `shhh cmd`, including `--raw`, before anything is shown,
+by the same count and the same delay, with a line on stderr saying it is
+waiting; on the interactive one-shot that covers the request's opening, and a
+failure after the first words arrive is shown, not retried. The permission
+classifier does too, between its attempts, but only up to a few seconds: a card is being held while it tries, so past that it falls
+back to asking the person, as it does for any answer it cannot use. A failure
+that waiting cannot fix, a declined reply among them, spends no wait.
+
+The side jobs stay single by decision: a title, an explanation, a suggestion,
+the keep-alive that holds the cache open, and compaction. The first four fail
+soft and the screen is as useful without them, so a wait behind each would hold
+up work to protect something the person can do without. Compaction is left out
+because it runs when the window is already full, and a busy provider in that
+moment is better reported than slept on.
+
 ## A stream that stops writing is a failure
 
 A request that is accepted, answered with headers and then never written to

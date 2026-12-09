@@ -24,6 +24,10 @@ type Opts struct {
 	Shell  string
 	Stdout io.Writer
 	Stderr io.Writer
+	// Retry, when set, waits out a busy provider and asks again. Nil asks
+	// once, which is what the eval suite wants: a measurement that quietly
+	// retried would not be measuring the model's first answer.
+	Retry *Retry
 }
 
 // SystemPrompt is the prompt a raw run goes out under. It is exported so a
@@ -52,23 +56,35 @@ func Generate(ctx context.Context, opts Opts) (string, error) {
 
 	compOpts := llm.CompletionOpts{Model: opts.Model}
 
-	events, err := opts.Provider.StreamCompletion(ctx, messages, compOpts)
-	if err != nil {
-		return "", err
-	}
-
-	var output strings.Builder
-	for ev := range events {
-		if ev.Err != nil {
-			return "", ev.Err
+	ask := func() (string, error) {
+		events, err := opts.Provider.StreamCompletion(ctx, messages, compOpts)
+		if err != nil {
+			return "", err
 		}
-		if ev.Done {
-			break
-		}
-		output.WriteString(ev.Token)
-	}
 
-	return strings.TrimSpace(ui.StripFences(output.String())), nil
+		var output strings.Builder
+		for ev := range events {
+			if ev.Err != nil {
+				return "", ev.Err
+			}
+			if ev.Done {
+				break
+			}
+			output.WriteString(ev.Token)
+		}
+		return strings.TrimSpace(ui.StripFences(output.String())), nil
+	}
+	if opts.Retry == nil {
+		return ask()
+	}
+	// Nothing has been printed when a request fails: the answer is returned
+	// whole, so asking again cannot repeat a word the person has seen.
+	var result string
+	err := opts.Retry.Do(ctx, func() (err error) {
+		result, err = ask()
+		return err
+	})
+	return result, err
 }
 
 // Run is Generate with the answer printed on a line of its own.
