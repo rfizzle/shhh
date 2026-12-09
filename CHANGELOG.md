@@ -6,6 +6,13 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ## Unreleased
 
+### Security
+
+- A gateway profile's model listing no longer follows a redirect. The
+  profile's headers were sent again to whatever address the redirect named,
+  so a header that carries a token could reach a host you did not configure.
+  The listing now fails and names where the redirect pointed.
+
 ### Changed
 
 - The provider library no longer uses any vendor's SDK: every provider is

@@ -505,11 +505,26 @@ func listFrom(ctx context.Context, client *http.Client, e Endpoint) ([]string, e
 	if key := e.Key(); key != "" {
 		req.Header.Set("Authorization", "Bearer "+key)
 	}
-	resp, err := client.Do(req)
+	// A redirect is answered, never followed: the profile's transport sets
+	// the profile's headers on every request this client makes, so following
+	// one would hand them to whatever host the answer named. The copy keeps
+	// the rule off the client the provider shares.
+	once := *client
+	once.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	resp, err := once.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	switch resp.StatusCode {
+	case http.StatusMovedPermanently, http.StatusFound, http.StatusSeeOther,
+		http.StatusTemporaryRedirect, http.StatusPermanentRedirect:
+		to := resp.Header.Get("Location")
+		if to == "" {
+			to = "no address"
+		}
+		return nil, fmt.Errorf("%s: HTTP %d, a redirect to %s; the model listing does not follow redirects, so set models_path or the base URL to the address that answers", endpoint, resp.StatusCode, to)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s: HTTP %d", endpoint, resp.StatusCode)
 	}

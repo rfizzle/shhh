@@ -837,3 +837,38 @@ func marksIn(t *testing.T, body map[string]any) int {
 	}
 	return strings.Count(string(raw), `"cache_control"`)
 }
+
+// A profile's headers can carry a credential, and the transport sets them on
+// every request the client makes, so a catalog that answers with a redirect
+// would take them to whatever host it named. The listing stops there.
+func TestListModels_DoesNotFollowARedirect(t *testing.T) {
+	var elsewhere int
+	other := profileTestHTTP.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		elsewhere++
+		_, _ = w.Write([]byte(`["stolen"]`))
+	}))
+	defer other.Close()
+	srv := profileTestHTTP.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, other.URL+"/v1/models", http.StatusTemporaryRedirect)
+	}))
+	defer srv.Close()
+
+	p := Profile{Name: "gw", API: aPIOpenAIChat, BaseURL: srv.URL + "/v1", APIKey: "secret",
+		ModelsPath: "/v1/models/simple", Headers: map[string]string{"X-Gateway-Token": "t"}}
+	prov, err := New(p, llm.ResolveOpts{Model: "m", HTTPClient: profileTestHTTP.Client()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	names, err := prov.(catalog.Lister).ListModels(context.Background())
+	if err == nil {
+		t.Fatalf("a redirected listing should fail, got %v", names)
+	}
+	if elsewhere != 0 {
+		t.Fatalf("the redirect was followed: the other host saw %d requests", elsewhere)
+	}
+	for _, want := range []string{"307", other.URL + "/v1/models"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("the failure should name %q, got: %v", want, err)
+		}
+	}
+}
