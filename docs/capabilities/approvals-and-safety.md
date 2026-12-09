@@ -269,7 +269,8 @@ opportunistic rewrite of the index — the one write a status makes, and the
 one that runs a hook
 ([`containment.md`](containment.md#the-hosts-own-git-runs-nothing-a-command-wrote)).
 A flag that turns one of those programs back on — `--textconv`,
-`--show-signature`, `git describe --dirty` — refuses the line. A diff driver
+`--show-signature`, `git describe --dirty` — refuses the line, and so does a
+format that asks for a signature to be verified. A diff driver
 — an external diff, a driver's command, a text converter — only a flag turns
 off, so on a checkout you have not trusted, `git diff`, `git show`, `git log`,
 `git blame` and `git stash list` are refused where the checkout's own

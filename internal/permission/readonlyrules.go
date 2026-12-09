@@ -9,15 +9,36 @@ import (
 // operands, not only their flags, decide whether they write. Each reads the
 // words after the entry and says whether the invocation is still a read.
 var readOnlyRules = map[string]func(rest []string) bool{
-	"git branch": gitBranchReads,
+	"git branch": func(rest []string) bool { return gitBranchReads(rest) && noneHolds(rest, "%(signature") },
 	"uniq":       uniqReads,
 	"date":       dateReads,
 	"hostname":   noOperands,
+
+	// A %G placeholder in a log format verifies the commit's signature, which
+	// starts the verifier the configuration names whatever showSignature
+	// says; so does a ref listing's signature atom.
+	"git tag -l":     func(rest []string) bool { return noneHolds(rest, "%(signature") },
+	"git log":        func(rest []string) bool { return noneHolds(rest, "%G") },
+	"git show":       func(rest []string) bool { return noneHolds(rest, "%G") },
+	"git stash list": func(rest []string) bool { return noneHolds(rest, "%G") },
+	"git shortlog":   func(rest []string) bool { return noneHolds(rest, "%G") },
 
 	"go list":      goVerbReads("go list"),
 	"go doc":       goVerbReads("go doc"),
 	"go mod graph": goVerbReads("go mod graph"),
 	"go mod why":   goVerbReads("go mod why"),
+}
+
+// noneHolds reports whether no word holds s anywhere in it. A word that
+// merely mentions it — a pattern, a path — is refused too: asking is the
+// side to be wrong on.
+func noneHolds(rest []string, s string) bool {
+	for _, w := range rest {
+		if strings.Contains(w, s) {
+			return false
+		}
+	}
+	return true
 }
 
 // gitBranchFlags are the flags of `git branch` that list. Everything else
