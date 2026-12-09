@@ -12,6 +12,16 @@ Releases before v0.23.6 are in the GitHub release notes.
   commands it counts, with the pointer on the first of them, instead of
   leaving the rest to be found by typing.
 
+### Security
+
+- A checkout's settings file could get past the keys it may not set by
+  writing one with a capital letter (`[Sandbox]`, `API_KEY`), and the same
+  spelling on a list it may only add to (`Command_Denylist`, `Deny_Hosts`)
+  replaced your list where it should have extended it. Both needed a
+  checkout you had already trusted, and the trust review showed the key with
+  no warning. Keys are now matched in the spelling the settings declare,
+  whatever case the file uses.
+
 ## v0.25.0 - 2026-12-09
 
 Five chords that shipped bound no longer are: see the keyboard entry under

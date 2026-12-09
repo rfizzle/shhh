@@ -92,7 +92,7 @@ var unionKeys = []string{
 // replacing it. Surfaces that say where a value came from ask, because
 // `project` on one of these means the checkout added to the person's list
 // rather than took it away.
-func UnionsInProject(key string) bool { return slices.Contains(unionKeys, key) }
+func UnionsInProject(key string) bool { return slices.Contains(unionKeys, canonicalKey(key)) }
 
 // projectRefusal is one key a checkout may not set and the reason, phrased
 // to follow "is not read from the project file — ".
@@ -133,7 +133,7 @@ var projectRefusals = []projectRefusal{
 // the refusal a write gets and the refusal a load gives are the same
 // sentence about the same set.
 func RefusedInProject(key string) string {
-	_, reason := refusalFor(key)
+	_, reason := refusalFor(canonicalKey(key))
 	return reason
 }
 
@@ -232,7 +232,7 @@ func LayerProjectData(cfg Config, path string, data []byte) (Config, Project, er
 	}
 	proj := Project{Path: path, Display: relativeToRoot(root, path)}
 	for _, k := range meta.Keys() {
-		key := k.String()
+		key := canonicalKey(k.String())
 		// A table is the header over the keys beneath it and decides
 		// nothing by itself; the keys under it each arrive here in turn.
 		switch meta.Type(k...) {
@@ -289,11 +289,12 @@ func refusedKeys(path string, meta toml.MetaData) error {
 	var seen []string
 	for _, k := range meta.Keys() {
 		key := k.String()
-		under, reason := refusalFor(key)
+		under, reason := refusalFor(canonicalKey(key))
 		if reason == "" || slices.Contains(seen, under) {
 			continue
 		}
 		seen = append(seen, under)
+		// The key as the file wrote it: that is the line the person finds.
 		keys = append(keys, ProjectKey{Key: key, Reason: reason})
 	}
 	if len(keys) == 0 {
@@ -305,6 +306,40 @@ func refusedKeys(path string, meta toml.MetaData) error {
 		user = themeFileBeside(user)
 	}
 	return &ProjectKeyError{Path: path, Keys: keys, User: user}
+}
+
+// canonicalKey is a key in the spelling the settings are declared in. The
+// decoder matches a key to its field whatever case the file writes it in, so
+// a rule that compared the spelling as written — which keys a checkout may
+// not set, which lists it extends and never replaces — would be a rule a
+// capital letter turns off. A segment that names an entry of a table the
+// person fills in is theirs and is kept as written.
+func canonicalKey(key string) string {
+	segs := strings.Split(key, ".")
+	t := reflect.TypeOf(Config{})
+	for i, seg := range segs {
+		for t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice {
+			t = t.Elem()
+		}
+		switch t.Kind() {
+		case reflect.Struct:
+			idx, ok := fieldIndex(t, seg)
+			if !ok {
+				return strings.Join(segs, ".")
+			}
+			f := t.Field(idx)
+			tag, _, _ := strings.Cut(f.Tag.Get("toml"), ",")
+			if tag == "" {
+				tag = f.Name
+			}
+			segs[i], t = tag, f.Type
+		case reflect.Map:
+			t = t.Elem()
+		default:
+			return strings.Join(segs, ".")
+		}
+	}
+	return strings.Join(segs, ".")
 }
 
 // layerKey copies one key's value out of the project file's config and into the
