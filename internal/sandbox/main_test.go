@@ -3,6 +3,8 @@ package sandbox
 import (
 	"os"
 	"testing"
+
+	_ "github.com/rfizzle/shhh/internal/hostgit/hostgittest"
 )
 
 // TestMain lets this test binary stand in for shhh in the two places a

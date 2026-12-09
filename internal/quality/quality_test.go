@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/rfizzle/llm/toolvalue"
+	_ "github.com/rfizzle/shhh/internal/hostgit/hostgittest"
 	"github.com/rfizzle/shhh/internal/tools"
 )
 

@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	_ "github.com/rfizzle/shhh/internal/hostgit/hostgittest"
 )
 
 // initTestRepo builds a git repository with one committed file, skipping the

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	_ "github.com/rfizzle/shhh/internal/hostgit/hostgittest"
 	"github.com/rfizzle/shhh/internal/project"
 )
 

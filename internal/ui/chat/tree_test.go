@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/rfizzle/shhh/internal/changeset"
+	_ "github.com/rfizzle/shhh/internal/hostgit/hostgittest"
 	"github.com/rfizzle/shhh/internal/observe"
 	"github.com/rfizzle/shhh/internal/tree"
 )

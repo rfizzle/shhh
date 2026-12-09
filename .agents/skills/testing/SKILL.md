@@ -40,6 +40,17 @@ private tool-cache location whether a person or the gate runs them. When driving
 directory and pass `-mod=readonly`; do not weaken containment just to reuse a
 host cache or permit a module-cache write.
 
+Point `TMPDIR` at a scratch directory outside the checkout. Git looks for a
+repository by walking up from where it runs, so a test that runs git in a
+bare `t.TempDir()` and expects "not a repository" finds the checkout when the
+temp root sits inside it, and a test that commits there commits to your
+branch. `make` sets `GIT_CEILING_DIRECTORIES` to the temp root, in both its
+plain and link-resolved spelling, and a bare `go test` gets the same from a
+blank import of `internal/hostgit/hostgittest`. A test package that runs git
+has to carry that import in one of its test files; a test in `hostgittest`
+fails for a package that does not. A scratch directory kept in the checkout
+(`.tmp/`) is ignored by `.gitignore`.
+
 ## Contract and integration tests
 
 Use a contract test only when the fact being proved is the real boundary:

@@ -2,6 +2,8 @@
 .claude/*
 !.claude/skills
 .idea
+# Scratch space a session keeps in the checkout (a TMPDIR, a tmux socket).
+/.tmp
 .cache
 
 # Binary

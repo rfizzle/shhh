@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	_ "github.com/rfizzle/shhh/internal/hostgit/hostgittest"
 )
 
 // checkoutRepo is a repository with one commit, and a git runner bound to it

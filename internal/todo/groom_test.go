@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	_ "github.com/rfizzle/shhh/internal/hostgit/hostgittest"
 )
 
 // The item every test here reads: a header with a dependency and a size, and
