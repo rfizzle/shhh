@@ -22,7 +22,6 @@ import (
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/testhttp"
-	openai "github.com/sashabaranov/go-openai"
 )
 
 func TestSpawnableModelsAreThePickersChoicesAndTheConfiguredOnes(t *testing.T) {
@@ -107,10 +106,10 @@ func listingEndpoint(t *testing.T, status int, ids ...string) (llm.Provider, *at
 		_ = json.NewEncoder(w).Encode(map[string]any{"object": "list", "data": data})
 	}))
 	t.Cleanup(srv.Close)
-	cfg := openai.DefaultConfig("test-key")
-	cfg.BaseURL = srv.URL + "/v1"
-	cfg.HTTPClient = fixtures.Client()
-	return compat.NewNamed(openai.NewClientWithConfig(cfg), "session-model", cfg.BaseURL, "listing-test"), &asked
+	return compat.NewWith(compat.Config{
+		HTTPClient: fixtures.Client(), APIKey: "test-key", BaseURL: srv.URL + "/v1",
+		Model: "session-model", Name: "listing-test",
+	}), &asked
 }
 
 // endpointSession is a session on prov with the endpoint's list wired the

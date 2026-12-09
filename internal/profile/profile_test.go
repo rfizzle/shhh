@@ -722,6 +722,9 @@ func TestNew_ChatRouteCarriesTheCacheBreakpoints(t *testing.T) {
 	srv := profileTestHTTP.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		w.Header().Set("Content-Type", "text/event-stream")
+		// One chunk and then the end: a stream that carries no chunk at all
+		// is a failed reply to the backend, which is not what is under test.
+		fmt.Fprint(w, "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ok\"},\"finish_reason\":\"stop\"}]}\n\n")
 		fmt.Fprint(w, "data: [DONE]\n\n")
 	}))
 	defer srv.Close()

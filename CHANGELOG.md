@@ -6,6 +6,27 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ## Unreleased
 
+### Changed
+
+- The provider library no longer uses any vendor's SDK: every provider is
+  spoken to over plain HTTP. What that changes for you:
+  - A provider request does not follow a redirect. A gateway that answers
+    with one now fails, and the failure names the address it pointed at; set
+    the base URL to that address.
+  - A request is sent once. Anthropic's SDK used to retry twice by itself; a
+    busy or rate-limited answer now reaches shhh at once and is retried by
+    the session's own count (`behavior.provider_retries`), waiting as long
+    as the provider asked. A one-shot `shhh cmd` does not retry.
+  - Replies that used to end quietly now fail and say why: a reply that is
+    not a stream, an error sent part-way through one, a dropped connection.
+  - A 429 that names a wait is a rate limit and is waited out, whatever its
+    wording.
+  - `ANTHROPIC_BASE_URL` and `GOOGLE_GEMINI_BASE_URL` now win over
+    `provider.base_url`, and Gemini uses a configured base URL at all.
+  - Gemini's thinking tokens are counted as output, so its costs read
+    higher than before. The earlier figure was too low.
+  - A key a provider echoes in its error shows as `[redacted]`.
+
 ## v0.25.1 - 2026-12-09
 
 A security release. Every entry under Security needed a checkout you had

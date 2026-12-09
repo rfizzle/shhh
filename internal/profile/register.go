@@ -22,8 +22,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go"
-	"github.com/anthropics/anthropic-sdk-go/option"
 	"github.com/rfizzle/llm"
 	llmanthropic "github.com/rfizzle/llm/anthropic"
 	"github.com/rfizzle/llm/cache"
@@ -33,7 +31,6 @@ import (
 	"github.com/rfizzle/llm/decision"
 	llmopenai "github.com/rfizzle/llm/openai"
 	"github.com/rfizzle/llm/openai/responses"
-	openai "github.com/sashabaranov/go-openai"
 )
 
 // discoveryTimeout bounds a catalog request to a profile's models_path.
@@ -383,29 +380,24 @@ func newEndpoint(p Profile, e Endpoint, opts llm.ResolveOpts) (llm.Provider, err
 	}
 	httpClient := &http.Client{Transport: NewTransport(e, base)}
 
-	// Each dialect is told the session's idle deadline after it is built:
-	// these three constructors take a finished client rather than the resolve
-	// options the deadline lives in, and a route through a gateway is no less
-	// able to go quiet than the direct path.
 	switch e.API {
 	case aPIOpenAIResponses:
-		inner := responses.NewWith(httpClient, key, e.BaseURL, opts.Model, p.Name)
-		inner.SetStreamIdle(opts.StreamIdleSeconds)
+		inner := responses.NewWith(responses.Config{
+			HTTPClient: httpClient, APIKey: key, BaseURL: e.BaseURL,
+			Model: opts.Model, Name: p.Name, StreamIdleSeconds: opts.StreamIdleSeconds,
+		})
 		return withDiscovery(e, &responsesProfile{Provider: inner, endpoint: e, client: httpClient, decides: p.DeclaresDecisions}), nil
 	case aPIAnthropicMessage:
-		inner := llmanthropic.NewNamed(anthropic.NewClient(
-			option.WithAPIKey(key),
-			option.WithBaseURL(e.BaseURL),
-			option.WithHTTPClient(httpClient),
-		), opts.Model, p.Name, opts.CacheTTL)
-		inner.SetStreamIdle(opts.StreamIdleSeconds)
+		inner := llmanthropic.NewWith(llmanthropic.Config{
+			HTTPClient: httpClient, APIKey: key, BaseURL: e.BaseURL,
+			Model: opts.Model, Name: p.Name, CacheTTL: opts.CacheTTL, StreamIdleSeconds: opts.StreamIdleSeconds,
+		})
 		return &anthropicProfile{Provider: inner, name: p.Name}, nil
 	default:
-		cfg := openai.DefaultConfig(key)
-		cfg.BaseURL = e.BaseURL
-		cfg.HTTPClient = httpClient
-		inner := compat.NewNamed(openai.NewClientWithConfig(cfg), opts.Model, e.BaseURL, p.Name)
-		inner.SetStreamIdle(opts.StreamIdleSeconds)
+		inner := compat.NewWith(compat.Config{
+			HTTPClient: httpClient, APIKey: key, BaseURL: e.BaseURL,
+			Model: opts.Model, Name: p.Name, StreamIdleSeconds: opts.StreamIdleSeconds,
+		})
 		return withDiscovery(e, &openAIProfile{Provider: inner, endpoint: e, client: httpClient, key: key, decides: p.DeclaresDecisions}), nil
 	}
 }
