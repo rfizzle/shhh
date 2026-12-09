@@ -842,7 +842,7 @@ func TestFanoutCountsAreDimAndTheStateIsTheGlyph(t *testing.T) {
 		{Name: "b", State: FanoutRunning, Step: 1, Steps: 3, Planned: true},
 	}}
 	if got := rail.View(40, 30); !strings.Contains(got, sty.dim.Render("1 of 3 steps")) ||
-		!strings.Contains(got, sty.dim.Render("1 running")) {
+		!strings.Contains(got, sty.dim.Render("2 working")) {
 		t.Errorf("the rail's map should draw its counts in dim:\n%s", got)
 	}
 }

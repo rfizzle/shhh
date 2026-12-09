@@ -227,7 +227,7 @@ func TestInspectorRail_CollapsedHeadingStatesTheFigure(t *testing.T) {
 		{stepsOnly, RailSteps, "2 of 4"},
 		{r, RailTodo, "project · 12 open · on rail-ladder"},
 		{r, RailChanges, "session · 3 files +39 −4"},
-		{settled, RailAgents, "3 · 3 done"},
+		{settled, RailAgents, "4 · 1 working · 3 done"},
 		{r, RailTools, "2 of 2 up"},
 		{r, RailContext, "65% of 200k"},
 		{r, RailSpend, "$0.14 · session $1.86"},

@@ -18,7 +18,7 @@
 # the map draws the orchestrator, writer-1 waiting on you directly under it,
 # and the two writers still working — the waiting row took its place in the
 # preset first — and the four queued writers are behind `… 4 more · 4
-# running`, in the heading's own words, with CONTEXT and SPEND still on the
+# working`, in the heading's own words, with CONTEXT and SPEND still on the
 # rail under it. Below 130 there is no rail, so the snap names only what the
 # fan-out card's rows carry.
 setup printf 'package agent\n\nfunc loop() {\n    for round := 0; round < limit; round++ {\n        step()\n    }\n}\n' > loop.go
@@ -41,5 +41,5 @@ sleep 1
 keys Escape
 sleep 2
 # The snap waits on the map's own row for writer-1, which only the rail draws.
-wide 130 snap 05-past-the-preset "⚠ writer-1" "… 4 more · 4 running"
+wide 130 snap 05-past-the-preset "⚠ writer-1" "… 4 more · 4 working"
 narrow 130 snap 05-past-the-preset "blocked · "

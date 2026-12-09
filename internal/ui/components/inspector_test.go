@@ -86,7 +86,7 @@ func TestInspectorRail_BlockOrderAndContents(t *testing.T) {
 		"THIS TURN", "step 3 of 4", "▰", "2 files this turn", "18 tools",
 		"CHANGES", "session · ", "+27", "−4", "▎✎ agent/loop.go", "+18", "−3", "3t",
 		"ALERTS", "1 standing", "✗ go test", "turn 7", "exit 1",
-		"AGENTS", "1 running", "◇ writer-1", "$0.02", "docs/loop.md · 4 tools",
+		"AGENTS", "1 working", "◇ writer-1", "$0.02", "docs/loop.md · 4 tools",
 		"CONTEXT", "62% of 200k", "124k", "↑41.2k ↓9.8k", "per round",
 		"SPEND", "$0.14", "session total · $1.86",
 	} {
@@ -210,10 +210,10 @@ func TestInspectorRail_AgentsMapEveryStateInSpawnOrder(t *testing.T) {
 	if strings.Contains(view, "▸ wrote 2 files") {
 		t.Fatalf("a finished child does not carry the running mark:\n%s", view)
 	}
-	// The heading tallies the children and leaves the orchestrator out of it:
-	// two are running, and the finished ones are left to the rows.
-	if !strings.Contains(view, "2 running") {
-		t.Fatalf("the heading tallies the children alone:\n%s", view)
+	// The heading tallies every row under it, the orchestrator included:
+	// two are working, and the finished ones are counted beside them.
+	if !strings.Contains(view, "2 working · 1 done · 1 failed") {
+		t.Fatalf("the heading counts every row:\n%s", view)
 	}
 }
 

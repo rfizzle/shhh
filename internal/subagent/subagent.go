@@ -220,6 +220,11 @@ type Status struct {
 	// lane keeps once its progress stops meaning anything. Empty
 	// until the child reports.
 	Summary string
+	// Conclusion is the last line of the same report, where a report puts what
+	// it found: the rail's row for a finished child reads it, since the first
+	// line is how the child began. Trailing blank lines and a closing code
+	// fence are skipped. Empty until the child reports.
+	Conclusion string
 	// CheckIns is how many times the child has reached its round limit and
 	// taken stock. Zero for the ordinary child, which runs unbounded
 	// and never reaches one; a lane showing several is a task outgrowing the

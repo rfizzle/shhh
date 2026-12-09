@@ -43,9 +43,9 @@
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 · rail · the map
-  AGENTS                                                                                  1 done · 1 no report
-  ◇ orchestrator                                                                                         $0.12
-    ▸ round 4 · idle                                                                                          
+  AGENTS                                                                      1 working · 1 done · 1 no report
+  ◇ orchestrator                                                                                running  $0.12
+    round 4 · idle                                                                                            
   ◇ researcher-1                                                                                   done  $0.04
     PASS on all three tier invariants · 14 tools                                                              
   ⚠ researcher-2                                                                              no report  $0.06
@@ -85,9 +85,9 @@
 ␛[38;5;254m╰────────────────────────────────────────────────────────────────────────────────────────────────────────────╯␛[m
 
 · rail · the map
-  ␛[1;38;5;254mAGENTS␛[m                                                                                  ␛[38;5;254m1 done␛[m␛[38;5;244m · ␛[m␛[38;5;254m1 no report␛[m
-  ␛[38;5;254m◇␛[m ␛[38;5;254morchestrator␛[m                                                                                         ␛[38;5;244m$0.12␛[m
-    ␛[38;5;254m▸ round 4 · idle␛[m                                                                                          
+  ␛[1;38;5;254mAGENTS␛[m                                                                      ␛[38;5;244m1 working␛[m␛[38;5;244m · ␛[m␛[38;5;254m1 done␛[m␛[38;5;244m · ␛[m␛[38;5;254m1 no report␛[m
+  ␛[38;5;254m◇␛[m ␛[38;5;254morchestrator␛[m                                                                                ␛[38;5;244mrunning␛[m  ␛[38;5;244m$0.12␛[m
+    ␛[38;5;244mround 4 · idle␛[m                                                                                            
   ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-1␛[m                                                                                   ␛[38;5;254mdone␛[m  ␛[38;5;244m$0.04␛[m
     ␛[38;5;244mPASS on all three tier invariants␛[m␛[38;5;244m · ␛[m␛[38;5;244m14 tools␛[m                                                              
   ␛[38;5;254m⚠␛[m ␛[38;5;254mresearcher-2␛[m                                                                              ␛[38;5;254mno report␛[m  ␛[38;5;244m$0.06␛[m

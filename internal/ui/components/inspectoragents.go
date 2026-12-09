@@ -97,8 +97,8 @@ func (r InspectorRail) agentsBlock(width int) (railBlock, bool) {
 		return railBlock{}, false
 	}
 	b := railBlock{heading: railHeading("AGENTS", r.childTally(), sty.dim, width), class: r.agentsClass()}
-	if children := r.childCount(); children > 0 {
-		collapsed := sty.dim.Render(fmt.Sprintf("%d", children))
+	if r.childCount() > 0 {
+		collapsed := sty.dim.Render(fmt.Sprintf("%d", len(r.Agents)))
 		if tally := r.childTally(); tally != "" {
 			collapsed += sty.dim.Render(" · ") + tally
 		}
@@ -373,34 +373,88 @@ func (r InspectorRail) mapOrder() []InspectorAgent {
 	return append(ordered, rest...)
 }
 
-// childTally is the heading's own count: the children, in the counts the
-// fan-out header and the manager's title rail state about the same children.
-// It does not say who needs you — the child's own row does. The orchestrator is not a child and is left out of it,
-// or a session with nothing running would head its map with "1 running".
-// A child parked in front of a check is counted as waiting, as the fan-out
-// header counts it, since nobody held it.
+// childTally is the heading's own count: it counts what the rows under it
+// show, the orchestrator's among them, in the words the fan-out header and the
+// manager's title rail use for the same states, bar one: `working` for a
+// session running or waiting on an answer, since the row beside it already
+// says which. It does not say who needs you — the row's own state word does.
+// A session at rest is not counted, because it is not working and the table
+// has no word for it that a count would read as news. A child parked in front
+// of a check is counted as waiting, as the fan-out header counts it, since
+// nobody held it.
 func (r InspectorRail) childTally() string {
 	var states []fanoutState
 	waits := 0
 	for _, a := range r.Agents {
-		if !a.Self {
-			states = append(states, a.State)
-			if a.State == FanoutHeld && a.SlotWait > 0 {
-				waits++
-			}
+		if a.Self && a.State == FanoutIdle {
+			continue
+		}
+		states = append(states, a.State)
+		if a.State == FanoutHeld && a.SlotWait > 0 {
+			waits++
 		}
 	}
-	return waitingTally(states, waits, false)
+	return railTally(states, waits)
 }
+
+// railTally states a set of sessions in a few words: what is held, what is
+// waiting for a slot, what is working, then what has settled, so a finished
+// session is counted beside a live one and not left to its row. The words are
+// waitingTally's except that running and blocked are one count. Past
+// railTallyParts the clause for what finished well is the one given up, since
+// it is the part that asks nothing of the reader.
+func railTally(states []fanoutState, slotWaits int) string {
+	working, blocked, held, done, failed, unreported := tallyStates(states)
+	waiting := min(slotWaits, held)
+	held -= waiting
+	type clause struct {
+		n     int
+		style lipgloss.Style
+		word  string
+		done  bool
+	}
+	clauses := []clause{
+		{held, sty.dim, "held", false},
+		{waiting, sty.dim, "waiting", false},
+		{working + blocked, sty.dim, "working", false},
+		{done, sty.add, "done", true},
+		{unreported, sty.accent, StateUnreported.Word(), false},
+		{failed, sty.err, "failed", false},
+	}
+	var kept []clause
+	for _, c := range clauses {
+		if c.n > 0 {
+			kept = append(kept, c)
+		}
+	}
+	for len(kept) > railTallyParts {
+		drop := len(kept) - 1
+		for i, c := range kept {
+			if c.done {
+				drop = i
+			}
+		}
+		kept = append(kept[:drop:drop], kept[drop+1:]...)
+	}
+	parts := make([]string, 0, len(kept))
+	for _, c := range kept {
+		parts = append(parts, c.style.Render(fmt.Sprintf("%d %s", c.n, c.word)))
+	}
+	return strings.Join(parts, sty.dim.Render(" · "))
+}
+
+// railTallyParts is how many clauses the map's heading says at most: it shares
+// a row with the name AGENTS in a rail that is not wide.
+const railTallyParts = 3
 
 // agentsFold is the marker the map folds behind: a count of sessions, which
 // is what the counted rows are. Where anything it hid has not finished — the
 // preset folds working children too — it says what state they are in,
-// `… 6 more · 4 running · 2 done`, since a bare count reads as outcomes
-// already landed. The words are waitingTally's, so the marker and the
-// heading above it spell a state one way; the finished ones are said after
-// the live ones, because beside a live count "done" is the part that asks
-// nothing.
+// `… 6 more · 4 working · 2 done`, since a bare count reads as outcomes
+// already landed. The words are the heading's (railTally), so the marker and
+// the heading above it spell a state one way; the finished ones are said
+// after the live ones, because beside a live count "done" is the part that
+// asks nothing.
 func agentsFold(hidden []railLine, agents []InspectorAgent, width int) string {
 	n := 0
 	var states []fanoutState
@@ -420,24 +474,8 @@ func agentsFold(hidden []railLine, agents []InspectorAgent, width int) string {
 			}
 		}
 	}
-	if running, blocked, held, done, failed, unreported := tallyStates(states); n > 0 && running+blocked+held > 0 {
-		text := sty.hint.Render(fmt.Sprintf("… %d more", n)) + sty.dim.Render(" · ") + waitingTally(states, waits, false)
-		// waitingTally leaves the finished to the rows while anything is
-		// live; here there are no rows, so they are asked for on their own.
-		var ended []fanoutState
-		for range done {
-			ended = append(ended, FanoutDone)
-		}
-		for range failed {
-			ended = append(ended, FanoutFailed)
-		}
-		for range unreported {
-			ended = append(ended, FanoutUnreported)
-		}
-		finished := waitingTally(ended, 0, false)
-		if finished != "" {
-			text += sty.dim.Render(" · ") + finished
-		}
+	if running, blocked, held, _, _, _ := tallyStates(states); n > 0 && running+blocked+held > 0 {
+		text := sty.hint.Render(fmt.Sprintf("… %d more", n)) + sty.dim.Render(" · ") + railTally(states, waits)
 		return indentRow(text, width)
 	}
 	if n == 0 {
@@ -516,28 +554,49 @@ func (a InspectorAgent) detailIndent() int {
 	return inspectorIndent + 2 + max(a.Depth-1, 0)
 }
 
-// rightField is what a session's row reports: the word it ended on where it
-// has ended, and the spend, which it has whatever it is doing.
+// rightField is what a session's row reports, the same two facts on every row:
+// the state it is in, and the spend, which it has whatever it is doing. The
+// line under it says what it is doing or what came of it and is never the
+// only place the state is said.
 func (a InspectorAgent) rightField() string {
-	spend := ""
-	if a.Spend != "" {
-		spend = sty.dim.Render(a.Spend)
-	}
-	if a.Outcome == "" {
-		return spend
-	}
-	word := outcomeStyle(a.State).Render(a.Outcome)
-	if spend == "" {
+	word := outcomeStyle(a.State).Render(a.stateWord())
+	if a.Spend == "" {
 		return word
 	}
-	return word + "  " + spend
+	return word + "  " + sty.dim.Render(a.Spend)
 }
 
-// outcomeStyle is the weight the word a session ended on carries: a failure
-// is the only one of them that asks anything of the reader.
+// stateWord is the word the row's state column carries: the host's own where
+// it gave one, because the supervisor is the only thing that knows how a
+// session ended, and the state table's for every session still moving.
+func (a InspectorAgent) stateWord() string {
+	if a.Outcome != "" {
+		return a.Outcome
+	}
+	switch a.State {
+	case FanoutQueued:
+		return StateQueued.Word()
+	case FanoutBlocked:
+		return StateWaiting.Word()
+	case FanoutIdle:
+		return StateIdle.Word()
+	case FanoutHeld:
+		return "held"
+	case FanoutDone:
+		return StateDone.Word()
+	case FanoutFailed:
+		return StateFailed.Word()
+	case FanoutUnreported:
+		return StateUnreported.Word()
+	}
+	return "running"
+}
+
+// outcomeStyle is the weight a session's state word carries: a failure and a
+// session waiting on you are the only ones that ask anything of the reader.
 func outcomeStyle(s fanoutState) lipgloss.Style {
 	switch s {
-	case FanoutFailed:
+	case FanoutFailed, FanoutBlocked:
 		return sty.err
 	case FanoutDone:
 		return sty.add
@@ -603,6 +662,11 @@ func (a InspectorAgent) detailRow(width int) string {
 			parts = append(parts, detailField{text: sty.dimmer.Render(a.Detail)})
 		}
 	case a.Detail == "":
+	case a.Self:
+		// The root's line is its round and what it is waiting on, with how long
+		// the turn has run. Its state is in the column above, so the line
+		// carries no running mark.
+		parts = append(parts, detailField{text: sty.dimmer.Render(a.Detail)})
 	case a.State != FanoutRunning:
 		// Waiting on an answer, waiting for a slot, or waiting to be
 		// steered: none of them is running, so none of them gets the mark.

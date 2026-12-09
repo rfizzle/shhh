@@ -43,12 +43,12 @@
   ▎✎ internal/agent/loop.go                                    +18 −3 3t
   ▎✎ internal/ui/chat/model.go                                     +9 −1
 
-  AGENTS                                                       2 running
-❯ ◇ orchestrator                                                   $0.12
-    ▸ round 3 · streaming…                                              
-  ⚠ runner-2                                                       $0.01
+  AGENTS                                            3 working · 1 failed
+❯ ◇ orchestrator                                          running  $0.12
+    round 3 · streaming…                                                
+  ⚠ runner-2                                            needs you  $0.01
     ▰▰▰▱▱ step 2 of 3 · go test ./...                                   
-  ◇ writer-1                                                       $0.02
+  ◇ writer-1                                              running  $0.02
     ▸ docs/loop.md · 4 tools                                            
   ✗ writer-3                                               killed  $0.03
     cancelled · patch kept · [enter] review · handoff kept · [r] retry  
@@ -89,10 +89,10 @@
   PLAN                           2 of 4 done · ▸ Return it from runRound
   … 3 more                                                              
 
-  AGENTS                                                   3 · 2 running
-  ⚠ runner-2                                                       $0.01
+  AGENTS                                        4 · 3 working · 1 failed
+  ⚠ runner-2                                            needs you  $0.01
     ▰▰▰▱▱ step 2 of 3 · go test ./...                                   
-  … 3 more · 1 running · 1 failed                                       
+  … 3 more · 1 working · 1 failed                                       
   ↓ 5 more · todo · changes · tools · context · spend                   
 
 · blocks with nothing to say are omitted
@@ -218,14 +218,14 @@
   ⚠ memory                                                 3 did not fit
 
 · the session map · the keyboard is in writer-2
-  AGENTS                                                       3 running
-  ⚠ orchestrator                                                   $0.12
+  AGENTS                                   4 working · 3 done · 1 failed
+  ⚠ orchestrator                                        needs you  $0.12
     round 3 · waiting on you                                            
-  ⚠ reviewer-5                                                     $0.03
+  ⚠ reviewer-5                                          needs you  $0.03
     waiting approval: apply patch                                       
-❯ ◇ writer-2                                                       $0.04
+❯ ◇ writer-2                                              running  $0.04
     ▸ internal/ui/chat/model.go · 11 tools                              
-  ◇ runner-4                                                       $0.02
+  ◇ runner-4                                              running  $0.02
     ▰▰▰▱▱ step 2 of 3 · go build ./...                                  
   ◇ reader-6                                                 done  $0.01
     read 9 files                                                        
@@ -234,133 +234,133 @@
   … 2 more                                                              
 
 · the map with the rail shorter than it (height 12)
-  AGENTS                                                       3 running
-  ⚠ orchestrator                                                   $0.12
+  AGENTS                                   4 working · 3 done · 1 failed
+  ⚠ orchestrator                                        needs you  $0.12
     round 3 · waiting on you                                            
-  ⚠ reviewer-5                                                     $0.03
+  ⚠ reviewer-5                                          needs you  $0.03
     waiting approval: apply patch                                       
-❯ ◇ writer-2                                                       $0.04
+❯ ◇ writer-2                                              running  $0.04
     ▸ internal/ui/chat/model.go · 11 tools                              
-  ◇ runner-4                                                       $0.02
+  ◇ runner-4                                              running  $0.02
     ▰▰▰▱▱ step 2 of 3 · go build ./...                                  
   ◇ reader-7                                                 done  $0.01
     nothing under that path                                             
   … 3 more                                                              
 
 · a fan-out of five · blocked, near its budget, off task, failed, nested
-  AGENTS                                                       4 running
-❯ ◇ orchestrator                                                   $0.21
-    ▸ round 6 · streaming…                                              
-  ⚠ reviewer-3                                                     $0.02
+  AGENTS                                            5 working · 1 failed
+❯ ◇ orchestrator                                          running  $0.21
+    round 6 · streaming…                                                
+  ⚠ reviewer-3                                          needs you  $0.02
     waiting approval: apply patch                                       
-  ◇ writer-1                                                       $0.09
+  ◇ writer-1                                              running  $0.09
     ▰▰▰▱▱ 210k of 300k · docs/loop.md · 4 tools                         
-  ◇ runner-2                                                       $0.04
+  ◇ runner-2                                              running  $0.04
     ▸ go test ./internal/agent/... · ⚠ off task ×2 · 12 tools           
   ✗ writer-4                                               failed  $0.07
     token budget exceeded · handoff kept · [r] retry                    
-  └◇ reader-5                                                      $0.01
+  └◇ reader-5                                             running  $0.01
      ▸ internal/agent/round.go · 3 tools                                
 
 · the map while a hold lands · two children parked, one not yet
-  AGENTS                                              2 held · 1 running
-❯ ◇ orchestrator                                                   $0.14
-    ▸ round 4 · holding after this round                                
+  AGENTS                                              2 held · 2 working
+❯ ◇ orchestrator                                          running  $0.14
+    round 4 · holding after this round                                  
   ◇ writer-1                                                 held  $0.05
     6 tools                                                             
   ◇ writer-2                                                 held  $0.03
     4 tools                                                             
-  ◇ reader-3                                                       $0.01
+  ◇ reader-3                                              running  $0.01
     ▸ survey internal/ui · 2 tools                                      
 
 · a writer waiting for a check slot · two checks run, and its row says what it waits for
-  AGENTS                                           1 waiting · 2 running
-❯ ◇ orchestrator                                                   $0.12
-    ▸ round 3 · streaming…                                              
-  ◇ writer-1                                                       $0.04
+  AGENTS                                           1 waiting · 3 working
+❯ ◇ orchestrator                                          running  $0.12
+    round 3 · streaming…                                                
+  ◇ writer-1                                              running  $0.04
     ▸ go test ./internal/agent · 9 tools                                
-  ◇ writer-2                                                       $0.03
+  ◇ writer-2                                              running  $0.03
     ▸ go test ./internal/ui · 7 tools                                   
   ◇ writer-3                                              waiting  $0.02
     waiting for a check slot (2 running) · 5 tools                      
 
 · a writer on its own plan · three of seven steps and its budget's share
-  AGENTS                                                       2 running
-❯ ◇ orchestrator                                                   $0.11
-    ▸ round 6 · streaming…                                              
-  ◇ writer-1                                                       $0.04
+  AGENTS                                                       3 working
+❯ ◇ orchestrator                                          running  $0.11
+    round 6 · streaming…                                                
+  ◇ writer-1                                              running  $0.04
     3 of 7 steps · 41% of budget · docs/loop.md · 11 tools              
-  ◇ writer-2                                                       $0.02
+  ◇ writer-2                                              running  $0.02
     ▰▱▱▱▱ step 1 of 4 · internal/agent/round.go · 5 tools               
 
 · a finished child taking a follow-up · running again, on the question
-  AGENTS                                                       1 running
-❯ ◇ orchestrator                                                   $0.09
-    ▸ round 4 · streaming…                                              
-  ◇ reader-1                                                       $0.04
+  AGENTS                                              2 working · 1 done
+❯ ◇ orchestrator                                          running  $0.09
+    round 4 · streaming…                                                
+  ◇ reader-1                                              running  $0.04
     ▸ follow-up · which component owns the rail? · 12 tools             
   ◇ writer-2                                                 done  $0.06
     wrote the loop's two files                                          
 
 · a failed sibling beside a nested pair · the subtree moves whole
-  AGENTS                                                       3 running
-❯ ◇ orchestrator                                                   $0.18
-    ▸ round 5 · streaming…                                              
-  ◇ writer-3                                                       $0.03
+  AGENTS                                            4 working · 1 failed
+❯ ◇ orchestrator                                          running  $0.18
+    round 5 · streaming…                                                
+  ◇ writer-3                                              running  $0.03
     ▸ docs/loop.md · 3 tools                                            
-  └⚠ reader-3a                                                     $0.01
+  └⚠ reader-3a                                          needs you  $0.01
      waiting approval: read ../plugins                                  
   ✗ writer-1                                               failed  $0.02
     its worktree was dirty                                              
-  ◇ writer-2                                                       $0.04
+  ◇ writer-2                                              running  $0.04
     ▸ internal/agent/loop.go · 5 tools                                  
 
 · a killed writer · its patch is kept, and enter reviews it
-  AGENTS                                                       1 running
-❯ ◇ orchestrator                                                   $0.21
-    ▸ round 6 · streaming…                                              
+  AGENTS                                            2 working · 1 failed
+❯ ◇ orchestrator                                          running  $0.21
+    round 6 · streaming…                                                
   ✗ writer-1                                               failed  $0.03
     cancelled · patch kept · [enter] review · handoff kept · [r] retry  
-  ◇ writer-2                                                       $0.02
+  ◇ writer-2                                              running  $0.02
     ▸ internal/agent/round.go · 3 tools                                 
 
 · nine writers · the preset draws three, and the marker says the rest are running
-  AGENTS                                                       9 running
-❯ ◇ orchestrator                                                   $0.16
-    ▸ round 4 · streaming…                                              
-  ◇ writer-7                                                       $0.02
+  AGENTS                                                      10 working
+❯ ◇ orchestrator                                          running  $0.16
+    round 4 · streaming…                                                
+  ◇ writer-7                                              running  $0.02
     ▸ internal/lane7/lane.go · 3 tools                                  
-  ◇ writer-8                                                       $0.02
+  ◇ writer-8                                              running  $0.02
     ▸ internal/lane8/lane.go · 2 tools                                  
-  ◇ writer-9                                                       $0.02
+  ◇ writer-9                                              running  $0.02
     ▸ internal/lane9/lane.go · 1 tool                                   
-  … 6 more · 6 running                                                  
+  … 6 more · 6 working                                                  
 
 · three writers and two waiting · the waiting rows stay, the older writers fold
-  AGENTS                                                       5 running
-❯ ◇ orchestrator                                                   $0.16
-    ▸ round 4 · streaming…                                              
-  ⚠ reviewer-3                                                     $0.02
+  AGENTS                                                       6 working
+❯ ◇ orchestrator                                          running  $0.16
+    round 4 · streaming…                                                
+  ⚠ reviewer-3                                          needs you  $0.02
     waiting approval: apply patch                                       
-  ⚠ reviewer-5                                                     $0.01
+  ⚠ reviewer-5                                          needs you  $0.01
     waiting approval: delete a file                                     
-  ◇ writer-4                                                       $0.01
+  ◇ writer-4                                              running  $0.01
     ▸ docs/loop.md · 2 tools                                            
-  … 2 more · 2 running                                                  
+  … 2 more · 2 working                                                  
 
 · the same map three rows short · what it gives up, in order
-  AGENTS                                                   6 · 5 running
-❯ ◇ orchestrator                                                   $0.21
-    ▸ round 6 · streaming…                                              
-  ⚠ reviewer-3                                                     $0.02
+  AGENTS                                        7 · 6 working · 1 failed
+❯ ◇ orchestrator                                          running  $0.21
+    round 6 · streaming…                                                
+  ⚠ reviewer-3                                          needs you  $0.02
     waiting approval: apply patch                                       
-  ◇ writer-1                                                       $0.09
+  ◇ writer-1                                              running  $0.09
     ▰▰▰▱▱ 210k of 300k · docs/loop.md · 4 tools                         
-  ◇ runner-2                                                       $0.04
+  ◇ runner-2                                              running  $0.04
     ▸ go test ./internal/agent/... · ⚠ off task ×2 · 12 tools           
   ✗ writer-4                                               failed  $0.07
-  └◇ reader-5                                                      $0.01
-  … 1 more · 1 running                                                  
+  └◇ reader-5                                             running  $0.01
+  … 1 more · 1 working                                                  
 
 · one command broken · the block above the changeset
   THIS TURN                                                             
@@ -436,12 +436,12 @@
   ␛[38;5;214m▎␛[m␛[38;5;214m✎␛[m ␛[38;5;252minternal/agent/loop.go␛[m                                    ␛[92m+18␛[m ␛[91m−3␛[m ␛[38;5;245m3t␛[m
   ␛[38;5;214m▎␛[m␛[38;5;214m✎␛[m ␛[38;5;252minternal/ui/chat/model.go␛[m                                     ␛[92m+9␛[m ␛[91m−1␛[m
 
-  ␛[1;94mAGENTS␛[m                                                       ␛[38;5;245m2 running␛[m
-␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                                   $0.12␛[m␛[m
-    ␛[38;5;205m▸ round 3 · streaming…␛[m                                              
-  ␛[91m⚠␛[m ␛[38;5;252mrunner-2␛[m                                                       ␛[38;5;245m$0.01␛[m
+  ␛[1;94mAGENTS␛[m                                            ␛[38;5;245m3 working␛[m␛[38;5;245m · ␛[m␛[91m1 failed␛[m
+␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                          running  $0.12␛[m␛[m
+    ␛[38;5;248mround 3 · streaming…␛[m                                                
+  ␛[91m⚠␛[m ␛[38;5;252mrunner-2␛[m                                            ␛[91mneeds you␛[m  ␛[38;5;245m$0.01␛[m
     ␛[94m▰▰▰␛[m␛[38;5;245m▱▱␛[m ␛[38;5;245mstep 2 of 3␛[m␛[38;5;248m · ␛[m␛[38;5;248mgo test ./...␛[m                                   
-  ␛[94m◇␛[m ␛[38;5;252mwriter-1␛[m                                                       ␛[38;5;245m$0.02␛[m
+  ␛[94m◇␛[m ␛[38;5;252mwriter-1␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.02␛[m
     ␛[38;5;205m▸ docs/loop.md␛[m␛[38;5;248m · ␛[m␛[38;5;248m4 tools␛[m                                            
   ␛[91m✗␛[m ␛[38;5;252mwriter-3␛[m                                               ␛[91mkilled␛[m  ␛[38;5;245m$0.03␛[m
     ␛[38;5;248mcancelled␛[m␛[38;5;248m · ␛[m␛[38;5;248mpatch kept␛[m␛[38;5;248m · ␛[m␛[38;5;245m[enter] review␛[m␛[38;5;248m · ␛[m␛[38;5;248mhandoff kept␛[m␛[38;5;248m · ␛[m␛[38;5;245m[r] retry␛[m  
@@ -482,10 +482,10 @@
   ␛[1;94mPLAN␛[m                           ␛[38;5;245m2 of 4 done · ␛[m␛[38;5;205m▸␛[m ␛[1;97mReturn it from runRound␛[m
   ␛[38;5;245m… 3 more␛[m                                                              
 
-  ␛[1;94mAGENTS␛[m                                                   ␛[38;5;245m3␛[m␛[38;5;245m · ␛[m␛[38;5;245m2 running␛[m
-  ␛[91m⚠␛[m ␛[38;5;252mrunner-2␛[m                                                       ␛[38;5;245m$0.01␛[m
+  ␛[1;94mAGENTS␛[m                                        ␛[38;5;245m4␛[m␛[38;5;245m · ␛[m␛[38;5;245m3 working␛[m␛[38;5;245m · ␛[m␛[91m1 failed␛[m
+  ␛[91m⚠␛[m ␛[38;5;252mrunner-2␛[m                                            ␛[91mneeds you␛[m  ␛[38;5;245m$0.01␛[m
     ␛[94m▰▰▰␛[m␛[38;5;245m▱▱␛[m ␛[38;5;245mstep 2 of 3␛[m␛[38;5;248m · ␛[m␛[38;5;248mgo test ./...␛[m                                   
-  ␛[38;5;245m… 3 more␛[m␛[38;5;245m · ␛[m␛[38;5;245m1 running␛[m␛[38;5;245m · ␛[m␛[91m1 failed␛[m                                       
+  ␛[38;5;245m… 3 more␛[m␛[38;5;245m · ␛[m␛[38;5;245m1 working␛[m␛[38;5;245m · ␛[m␛[91m1 failed␛[m                                       
   ␛[38;5;245m↓ 5 more · todo · changes · tools · context · spend␛[m                   
 
 · blocks with nothing to say are omitted
@@ -611,14 +611,14 @@
   ␛[38;5;214m⚠␛[m ␛[38;5;252mmemory␛[m                                                 ␛[38;5;245m3 did not fit␛[m
 
 · the session map · the keyboard is in writer-2
-  ␛[1;94mAGENTS␛[m                                                       ␛[38;5;245m3 running␛[m
-  ␛[91m⚠␛[m ␛[38;5;252morchestrator␛[m                                                   ␛[38;5;245m$0.12␛[m
+  ␛[1;94mAGENTS␛[m                                   ␛[38;5;245m4 working␛[m␛[38;5;245m · ␛[m␛[92m3 done␛[m␛[38;5;245m · ␛[m␛[91m1 failed␛[m
+  ␛[91m⚠␛[m ␛[38;5;252morchestrator␛[m                                        ␛[91mneeds you␛[m  ␛[38;5;245m$0.12␛[m
     ␛[38;5;248mround 3 · waiting on you␛[m                                            
-  ␛[91m⚠␛[m ␛[38;5;252mreviewer-5␛[m                                                     ␛[38;5;245m$0.03␛[m
+  ␛[91m⚠␛[m ␛[38;5;252mreviewer-5␛[m                                          ␛[91mneeds you␛[m  ␛[38;5;245m$0.03␛[m
     ␛[38;5;248mwaiting approval: apply patch␛[m                                       
-␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61mwriter-2                                                       $0.04␛[m␛[m
+␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61mwriter-2                                              running  $0.04␛[m␛[m
     ␛[38;5;205m▸ internal/ui/chat/model.go␛[m␛[38;5;248m · ␛[m␛[38;5;248m11 tools␛[m                              
-  ␛[94m◇␛[m ␛[38;5;252mrunner-4␛[m                                                       ␛[38;5;245m$0.02␛[m
+  ␛[94m◇␛[m ␛[38;5;252mrunner-4␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.02␛[m
     ␛[94m▰▰▰␛[m␛[38;5;245m▱▱␛[m ␛[38;5;245mstep 2 of 3␛[m␛[38;5;248m · ␛[m␛[38;5;248mgo build ./...␛[m                                  
   ␛[92m◇␛[m ␛[38;5;252mreader-6␛[m                                                 ␛[92mdone␛[m  ␛[38;5;245m$0.01␛[m
     ␛[38;5;248mread 9 files␛[m                                                        
@@ -627,133 +627,133 @@
   ␛[38;5;245m… 2 more␛[m                                                              
 
 · the map with the rail shorter than it (height 12)
-  ␛[1;94mAGENTS␛[m                                                       ␛[38;5;245m3 running␛[m
-  ␛[91m⚠␛[m ␛[38;5;252morchestrator␛[m                                                   ␛[38;5;245m$0.12␛[m
+  ␛[1;94mAGENTS␛[m                                   ␛[38;5;245m4 working␛[m␛[38;5;245m · ␛[m␛[92m3 done␛[m␛[38;5;245m · ␛[m␛[91m1 failed␛[m
+  ␛[91m⚠␛[m ␛[38;5;252morchestrator␛[m                                        ␛[91mneeds you␛[m  ␛[38;5;245m$0.12␛[m
     ␛[38;5;248mround 3 · waiting on you␛[m                                            
-  ␛[91m⚠␛[m ␛[38;5;252mreviewer-5␛[m                                                     ␛[38;5;245m$0.03␛[m
+  ␛[91m⚠␛[m ␛[38;5;252mreviewer-5␛[m                                          ␛[91mneeds you␛[m  ␛[38;5;245m$0.03␛[m
     ␛[38;5;248mwaiting approval: apply patch␛[m                                       
-␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61mwriter-2                                                       $0.04␛[m␛[m
+␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61mwriter-2                                              running  $0.04␛[m␛[m
     ␛[38;5;205m▸ internal/ui/chat/model.go␛[m␛[38;5;248m · ␛[m␛[38;5;248m11 tools␛[m                              
-  ␛[94m◇␛[m ␛[38;5;252mrunner-4␛[m                                                       ␛[38;5;245m$0.02␛[m
+  ␛[94m◇␛[m ␛[38;5;252mrunner-4␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.02␛[m
     ␛[94m▰▰▰␛[m␛[38;5;245m▱▱␛[m ␛[38;5;245mstep 2 of 3␛[m␛[38;5;248m · ␛[m␛[38;5;248mgo build ./...␛[m                                  
   ␛[92m◇␛[m ␛[38;5;252mreader-7␛[m                                                 ␛[92mdone␛[m  ␛[38;5;245m$0.01␛[m
     ␛[38;5;248mnothing under that path␛[m                                             
   ␛[38;5;245m… 3 more␛[m                                                              
 
 · a fan-out of five · blocked, near its budget, off task, failed, nested
-  ␛[1;94mAGENTS␛[m                                                       ␛[38;5;245m4 running␛[m
-␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                                   $0.21␛[m␛[m
-    ␛[38;5;205m▸ round 6 · streaming…␛[m                                              
-  ␛[91m⚠␛[m ␛[38;5;252mreviewer-3␛[m                                                     ␛[38;5;245m$0.02␛[m
+  ␛[1;94mAGENTS␛[m                                            ␛[38;5;245m5 working␛[m␛[38;5;245m · ␛[m␛[91m1 failed␛[m
+␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                          running  $0.21␛[m␛[m
+    ␛[38;5;248mround 6 · streaming…␛[m                                                
+  ␛[91m⚠␛[m ␛[38;5;252mreviewer-3␛[m                                          ␛[91mneeds you␛[m  ␛[38;5;245m$0.02␛[m
     ␛[38;5;248mwaiting approval: apply patch␛[m                                       
-  ␛[94m◇␛[m ␛[38;5;252mwriter-1␛[m                                                       ␛[38;5;245m$0.09␛[m
+  ␛[94m◇␛[m ␛[38;5;252mwriter-1␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.09␛[m
     ␛[94m▰▰▰␛[m␛[38;5;245m▱▱␛[m ␛[94m210k of 300k␛[m␛[38;5;248m · ␛[m␛[38;5;248mdocs/loop.md␛[m␛[38;5;248m · ␛[m␛[38;5;248m4 tools␛[m                         
-  ␛[94m◇␛[m ␛[38;5;252mrunner-2␛[m                                                       ␛[38;5;245m$0.04␛[m
+  ␛[94m◇␛[m ␛[38;5;252mrunner-2␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.04␛[m
     ␛[38;5;205m▸ go test ./internal/agent/...␛[m␛[38;5;248m · ␛[m␛[91m⚠ off task ×2␛[m␛[38;5;248m · ␛[m␛[38;5;248m12 tools␛[m           
   ␛[91m✗␛[m ␛[38;5;252mwriter-4␛[m                                               ␛[91mfailed␛[m  ␛[38;5;245m$0.07␛[m
     ␛[38;5;248mtoken budget exceeded␛[m␛[38;5;248m · ␛[m␛[38;5;248mhandoff kept␛[m␛[38;5;248m · ␛[m␛[38;5;245m[r] retry␛[m                    
-  ␛[38;5;248m└␛[m␛[94m◇␛[m ␛[38;5;252mreader-5␛[m                                                      ␛[38;5;245m$0.01␛[m
+  ␛[38;5;248m└␛[m␛[94m◇␛[m ␛[38;5;252mreader-5␛[m                                             ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.01␛[m
      ␛[38;5;205m▸ internal/agent/round.go␛[m␛[38;5;248m · ␛[m␛[38;5;248m3 tools␛[m                                
 
 · the map while a hold lands · two children parked, one not yet
-  ␛[1;94mAGENTS␛[m                                              ␛[38;5;245m2 held␛[m␛[38;5;245m · ␛[m␛[38;5;245m1 running␛[m
-␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                                   $0.14␛[m␛[m
-    ␛[38;5;205m▸ round 4 · holding after this round␛[m                                
+  ␛[1;94mAGENTS␛[m                                              ␛[38;5;245m2 held␛[m␛[38;5;245m · ␛[m␛[38;5;245m2 working␛[m
+␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                          running  $0.14␛[m␛[m
+    ␛[38;5;248mround 4 · holding after this round␛[m                                  
   ␛[38;5;245m◇␛[m ␛[38;5;252mwriter-1␛[m                                                 ␛[38;5;245mheld␛[m  ␛[38;5;245m$0.05␛[m
     ␛[38;5;248m6 tools␛[m                                                             
   ␛[38;5;245m◇␛[m ␛[38;5;252mwriter-2␛[m                                                 ␛[38;5;245mheld␛[m  ␛[38;5;245m$0.03␛[m
     ␛[38;5;248m4 tools␛[m                                                             
-  ␛[94m◇␛[m ␛[38;5;252mreader-3␛[m                                                       ␛[38;5;245m$0.01␛[m
+  ␛[94m◇␛[m ␛[38;5;252mreader-3␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.01␛[m
     ␛[38;5;205m▸ survey internal/ui␛[m␛[38;5;248m · ␛[m␛[38;5;248m2 tools␛[m                                      
 
 · a writer waiting for a check slot · two checks run, and its row says what it waits for
-  ␛[1;94mAGENTS␛[m                                           ␛[38;5;245m1 waiting␛[m␛[38;5;245m · ␛[m␛[38;5;245m2 running␛[m
-␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                                   $0.12␛[m␛[m
-    ␛[38;5;205m▸ round 3 · streaming…␛[m                                              
-  ␛[94m◇␛[m ␛[38;5;252mwriter-1␛[m                                                       ␛[38;5;245m$0.04␛[m
+  ␛[1;94mAGENTS␛[m                                           ␛[38;5;245m1 waiting␛[m␛[38;5;245m · ␛[m␛[38;5;245m3 working␛[m
+␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                          running  $0.12␛[m␛[m
+    ␛[38;5;248mround 3 · streaming…␛[m                                                
+  ␛[94m◇␛[m ␛[38;5;252mwriter-1␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.04␛[m
     ␛[38;5;205m▸ go test ./internal/agent␛[m␛[38;5;248m · ␛[m␛[38;5;248m9 tools␛[m                                
-  ␛[94m◇␛[m ␛[38;5;252mwriter-2␛[m                                                       ␛[38;5;245m$0.03␛[m
+  ␛[94m◇␛[m ␛[38;5;252mwriter-2␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.03␛[m
     ␛[38;5;205m▸ go test ./internal/ui␛[m␛[38;5;248m · ␛[m␛[38;5;248m7 tools␛[m                                   
   ␛[38;5;245m◇␛[m ␛[38;5;252mwriter-3␛[m                                              ␛[38;5;245mwaiting␛[m  ␛[38;5;245m$0.02␛[m
     ␛[38;5;248mwaiting for a check slot (2 running)␛[m␛[38;5;248m · ␛[m␛[38;5;248m5 tools␛[m                      
 
 · a writer on its own plan · three of seven steps and its budget's share
-  ␛[1;94mAGENTS␛[m                                                       ␛[38;5;245m2 running␛[m
-␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                                   $0.11␛[m␛[m
-    ␛[38;5;205m▸ round 6 · streaming…␛[m                                              
-  ␛[94m◇␛[m ␛[38;5;252mwriter-1␛[m                                                       ␛[38;5;245m$0.04␛[m
+  ␛[1;94mAGENTS␛[m                                                       ␛[38;5;245m3 working␛[m
+␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                          running  $0.11␛[m␛[m
+    ␛[38;5;248mround 6 · streaming…␛[m                                                
+  ␛[94m◇␛[m ␛[38;5;252mwriter-1␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.04␛[m
     ␛[38;5;245m3 of 7 steps␛[m␛[38;5;248m · ␛[m␛[38;5;248m41% of budget␛[m␛[38;5;248m · ␛[m␛[38;5;248mdocs/loop.md␛[m␛[38;5;248m · ␛[m␛[38;5;248m11 tools␛[m              
-  ␛[94m◇␛[m ␛[38;5;252mwriter-2␛[m                                                       ␛[38;5;245m$0.02␛[m
+  ␛[94m◇␛[m ␛[38;5;252mwriter-2␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.02␛[m
     ␛[94m▰␛[m␛[38;5;245m▱▱▱▱␛[m ␛[38;5;245mstep 1 of 4␛[m␛[38;5;248m · ␛[m␛[38;5;248minternal/agent/round.go␛[m␛[38;5;248m · ␛[m␛[38;5;248m5 tools␛[m               
 
 · a finished child taking a follow-up · running again, on the question
-  ␛[1;94mAGENTS␛[m                                                       ␛[38;5;245m1 running␛[m
-␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                                   $0.09␛[m␛[m
-    ␛[38;5;205m▸ round 4 · streaming…␛[m                                              
-  ␛[94m◇␛[m ␛[38;5;252mreader-1␛[m                                                       ␛[38;5;245m$0.04␛[m
+  ␛[1;94mAGENTS␛[m                                              ␛[38;5;245m2 working␛[m␛[38;5;245m · ␛[m␛[92m1 done␛[m
+␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                          running  $0.09␛[m␛[m
+    ␛[38;5;248mround 4 · streaming…␛[m                                                
+  ␛[94m◇␛[m ␛[38;5;252mreader-1␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.04␛[m
     ␛[38;5;205m▸ follow-up · which component owns the rail?␛[m␛[38;5;248m · ␛[m␛[38;5;248m12 tools␛[m             
   ␛[92m◇␛[m ␛[38;5;252mwriter-2␛[m                                                 ␛[92mdone␛[m  ␛[38;5;245m$0.06␛[m
     ␛[38;5;248mwrote the loop's two files␛[m                                          
 
 · a failed sibling beside a nested pair · the subtree moves whole
-  ␛[1;94mAGENTS␛[m                                                       ␛[38;5;245m3 running␛[m
-␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                                   $0.18␛[m␛[m
-    ␛[38;5;205m▸ round 5 · streaming…␛[m                                              
-  ␛[94m◇␛[m ␛[38;5;252mwriter-3␛[m                                                       ␛[38;5;245m$0.03␛[m
+  ␛[1;94mAGENTS␛[m                                            ␛[38;5;245m4 working␛[m␛[38;5;245m · ␛[m␛[91m1 failed␛[m
+␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                          running  $0.18␛[m␛[m
+    ␛[38;5;248mround 5 · streaming…␛[m                                                
+  ␛[94m◇␛[m ␛[38;5;252mwriter-3␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.03␛[m
     ␛[38;5;205m▸ docs/loop.md␛[m␛[38;5;248m · ␛[m␛[38;5;248m3 tools␛[m                                            
-  ␛[38;5;248m└␛[m␛[91m⚠␛[m ␛[38;5;252mreader-3a␛[m                                                     ␛[38;5;245m$0.01␛[m
+  ␛[38;5;248m└␛[m␛[91m⚠␛[m ␛[38;5;252mreader-3a␛[m                                          ␛[91mneeds you␛[m  ␛[38;5;245m$0.01␛[m
      ␛[38;5;248mwaiting approval: read ../plugins␛[m                                  
   ␛[91m✗␛[m ␛[38;5;252mwriter-1␛[m                                               ␛[91mfailed␛[m  ␛[38;5;245m$0.02␛[m
     ␛[38;5;248mits worktree was dirty␛[m                                              
-  ␛[94m◇␛[m ␛[38;5;252mwriter-2␛[m                                                       ␛[38;5;245m$0.04␛[m
+  ␛[94m◇␛[m ␛[38;5;252mwriter-2␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.04␛[m
     ␛[38;5;205m▸ internal/agent/loop.go␛[m␛[38;5;248m · ␛[m␛[38;5;248m5 tools␛[m                                  
 
 · a killed writer · its patch is kept, and enter reviews it
-  ␛[1;94mAGENTS␛[m                                                       ␛[38;5;245m1 running␛[m
-␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                                   $0.21␛[m␛[m
-    ␛[38;5;205m▸ round 6 · streaming…␛[m                                              
+  ␛[1;94mAGENTS␛[m                                            ␛[38;5;245m2 working␛[m␛[38;5;245m · ␛[m␛[91m1 failed␛[m
+␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                          running  $0.21␛[m␛[m
+    ␛[38;5;248mround 6 · streaming…␛[m                                                
   ␛[91m✗␛[m ␛[38;5;252mwriter-1␛[m                                               ␛[91mfailed␛[m  ␛[38;5;245m$0.03␛[m
     ␛[38;5;248mcancelled␛[m␛[38;5;248m · ␛[m␛[38;5;248mpatch kept␛[m␛[38;5;248m · ␛[m␛[38;5;245m[enter] review␛[m␛[38;5;248m · ␛[m␛[38;5;248mhandoff kept␛[m␛[38;5;248m · ␛[m␛[38;5;245m[r] retry␛[m  
-  ␛[94m◇␛[m ␛[38;5;252mwriter-2␛[m                                                       ␛[38;5;245m$0.02␛[m
+  ␛[94m◇␛[m ␛[38;5;252mwriter-2␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.02␛[m
     ␛[38;5;205m▸ internal/agent/round.go␛[m␛[38;5;248m · ␛[m␛[38;5;248m3 tools␛[m                                 
 
 · nine writers · the preset draws three, and the marker says the rest are running
-  ␛[1;94mAGENTS␛[m                                                       ␛[38;5;245m9 running␛[m
-␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                                   $0.16␛[m␛[m
-    ␛[38;5;205m▸ round 4 · streaming…␛[m                                              
-  ␛[94m◇␛[m ␛[38;5;252mwriter-7␛[m                                                       ␛[38;5;245m$0.02␛[m
+  ␛[1;94mAGENTS␛[m                                                      ␛[38;5;245m10 working␛[m
+␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                          running  $0.16␛[m␛[m
+    ␛[38;5;248mround 4 · streaming…␛[m                                                
+  ␛[94m◇␛[m ␛[38;5;252mwriter-7␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.02␛[m
     ␛[38;5;205m▸ internal/lane7/lane.go␛[m␛[38;5;248m · ␛[m␛[38;5;248m3 tools␛[m                                  
-  ␛[94m◇␛[m ␛[38;5;252mwriter-8␛[m                                                       ␛[38;5;245m$0.02␛[m
+  ␛[94m◇␛[m ␛[38;5;252mwriter-8␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.02␛[m
     ␛[38;5;205m▸ internal/lane8/lane.go␛[m␛[38;5;248m · ␛[m␛[38;5;248m2 tools␛[m                                  
-  ␛[94m◇␛[m ␛[38;5;252mwriter-9␛[m                                                       ␛[38;5;245m$0.02␛[m
+  ␛[94m◇␛[m ␛[38;5;252mwriter-9␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.02␛[m
     ␛[38;5;205m▸ internal/lane9/lane.go␛[m␛[38;5;248m · ␛[m␛[38;5;248m1 tool␛[m                                   
-  ␛[38;5;245m… 6 more␛[m␛[38;5;245m · ␛[m␛[38;5;245m6 running␛[m                                                  
+  ␛[38;5;245m… 6 more␛[m␛[38;5;245m · ␛[m␛[38;5;245m6 working␛[m                                                  
 
 · three writers and two waiting · the waiting rows stay, the older writers fold
-  ␛[1;94mAGENTS␛[m                                                       ␛[38;5;245m5 running␛[m
-␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                                   $0.16␛[m␛[m
-    ␛[38;5;205m▸ round 4 · streaming…␛[m                                              
-  ␛[91m⚠␛[m ␛[38;5;252mreviewer-3␛[m                                                     ␛[38;5;245m$0.02␛[m
+  ␛[1;94mAGENTS␛[m                                                       ␛[38;5;245m6 working␛[m
+␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                          running  $0.16␛[m␛[m
+    ␛[38;5;248mround 4 · streaming…␛[m                                                
+  ␛[91m⚠␛[m ␛[38;5;252mreviewer-3␛[m                                          ␛[91mneeds you␛[m  ␛[38;5;245m$0.02␛[m
     ␛[38;5;248mwaiting approval: apply patch␛[m                                       
-  ␛[91m⚠␛[m ␛[38;5;252mreviewer-5␛[m                                                     ␛[38;5;245m$0.01␛[m
+  ␛[91m⚠␛[m ␛[38;5;252mreviewer-5␛[m                                          ␛[91mneeds you␛[m  ␛[38;5;245m$0.01␛[m
     ␛[38;5;248mwaiting approval: delete a file␛[m                                     
-  ␛[94m◇␛[m ␛[38;5;252mwriter-4␛[m                                                       ␛[38;5;245m$0.01␛[m
+  ␛[94m◇␛[m ␛[38;5;252mwriter-4␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.01␛[m
     ␛[38;5;205m▸ docs/loop.md␛[m␛[38;5;248m · ␛[m␛[38;5;248m2 tools␛[m                                            
-  ␛[38;5;245m… 2 more␛[m␛[38;5;245m · ␛[m␛[38;5;245m2 running␛[m                                                  
+  ␛[38;5;245m… 2 more␛[m␛[38;5;245m · ␛[m␛[38;5;245m2 working␛[m                                                  
 
 · the same map three rows short · what it gives up, in order
-  ␛[1;94mAGENTS␛[m                                                   ␛[38;5;245m6␛[m␛[38;5;245m · ␛[m␛[38;5;245m5 running␛[m
-␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                                   $0.21␛[m␛[m
-    ␛[38;5;205m▸ round 6 · streaming…␛[m                                              
-  ␛[91m⚠␛[m ␛[38;5;252mreviewer-3␛[m                                                     ␛[38;5;245m$0.02␛[m
+  ␛[1;94mAGENTS␛[m                                        ␛[38;5;245m7␛[m␛[38;5;245m · ␛[m␛[38;5;245m6 working␛[m␛[38;5;245m · ␛[m␛[91m1 failed␛[m
+␛[94m❯␛[m ␛[94m␛[m␛[38;5;252m␛[m␛[38;5;245m␛[m␛[38;5;245m␛[m␛[48;5;61m␛[94m␛[m␛[48;5;61m␛[94m◇␛[m␛[48;5;61m ␛[38;5;252m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[38;5;245m␛[m␛[48;5;61m␛[97;48;5;61morchestrator                                          running  $0.21␛[m␛[m
+    ␛[38;5;248mround 6 · streaming…␛[m                                                
+  ␛[91m⚠␛[m ␛[38;5;252mreviewer-3␛[m                                          ␛[91mneeds you␛[m  ␛[38;5;245m$0.02␛[m
     ␛[38;5;248mwaiting approval: apply patch␛[m                                       
-  ␛[94m◇␛[m ␛[38;5;252mwriter-1␛[m                                                       ␛[38;5;245m$0.09␛[m
+  ␛[94m◇␛[m ␛[38;5;252mwriter-1␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.09␛[m
     ␛[94m▰▰▰␛[m␛[38;5;245m▱▱␛[m ␛[94m210k of 300k␛[m␛[38;5;248m · ␛[m␛[38;5;248mdocs/loop.md␛[m␛[38;5;248m · ␛[m␛[38;5;248m4 tools␛[m                         
-  ␛[94m◇␛[m ␛[38;5;252mrunner-2␛[m                                                       ␛[38;5;245m$0.04␛[m
+  ␛[94m◇␛[m ␛[38;5;252mrunner-2␛[m                                              ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.04␛[m
     ␛[38;5;205m▸ go test ./internal/agent/...␛[m␛[38;5;248m · ␛[m␛[91m⚠ off task ×2␛[m␛[38;5;248m · ␛[m␛[38;5;248m12 tools␛[m           
   ␛[91m✗␛[m ␛[38;5;252mwriter-4␛[m                                               ␛[91mfailed␛[m  ␛[38;5;245m$0.07␛[m
-  ␛[38;5;248m└␛[m␛[94m◇␛[m ␛[38;5;252mreader-5␛[m                                                      ␛[38;5;245m$0.01␛[m
-  ␛[38;5;245m… 1 more␛[m␛[38;5;245m · ␛[m␛[38;5;245m1 running␛[m                                                  
+  ␛[38;5;248m└␛[m␛[94m◇␛[m ␛[38;5;252mreader-5␛[m                                             ␛[38;5;245mrunning␛[m  ␛[38;5;245m$0.01␛[m
+  ␛[38;5;245m… 1 more␛[m␛[38;5;245m · ␛[m␛[38;5;245m1 working␛[m                                                  
 
 · one command broken · the block above the changeset
   ␛[1;94mTHIS TURN␛[m                                                             

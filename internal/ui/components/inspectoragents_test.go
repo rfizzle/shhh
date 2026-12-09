@@ -444,7 +444,7 @@ func TestInspectorRail_RunningChildrenFoldAtThePreset(t *testing.T) {
 			t.Fatalf("the orchestrator and a finished child within its own budget stay: %v", got)
 		}
 		view := stripANSI(r.View(InspectorMaxWidth, 0))
-		if !strings.Contains(view, "… 6 more · 6 running") {
+		if !strings.Contains(view, "… 6 more · 6 working") {
 			t.Fatalf("the marker counts six sessions and says they are running:\n%s", view)
 		}
 	})
@@ -466,7 +466,7 @@ func TestInspectorRail_RunningChildrenFoldAtThePreset(t *testing.T) {
 				t.Fatalf("%s drawn=%v; the three working stay and the six queued fold", name, got[name])
 			}
 		}
-		if view := stripANSI(r.View(InspectorMaxWidth, 0)); !strings.Contains(view, "… 6 more · 6 running") {
+		if view := stripANSI(r.View(InspectorMaxWidth, 0)); !strings.Contains(view, "… 6 more · 6 working") {
 			t.Fatalf("the marker spells queued the way the heading does:\n%s", view)
 		}
 	})
@@ -487,7 +487,7 @@ func TestInspectorRail_RunningChildrenFoldAtThePreset(t *testing.T) {
 				t.Fatalf("%s drawn=%v, want %v", name, got[name], want)
 			}
 		}
-		if view := stripANSI(r.View(InspectorMaxWidth, 0)); !strings.Contains(view, "… 2 more · 2 running") {
+		if view := stripANSI(r.View(InspectorMaxWidth, 0)); !strings.Contains(view, "… 2 more · 2 working") {
 			t.Fatalf("the marker names the two running children it hid:\n%s", view)
 		}
 	})
@@ -558,8 +558,8 @@ func TestRail_AgentRowsAreStatic(t *testing.T) {
 		return false
 	}
 	for _, want := range []string{
-		"◇ writer-1", "▸ docs/loop.md · 4 tools", "▸ round 3 · streaming…",
-		"◇ reader-3", "◇ tester-4",
+		"◇ writer-1 running", "▸ docs/loop.md · 4 tools", "round 3 · streaming…",
+		"◇ reader-3 running", "◇ tester-4 running",
 	} {
 		if !has(want) {
 			t.Errorf("the rail lacks the row %q:\n%s", want, view)
@@ -570,5 +570,71 @@ func TestRail_AgentRowsAreStatic(t *testing.T) {
 	}
 	if strings.Contains(view, "▸ survey internal/ui") || strings.Contains(view, "▸ go test") {
 		t.Errorf("a lane with a bar does not also carry the running mark:\n%s", view)
+	}
+}
+
+// Every row of the map states its state in the same column, running and the
+// orchestrator's own included, so the second line is never the only place it is
+// said (docs/interface/surfaces.md#the-inspector-rail).
+func TestInspectorRail_EveryRowStatesItsStateBesideTheSpend(t *testing.T) {
+	r := InspectorRail{Agents: []InspectorAgent{
+		{Name: "orchestrator", Detail: "round 8 · running…", Spend: "$0.29", Self: true, State: FanoutRunning},
+		{Name: "a-done", Outcome: "done", Detail: "5 PASS", Spend: "$0.34", State: FanoutDone},
+		{Name: "a-running", Detail: "docs/loop.md", Spend: "$1.04", State: FanoutRunning},
+		{Name: "a-blocked", Detail: "waiting approval: apply patch", Spend: "$0.02", State: FanoutBlocked},
+		{Name: "a-queued", Spend: "$0.00", State: FanoutQueued},
+	}}
+	view := ansi.Strip(r.View(InspectorMaxWidth, 0))
+	for name, want := range map[string]string{
+		"orchestrator": "running  $0.29",
+		"a-done":       "done  $0.34",
+		"a-running":    "running  $1.04",
+		"a-blocked":    "needs you  $0.02",
+		"a-queued":     "queued  $0.00",
+	} {
+		found := false
+		for _, l := range strings.Split(view, "\n") {
+			if strings.Contains(l, name) && strings.HasSuffix(strings.TrimRight(l, " "), want) {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("the %s row does not end on %q:\n%s", name, want, view)
+		}
+	}
+}
+
+// The heading counts every row under it, the orchestrator included; working
+// folds running and blocked, and the settled ones are counted beside the live
+// ones rather than left to the rows.
+func TestInspectorRail_TallyCountsEveryRowUnderIt(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		agents []InspectorAgent
+		want   string
+	}{
+		{"orchestrator and children", []InspectorAgent{
+			{Name: "orchestrator", Self: true, State: FanoutRunning},
+			{Name: "a", State: FanoutDone}, {Name: "b", State: FanoutDone},
+			{Name: "c", State: FanoutRunning}, {Name: "d", State: FanoutBlocked},
+		}, "3 working · 2 done"},
+		{"an idle orchestrator is not working", []InspectorAgent{
+			{Name: "orchestrator", Self: true, State: FanoutIdle},
+			{Name: "a", State: FanoutDone}, {Name: "b", State: FanoutFailed},
+		}, "1 done · 1 failed"},
+		{"held and waiting keep their words", []InspectorAgent{
+			{Name: "orchestrator", Self: true, State: FanoutRunning},
+			{Name: "a", State: FanoutHeld}, {Name: "b", State: FanoutHeld, SlotWait: 1},
+		}, "1 held · 1 waiting · 1 working"},
+		{"a child with no report", []InspectorAgent{
+			{Name: "orchestrator", Self: true, State: FanoutRunning},
+			{Name: "a", State: FanoutUnreported},
+		}, "1 working · 1 no report"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := ansi.Strip(InspectorRail{Agents: tc.agents}.childTally()); got != tc.want {
+				t.Fatalf("tally = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }

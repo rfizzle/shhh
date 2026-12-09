@@ -1892,17 +1892,31 @@ folding it would spend the row the fold just saved on the marker, and the
 marker would then say an item is hidden that is still on screen.
 
 One block is a map rather than a measurement: every session this run has,
-the root and each agent it started, in the order they were started. Each row
-carries the state it is in, what it has spent, and — once it has stopped —
-the word it ended on, because a run whose finished half is only recoverable
-by scrolling is a run you have to reconstruct to see. Finished agents fold
-past a count rather than disappearing and the marker says how many went
-behind it; what needs an answer from you never folds.
+the root and each agent it started, in the order they were started. Every row
+puts the same facts in the same columns: the mark, the name, and against the
+right edge the state word and then what it has spent. The root's row says its
+state there as an agent's does, `running` or `idle`, and a working agent says
+`running` instead of leaving the column empty, so a column can be read down
+and a finished half of a run is recoverable without scrolling. The line
+under a row is what the session is doing or what came of it and is never the
+only place its state is said: the root's is its round, what it is doing and
+how long the turn has run, a working agent's is its meter and tool count, a
+failed agent's is why, an agent that stopped without a report says it stopped
+on a status note, and a finished agent's is the last line of its report. The
+last line and not the first, because a report opens with how the agent began
+and ends on what it found; blank lines and the closing fence of a code block
+are not a line. The heading counts every row under it, the root's among
+them, in the words the other tallies use except that `working` folds running
+and waiting on an answer into one: `2 working · 2 done`, with what has
+settled counted beside what is live. A root at rest is not working and is not
+counted. Finished agents fold past a count rather than disappearing and the
+marker says how many went behind it; what needs an answer from you never
+folds.
 
 A wide fan-out folds too, whether or not the rail is short. Past a preset of
 a few live agents at each level of delegation — one per slot a level can run
 at once — the rest go behind the same marker, and where anything behind it is
-still live the marker says so in the heading's words: `… 6 more · 6 running`,
+still live the marker says so in the heading's words: `… 6 more · 6 working`,
 with what finished after it. Without the preset the block's height is the
 fan-out's width, two rows an agent, and a run of nine writers pushes the
 changes and the meters under it off the rail. What folds first is an agent
@@ -2046,8 +2060,8 @@ round 7`), the turn's step and files (`step 3 of 4 · 2 files +27 −4`), the
 plan's count and the step in flight (`3 of 5 done · ▸ wire the handler`), the
 working list's count (`2 of 4`), the backlog's open items and the one the
 sprint is on (`project · 12 open · on rail-ladder`), the changeset's files and
-lines (`session · 8 files +96 −11`), the map's agents and its tally (`3 · 1
-running`), the processes running or exited and how many failed (`2 running ·
+lines (`session · 8 files +96 −11`), the map's rows and its tally (`4 · 2
+working`), the processes running or exited and how many failed (`2 running ·
 1 failed`, `3 exited`), the calls in flight and the longest wait (`▸ 3 calls ·
 41s`), the sources up (`2 of 3 up`), the window's occupancy as its heading
 already says it, and the bill's turn and session (`$0.14 · session $1.86`).

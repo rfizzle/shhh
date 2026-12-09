@@ -360,3 +360,31 @@ func TestARetryAfterTheEndIsReadAsARestart(t *testing.T) {
 		t.Errorf("the last event is %v reading %v, want the restart reading queued", got[1].Kind, got[1].Status.State)
 	}
 }
+
+// TestStatusConclusion covers the line a finished child's row in the rail keeps:
+// the last line of the report, where its conclusion is, with the blank lines
+// and the closing fence a report ends on skipped over.
+func TestStatusConclusion(t *testing.T) {
+	for _, tc := range []struct {
+		name, report, want string
+	}{
+		{"one line", "found three callers", "found three callers"},
+		{"the last of several", "Checking the invariants\nmore detail\n5 PASS; one gap", "5 PASS; one gap"},
+		{"trailing blank lines", "start\nthe verdict\n\n  \n", "the verdict"},
+		{"a closing fence", "start\nthe verdict\n```go\nx := 1\n```\n", "x := 1"},
+		{"a fence with trailing space", "start\nthe verdict\n```  \n", "the verdict"},
+		{"nothing but blanks", "\n \n", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := &child{name: "r", started: time.Now(), report: tc.report}
+			c.set(StateRunning, "running")
+			if s := c.status().Conclusion; s != "" {
+				t.Fatalf("a running child has a conclusion: %q", s)
+			}
+			c.set(StateDone, "done")
+			if got := c.status().Conclusion; got != tc.want {
+				t.Fatalf("conclusion = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

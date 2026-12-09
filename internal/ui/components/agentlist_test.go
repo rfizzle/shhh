@@ -504,8 +504,8 @@ func TestAgentListTallyIsTheFanoutHeader(t *testing.T) {
 	if got := ansi.Strip(block.headerOutcome()); got != "in parallel" {
 		t.Fatalf("fan-out header = %q, want the children working together and no ask", got)
 	}
-	if got := ansi.Strip(rail.childTally()); got != "2 running" {
-		t.Fatalf("rail heading = %q, want the count alone", got)
+	if got := ansi.Strip(rail.childTally()); got != "3 working · 1 failed" {
+		t.Fatalf("rail heading = %q, want every row counted, the orchestrator's too, and no ask", got)
 	}
 	if view := ansi.Strip((&AgentList{Rows: rows}).View(96)); !strings.Contains(view, "1 needs you") {
 		t.Fatalf("the title rail must state who needs you:\n%s", view)

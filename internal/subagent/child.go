@@ -442,9 +442,9 @@ func (c *child) statusLocked() Status {
 	if end.IsZero() {
 		end = c.at()
 	}
-	summary := ""
+	summary, conclusion := "", ""
 	if c.state == StateDone {
-		summary = firstLine(c.report)
+		summary, conclusion = firstLine(c.report), lastLine(c.report)
 	}
 	detail := c.detail
 	if c.heldOn != nil {
@@ -484,6 +484,7 @@ func (c *child) statusLocked() Status {
 		Turn:              int64(c.turns),
 		Round:             c.round,
 		Summary:           summary,
+		Conclusion:        conclusion,
 		CheckIns:          c.checkIns,
 		End:               c.endReason,
 		Handoff:           c.handoffID,

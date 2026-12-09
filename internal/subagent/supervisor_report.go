@@ -662,6 +662,22 @@ func firstLine(s string) string {
 	return s
 }
 
+// lastLine is the last line of a report that says anything: a report ends on
+// blank lines and on the fence closing a code block, and neither is a
+// conclusion. A fence line is skipped wherever it falls at the end, so a
+// report ending in a block reads as the block's last line.
+func lastLine(s string) string {
+	lines := strings.Split(s, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		line := strings.TrimSpace(lines[i])
+		if line == "" || strings.HasPrefix(line, "```") {
+			continue
+		}
+		return line
+	}
+	return ""
+}
+
 func formatTokens(n int64) string {
 	if n < 1000 {
 		return fmt.Sprintf("%d", n)

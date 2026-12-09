@@ -736,11 +736,10 @@ func (m Model) inspectorAgents() []components.InspectorAgent {
 			// The row carries that count in a field of its own, ranked to be the
 			// first thing a narrow rail gives up, so the label beside the
 			// spinner is what the lane says under the same child — the question
-			// it is answering or the slot it waits for — and otherwise the state
-			// word alone (docs/interface/surfaces.md#the-inspector-rail).
-			if a.Detail = childNote(st); a.Detail == "" {
-				a.Detail = st.State.String()
-			}
+			// it is answering or the slot it waits for — and nothing where there
+			// is none, the state being said beside the name
+			// (docs/interface/surfaces.md#the-inspector-rail).
+			a.Detail = childNote(st)
 		}
 		if st.FollowUp != "" {
 			// The question it was asked after it answered, which is what it
@@ -775,6 +774,13 @@ func (m Model) inspectorAgents() []components.InspectorAgent {
 			// says what it found or why it broke, rather than repeating the
 			// word with a tool count on it.
 			a.Outcome, a.Detail = st.State.String(), childNote(st)
+			if st.State == subagent.StateDone && st.Conclusion != "" {
+				// How it ended and not how it began: the last line of the
+				// report, where a report puts what it found. The lane and the
+				// manager keep the first line, the opening of the report they
+				// fold open beneath.
+				a.Detail = st.Conclusion
+			}
 		}
 		agents = append(agents, a)
 	}
@@ -791,18 +797,26 @@ func (m Model) orchestratorAgent() components.InspectorAgent {
 	row := m.orchestratorRow()
 	a := components.InspectorAgent{
 		Name:    row.Name,
-		Detail:  row.Status,
 		Spend:   row.Spend,
 		Self:    true,
 		Focused: m.attachedTo == "",
 		State:   components.FanoutIdle,
 	}
+	// The state is said in the column beside the name, so the line under it
+	// is the round and, while a turn runs, how long it has been going: none
+	// of it where the session is at rest.
+	var detail []string
+	if r := m.agent.Rounds(); r > 0 && m.state != stateInput {
+		detail = append(detail, fmt.Sprintf("round %d", r))
+	}
 	switch {
 	case m.working():
 		a.State = components.FanoutRunning
+		detail = append(detail, components.FormatElapsed(m.turnElapsed()))
 	case m.state == stateConfirmRun || m.state == statePlanApprove || m.state == stateQuestion:
 		a.State = components.FanoutBlocked
 	}
+	a.Detail = strings.Join(detail, " · ")
 	return a
 }
 

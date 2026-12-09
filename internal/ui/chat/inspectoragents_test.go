@@ -55,6 +55,35 @@ func TestInspectorAgents_CarriesWhatAChildIsAboutToRunOutOf(t *testing.T) {
 	}
 }
 
+// A finished child's line in the map is how it ended, the last line of its
+// report, where a report puts what it found. The lane and the manager keep the
+// first line, so the status carries both and the rail reads the later one.
+func TestInspectorAgents_AFinishedChildSaysItsConclusion(t *testing.T) {
+	const report = "Checking all five invariants across the codebase.\n\nDetails follow.\n\n5 PASS; one gap in structural\n"
+	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: reportingEnv(report)})
+	t.Cleanup(sup.Close)
+	m := newSubagentModel(t, sup)
+	args := json.RawMessage(`{"role":"researcher","task":"survey"}`)
+	if _, err := sup.WrapExecutor("", nil)(context.Background(), subagent.SpawnToolName, args); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, func() bool {
+		st, ok := sup.Get("researcher-1")
+		return ok && st.State == subagent.StateDone
+	})
+	agents := m.inspectorAgents()
+	if len(agents) != 2 {
+		t.Fatalf("the map is the orchestrator and its child: %+v", agents)
+	}
+	if got := agents[1].Detail; got != "5 PASS; one gap in structural" {
+		t.Fatalf("a finished child's line = %q, want the last line of its report", got)
+	}
+	st, _ := sup.Get("researcher-1")
+	if got := childNote(st); !strings.HasPrefix(got, "Checking all five invariants") {
+		t.Fatalf("the lane's note must keep the first line, got %q", got)
+	}
+}
+
 // TestInspectorAgents_TheMapFloatsAndTheChordDoesNot is the one rule by which
 // the map and the chord may differ. A blocked child is drawn directly under
 // the orchestrator because it is the row that wants something; the chord goes
@@ -125,17 +154,16 @@ func TestInspectorAgents_AWorkingChildSaysItsToolCountOnce(t *testing.T) {
 	waitFor(t, func() bool { st, _ := sup.Get("researcher-1"); return st.ToolCalls == 1 })
 
 	child := m.inspectorAgents()[1]
-	if child.Detail != "running" || child.Tools != 1 {
-		t.Fatalf("the row is handed the state word and the count apart: %+v", child)
+	if child.Detail != "" || child.Tools != 1 {
+		t.Fatalf("the row is handed the count and no state word: %+v", child)
 	}
 	view := stripANSI(m.View().Content)
-	row := ""
-	for _, line := range strings.Split(view, "\n") {
-		if strings.Contains(line, "running ·") {
-			row = line
-		}
+	// The lane under the transcript counts the tools too; the rail's own
+	// line is the one beginning at the rail's edge.
+	if n := strings.Count(view, "│    1 tool"); n != 1 {
+		t.Fatalf("the map should say the tool count once, said it %d times:\n%s", n, view)
 	}
-	if row == "" || strings.Count(row, "1 tool") != 1 {
-		t.Fatalf("the map row should say its tool count once:\n%s", view)
+	if strings.Contains(view, "▸ running") {
+		t.Fatalf("the line under a working child must not repeat the state:\n%s", view)
 	}
 }

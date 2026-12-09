@@ -407,7 +407,7 @@ func TestInspector_AgentsMapsEverySession(t *testing.T) {
 		t.Fatalf("a finished child states the supervisor's own word: %+v", agents[2])
 	}
 	view := stripANSI(m.View().Content)
-	for _, want := range []string{"AGENTS", "1 running", "\u25c7 researcher-1", "\u2717 reviewer-1", "failed"} {
+	for _, want := range []string{"AGENTS", "1 working \u00b7 1 failed", "\u25c7 researcher-1", "running", "\u2717 reviewer-1", "failed"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("the two-pane view is missing %q:\n%s", want, view)
 		}

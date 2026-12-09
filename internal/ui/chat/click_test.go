@@ -638,11 +638,14 @@ func TestClick_RailSessionAttachesAndTheMarkedRowDetaches(t *testing.T) {
 // one thing drawn on two rows.
 func TestClick_RailSessionDetailRowIsTheSameTarget(t *testing.T) {
 	m := railClickModel(t)
+	// A working child with nothing to say has no second row; a stopped one
+	// says why it did.
+	killChild(t, m.wiring.Subagents, "reviewer-1")
 	area := m.railArea()
 	rows := m.inspectorData().Rows(area.Dx(), area.Dy())
 	name := -1
 	for i, row := range rows {
-		if strings.Contains(stripANSI(row.Text), "researcher-1") {
+		if strings.Contains(stripANSI(row.Text), "reviewer-1") {
 			name = i
 			break
 		}
@@ -651,7 +654,7 @@ func TestClick_RailSessionDetailRowIsTheSameTarget(t *testing.T) {
 		t.Fatalf("the map did not draw a detail row under the child:\n%s", stripANSI(m.View().Content))
 	}
 	m = click(t, m, area.Min.X, area.Min.Y+name+1)
-	if m.attachedTo != "researcher-1" {
+	if m.attachedTo != "reviewer-1" {
 		t.Fatalf("the detail row should attach like the name above it, got %q", m.attachedTo)
 	}
 }

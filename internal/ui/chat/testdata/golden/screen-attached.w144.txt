@@ -19,22 +19,22 @@
                                                                                             │  ALERTS                               1 standing  
     ⚙ read 3 files in internal/agent/ · searched ErrRoundLimit                      1.2s    │   ✗ go test  exit 1                               
       Locate the round accounting                                                           │                                                   
-                                                                                            │  AGENTS                                2 running  
-                                                                                            │❯ ■ orchestrator                            $0.51  
-                                                                                            │    ready                                          
-   ▎✗ wrote internal/agent/loop.go · ran go test ./internal/agent/...       exit 1 · 22s    │  ◇ researcher-1                            $0.05  
-      Thread the sentinel through the loop                                                  │    ▸ running                                      
-      --- FAIL: TestRoundLimit                                                    1 line    │  └◇ reviewer-2                             $0.05  
-                                                                                            │     ▸ running                                     
-                                                                                            │  ✗ reviewer-1                      failed  $0.05  
-    ∗ worked 24.7s · 6 tools · $0.14                                                        │    cancelled                                      
-   ▎✎ 1 file changed +12 −4 · all tracked in git · /undo 1 takes it back                    │                                                   
-    ✗ failed                                                                                │  CONTEXT                             32% of 128k  
-                                                                                            │  ▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱                   41k  
-                                                                                            │                                     ↑41.2k ↓9.8k  
+                                                                                            │  AGENTS                     2 working · 1 failed  
+                                                                                            │❯ ■ orchestrator                      idle  $0.51  
+                                                                                            │  ◇ researcher-1                   running  $0.05  
+   ▎✗ wrote internal/agent/loop.go · ran go test ./internal/agent/...       exit 1 · 22s    │  └◇ reviewer-2                    running  $0.05  
+      Thread the sentinel through the loop                                                  │  ✗ reviewer-1                      failed  $0.05  
+      --- FAIL: TestRoundLimit                                                    1 line    │    cancelled                                      
                                                                                             │                                                   
+                                                                                            │  CONTEXT                             32% of 128k  
+    ∗ worked 24.7s · 6 tools · $0.14                                                        │  ▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱                   41k  
+   ▎✎ 1 file changed +12 −4 · all tracked in git · /undo 1 takes it back                    │                                     ↑41.2k ↓9.8k  
+    ✗ failed                                                                                │                                                   
                                                                                             │  SPEND                                     $0.51  
                                                                                             │  session total · $0.51                            
+                                                                                            │                                                   
+                                                                                            │                                                   
+                                                                                            │                                                   
   ◇ researcher-1 · long survey                                           running…  ~5.1k tok│                                                   
   └◇ reviewer-2 · long survey                                            running…  ~5.1k tok│                                                   
   ╭─ idle ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮  
@@ -51,22 +51,22 @@
                                                                                             │  ALERTS                               1 standing  
                                                                                             │   ✗ go test  exit 1                               
     ⚙ read internal/agent/loop.go                                                           │                                                   
-      Reading the round accounting first.                                                   │  AGENTS                                2 running  
-                                                                                            │  ■ orchestrator                            $0.51  
-                                                                                            │    ready                                          
-      The objective is where the round counter is read. The evidence is that loop.go reads  │❯ ◇ researcher-1                            $0.05  
-      it once and round.go not at all. Next I will run the round tests.                     │    ▸ running                                      
-                                                                                            │  └◇ reviewer-2                             $0.05  
-                                                                                            │     ▸ running                                     
-    ⚙ read twice                                                                 running    │  ✗ reviewer-1                      failed  $0.05  
+      Reading the round accounting first.                                                   │  AGENTS                     2 working · 1 failed  
+                                                                                            │  ■ orchestrator                      idle  $0.51  
+                                                                                            │❯ ◇ researcher-1                   running  $0.05  
+      The objective is where the round counter is read. The evidence is that loop.go reads  │  └◇ reviewer-2                    running  $0.05  
+      it once and round.go not at all. Next I will run the round tests.                     │  ✗ reviewer-1                      failed  $0.05  
                                                                                             │    cancelled                                      
                                                                                             │                                                   
-                                                                                            │  CONTEXT                             32% of 128k  
+    ⚙ read twice                                                                 running    │  CONTEXT                             32% of 128k  
                                                                                             │  ▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱                   41k  
                                                                                             │                                     ↑41.2k ↓9.8k  
                                                                                             │                                                   
                                                                                             │  SPEND                                     $0.51  
                                                                                             │  session total · $0.51                            
+                                                                                            │                                                   
+                                                                                            │                                                   
+                                                                                            │                                                   
                                                                                             │                                                   
                                                                                             │                                                   
   ╭─ ⠋ acting… ──────────────────────────────────────────────────────────────────────────────────── orchestrator · researcher-1 · shhh chat ─╮  
@@ -83,13 +83,10 @@
                                                                                             │  ALERTS                               1 standing  
                                                                                             │   ✗ go test  exit 1                               
                                                                                             │                                                   
-                                                                                            │  AGENTS                                2 running  
-                                                                                            │  ■ orchestrator                            $0.51  
-                                                                                            │    ready                                          
-                                                                                            │  ◇ researcher-1                            $0.05  
-                                                                                            │    ▸ running                                      
-                                                                                            │❯ └◇ reviewer-2                             $0.05  
-                                                                                            │     ▸ running                                     
+                                                                                            │  AGENTS                     2 working · 1 failed  
+                                                                                            │  ■ orchestrator                      idle  $0.51  
+                                                                                            │  ◇ researcher-1                   running  $0.05  
+                                                                                            │❯ └◇ reviewer-2                    running  $0.05  
                                                                                             │  ✗ reviewer-1                      failed  $0.05  
                                                                                             │    cancelled                                      
                                                                                             │                                                   
@@ -99,6 +96,9 @@
                                                                                             │                                                   
                                                                                             │  SPEND                                     $0.51  
                                                                                             │  session total · $0.51                            
+                                                                                            │                                                   
+                                                                                            │                                                   
+                                                                                            │                                                   
                                                                                             │                                                   
                                                                                             │                                                   
   ╭─ ⠋ thinking… ───────────────────────────────────────────────────────────────────── orchestrator · researcher-1 · reviewer-2 · shhh chat ─╮  
@@ -115,22 +115,22 @@
                                                                                             │  ALERTS                               1 standing  
                                                                                             │   ✗ go test  exit 1                               
     ⚙ read internal/agent/loop.go                                                           │                                                   
-      Reading the round accounting first.                                                   │  AGENTS                                2 running  
-                                                                                            │  ■ orchestrator                            $0.51  
-                                                                                            │    ready                                          
-      The objective is where the round counter is read. The evidence is that loop.go reads  │❯ ◇ researcher-1                            $0.05  
-      it once and round.go not at all. Next I will run the round tests.                     │    ▸ running                                      
-                                                                                            │  └◇ reviewer-2                             $0.05  
-                                                                                            │     ▸ running                                     
-    ⚙ read twice                                                                 running    │  ✗ reviewer-1                      failed  $0.05  
+      Reading the round accounting first.                                                   │  AGENTS                     2 working · 1 failed  
+                                                                                            │  ■ orchestrator                      idle  $0.51  
+                                                                                            │❯ ◇ researcher-1                   running  $0.05  
+      The objective is where the round counter is read. The evidence is that loop.go reads  │  └◇ reviewer-2                    running  $0.05  
+      it once and round.go not at all. Next I will run the round tests.                     │  ✗ reviewer-1                      failed  $0.05  
                                                                                             │    cancelled                                      
                                                                                             │                                                   
-                                                                                            │  CONTEXT                             32% of 128k  
+    ⚙ read twice                                                                 running    │  CONTEXT                             32% of 128k  
                                                                                             │  ▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱                   41k  
                                                                                             │                                     ↑41.2k ↓9.8k  
                                                                                             │                                                   
                                                                                             │  SPEND                                     $0.51  
                                                                                             │  session total · $0.51                            
+                                                                                            │                                                   
+                                                                                            │                                                   
+                                                                                            │                                                   
                                                                                             │                                                   
                                                                                             │                                                   
   ╭─ ⏸ 1 waiting ────────────────────────────────────────────────────────────────────────────────── orchestrator · researcher-1 · shhh chat ─╮  
@@ -148,8 +148,7 @@
                                                                                             │   ✗ go test  exit 1                               
     ⚙ read x                                                                                │                                                   
                                                                                             │  AGENTS                                   1 held  
-                                                                                            │  ■ orchestrator                            $0.51  
-                                                                                            │    ready                                          
+                                                                                            │  ■ orchestrator                      idle  $0.51  
                                                                                             │❯ ◇ researcher-1                             held  
                                                                                             │    1 tool                                         
                                                                                             │                                                   
@@ -159,6 +158,7 @@
                                                                                             │                                                   
                                                                                             │  SPEND                                     $0.51  
                                                                                             │  session total · $0.51                            
+                                                                                            │                                                   
                                                                                             │                                                   
                                                                                             │                                                   
                                                                                             │                                                   
@@ -180,22 +180,22 @@
 ␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mALERTS␛[39;22m                               ␛[91m1 standing␛[39m  ␛[m
 ␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[38;5;245m 3 files in internal/agent/ · searched ErrRoundLimit␛[39m                      ␛[38;5;245m1.2s␛[39m  ␛[48;5;233m  ␛[38;5;245m│␛[39m   ␛[91m✗␛[39m ␛[38;5;252mgo test␛[39m  ␛[38;5;245mexit 1␛[39m                               ␛[m
 ␛[48;5;233m  ␛[48;5;234m    ␛[38;5;252mLocate the round accounting␛[39m                                                         ␛[48;5;233m  ␛[38;5;245m│␛[39m                                                   ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mAGENTS␛[39;22m                                ␛[38;5;245m2 running␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[94m❯␛[39m ␛[38;5;245;48;5;61m■␛[39m ␛[97morchestrator                            $0.51␛[39;48;5;233m  ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m    ␛[38;5;248mready␛[39m                                          ␛[m
-␛[48;5;233m  ␛[48;5;234m ␛[91m▎✗␛[39m ␛[38;5;252mwrote␛[39m ␛[38;5;248minternal/agent/loop.go␛[38;5;245m · ran go test ./internal/agent/...␛[39m       ␛[91mexit 1␛[38;5;245m · 22s␛[39m  ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94m◇␛[39m ␛[38;5;252mresearcher-1␛[39m                            ␛[38;5;245m$0.05␛[39m  ␛[m
-␛[48;5;233m  ␛[48;5;234m    ␛[38;5;252mThread the sentinel through the loop␛[39m                                                ␛[48;5;233m  ␛[38;5;245m│␛[39m    ␛[38;5;205m▸ running␛[39m                                      ␛[m
-␛[48;5;233m  ␛[48;5;234m    ␛[38;5;248m--- FAIL: TestRoundLimit␛[39m                                                    ␛[38;5;245m1 line␛[39m  ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[38;5;248m└␛[94m◇␛[39m ␛[38;5;252mreviewer-2␛[39m                             ␛[38;5;245m$0.05␛[39m  ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m     ␛[38;5;205m▸ running␛[39m                                     ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[91m✗␛[39m ␛[38;5;252mreviewer-1␛[39m                      ␛[91mfailed␛[39m  ␛[38;5;245m$0.05␛[39m  ␛[m
-␛[48;5;233m    ␛[38;5;245m∗␛[39m ␛[38;5;245mworked 24.7s · 6 tools · $0.14␛[39m                                                        ␛[38;5;245m│␛[39m    ␛[38;5;248mcancelled␛[39m                                      ␛[m
-␛[48;5;233m   ␛[38;5;214m▎✎␛[39m ␛[38;5;252m1 file changed ␛[92m+12␛[39m ␛[91m−4␛[38;5;245m · all tracked in git · /undo 1 takes it back␛[39m                    ␛[38;5;245m│␛[39m                                                   ␛[m
-␛[48;5;233m    ␛[91m✗␛[39m ␛[38;5;252mfailed␛[39m                                                                                ␛[38;5;245m│␛[39m  ␛[94;1mCONTEXT␛[39;22m                             ␛[92m32% of 128k␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[92m▰▰▰▰▰▰▰▰␛[38;5;245m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[39m                   ␛[92m41k␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                     ␛[38;5;245m↑41.2k ↓9.8k␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mAGENTS␛[39;22m                     ␛[38;5;245m2 working · ␛[91m1 failed␛[39m  ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[94m❯␛[39m ␛[38;5;245;48;5;61m■␛[39m ␛[97morchestrator                      idle  $0.51␛[39;48;5;233m  ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94m◇␛[39m ␛[38;5;252mresearcher-1␛[39m                   ␛[38;5;245mrunning␛[39m  ␛[38;5;245m$0.05␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m ␛[91m▎✗␛[39m ␛[38;5;252mwrote␛[39m ␛[38;5;248minternal/agent/loop.go␛[38;5;245m · ran go test ./internal/agent/...␛[39m       ␛[91mexit 1␛[38;5;245m · 22s␛[39m  ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[38;5;248m└␛[94m◇␛[39m ␛[38;5;252mreviewer-2␛[39m                    ␛[38;5;245mrunning␛[39m  ␛[38;5;245m$0.05␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m    ␛[38;5;252mThread the sentinel through the loop␛[39m                                                ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[91m✗␛[39m ␛[38;5;252mreviewer-1␛[39m                      ␛[91mfailed␛[39m  ␛[38;5;245m$0.05␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m    ␛[38;5;248m--- FAIL: TestRoundLimit␛[39m                                                    ␛[38;5;245m1 line␛[39m  ␛[48;5;233m  ␛[38;5;245m│␛[39m    ␛[38;5;248mcancelled␛[39m                                      ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mCONTEXT␛[39;22m                             ␛[92m32% of 128k␛[39m  ␛[m
+␛[48;5;233m    ␛[38;5;245m∗␛[39m ␛[38;5;245mworked 24.7s · 6 tools · $0.14␛[39m                                                        ␛[38;5;245m│␛[39m  ␛[92m▰▰▰▰▰▰▰▰␛[38;5;245m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[39m                   ␛[92m41k␛[39m  ␛[m
+␛[48;5;233m   ␛[38;5;214m▎✎␛[39m ␛[38;5;252m1 file changed ␛[92m+12␛[39m ␛[91m−4␛[38;5;245m · all tracked in git · /undo 1 takes it back␛[39m                    ␛[38;5;245m│␛[39m                                     ␛[38;5;245m↑41.2k ↓9.8k␛[39m  ␛[m
+␛[48;5;233m    ␛[91m✗␛[39m ␛[38;5;252mfailed␛[39m                                                                                ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mSPEND␛[39;22m                                     ␛[38;5;252m$0.51␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[38;5;245msession total · $0.51␛[39m                            ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m  ␛[38;5;214m◇␛[39m researcher-1␛[38;5;245m · long survey␛[39m                                           ␛[38;5;246mrunning…␛[39m  ␛[38;5;246m~5.1k tok␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m  ␛[38;5;248m└␛[38;5;214m◇␛[39m reviewer-2␛[38;5;245m · long survey␛[39m                                            ␛[38;5;246mrunning…␛[39m  ␛[38;5;246m~5.1k tok␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m  ␛[38;5;245m╭─␛[39m ␛[38;5;245midle␛[39m ␛[38;5;245m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[39m  ␛[m
@@ -212,22 +212,22 @@
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mALERTS␛[39;22m                               ␛[91m1 standing␛[39m  ␛[m
 ␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m   ␛[91m✗␛[39m ␛[38;5;252mgo test␛[39m  ␛[38;5;245mexit 1␛[39m                               ␛[m
 ␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[39m ␛[38;5;248minternal/agent/loop.go␛[39m                                                         ␛[48;5;233m  ␛[38;5;245m│␛[39m                                                   ␛[m
-␛[48;5;233m  ␛[48;5;234m    ␛[38;5;252mReading the round accounting first.␛[39m                                                 ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mAGENTS␛[39;22m                                ␛[38;5;245m2 running␛[39m  ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[38;5;245m■␛[39m ␛[38;5;252morchestrator␛[39m                            ␛[38;5;245m$0.51␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m    ␛[38;5;248mready␛[39m                                          ␛[m
-␛[48;5;233m      ␛[38;5;248;3mThe objective is where the round counter is read. The evidence is that loop.go reads␛[39;23m  ␛[38;5;245m│␛[94m❯␛[39m ␛[94;48;5;61m◇␛[39m ␛[97mresearcher-1                            $0.05␛[39;48;5;233m  ␛[m
-␛[48;5;233m      ␛[38;5;248;3mit once and round.go not at all. Next I will run the round tests.␛[39;23m                     ␛[38;5;245m│␛[39m    ␛[38;5;205m▸ running␛[39m                                      ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[38;5;248m└␛[94m◇␛[39m ␛[38;5;252mreviewer-2␛[39m                             ␛[38;5;245m$0.05␛[39m  ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m     ␛[38;5;205m▸ running␛[39m                                     ␛[m
-␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[38;5;245m twice␛[39m                                                                 ␛[38;5;205mrunning␛[39m  ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[91m✗␛[39m ␛[38;5;252mreviewer-1␛[39m                      ␛[91mfailed␛[39m  ␛[38;5;245m$0.05␛[39m  ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m    ␛[38;5;248mcancelled␛[39m                                      ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mCONTEXT␛[39;22m                             ␛[92m32% of 128k␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[92m▰▰▰▰▰▰▰▰␛[38;5;245m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[39m                   ␛[92m41k␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m    ␛[38;5;252mReading the round accounting first.␛[39m                                                 ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mAGENTS␛[39;22m                     ␛[38;5;245m2 working · ␛[91m1 failed␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[38;5;245m■␛[39m ␛[38;5;252morchestrator␛[39m                      ␛[38;5;245midle␛[39m  ␛[38;5;245m$0.51␛[39m  ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[94m❯␛[39m ␛[94;48;5;61m◇␛[39m ␛[97mresearcher-1                   running  $0.05␛[39;48;5;233m  ␛[m
+␛[48;5;233m      ␛[38;5;248;3mThe objective is where the round counter is read. The evidence is that loop.go reads␛[39;23m  ␛[38;5;245m│␛[39m  ␛[38;5;248m└␛[94m◇␛[39m ␛[38;5;252mreviewer-2␛[39m                    ␛[38;5;245mrunning␛[39m  ␛[38;5;245m$0.05␛[39m  ␛[m
+␛[48;5;233m      ␛[38;5;248;3mit once and round.go not at all. Next I will run the round tests.␛[39;23m                     ␛[38;5;245m│␛[39m  ␛[91m✗␛[39m ␛[38;5;252mreviewer-1␛[39m                      ␛[91mfailed␛[39m  ␛[38;5;245m$0.05␛[39m  ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m    ␛[38;5;248mcancelled␛[39m                                      ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[38;5;245m twice␛[39m                                                                 ␛[38;5;205mrunning␛[39m  ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mCONTEXT␛[39;22m                             ␛[92m32% of 128k␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[92m▰▰▰▰▰▰▰▰␛[38;5;245m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[39m                   ␛[92m41k␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                     ␛[38;5;245m↑41.2k ↓9.8k␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mSPEND␛[39;22m                                     ␛[38;5;252m$0.51␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[38;5;245msession total · $0.51␛[39m                            ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m  ␛[38;5;245m╭─␛[39m ␛[38;5;205m⠋ acting…␛[39m ␛[38;5;245m────────────────────────────────────────────────────────────────────────────────────␛[39m ␛[38;5;246morchestrator␛[94m · researcher-1␛[38;5;246m · shhh chat␛[39m ␛[38;5;245m─╮␛[39m  ␛[m
@@ -244,13 +244,10 @@
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mALERTS␛[39;22m                               ␛[91m1 standing␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m   ␛[91m✗␛[39m ␛[38;5;252mgo test␛[39m  ␛[38;5;245mexit 1␛[39m                               ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mAGENTS␛[39;22m                                ␛[38;5;245m2 running␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[38;5;245m■␛[39m ␛[38;5;252morchestrator␛[39m                            ␛[38;5;245m$0.51␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m    ␛[38;5;248mready␛[39m                                          ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94m◇␛[39m ␛[38;5;252mresearcher-1␛[39m                            ␛[38;5;245m$0.05␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m    ␛[38;5;205m▸ running␛[39m                                      ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[94m❯␛[39m ␛[38;5;248;48;5;61m└␛[94m◇␛[39m ␛[97mreviewer-2                             $0.05␛[39;48;5;233m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m     ␛[38;5;205m▸ running␛[39m                                     ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mAGENTS␛[39;22m                     ␛[38;5;245m2 working · ␛[91m1 failed␛[39m  ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[38;5;245m■␛[39m ␛[38;5;252morchestrator␛[39m                      ␛[38;5;245midle␛[39m  ␛[38;5;245m$0.51␛[39m  ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94m◇␛[39m ␛[38;5;252mresearcher-1␛[39m                   ␛[38;5;245mrunning␛[39m  ␛[38;5;245m$0.05␛[39m  ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[94m❯␛[39m ␛[38;5;248;48;5;61m└␛[94m◇␛[39m ␛[97mreviewer-2                    running  $0.05␛[39;48;5;233m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[91m✗␛[39m ␛[38;5;252mreviewer-1␛[39m                      ␛[91mfailed␛[39m  ␛[38;5;245m$0.05␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m    ␛[38;5;248mcancelled␛[39m                                      ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
@@ -260,6 +257,9 @@
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mSPEND␛[39;22m                                     ␛[38;5;252m$0.51␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[38;5;245msession total · $0.51␛[39m                            ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m  ␛[38;5;245m╭─␛[39m ␛[38;5;205m⠋ thinking…␛[39m ␛[38;5;245m─────────────────────────────────────────────────────────────────────␛[39m ␛[38;5;246morchestrator␛[94m · researcher-1 · reviewer-2␛[38;5;246m · shhh chat␛[39m ␛[38;5;245m─╮␛[39m  ␛[m
@@ -276,22 +276,22 @@
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mALERTS␛[39;22m                               ␛[91m1 standing␛[39m  ␛[m
 ␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m   ␛[91m✗␛[39m ␛[38;5;252mgo test␛[39m  ␛[38;5;245mexit 1␛[39m                               ␛[m
 ␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[39m ␛[38;5;248minternal/agent/loop.go␛[39m                                                         ␛[48;5;233m  ␛[38;5;245m│␛[39m                                                   ␛[m
-␛[48;5;233m  ␛[48;5;234m    ␛[38;5;252mReading the round accounting first.␛[39m                                                 ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mAGENTS␛[39;22m                                ␛[38;5;245m2 running␛[39m  ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[38;5;245m■␛[39m ␛[38;5;252morchestrator␛[39m                            ␛[38;5;245m$0.51␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m    ␛[38;5;248mready␛[39m                                          ␛[m
-␛[48;5;233m      ␛[38;5;248;3mThe objective is where the round counter is read. The evidence is that loop.go reads␛[39;23m  ␛[38;5;245m│␛[94m❯␛[39m ␛[94;48;5;61m◇␛[39m ␛[97mresearcher-1                            $0.05␛[39;48;5;233m  ␛[m
-␛[48;5;233m      ␛[38;5;248;3mit once and round.go not at all. Next I will run the round tests.␛[39;23m                     ␛[38;5;245m│␛[39m    ␛[38;5;205m▸ running␛[39m                                      ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[38;5;248m└␛[94m◇␛[39m ␛[38;5;252mreviewer-2␛[39m                             ␛[38;5;245m$0.05␛[39m  ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m     ␛[38;5;205m▸ running␛[39m                                     ␛[m
-␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[38;5;245m twice␛[39m                                                                 ␛[38;5;205mrunning␛[39m  ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[91m✗␛[39m ␛[38;5;252mreviewer-1␛[39m                      ␛[91mfailed␛[39m  ␛[38;5;245m$0.05␛[39m  ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m    ␛[38;5;248mcancelled␛[39m                                      ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mCONTEXT␛[39;22m                             ␛[92m32% of 128k␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[92m▰▰▰▰▰▰▰▰␛[38;5;245m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[39m                   ␛[92m41k␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m    ␛[38;5;252mReading the round accounting first.␛[39m                                                 ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mAGENTS␛[39;22m                     ␛[38;5;245m2 working · ␛[91m1 failed␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[38;5;245m■␛[39m ␛[38;5;252morchestrator␛[39m                      ␛[38;5;245midle␛[39m  ␛[38;5;245m$0.51␛[39m  ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[94m❯␛[39m ␛[94;48;5;61m◇␛[39m ␛[97mresearcher-1                   running  $0.05␛[39;48;5;233m  ␛[m
+␛[48;5;233m      ␛[38;5;248;3mThe objective is where the round counter is read. The evidence is that loop.go reads␛[39;23m  ␛[38;5;245m│␛[39m  ␛[38;5;248m└␛[94m◇␛[39m ␛[38;5;252mreviewer-2␛[39m                    ␛[38;5;245mrunning␛[39m  ␛[38;5;245m$0.05␛[39m  ␛[m
+␛[48;5;233m      ␛[38;5;248;3mit once and round.go not at all. Next I will run the round tests.␛[39;23m                     ␛[38;5;245m│␛[39m  ␛[91m✗␛[39m ␛[38;5;252mreviewer-1␛[39m                      ␛[91mfailed␛[39m  ␛[38;5;245m$0.05␛[39m  ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m    ␛[38;5;248mcancelled␛[39m                                      ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[38;5;245m twice␛[39m                                                                 ␛[38;5;205mrunning␛[39m  ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mCONTEXT␛[39;22m                             ␛[92m32% of 128k␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[92m▰▰▰▰▰▰▰▰␛[38;5;245m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[39m                   ␛[92m41k␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                     ␛[38;5;245m↑41.2k ↓9.8k␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mSPEND␛[39;22m                                     ␛[38;5;252m$0.51␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[38;5;245msession total · $0.51␛[39m                            ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m  ␛[38;5;245m╭─␛[39m ␛[38;5;214;1m⏸ 1 waiting␛[39;22m ␛[38;5;245m──────────────────────────────────────────────────────────────────────────────────␛[39m ␛[38;5;246morchestrator␛[94m · researcher-1␛[38;5;246m · shhh chat␛[39m ␛[38;5;245m─╮␛[39m  ␛[m
@@ -309,8 +309,7 @@
 ␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m   ␛[91m✗␛[39m ␛[38;5;252mgo test␛[39m  ␛[38;5;245mexit 1␛[39m                               ␛[m
 ␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[39m ␛[38;5;248mx␛[39m                                                                              ␛[48;5;233m  ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mAGENTS␛[39;22m                                   ␛[38;5;245m1 held␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[38;5;245m■␛[39m ␛[38;5;252morchestrator␛[39m                            ␛[38;5;245m$0.51␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m    ␛[38;5;248mready␛[39m                                          ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[38;5;245m■␛[39m ␛[38;5;252morchestrator␛[39m                      ␛[38;5;245midle␛[39m  ␛[38;5;245m$0.51␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[94m❯␛[39m ␛[38;5;245;48;5;61m◇␛[39m ␛[97mresearcher-1                             held␛[39;48;5;233m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m    ␛[38;5;248m1 tool␛[39m                                         ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
@@ -320,6 +319,7 @@
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mSPEND␛[39;22m                                     ␛[38;5;252m$0.51␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[38;5;245msession total · $0.51␛[39m                            ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
