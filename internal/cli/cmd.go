@@ -487,7 +487,20 @@ func startStream(ctx context.Context, rt *raw.Retry, ask func() (<-chan llm.Stre
 					return
 				}
 			}
-			for ev := range src {
+			// The wait for the next event watches the cancel too: a source
+			// that never closes would otherwise hold this past the cancel
+			// with nobody left to read what it forwards.
+			for {
+				var ev llm.StreamEvent
+				var more bool
+				select {
+				case ev, more = <-src:
+				case <-ctx.Done():
+					return
+				}
+				if !more {
+					return
+				}
 				select {
 				case fwd <- ev:
 				case <-ctx.Done():
