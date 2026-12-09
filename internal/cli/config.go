@@ -496,8 +496,14 @@ func (m *configModel) writeTo(checkout bool) {
 // pairBehind is whether the pair a write from dir reaches is behind the
 // table, read the way the doctor's config row reads it. Anything that stops
 // the reading is no answer rather than a warning: the screen is not where a
-// file that will not parse is reported.
+// file that will not parse is reported. The checkout's file is read only where
+// the trust answer lets a session read it, as every other read of it is, so
+// before that the header says nothing about it.
+// See docs/capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it.
 func pairBehind(global bool, dir string) bool {
+	if !global && !projectTrust().Loads(trust.KindSettings) {
+		return false
+	}
 	plan, err := configInit(global, dir)
 	if err != nil {
 		return false

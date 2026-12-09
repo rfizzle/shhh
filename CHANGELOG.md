@@ -60,6 +60,10 @@ Releases before v0.23.6 are in the GitHub release notes.
   provider, that your key was not sent, and which variable to set. A provider
   you named yourself, with `--provider`, `SHHH_PROVIDER` or your own file, is
   unchanged.
+- The `shhh config` screen opened a checkout's settings file to say whether it
+  was behind the table before you had answered the trust review, and parsed it
+  twice to do so. It now reads the file only where a session would, and says
+  nothing about it until then.
 
 ## v0.25.0 - 2026-12-09
 

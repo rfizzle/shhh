@@ -12,6 +12,7 @@ import (
 	"github.com/rfizzle/agentcore/agent"
 	"github.com/rfizzle/agentcore/retry"
 	"github.com/rfizzle/shhh/internal/config"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
@@ -476,5 +477,36 @@ func TestConfigRows_AHeldKeySaysWhatHoldingItCosts(t *testing.T) {
 	}
 	if row.ValueTone != components.ToneOpen {
 		t.Fatalf("a key in the file is not drawn as a door left open, got %v", row.ValueTone)
+	}
+}
+
+// The config screen's "behind" header reads the checkout's file only where the
+// session may read it: an untrusted or held checkout's file is not opened and
+// the header says nothing about it, and a trusted one's is read as before. The
+// global file is the person's and is read either way.
+func TestPairBehind_ReadsTheCheckoutsFileOnlyWhereTheTrustGateLoadsIt(t *testing.T) {
+	// A scaffold missing one row is behind by that key.
+	settings := dropKey(t, config.Scaffold(config.Config{}, true), "#deny_hosts = []")
+	root := trustedRoot(t, map[string]string{".shhh/config.toml": settings})
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+
+	withProjectTrust(t, readTrustAt(t, root))
+	if !pairBehind(false, root) {
+		t.Fatal("a trusted checkout's file was not read: the fixture is not behind")
+	}
+
+	withProjectTrust(t, trust.ReadTrust(root, nil))
+	if pairBehind(false, root) {
+		t.Error("an untrusted checkout's file was read for the header")
+	}
+
+	writeFile(t, root, ".shhh/config.toml", settings+"# edited\n")
+	held := readTrustAt(t, root)
+	if !held.Held() {
+		t.Fatal("an edited settings file did not hold the checkout")
+	}
+	withProjectTrust(t, held)
+	if pairBehind(false, root) {
+		t.Error("a held checkout's file was read for the header")
 	}
 }
