@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/rfizzle/shhh/internal/hostgit"
+	_ "github.com/rfizzle/shhh/internal/hostgit/hostgittest"
 	"github.com/rfizzle/shhh/internal/tools"
 )
 
