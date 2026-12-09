@@ -1009,6 +1009,10 @@ func TestHeadlessTurnOutcome(t *testing.T) {
 		{"a request the plan does not serve", &failure.Failure{Class: failure.ClassUnsupported}, observe.TurnRejected},
 		{"a reply the provider declined", &failure.Failure{Class: failure.ClassDeclined}, observe.TurnRejected},
 		{"a declined reply, wrapped", fmt.Errorf("round 3: %w", &failure.Failure{Class: failure.ClassDeclined}), observe.TurnRejected},
+		// A rate limit that names hours is not one the waits sit out, so it
+		// reads as the refusal a spent quota is; one inside the cap is a stall.
+		{"a rate limit naming a wait of hours", &failure.Failure{Class: failure.ClassRateLimit, RetryAfter: 3 * time.Hour}, observe.TurnRejected},
+		{"a rate limit naming a short wait", &failure.Failure{Class: failure.ClassRateLimit, RetryAfter: 20 * time.Second}, observe.TurnFailed},
 		// A failure nothing could name is no evidence that the request was
 		// wrong, so it keeps the ending it had before the split existed.
 		{"a failure nothing could name", &failure.Failure{Class: failure.ClassUnclassified}, observe.TurnFailed},

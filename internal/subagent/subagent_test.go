@@ -1952,9 +1952,9 @@ func TestStaleChildEditIsItsOwnRow(t *testing.T) {
 // to reach the wait itself.
 func TestKillWakesAChildWaitingOutAProvider(t *testing.T) {
 	env := &scriptedEnv{steps: []streamStep{
-		// Longer than the cap, so the wait is the full minute and nothing but
-		// the kill can end it inside this test.
-		{fail: &failure.Failure{Class: failure.ClassOverloaded, RetryAfter: 2 * time.Minute}},
+		// The longest wait a retry sits out, so nothing but the kill can end
+		// it inside this test; a longer one would not be waited on at all.
+		{fail: &failure.Failure{Class: failure.ClassOverloaded, RetryAfter: time.Minute}},
 	}}
 	sup := newTestSupervisor(t, env)
 	execTool(t, sup, SpawnToolName, `{"role":"researcher","task":"survey the code"}`)

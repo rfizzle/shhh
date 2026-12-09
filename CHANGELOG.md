@@ -30,7 +30,9 @@ Releases before v0.23.6 are in the GitHub release notes.
   - Replies that used to end quietly now fail and say why: a reply that is
     not a stream, an error sent part-way through one, a dropped connection.
   - A 429 that names a wait is a rate limit and is waited out, whatever its
-    wording.
+    wording. A wait longer than a minute is not waited out at all: the
+    failure is shown at once with the wait the provider named, and
+    `shhh code -p` ends it as a rejected request.
   - `ANTHROPIC_BASE_URL` and `GOOGLE_GEMINI_BASE_URL` now win over
     `provider.base_url`, and Gemini uses a configured base URL at all.
   - Gemini's thinking tokens are counted as output, so its costs read

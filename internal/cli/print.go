@@ -1561,6 +1561,13 @@ func providerRefusedRequest(err error) bool {
 	if !ok {
 		return false
 	}
+	// A wait the provider named that is longer than any retry sits out was
+	// not retried, and running the command again inside that wait is refused
+	// the same way: to the caller it is the account's limit, whatever the
+	// class says.
+	if retry.Outlasts(f) {
+		return true
+	}
 	switch f.Class {
 	case failure.ClassAuth, failure.ClassQuota,
 		failure.ClassContextLength, failure.ClassModelNotFound,

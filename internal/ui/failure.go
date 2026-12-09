@@ -17,6 +17,8 @@ package ui
 import (
 	"strings"
 
+	"github.com/rfizzle/agentcore/retry"
+
 	"github.com/rfizzle/llm/failure"
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
@@ -126,6 +128,9 @@ func failureRemedy(f *failure.Failure) string {
 	case failure.ClassQuota:
 		return "waiting will not clear this — shhh providers lists the alternatives"
 	case failure.ClassRateLimit, failure.ClassOverloaded, failure.ClassNetwork:
+		if retry.Outlasts(f) {
+			return "that wait is longer than shhh sits out — --provider <name> asks somewhere else"
+		}
 		return "run it again, or --provider <name> to ask somewhere else"
 	case failure.ClassContextLength:
 		return "shorten the prompt, or pipe less into it"

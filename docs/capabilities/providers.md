@@ -965,7 +965,10 @@ The schedule is one schedule. A wait doubles off a second, floored at a
 second so an implausibly short one still gives the window time to roll over
 and capped at a minute because a longer wait is a decision for a person
 rather than a countdown; a provider that names its own wait is believed over
-any of it, since it knows when its own window turns. Onto that goes a small
+any of it, since it knows when its own window turns. A provider that names a
+wait longer than that minute is not asked again at all: the failure is shown
+at once with the wait it named, because sleeping a minute to be told the same
+hours spends the retries on nothing. Onto that goes a small
 random spread. Without it a fan-out whose children were all refused in the
 same second are handed the same wait and come back in the same second, which
 re-creates the limit they just sat out. The spread is only ever added, never

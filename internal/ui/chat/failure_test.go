@@ -385,3 +385,16 @@ func TestRetry_RowSaysWhatItRepeats(t *testing.T) {
 		})
 	}
 }
+
+// A wait of hours is named in the card's sentence and never counted down, so
+// the note says why nothing was retried instead of that nothing was lost.
+func TestFailureNote_AWaitLongerThanARetrySitsOutSaysSo(t *testing.T) {
+	long := &failure.Failure{Class: failure.ClassRateLimit, RetryAfter: 3 * time.Hour}
+	if got := failureNote(long); !strings.Contains(got, "not retried") {
+		t.Errorf("a three-hour wait should say it was not retried, got %q", got)
+	}
+	short := &failure.Failure{Class: failure.ClassRateLimit, RetryAfter: 20 * time.Second}
+	if got := failureNote(short); strings.Contains(got, "not retried") {
+		t.Errorf("a wait inside the cap is retried, got %q", got)
+	}
+}

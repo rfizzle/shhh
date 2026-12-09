@@ -22,6 +22,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rfizzle/agentcore/retry"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/llm/failure"
@@ -263,6 +265,10 @@ func failureOutcome(f *failure.Failure) string {
 // the turn's edits, its steps and its transcript are all still there. Two
 // classes have something more useful to say instead.
 func failureNote(f *failure.Failure) string {
+	if retry.Outlasts(f) {
+		// The wait is in the sentence above; this says why no countdown ran.
+		return "that wait is longer than shhh sits out, so it was not retried"
+	}
 	switch f.Class {
 	case failure.ClassQuota:
 		return "waiting will not clear this one"
