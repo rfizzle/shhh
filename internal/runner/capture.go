@@ -4,18 +4,21 @@ package runner
 //
 // The ceiling exists because a command that will not finish holds whatever
 // was waiting on it — a headless run, a sub-agent, a turn. Killing it is the
-// right answer for the command that was never going to print anything again:
-// a prompt nobody will answer, a network read with no timeout of its own.
-// It is the wrong answer for the mistake that is far more common, which is a
-// dev server or a watcher started in the foreground. That command is working;
-// it is only never going to return, and killing it throws away a running
-// server and teaches the model nothing it can act on.
+// right answer for a command that is never going to finish. It is the wrong
+// answer for the mistake that is far more common, which is a dev server or a
+// watcher started in the foreground, or a long build whose pipeline ends in a
+// filter that prints nothing until its input closes. That command is working;
+// it is only not returning, and killing it throws away a running server or
+// ten minutes of work and teaches the model nothing it can act on. Output is
+// no test of that: a command that is hung and one that is working look the
+// same from here.
 //
 // So the ceiling is a choice and not a kill, and it is made here because this
-// is the only code holding the running command. A command that has printed
-// something is offered to whoever can keep it running; one that has printed
-// nothing is stopped exactly as it was before. Either way the reason is
-// appended to the output in words, because output and an exit code cannot
+// is the only code holding the running command. A command still running is
+// offered to whoever can keep it running, whether or not it has printed; what
+// bounds it then is the supervisor's slots and the session's end. One with
+// nobody to take it, or whose taker declines, is stopped. Either way the
+// reason is appended to the output in words, because output and an exit code cannot
 // tell a command that was stopped from one that broke, and a model given only
 // those debugs a command that was working fine.
 // See docs/capabilities/containment.md#a-command-that-will-not-finish-is-not-waited-on-forever.
@@ -71,7 +74,7 @@ var (
 	adopter   AdoptFunc
 )
 
-// SetAdopter installs what a command still printing at its ceiling is handed
+// SetAdopter installs what a command still running at its ceiling is handed
 // to. nil is a session with nowhere to put one, which is the default and
 // stops such a command as it always did.
 func SetAdopter(fn AdoptFunc) {
@@ -183,17 +186,6 @@ func (w *captureWriter) output() string {
 	return w.buf.String()
 }
 
-// printed reports whether the command has produced any output at all. It is
-// the whole test for whether a command at its ceiling is doing something: a
-// command that has printed nothing in ten minutes has nothing to hand over
-// and nothing to read afterwards, and keeping it would leave a process on the
-// machine that no output will ever explain.
-func (w *captureWriter) printed() bool {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return w.buf.Len() > 0
-}
-
 // handOff seeds dst with everything printed so far and sends everything after
 // it there too, under one lock so that no byte is written twice and none is
 // lost between the two. It returns what it seeded, which is what the result
@@ -300,7 +292,7 @@ func capture(ctx context.Context, dir, command string, argv []string, kind spawn
 			}
 			limit := ceilingOf(ctx, started)
 			if name, out, ok := handOver(w, g, command, started, done, cancel, handedOffExit(ctx)); ok {
-				return tools.ExecResult{Output: appendNotice(out, backgroundedNotice(name, limit)), Outcome: tools.ExecHandedOff}
+				return tools.ExecResult{Output: appendNotice(out, backgroundedNotice(name, limit, out != "")), Outcome: tools.ExecHandedOff}
 			}
 			cancel()
 			result := completedExecResult(stoppedOutput(w.output(), limit), <-done)
@@ -332,13 +324,13 @@ func completedExecResult(output string, err error) tools.ExecResult {
 	return result
 }
 
-// handOver offers a command that is still printing to the session's adopter.
-// It reports false when there is nobody to take it, when it has printed
-// nothing, or when the taker declines — each of which leaves the command to
-// be stopped.
+// handOver offers a command that is still running to the session's adopter.
+// It reports false when there is nobody to take it, when it has no process,
+// or when the taker declines — each of which leaves the command to be
+// stopped.
 func handOver(w *captureWriter, g *group, command string, started time.Time, done chan error, cancel context.CancelFunc, exited func()) (string, string, bool) {
 	adopt := currentAdopter()
-	if adopt == nil || !w.printed() || g.cmd.Process == nil {
+	if adopt == nil || g.cmd.Process == nil {
 		return "", "", false
 	}
 	name, sink, err := adopt(Handover{
@@ -381,14 +373,24 @@ func stoppedOutput(out string, limit time.Duration) string {
 // backgroundedNotice names the process the command became, so that the verbs
 // the model already has for a process — status, read, input, stop — apply to
 // the thing it accidentally started in the foreground.
-func backgroundedNotice(name string, limit time.Duration) string {
+//
+// A command that had printed nothing says so, with the usual reason: a
+// pipeline's last stage such as tail or sort holds its output until its input
+// ends, so silence at the limit is not evidence that nothing is happening.
+func backgroundedNotice(name string, limit time.Duration, printed bool) string {
+	quiet := ""
+	if !printed {
+		quiet = "It had printed nothing by then, which is likely if its last stage is a filter such as tail, grep -c, sort or wc: " +
+			"that holds its output until its input ends, so the work may be well along. "
+	}
 	return fmt.Sprintf(
 		"… command reached the %s time limit and was still running, so it was moved to the background instead of being stopped: "+
 			"it is the process %q from now on, and everything it prints is captured there. It did not fail and it has not finished. "+
+			"%s"+
 			"Read it with the process tool (status, read), end it with stop, and expect the session's end to stop it either way. "+
 			"Next time start it with the process tool (action start) and not as a command. "+
 			"Raise behavior.command_timeout_seconds to give a command like this longer in the foreground.",
-		limit, name)
+		limit, name, quiet)
 }
 
 // ceilingOf is the limit the ceiling was set at, rounded to the second: the

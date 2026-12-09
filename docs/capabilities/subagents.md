@@ -1106,7 +1106,7 @@ front of it, not failed and not polling, and its lane and its row on the rail
 say `waiting for a check slot (2 running)` until a slot comes back. A writer's
 prompt says a check may wait and that the wait is not a failure, so it does
 not retry, cancel or skip the check because it was slow to start. A check
-still printing when it reaches the command ceiling, and moved to the
+still running when it reaches the command ceiling, and moved to the
 background rather than stopped, is still a build running: it keeps its slot
 until that process exits, and the lanes waiting behind it count it among the
 running. A process ends when it exits, not when everything it started has

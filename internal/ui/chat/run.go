@@ -287,7 +287,7 @@ func (m Model) executeRun() (tea.Model, tea.Cmd) {
 		}
 		// What the ceiling did to a command that reached it — stopped it, or
 		// handed it to the process supervisor because it was still
-		// printing — is said in the output by the runner that holds it, in
+		// running — is said in the output by the runner that holds it, in
 		// words, because an exit code cannot tell either of those from a
 		// command that broke.
 		// What ended a command that never exited is read here, where the

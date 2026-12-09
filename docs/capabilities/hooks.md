@@ -258,7 +258,7 @@ ceiling is what keeps that from being a session that has stopped.
 
 A hook that reaches its ceiling is a failure, which is the paragraph above.
 This is deliberately not what happens to a command that reaches its own
-ceiling — a command still printing is offered to the process supervisor,
+ceiling — a command still running is offered to the process supervisor,
 because it is usually a dev server doing its job
 ([`containment.md`](containment.md#a-command-that-will-not-finish-is-not-waited-on-forever)).
 A hook is not that: something is waiting on the other side of the seam it

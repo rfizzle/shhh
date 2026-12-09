@@ -3,6 +3,7 @@ package runner
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"os/exec"
 	"strings"
@@ -109,27 +110,71 @@ func TestACommandStillPrintingAtItsCeilingIsMovedNotKilled(t *testing.T) {
 	}
 }
 
-// A command that printed nothing has nothing to hand over and nothing that
-// would ever explain it, so it is stopped exactly as it was before.
-func TestASilentCommandAtItsCeilingIsStopped(t *testing.T) {
+// A pipeline whose last stage holds its output until its input ends prints
+// nothing for as long as the work lasts, and it is working. Silence is not a
+// reason to stop it, so it is moved like any other, and the notice says it had
+// printed nothing and why that is likely.
+func TestAPipelineHoldingItsOutputAtItsCeilingIsMovedNotKilled(t *testing.T) {
 	needShell(t)
 	sup := withSupervisor(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 	defer cancel()
-	out, code := RunCapture(ctx, "sleep 30")
+	result := RunCaptureResult(ctx, "sleep 30 | tail -1")
 
-	if !strings.Contains(out, "did not finish") {
-		t.Errorf("the notice must distinguish stopped from failed: %q", out)
+	if result.Outcome != tools.ExecHandedOff {
+		t.Fatalf("a command still running at the limit is handed over whether or not it has printed: %+v", result)
 	}
-	if !strings.Contains(out, "command_timeout_seconds") {
-		t.Errorf("the notice should name the way out: %q", out)
+	if !strings.Contains(result.Output, "moved to the background") || !strings.Contains(result.Output, "has not finished") {
+		t.Errorf("the result has to say what happened: %q", result.Output)
 	}
-	if code == 0 {
+	if !strings.Contains(result.Output, "printed nothing") || !strings.Contains(result.Output, "until its input ends") {
+		t.Errorf("a command that printed nothing has to be told so, and why that is likely: %q", result.Output)
+	}
+	if list := sup.List(); strings.Contains(list, "No processes") {
+		t.Errorf("the command should be kept as a process: %q", list)
+	}
+}
+
+// A command that has printed is not told it printed nothing.
+func TestAMovedCommandThatPrintedIsNotToldItPrintedNothing(t *testing.T) {
+	needShell(t)
+	withSupervisor(t)
+
+	ctx, arrive := ceilingOnDemand(300 * time.Millisecond)
+	defer arrive()
+	out, _ := RunCaptureTail(ctx, "echo listening; sleep 30", func(line string) {
+		if strings.Contains(line, "listening") {
+			arrive()
+		}
+	})
+	if strings.Contains(out, "printed nothing") {
+		t.Errorf("it printed a line: %q", out)
+	}
+}
+
+// With an adopter that declines — its slots are full, its supervisor closed —
+// a silent command is stopped as if nothing had offered.
+func TestACommandTheAdopterDeclinesIsStopped(t *testing.T) {
+	needShell(t)
+	t.Setenv("SHELL", "/bin/sh")
+	SetAdopter(func(Handover) (string, io.Writer, error) {
+		return "", nil, errors.New("too many processes")
+	})
+	t.Cleanup(func() { SetAdopter(nil) })
+
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer cancel()
+	result := RunCaptureResult(ctx, "sleep 30")
+
+	if result.Outcome != tools.ExecTimedOut {
+		t.Errorf("outcome is %q, want %q", result.Outcome, tools.ExecTimedOut)
+	}
+	if !strings.Contains(result.Output, "did not finish") || !strings.Contains(result.Output, "command_timeout_seconds") {
+		t.Errorf("the notice must distinguish stopped from failed and name the way out: %q", result.Output)
+	}
+	if result.ExitCode == 0 {
 		t.Error("a command that was killed did not exit cleanly")
-	}
-	if list := sup.List(); !strings.Contains(list, "No processes") {
-		t.Errorf("nothing should have been kept: %q", list)
 	}
 }
 

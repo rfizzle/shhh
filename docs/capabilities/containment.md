@@ -1295,16 +1295,30 @@ broken command — so the reason is appended in words: that it did not fail, it
 did not finish, and what to do about it. Without that the model debugs a
 command that was working.
 
-**A command that is still printing is moved, not killed.** The ceiling catches
-two different things. One is the command that was never going to print again;
+**A command that is still running is moved, not killed.** The ceiling catches
+two different things. One is the command that was never going to finish;
 killing that costs nothing. The other is a dev server, a watcher or a log
-tail started in the foreground, which is working perfectly and merely never
-going to return — and killing that throws away a running server for a mistake
-that is cheap to undo the other way. So a command that has printed something
-by the time its ceiling arrives is handed to the process supervisor as it is,
-still running, under a name taken from the program it runs; a command that has
-printed nothing is stopped as before. Nothing is respawned: a port already
-bound or a build already half done makes a second start a different command.
+tail started in the foreground, or a long build, which is working perfectly
+and merely not returning — and killing that throws away a running server or
+ten minutes of work for a mistake that is cheap to undo the other way. So a
+command still running when its ceiling arrives is handed to the process
+supervisor as it is, under a name taken from the program it runs. Nothing is
+respawned: a port already bound or a build already half done makes a second
+start a different command.
+
+**Silence is not the test.** A command that has printed nothing is moved too.
+A pipeline whose last stage is a filter such as `tail`, `grep -c`, `sort` or
+`wc` prints nothing until its input ends, however much work is going on behind
+it, so a quiet command at the ceiling looks exactly like a working one and
+ten minutes of a test suite would be thrown away for it. What bounds a moved
+command is the supervisor's few slots and the end of the session, not its
+output; a command that really is hung costs a slot until the model stops it
+or the session ends. A command is stopped only when nothing can take it: no
+supervisor is listening, the supervisor is full or shut down, or the command
+has no process to hand over. The result for a command that had printed
+nothing says so and says why that is likely, so the model reads the process
+rather than assuming it is idle; the command tool's description tells it to
+start such a pipeline with the process tool in the first place.
 
 What comes back names the process, because the model already has the verbs for
 one — read its output, write to it, stop it — and the whole point of moving it
@@ -1381,7 +1395,7 @@ output and input, and stopping it takes the two legs a cancelled command's
 stop does ([above](#a-cancelled-command-takes-its-children-with-it)): the
 stream hung up, which tells the helper to stop the process inside the
 container, then the second exec where the hang-up did not arrive. A command that reaches its ceiling while it
-is still printing is handed to the supervisor as anywhere, and the session
+is still running is handed to the supervisor as anywhere, and the session
 ending removes the container with whatever process is left in it.
 
 A process the assistant started is the person's to stop as well. The rail
