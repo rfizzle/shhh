@@ -24,7 +24,14 @@ import (
 // case-insensitive disk or a link in the workspace is the same file it
 // names. The guard fails closed: a path that cannot be resolved for any
 // reason other than being absent is refused.
-// See docs/capabilities/coding-agent.md#shhhs-own-files-are-not-the-models-to-read.
+//
+// One directory under the data directory is exempt: the scratch containment
+// registered as this process's TMPDIR. It is matched where it resolves to, it
+// lifts only the data-directory root (never the named files, the config
+// files or the deny mask), and it does not cover a regular file in it with
+// more than one name, which is somebody else's file under the scratch's name.
+// See docs/capabilities/coding-agent.md#shhhs-own-files-are-not-the-models-to-read
+// and docs/capabilities/containment.md#the-temporary-directory-is-the-sessions-own.
 type secretGuard []secretRoot
 
 type secretRoot struct {
@@ -33,6 +40,10 @@ type secretRoot struct {
 	// deny marks a root that comes from the sandbox's deny mask and not from
 	// shhh's own files, which only changes the sentence the model reads.
 	deny bool
+	// dir marks the data directory itself, the one root the session's own
+	// scratch may be read through; the files named inside it and the config
+	// files are not.
+	dir bool
 }
 
 // newSecretGuard resolves the roots now, so the answer follows the data
@@ -49,14 +60,14 @@ func ownRoots() secretGuard {
 		return nil
 	}
 	var g secretGuard
-	add := func(p string) {
-		r := secretRoot{path: p}
+	add := func(p string, isDir bool) {
+		r := secretRoot{path: p, dir: isDir}
 		r.info, _ = os.Stat(p)
 		g = append(g, r)
 	}
-	add(dir)
+	add(dir, true)
 	if real, err := filepath.EvalSymlinks(dir); err == nil && real != dir {
-		add(real)
+		add(real, true)
 	}
 	// The files themselves, by identity: a hard link to one is the same
 	// file under a name outside the directory, and no path comparison sees
@@ -71,14 +82,14 @@ func ownRoots() secretGuard {
 		}
 		for _, e := range entries {
 			if e.Type().IsRegular() {
-				add(filepath.Join(d, e.Name()))
+				add(filepath.Join(d, e.Name()), false)
 			}
 		}
 	}
 	for _, p := range configFilePaths() {
-		add(p)
+		add(p, false)
 		if real, err := filepath.EvalSymlinks(p); err == nil && real != p {
-			add(real)
+			add(real, false)
 		}
 	}
 	return g
@@ -128,7 +139,62 @@ func refuseOpened(f *os.File, spelled string) error {
 	if r, ok := newSecretGuard().match(info); ok {
 		return r.refusal(spelled)
 	}
+	// The identity check above names the files the guard knows; a regular
+	// file in the scratch with a second name is one it may not, and the
+	// scratch is exempt only for files that have the one.
+	if s := scratchDir(); s != "" && under(s, f.Name()) && info.Mode().IsRegular() && linkCount(info) > 1 {
+		return secretPathRefusal(spelled)
+	}
 	return nil
+}
+
+// scratchDir is the session's own scratch as the sandbox registered it, if it
+// still resolves to itself and is a directory; "" otherwise, and "" exempts
+// nothing.
+func scratchDir() string {
+	s := mask.SessionTmpDir()
+	if s == "" {
+		return ""
+	}
+	real, err := filepath.EvalSymlinks(s)
+	if err != nil || real != s {
+		return ""
+	}
+	fi, err := os.Lstat(real)
+	if err != nil || !fi.IsDir() {
+		return ""
+	}
+	return real
+}
+
+// inScratch reports whether p (absolute; resolved or as spelled) is the
+// scratch or inside it, and not a regular file with more than one name. A hard
+// link planted in the scratch is a file from somewhere else wearing the
+// scratch's name: the ones the guard knows by identity are caught before this
+// is asked, and the ones it does not are caught by their link count. A file
+// not yet there is judged by where it lands. An unknown link count exempts
+// nothing.
+//
+// The directories of p are resolved and its last name is not, so a data
+// directory reached through a link is the scratch under the spelling the
+// person gave it, and a link in the scratch is still judged as the link it is.
+func inScratch(p, scratch string) bool {
+	if scratch == "" {
+		return false
+	}
+	dir, err := resolveLoose(filepath.Dir(p))
+	if err != nil {
+		return false
+	}
+	p = filepath.Join(dir, filepath.Base(p))
+	if !under(scratch, p) {
+		return false
+	}
+	fi, err := os.Lstat(p)
+	if err != nil {
+		return errors.Is(err, fs.ErrNotExist)
+	}
+	return !fi.Mode().IsRegular() || linkCount(fi) == 1
 }
 
 // matches reports whether info is one of the guarded files or directories.
@@ -227,10 +293,22 @@ func (g secretGuard) holder(p string) (secretRoot, bool) {
 	} else if lex != abs {
 		spellings = append(spellings, lex)
 	}
+	scratch := scratchDir()
 	for _, s := range spellings {
 		for a := s; ; a = filepath.Dir(a) {
 			if r, ok := g.root(a); ok {
-				return r, true
+				if r.dir && inScratch(s, scratch) {
+					// This spelling is the session's own scratch: the data
+					// directory does not hold it, but a root of another
+					// kind that holds the same directory (a deny entry on
+					// it) still does, and so does what is above it. The
+					// other spelling still has to pass.
+					if r, ok := g.rootWhere(a, true); ok {
+						return r, true
+					}
+				} else {
+					return r, true
+				}
 			}
 			if up := filepath.Dir(a); up == a {
 				break
@@ -248,10 +326,17 @@ func (g secretGuard) isRoot(a string) bool {
 }
 
 // root is isRoot, and the root a is.
-func (g secretGuard) root(a string) (secretRoot, bool) {
+func (g secretGuard) root(a string) (secretRoot, bool) { return g.rootWhere(a, false) }
+
+// rootWhere is root, leaving out the data-directory roots where skipDir is
+// set: the answer for a path the scratch exemption lifts that root from.
+func (g secretGuard) rootWhere(a string, skipDir bool) (secretRoot, bool) {
 	var info os.FileInfo
 	statted := false
 	for _, r := range g {
+		if skipDir && r.dir {
+			continue
+		}
 		if a == r.path {
 			return r, true
 		}
@@ -288,7 +373,15 @@ func (g secretGuard) skips(p string, d fs.DirEntry) bool {
 	}
 	if d.Type().IsRegular() {
 		info, err := d.Info()
-		return err != nil || g.matches(info)
+		if err != nil || g.matches(info) {
+			return true
+		}
+		if linkCount(info) > 1 { // cheap first; almost every file has one name
+			abs, err := resolveLoose(p)
+			s := scratchDir()
+			return err != nil || (s != "" && under(s, abs))
+		}
+		return false
 	}
 	return false
 }

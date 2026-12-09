@@ -244,6 +244,20 @@ the host's directory is not reachable at all. The toolchains this costs
 nothing: Go and npm keep their caches under `HOME`, not in the temporary
 directory.
 
+The session's own tools read it too. The readers refuse everything under
+shhh's data directory, which is where this directory lives on macOS
+([`coding-agent.md`](coding-agent.md#shhhs-own-files-are-not-the-models-to-read));
+the one exception is this process's own scratch, once containment has made
+it, so a file a command writes to `TMPDIR` can be read back, searched and
+edited. Nothing of shhh's own is kept there. Another session's directory,
+the directory that holds them all, and whatever a link or a hard link in
+the scratch leads to outside it stay refused. A process started inside
+another session's containment inherits that session's directory as its
+own, which is the one directory the outer profile already lets it reach. A
+directory left by a process that has ended is removed by the next session's
+start, and a new process given the number of one that has gone starts with
+an empty directory, not its leftovers.
+
 **A tool that really does need the host's `/tmp` is a grant like any other.** A
 language server's socket, a build cache somebody points at: `/add-dir` the path
 and it comes back, and only that path comes back. That is the same sentence

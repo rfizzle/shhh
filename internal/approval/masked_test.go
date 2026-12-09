@@ -85,3 +85,43 @@ func TestRouterMasked_IsTheReadToolsCheck(t *testing.T) {
 		})
 	}
 }
+
+// The session's own scratch is where its commands are told to put files, so a
+// command that names it by path is not refused for it; the store beside it
+// still is.
+func TestRouterMasked_ACommandNamingTheSessionsScratchIsNotRefused(t *testing.T) {
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ws := filepath.Join(base, "ws")
+	t.Setenv("HOME", filepath.Join(base, "home"))
+	t.Setenv("XDG_DATA_HOME", filepath.Join(base, "data"))
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(base, "config"))
+	scratch := filepath.Join(base, "data", "shhh", "tmp", "1234")
+	store := filepath.Join(base, "data", "shhh", "shhh.db")
+	for _, d := range []string{ws, scratch} {
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, p := range []string{store, filepath.Join(scratch, "x")} {
+		if err := os.WriteFile(p, []byte("x\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mask.SetSessionTmpDir(scratch)
+	t.Cleanup(func() { mask.SetSessionTmpDir("") })
+	sc, problems := scope.New(ws)
+	if sc == nil {
+		t.Fatal(problems)
+	}
+	r := Router{Scope: sc}
+
+	if got, refused := r.Masked(Call{Command: "cat " + filepath.Join(scratch, "x"), InDir: true, Runs: true}); refused {
+		t.Errorf("a command naming the scratch was refused: %+v", got)
+	}
+	if _, refused := r.Masked(Call{Command: "cat " + store, InDir: true, Runs: true}); !refused {
+		t.Errorf("a command naming the store was not refused")
+	}
+}

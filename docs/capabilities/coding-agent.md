@@ -690,6 +690,23 @@ open all answer as the file does. The identity is checked again on the file
 actually opened. A path that cannot be resolved for any reason but being
 absent is refused, not read.
 
+One directory under the data directory is the session's own and is read:
+the scratch directory containment gives this process's commands as their
+temporary directory where the mechanism cannot give them a filesystem of
+their own ([`containment.md`](containment.md#the-temporary-directory-is-the-sessions-own)).
+What a command put there is the command's own output, and refusing it sent
+a session to invent a worse place for its scratch. The exemption is exactly
+that directory, matched by where a path resolves to once its links are
+followed, and only after containment has made it: with containment off, or
+before the first contained command, nothing is exempt. It lifts only the
+rule about the data directory. A link in the scratch to the sign-in record
+resolves to the record and is refused; the named files are refused by
+identity before the directory is asked about; a hard link in the scratch to
+any other file is a file with two names and is refused by its link count;
+another session's scratch, the directory that holds them all and the deny
+mask are refused as before. The tools that change a file take the same
+answer, so a file the model writes there is one its commands can read.
+
 The tools that change a file refuse the same paths. An edit answers a near
 miss with the file's own text, and a write over the sign-in or sandbox record
 would rewrite shhh's state behind one approval card, so neither is offered the
