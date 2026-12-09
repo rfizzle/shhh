@@ -65,6 +65,11 @@ type Project struct {
 	// file's order, each with the reason. Nothing in this list reached the
 	// settings in force: the session runs on the person's own value.
 	Skipped []ProjectKey
+	// UserProvider is the provider.default the person's own settings held
+	// when the file was layered over them, empty where they named none. With
+	// Sets("provider.default") it says whether the file changed which vendor
+	// the session talks to.
+	UserProvider string
 }
 
 // Loaded reports whether the project file is in force.
@@ -266,7 +271,7 @@ func LayerProjectData(cfg Config, path string, data []byte) (Config, Project, er
 	root := filepath.Dir(filepath.Dir(path))
 	kept, dropped := ordinaryScopeDirs(root, over.Behavior.ScopeDirs)
 	over.Behavior.ScopeDirs = kept
-	proj := Project{Path: path, Display: relativeToRoot(root, path), Skipped: append(skipped, dropped...)}
+	proj := Project{Path: path, Display: relativeToRoot(root, path), Skipped: append(skipped, dropped...), UserProvider: cfg.Provider.Default}
 	for _, k := range meta.Keys() {
 		segs := canonicalSegments(k)
 		key := keyText(segs)

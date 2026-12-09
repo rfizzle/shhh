@@ -269,6 +269,9 @@ func buildSessionEnv(cmd *cobra.Command, session chatSession, ledger *meter.Ledg
 		Provider: resolved.Provider,
 		Model:    resolved.Model,
 		APIKey:   flags.FlagAPIKey,
+		Checkout: ProjectConfigFrom(cmd.Context()),
+
+		FlagProvider: flags.FlagProvider,
 	})
 	if err != nil {
 		return nil, err
@@ -336,13 +339,19 @@ func buildSessionEnv(cmd *cobra.Command, session chatSession, ledger *meter.Ledg
 			// gateway.
 			baseURL = ""
 		}
+		proj, flag := ProjectConfigFrom(cmd.Context()), flags.FlagProvider
+		apiKey, configKey, kErr := providerKeys(cfg, proj, flag, name, key)
+		if kErr != nil {
+			return kErr
+		}
+		baseURL, configBase := providerBase(cfg, proj, flag, name, baseURL)
 		next, rErr := llm.Resolve(name, llm.ResolveOpts{
-			APIKey:            key,
+			APIKey:            apiKey,
 			Model:             model,
 			BaseURL:           baseURL,
 			TokenSource:       providerTokens(name),
-			ConfigAPIKey:      cfg.ProviderAPIKey(),
-			ConfigBaseURL:     cfg.ProviderBaseURL(),
+			ConfigAPIKey:      configKey,
+			ConfigBaseURL:     configBase,
 			ConfigName:        cfg.ProviderDisplayName(),
 			CacheTTL:          cfg.ProviderCacheTTL(),
 			StreamIdleSeconds: cfg.ProviderStreamIdle(),

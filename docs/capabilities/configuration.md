@@ -104,6 +104,19 @@ exists to prevent. A refusal
 added later stops until it is deliberately listed as skippable. When the file
 names both kinds, the load stops and names only the stopping ones.
 
+A checkout may still choose the provider, and the key in your own provider
+settings is written for the provider you chose: a provider that only the
+checkout's file chose is not offered it, nor the `SHHH_API_KEY` variable,
+which is the same key exported. It starts on that provider's own variable or a
+key given with `--api-key` if you have one, and otherwise says that the
+checkout chose the provider, that your key was not sent to it, and which
+variable to set. Your own `provider.base_url` is withheld from it the same
+way, since it belongs to the endpoint you chose it for, and the provider
+starts on its own address.
+A provider you named yourself, on the command line, in `SHHH_PROVIDER` or in
+your own file, or one the checkout names that you already use, keeps the key
+and the base URL. The two OpenAI dialects count as one provider.
+
 A sensitive directory in `behavior.scope_dirs` is dropped and named, one
 line per directory, and the ordinary ones beside it are granted: the reason
 is about the directory, and the sibling the key exists for is still wanted.

@@ -50,6 +50,16 @@ Releases before v0.23.6 are in the GitHub release notes.
   now one of the keys a checkout may not set: the session starts on your own
   value, the trust review and `shhh doctor` name it as not read, and `shhh
   config set` refuses it without `--global`.
+- A checkout's settings file could set `provider.default` to another vendor,
+  and the key in your own provider settings, written for the vendor you chose,
+  was sent to that vendor's endpoint. It needed a checkout you had already
+  trusted. A provider that only the checkout chose is no longer offered that
+  key, whether it is in your settings or exported as `SHHH_API_KEY`, and is not
+  sent your `provider.base_url` either: it uses its own variable or `--api-key`
+  if you have one, and otherwise the failure says the checkout chose the
+  provider, that your key was not sent, and which variable to set. A provider
+  you named yourself, with `--provider`, `SHHH_PROVIDER` or your own file, is
+  unchanged.
 
 ## v0.25.0 - 2026-12-09
 

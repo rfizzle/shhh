@@ -305,6 +305,9 @@ func openOneShot(cmd *cobra.Command, cfg config.Config, flags resolve.Opts, user
 		Provider: resolved.Provider,
 		Model:    resolved.Model,
 		APIKey:   flags.FlagAPIKey,
+		Checkout: ProjectConfigFrom(cmd.Context()),
+
+		FlagProvider: flags.FlagProvider,
 	})
 	if err != nil {
 		return nil, err

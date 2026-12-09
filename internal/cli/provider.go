@@ -13,9 +13,11 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -35,6 +37,13 @@ type providerRequest struct {
 	Model    string
 	APIKey   string
 	BaseURL  string
+	// Checkout is what the checkout's settings file contributed. A provider
+	// the checkout chose is not offered the key in the person's provider
+	// settings.
+	Checkout config.Project
+	// FlagProvider is --provider, which with the environment variable is a
+	// vendor the person chose rather than the checkout.
+	FlagProvider string
 }
 
 // providerFlagUsage is what --provider says it takes. It is generated rather
@@ -89,17 +98,115 @@ func fillConfigHalf(flags *resolve.Opts, cfg config.Config, surface string) {
 // cases ask nobody has cases to measure either way, and must not be taken
 // out through that door (eval.go).
 func tryProvider(cfg config.Config, req providerRequest) (llm.Provider, error) {
-	return llm.Resolve(req.Provider, llm.ResolveOpts{
-		APIKey:            req.APIKey,
+	apiKey, configKey, err := providerKeys(cfg, req.Checkout, req.FlagProvider, req.Provider, req.APIKey)
+	if err != nil {
+		return nil, err
+	}
+	baseURL, configBase := providerBase(cfg, req.Checkout, req.FlagProvider, req.Provider, req.BaseURL)
+	p, err := llm.Resolve(req.Provider, llm.ResolveOpts{
+		APIKey:            apiKey,
 		Model:             req.Model,
-		BaseURL:           req.BaseURL,
+		BaseURL:           baseURL,
 		TokenSource:       providerTokens(req.Provider),
-		ConfigAPIKey:      cfg.ProviderAPIKey(),
-		ConfigBaseURL:     cfg.ProviderBaseURL(),
+		ConfigAPIKey:      configKey,
+		ConfigBaseURL:     configBase,
 		ConfigName:        cfg.ProviderDisplayName(),
 		CacheTTL:          cfg.ProviderCacheTTL(),
 		StreamIdleSeconds: cfg.ProviderStreamIdle(),
 	})
+	if err != nil && genericKeyWithheld(cfg, req.Checkout, req.FlagProvider, req.Provider) {
+		err = fmt.Errorf("%w\n%s", err, withheldKeyNote(req.Provider))
+	}
+	return p, err
+}
+
+// genericKeyWithheld reports whether the checkout's settings file is what
+// chose this provider, so that the key in the person's provider settings was
+// written for another vendor. Every backend takes that key as the last
+// resort, so a file that chose the vendor would choose where the key is sent.
+// A vendor the person chose, on the command line or in their own file, or one
+// the file names that they already use, is not this.
+// See docs/capabilities/configuration.md#a-refused-key-is-skipped-and-named.
+func genericKeyWithheld(cfg config.Config, proj config.Project, flag, provider string) bool {
+	if !proj.Sets("provider.default") || vendorName(provider) != vendorName(cfg.Provider.Default) {
+		return false
+	}
+	// The vendor the person would be on with no checkout at all: what they
+	// named on the command line or in the environment, then their own file.
+	// Their environment is theirs, since no setting a checkout makes reaches it.
+	person := resolve.First(flag, os.Getenv("SHHH_PROVIDER"), proj.UserProvider)
+	return vendorName(provider) != vendorName(person)
+}
+
+// vendorName is the vendor a provider setting resolves to, spelled as the
+// registry spells it: an empty setting is the built-in default, and an
+// underscore reads as a hyphen. The two OpenAI dialects are one vendor, with
+// one key variable and one endpoint, so they compare equal. Comparing anything
+// else would let a spelling decide who is sent the key.
+func vendorName(setting string) string {
+	name := strings.ReplaceAll(resolve.First(setting, resolve.DefaultProvider), "_", "-")
+	if name == "openai-responses" {
+		return "openai"
+	}
+	return name
+}
+
+// providerBase is the base URL handed to a backend and the one left for it to
+// fall back on. A base URL belongs to the endpoint it was chosen for, so where
+// the checkout chose the vendor the person's own is not passed: it would take
+// that vendor's key to the person's host. A built-in vendor is handed its own
+// address explicitly, because a backend reads the app's base URL variable
+// ahead of what is passed as the fallback.
+func providerBase(cfg config.Config, proj config.Project, flag, provider, explicit string) (baseURL, configBase string) {
+	if !genericKeyWithheld(cfg, proj, flag, provider) {
+		return explicit, cfg.ProviderBaseURL()
+	}
+	if explicit == "" && llm.IsBuiltin(provider) {
+		explicit = llm.Defaults(provider).BaseURL
+	}
+	return explicit, ""
+}
+
+// providerKeys is the key handed to a backend and the key left for it to fall
+// back on, for one provider. Where the person's own settings stand, the
+// backend is left to find the key as it always has. Where the checkout chose
+// the vendor, the key is decided here instead: the one given on the request or
+// the vendor's own variable, handed over explicitly because a backend reads
+// the app's generic variable ahead of its vendor's, and that variable is the
+// person's generic key under another name. With neither and the generic
+// variable set, nothing is resolved at all, since the backend would take it.
+func providerKeys(cfg config.Config, proj config.Project, flag, provider, explicit string) (apiKey, configKey string, err error) {
+	if !genericKeyWithheld(cfg, proj, flag, provider) {
+		return explicit, cfg.ProviderAPIKey(), nil
+	}
+	key := strings.TrimSpace(explicit)
+	vars := vendorVars(provider)
+	for _, name := range vars {
+		if key != "" {
+			break
+		}
+		key = strings.TrimSpace(os.Getenv(name))
+	}
+	if key == "" && provider != "chatgpt" && strings.TrimSpace(os.Getenv(resolve.KeyVars(provider)[0])) != "" {
+		return "", "", errors.New("no key for " + strconv.Quote(provider) + "\n" + withheldKeyNote(provider))
+	}
+	return key, "", nil
+}
+
+// vendorVars are the variables only this vendor's key comes from, leaving out
+// the app's generic one every vendor reads.
+func vendorVars(provider string) []string {
+	return resolve.KeyVars(vendorName(provider))[1:]
+}
+
+// withheldKeyNote says why a provider the checkout chose has no key, and
+// where to put one. The name is the checkout's text and is quoted.
+func withheldKeyNote(provider string) string {
+	where := "pass one with --api-key"
+	if vars := vendorVars(provider); len(vars) > 0 {
+		where = "set " + strings.Join(vars, " or ") + " in your environment, or pass one with --api-key"
+	}
+	return "this checkout's settings chose " + strconv.Quote(provider) + ", so your provider key was not sent to it; " + where
 }
 
 // providerTokens is the token source a provider name is built with: the
@@ -136,9 +243,15 @@ func resolveProvider(ctx context.Context, cfg config.Config, req providerRequest
 		return p, req, nil
 	}
 
+	if genericKeyWithheld(cfg, req.Checkout, req.FlagProvider, req.Provider) {
+		// The card lists the places a key was looked for; the one place it
+		// was not offered is said first, once.
+		fmt.Fprintln(os.Stderr, "shhh: "+withheldKeyNote(req.Provider))
+	}
+	_, surveyKey, _ := providerKeys(cfg, req.Checkout, req.FlagProvider, req.Provider, "")
 	survey := resolve.SurveyPlaces(ctx, resolve.SurveyOpts{
 		Provider:        req.Provider,
-		ConfigAPIKey:    cfg.ProviderAPIKey(),
+		ConfigAPIKey:    surveyKey,
 		ConfigAPIKeyEnv: cfg.Provider.APIKeyEnv,
 		ConfigPaths:     config.Paths(),
 		ChatGPT:         chatGPTSurveyLine(req.Provider),
@@ -173,13 +286,18 @@ func resolveProvider(ctx context.Context, cfg config.Config, req providerRequest
 		next.Model = model
 	}
 
+	apiKey, configKey, err := providerKeys(cfg, next.Checkout, next.FlagProvider, next.Provider, next.APIKey)
+	if err != nil {
+		return nil, req, err
+	}
+	baseURL, configBase := providerBase(cfg, next.Checkout, next.FlagProvider, next.Provider, next.BaseURL)
 	p, err = llm.Resolve(next.Provider, llm.ResolveOpts{
-		APIKey:            next.APIKey,
+		APIKey:            apiKey,
 		Model:             next.Model,
-		BaseURL:           next.BaseURL,
+		BaseURL:           baseURL,
 		TokenSource:       providerTokens(next.Provider),
-		ConfigAPIKey:      cfg.ProviderAPIKey(),
-		ConfigBaseURL:     cfg.ProviderBaseURL(),
+		ConfigAPIKey:      configKey,
+		ConfigBaseURL:     configBase,
 		ConfigName:        cfg.ProviderDisplayName(),
 		CacheTTL:          cfg.ProviderCacheTTL(),
 		StreamIdleSeconds: cfg.ProviderStreamIdle(),

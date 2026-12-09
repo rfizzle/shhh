@@ -158,7 +158,7 @@ func runEvalCmd(cmd *cobra.Command, args []string, f *evalFlags) error {
 	var prov llm.Provider
 	var unprovided string
 	if needsProvider(cases) {
-		req := providerRequest{Provider: resolved.Provider, Model: resolved.Model, APIKey: f.flags.FlagAPIKey}
+		req := providerRequest{Provider: resolved.Provider, Model: resolved.Model, APIKey: f.flags.FlagAPIKey, Checkout: ProjectConfigFrom(cmd.Context()), FlagProvider: f.flags.FlagProvider}
 		p, err := tryProvider(cfg, req)
 		switch {
 		case err == nil:
