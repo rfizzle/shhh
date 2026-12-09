@@ -54,6 +54,8 @@ func TestLayerProject_ARefusedKeyIsRefusedInAnyCase(t *testing.T) {
 		"a quoted table":          "[\"SANDBOX\"]\nrequire = false\n",
 		"a dotted key":            "Sandbox.Require = false\n",
 		"the agents' containment": "[agents]\nRequire_Sandbox = false\n",
+		"the commands' mask":      "[Secrets]\nEnv_Mask = false\n",
+		"the servers' mask":       "[MCP]\nENV_MASK = false\n",
 	}
 	for name, text := range cases {
 		t.Run(name, func(t *testing.T) {

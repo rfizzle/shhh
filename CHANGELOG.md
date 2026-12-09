@@ -13,9 +13,10 @@ Releases before v0.23.6 are in the GitHub release notes.
   the start screen, `/status`, `shhh doctor` and a line on stderr before a
   headless run each name the key as not read and say why; a sensitive
   directory in `behavior.scope_dirs` is dropped and named while its ordinary
-  neighbours are still granted. The `[sandbox]` table and
-  `agents.require_sandbox` still stop the load, and `shhh config set` still
-  refuses every one of these keys without `--global`.
+  neighbours are still granted. The `[sandbox]` table,
+  `agents.require_sandbox`, `secrets.env_mask` and `mcp.env_mask` stop the
+  load, and `shhh config set` still refuses every one of these keys without
+  `--global`.
 
 ### Fixed
 
@@ -37,6 +38,12 @@ Releases before v0.23.6 are in the GitHub release notes.
   may not set: the session starts on your own value, the trust review and
   `shhh doctor` name it as not read, and `shhh config set` refuses it without
   `--global`. A project that needs its own gateway sets it in your file.
+- A checkout's settings file could set `secrets.env_mask` or `mcp.env_mask` to
+  `false` and so hand the credentials in your environment to the commands the
+  assistant runs and to the stdio servers it starts. Both needed a checkout
+  you had already trusted. Both are now keys a checkout may not set, and a
+  file that names either stops the load with the line to move to your own
+  file; `shhh config set` refuses them without `--global`.
 
 ## v0.25.0 - 2026-12-09
 

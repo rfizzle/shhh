@@ -145,6 +145,8 @@ var refusalDecisions = map[string]bool{ // entry key → skipped
 	"secrets.env":                   true,
 	"sandbox":                       false,
 	"agents.require_sandbox":        false,
+	"secrets.env_mask":              false,
+	"mcp.env_mask":                  false,
 	"behavior.classifier_backend":   true,
 	"behavior.classifier_threshold": true,
 	"mcp.servers":                   true,
@@ -155,7 +157,7 @@ var refusalDecisions = map[string]bool{ // entry key → skipped
 	"trust":                         true,
 }
 
-func TestProjectRefusals_EveryEntryHasADecisionAndOnlyTheContainmentStops(t *testing.T) {
+func TestProjectRefusals_EveryEntryHasADecisionAndOnlyTheKeysThatTightenOrWidenStop(t *testing.T) {
 	stopping := 0
 	for _, r := range projectRefusals {
 		want, ok := refusalDecisions[r.Key]
@@ -179,8 +181,8 @@ func TestProjectRefusals_EveryEntryHasADecisionAndOnlyTheContainmentStops(t *tes
 	if len(refusalDecisions) != len(projectRefusals) {
 		t.Errorf("the table decides %d keys, the list refuses %d", len(refusalDecisions), len(projectRefusals))
 	}
-	if stopping != 2 {
-		t.Errorf("%d entries stop the load, want exactly the two containment ones", stopping)
+	if stopping != 4 {
+		t.Errorf("%d entries stop the load, want exactly the two containment ones and the two environment masks", stopping)
 	}
 }
 
@@ -244,14 +246,19 @@ func TestLayerProject_EverySkippedKeyIsNamedAndNeverRead(t *testing.T) {
 	}
 }
 
-// The containment stops the load, with the reason and the file the key
-// belongs in, on every shape of it: a value, an empty table, either answer.
-func TestLayerProject_TheContainmentKeysStop(t *testing.T) {
+// The containment and the environment masks stop the load, with the reason and
+// the file the key belongs in, on every shape of it: a value, an empty table,
+// either answer.
+func TestLayerProject_TheContainmentAndMaskKeysStop(t *testing.T) {
 	for _, tc := range []struct{ name, text, key string }{
 		{"containment", "[sandbox]\nprofile = \"workspace\"\n", "sandbox"},
 		{"an empty containment table", "[sandbox]\n", "sandbox"},
 		{"the writer's requirement on", "[agents]\nrequire_sandbox = true\n", "agents.require_sandbox"},
 		{"the writer's requirement off", "[agents]\nrequire_sandbox = false\n", "agents.require_sandbox"},
+		{"the commands' mask off", "[secrets]\nenv_mask = false\n", "secrets.env_mask"},
+		{"the commands' mask on", "[secrets]\nenv_mask = true\n", "secrets.env_mask"},
+		{"the servers' mask off", "[mcp]\nenv_mask = false\n", "mcp.env_mask"},
+		{"the servers' mask on", "[mcp]\nenv_mask = true\n", "mcp.env_mask"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			path := writeProject(t, tc.text)

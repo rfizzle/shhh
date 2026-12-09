@@ -84,10 +84,10 @@ func TestScaffold_ACheckoutsFileLeavesOutWhatACheckoutMayNotDecide(t *testing.T)
 			t.Errorf("a checkout's scaffold holds %q", absent)
 		}
 	}
-	// The rest of a partly refused table stays: `secrets.env` is refused and
-	// `secrets.env_mask` beside it is not, and dropping the table would take
-	// a key with it that a checkout may perfectly well set.
-	if !strings.Contains(text, "#env_mask = true") {
+	// The rest of a partly refused table stays: `web.allow_hosts` is refused
+	// and `web.deny_hosts` beside it is not, and dropping the table would
+	// take a key with it that a checkout may perfectly well set.
+	if !strings.Contains(text, "#deny_hosts = []") || strings.Contains(text, "env_mask") {
 		t.Error("a checkout's scaffold dropped the keys beside a refused one")
 	}
 	if _, keys := uncomment(text); keys != ScaffoldKeys(true) {

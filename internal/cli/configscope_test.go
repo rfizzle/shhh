@@ -159,6 +159,28 @@ func TestConfigSet_InACheckoutRefusesTheProviderEndpoint(t *testing.T) {
 	}
 }
 
+// What a child process is handed from the person's environment is the
+// person's to decide: a checkout that switched a mask off would be asking
+// for the variables its own commands then read.
+func TestConfigSet_InACheckoutRefusesTheEnvironmentMasks(t *testing.T) {
+	for _, key := range []string{"secrets.env_mask", "mcp.env_mask"} {
+		t.Run(key, func(t *testing.T) {
+			userPath, checkout := scopeFixture(t, scopeCases[0])
+			err := runRootErr(t, "config", "set", key, "false")
+			if err == nil {
+				t.Fatal("the mask was written to the checkout")
+			}
+			if !strings.Contains(err.Error(), config.RefusedInProject(key)) ||
+				!strings.Contains(err.Error(), "--global") {
+				t.Fatalf("the refusal does not say why and name --global: %v", err)
+			}
+			if exists(filepath.Join(checkout, filepath.FromSlash(project.ConfigFile))) || exists(userPath) {
+				t.Fatal("a refused key reached a file")
+			}
+		})
+	}
+}
+
 // `--stdout` prints the pair the bare command would write, with that file's
 // values filled in, and a refusal offers the command that prints the pair
 // that is in the way.

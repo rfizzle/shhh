@@ -106,8 +106,9 @@ func UnionsInProject(key string) bool { return slices.Contains(unionKeys, canoni
 // a refusal added later fails closed and a key has to be opted into being
 // skipped. A skipped key is never copied and the session runs on the person's
 // own value, named wherever the project file is named; a stopping one is the
-// containment itself, where the same word tightens or widens by its value and a
-// session less contained than its file says is the failure the gate exists for.
+// containment itself or a mask on what a child is handed from the environment,
+// where the same word tightens or widens by its value and a session less
+// contained than its file says is the failure the gate exists for.
 // See docs/capabilities/configuration.md#a-refused-key-is-skipped-and-named.
 type projectRefusal struct {
 	Key    string
@@ -139,6 +140,8 @@ var projectRefusals = []projectRefusal{
 	{"secrets.env", skip, "it declares which of your environment variables a session may spend, which is about the machine rather than the tree"},
 	{"sandbox", stop, "it decides what a contained command may reach, which is the containment itself"},
 	{"agents.require_sandbox", stop, "it decides whether a writer's commands are contained, which is the containment itself"},
+	{"secrets.env_mask", stop, "it decides whether an assistant command is handed the credentials in your environment, and the same word tightens or widens by its value"},
+	{"mcp.env_mask", stop, "it decides whether a stdio server is handed the credentials in your environment, and the same word tightens or widens by its value"},
 	{"behavior.classifier_backend", skip, "the decisions backend is not sent your classifier wording, so a checkout choosing it could drop refusals that wording adds"},
 	{"behavior.classifier_threshold", skip, "a lower bar lets more calls run without asking, and a checkout may add a refusal but never take one away"},
 	{"mcp.servers", skip, "a server is a program to start, and a checkout names its servers in " + project.StateDir + "/mcp.json instead"},
@@ -180,7 +183,7 @@ func refusalFor(segs []string) projectRefusal {
 }
 
 // ProjectKeyError is the project file naming a key it may not set that stops
-// the load: the containment itself, where a session running without what the
+// the load: the containment itself or an environment mask, where a session running without what the
 // file says is the failure the whole arrangement exists to prevent. Every
 // other refused key is skipped and named instead.
 type ProjectKeyError struct {

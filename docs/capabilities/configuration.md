@@ -65,6 +65,8 @@ clone of it, or one that reaches past the tree onto the machine:
 | `secrets.env` | it declares which of your environment variables a session may spend, which is about the machine rather than the tree | the session starts without it and says so |
 | `[sandbox]` | it decides what a contained command may reach, which is the containment itself | the load stops |
 | `agents.require_sandbox` | it decides whether a writer's commands are contained, which is the containment itself | the load stops |
+| `secrets.env_mask` | it decides whether an assistant command is handed the credentials in your environment, and the same word tightens or widens by its value | the load stops |
+| `mcp.env_mask` | it decides whether a stdio server is handed the credentials in your environment, and the same word tightens or widens by its value | the load stops |
 | `behavior.classifier_backend` | the decisions backend is not sent your classifier wording, so a checkout choosing it could drop refusals that wording adds | the session starts without it and says so |
 | `behavior.classifier_threshold` | a lower bar lets more calls run without asking, and a checkout may add a refusal but never take one away | the session starts without it and says so |
 | `[mcp.servers]` | a server is a program to start, and a checkout names its servers in .shhh/mcp.json instead | the session starts without it and says so |
@@ -91,11 +93,13 @@ all, so a refused key gains the checkout nothing by being written, and a
 file a person accepted on Monday does not keep a command from starting on
 Friday because a teammate added a line.
 
-Two entries stop the load instead, the way an unknown key does: the
-`[sandbox]` table and `agents.require_sandbox`. They are the containment
-itself, and the same word in them tightens or widens by its value, so a
-session that skipped the line would be less contained than the file it
-names says, which is the one failure the gate exists to prevent. A refusal
+Four entries stop the load instead, the way an unknown key does: the
+`[sandbox]` table, `agents.require_sandbox`, `secrets.env_mask` and
+`mcp.env_mask`. They are the containment itself and the mask on what a child
+process is handed from your environment, and the same word in them tightens
+or widens by its value, so a session that skipped the line would be less
+contained than the file it names says, which is the one failure the gate
+exists to prevent. A refusal
 added later stops until it is deliberately listed as skippable. When the file
 names both kinds, the load stops and names only the stopping ones.
 
