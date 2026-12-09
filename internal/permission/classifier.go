@@ -21,6 +21,7 @@ import (
 	"github.com/rfizzle/agentcore/reading"
 	"github.com/rfizzle/llm/decision"
 	"github.com/rfizzle/llm/effort"
+	"github.com/rfizzle/llm/failure"
 	"github.com/rfizzle/llm/flow"
 
 	"github.com/rfizzle/agentcore/agent"
@@ -260,6 +261,9 @@ func (c ClassifierConfig) attempts() int {
 type Classifier struct {
 	provider llm.Provider
 	cfg      ClassifierConfig
+	// sleep waits between attempts; nil is a real timer. A test sets it so
+	// no wait is real.
+	sleep func(ctx context.Context, d time.Duration) error
 }
 
 func NewClassifier(p llm.Provider, cfg ClassifierConfig) *Classifier {
@@ -399,7 +403,7 @@ func (c *Classifier) Judge(ctx context.Context, req ClassifierRequest) Classifie
 			v.Usage.PromptTokens += usage.PromptTokens
 			v.Usage.CompletionTokens += usage.CompletionTokens
 		}
-		if errors.Is(err, errClassifierRefused) {
+		if errors.Is(err, errClassifierRefused) || isDeclined(err) {
 			// A refusal is the model's answer to this evidence; asking again
 			// with the same evidence is asking for a different answer to the
 			// same question, so it spends no retry. It stays a failure to
@@ -419,6 +423,9 @@ func (c *Classifier) Judge(ctx context.Context, req ClassifierRequest) Classifie
 				return finish(v)
 			}
 			failure = classifierRequestFailed
+			if attempt < c.cfg.attempts() && !c.waitOut(ctx, err, attempt) {
+				return finish(v)
+			}
 			continue
 		}
 		if decision == Allow || decision == Deny {
@@ -454,6 +461,57 @@ func (c *Classifier) Judge(ctx context.Context, req ClassifierRequest) Classifie
 	}
 	logs.Logger().Warn("permission classifier failed closed", fields...)
 	return finish(v)
+}
+
+// isDeclined reports a provider that would not give the reply, which the
+// library reports as a failure of its own class rather than as a stop.
+func isDeclined(err error) bool { return errors.Is(err, failure.ErrDeclined) }
+
+// maxClassifierWait bounds the wait before another attempt. A card is being
+// held while the classifier tries, so a provider that names a minute is not
+// waited out here: the attempts are used up sooner and the call falls back to
+// asking the person, which is what the card was going to do anyway. The
+// session's own retry waits as long as the provider asked because nobody is
+// held behind it.
+const maxClassifierWait = 5 * time.Second
+
+// classifierBackoff is the first wait when the provider named none; each
+// later one doubles, up to maxClassifierWait.
+const classifierBackoff = time.Second
+
+// waitOut waits before the next attempt when err is a failure waiting can
+// fix: the provider's named wait if it gave one, else a short backoff, both
+// bounded by maxClassifierWait. A failure waiting cannot fix spends none. It
+// reports false when the session ended during the wait, which stops the
+// attempts; it never changes what the call decides, so a wait cannot turn a
+// failure into anything but the fall back to asking.
+func (c *Classifier) waitOut(ctx context.Context, err error, attempt int) bool {
+	f, ok := failure.As(err)
+	if !ok || !f.Recoverable() {
+		return true
+	}
+	d := classifierBackoff << min(attempt-1, 8)
+	if f.RetryAfter > 0 {
+		d = f.RetryAfter
+	}
+	d = min(d, maxClassifierWait)
+	sleep := c.sleep
+	if sleep == nil {
+		sleep = sleepContext
+	}
+	return sleep(ctx, d) == nil
+}
+
+// sleepContext waits d or until ctx ends, whichever is first.
+func sleepContext(ctx context.Context, d time.Duration) error {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-t.C:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 // The ways a classifier fails closed, as codes: every reply came back
@@ -496,12 +554,24 @@ func (c *Classifier) decide(ctx context.Context, model, input string, v Classifi
 		res, err := d.Decide(attemptCtx, req)
 		cancel()
 		v.Usage.PromptTokens += res.Usage.PromptTokens
+		if isDeclined(err) {
+			// The provider declined the reply: the same answer to the same
+			// evidence as a refusal, so it spends no retry and no wait.
+			v.Reason = "the classifier declined to judge this action"
+			v.Refused = true
+			logs.Logger().Warn("permission classifier failed closed",
+				"model", model, "failure", classifierRefused, "attempts", attempt)
+			return v
+		}
 		if err != nil {
 			v.Reason = "the classifier could not evaluate this action: " + err.Error()
 			if ctx.Err() != nil {
 				return v
 			}
 			failure = classifierRequestFailed
+			if attempt < c.cfg.attempts() && !c.waitOut(ctx, err, attempt) {
+				return v
+			}
 			continue
 		}
 		answer, found := res.Answer(decisionsQuestionName)
