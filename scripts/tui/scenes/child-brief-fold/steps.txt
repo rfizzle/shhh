@@ -1,0 +1,35 @@
+# program test: none — the fold is a row of the child's pane, which the chat package's TestEnterUnfoldsAndRefoldsTheBrief holds on the model and only the built binary shows on screen
+#
+# A child's transcript says who wrote each message it was given. The reader
+# was spawned with a brief longer than six rows, so the attached view opens it
+# folded under the agent's mark and the orchestrator's name, with the count of
+# the rest and the key that opens it. Reading mode's enter unfolds it and
+# enter folds it again, the way it does every other fold; a sentence typed at
+# the child afterwards is the person's own and wears the prompt mark, unfolded
+# or not.
+#
+# What the capture is for: the brief is not under the person's prompt mark, it
+# folds to its first rows, the unfolded one holds the whole of it, and the
+# follow-up keeps the mark and its rule.
+setup printf 'package agent\n\nfunc loop() {\n    for round := 0; round < limit; round++ {\n        step()\n    }\n}\n' > loop.go
+snap 01-start "Some things worth doing first"
+keys "who reads the round counter" Enter
+snap 02-spawn-card "Start a researcher"
+sleep 1
+keys y
+snap 03-spawned "reader-1"
+keys "/attach reader-1" Enter
+snap 04-folded "orchestrator's brief" "more rows" "unfold"
+keys C-o
+keys Up Up Up Up
+keys Enter
+snap 05-unfolded "Do not run any command"
+keys Enter
+snap 06-folded-again "more rows" "unfold"
+keys Escape
+sleep 0.5
+keys "which call sites are under a lock?" Enter
+snap 07-follow-up "which call sites are under a lock?" "orchestrator's brief"
+keys C-c
+sleep 2.5
+press 0.3 C-c C-c

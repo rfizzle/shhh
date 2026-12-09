@@ -105,7 +105,7 @@ func retireCheckpoints(entries []entry) {
 func convertChildEntry(te subagent.TranscriptEntry) entry {
 	switch te.Kind {
 	case subagent.EntryUser:
-		return entry{kind: entryUser, text: te.Text}
+		return entry{kind: entryUser, text: te.Text, author: te.Author}
 	case subagent.EntryAssistant:
 		// A status note the child's run was asked for is drawn at the rung
 		// the session draws its own at; which of them is the current one is

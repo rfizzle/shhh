@@ -162,7 +162,7 @@ func (s *Supervisor) run(c *child) {
 	if p := c.takePrologue(); p != "" {
 		turn = p + turn
 	}
-	c.appendEntry(TranscriptEntry{Kind: EntryUser, Text: turn})
+	c.appendEntry(TranscriptEntry{Kind: EntryUser, Author: AuthorBrief, Text: turn})
 	// A child's turn closes with the same event a session's does, so the two
 	// populations answer "how many rounds did that take, and how did it end"
 	// the same way. The rounds ride the position, as they do everywhere else.
@@ -848,6 +848,10 @@ func (s *Supervisor) afterTurn(c *child, report string, err error, worktree stri
 		if c.resumeOnce() {
 			c.appendEntry(TranscriptEntry{Kind: EntrySystem,
 				Text: "Stopped on a status note — told to carry on to the report."})
+			// The model reads the directive as the next user turn, so the
+			// transcript holds it, under the harness's name: it is neither
+			// the orchestrator's words nor the person's.
+			c.appendEntry(TranscriptEntry{Kind: EntryUser, Author: AuthorSupervisor, Text: statusNoteDirective})
 			endTurn(observe.TurnDone)
 			c.signalAt(c.endRound(), observe.SignalSubagent, observe.ChildResumed)
 			c.set(StateRunning, "running · told to finish")

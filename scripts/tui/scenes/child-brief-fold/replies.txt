@@ -1,0 +1,11 @@
+# The session spawns one reader with a brief of a dozen rows, and the reader
+# answers at once. The brief is what the scene is about: a task is often a page
+# long, and the child it was written for is the one whose transcript the person
+# opens.
+[session]
+Putting a reader on the round accounting.
++tool:spawn_agent:{"role":"researcher","task":"You are auditing loop.go. Read-only: change nothing.\n\n- Find where the round counter is read.\n- Say whether round.go reads it at all.\n- Say what the limit is compared against.\n- Name each call site by file and line.\n- Say whether any of them is under a lock.\n- Quote the comparison, not a paraphrase of it.\n- Report PASS, CONCERN or FAIL for each item.\n- Keep the report under twenty lines.\n- Do not run any command.","name":"reader-1"}
+The reader is on it.
+
+[reader-1]
+The counter is read once, in loop.go, and round.go does not read it.

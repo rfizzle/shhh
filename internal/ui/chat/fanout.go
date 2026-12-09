@@ -110,7 +110,7 @@ func (m Model) fanoutOpens(e entry) bool {
 // a row opens asks this, so the key, the pointer and the bar cannot disagree
 // about which rows do.
 func (m Model) rowExpands(e entry) bool {
-	return expandable(e) || m.fanoutOpens(e) || m.planOpens(e)
+	return expandable(e) || m.fanoutOpens(e) || m.planOpens(e) || authoredFolds(e, m.transcriptWidth())
 }
 
 // fanoutReports is every settled child's report in the block, in the order

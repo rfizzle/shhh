@@ -11,7 +11,8 @@
 
 ── layout ──────────────────────────────────────────────────
 · an edit the mode allowed and a command the classifier did
-❯ long survey
+◇ orchestrator's brief
+  long survey
 ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -21,7 +22,8 @@
 
 ── ansi ────────────────────────────────────────────────────
 · an edit the mode allowed and a command the classifier did
-␛[38;5;254m❯␛[m long survey
+␛[38;5;254m◇␛[m ␛[38;5;254morchestrator's brief␛[m
+  long survey
 ␛[38;5;244m────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m
 
 

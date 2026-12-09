@@ -24,6 +24,7 @@ import (
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/quality"
 	"github.com/rfizzle/shhh/internal/storage"
+	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/tools"
 	"github.com/rfizzle/shhh/internal/tree"
 	"github.com/rfizzle/shhh/internal/ui/components"
@@ -531,6 +532,11 @@ type entry struct {
 	// expanded shows the full tool/command output instead of the truncated
 	// block; toggled from focus mode.
 	expanded bool
+	// author is who wrote a user entry in a child's transcript, where the
+	// supervisor recorded it. Empty on the session's own entries and on a
+	// child's entry held with none, which are drawn as the person's
+	// (authored.go).
+	author subagent.Author
 	// trayed marks a user row with attachment rows under it. The rule that
 	// closes the message is then drawn under the last of them rather than
 	// under the words, so the tray stays the message's own.

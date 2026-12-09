@@ -325,6 +325,13 @@ func (m Model) renderEntryDetail(e entry, width int, sel rowSel, stepDetail bool
 		// cost a row each, said nothing a reader scrolling a log needed, and
 		// spent Add — the token for a thing that landed — on a heading
 		// (docs/interface/surfaces.md#the-activity-row).
+		//
+		// A message in a child's transcript the person did not write is not
+		// theirs to wear the mark: it is headed by its author instead
+		// (authored.go).
+		if label, ok := authorLabel(e.author); ok {
+			return authoredBlock(e, label, width)
+		}
 		row := paintPasteFolds(promptMarked(renderReaderMarkdown(e.text, width))) + "\n"
 		if e.trayed {
 			// The tray's last row closes the message (trayBlock).

@@ -364,6 +364,53 @@ const (
 	EntrySystem
 )
 
+// Author is who wrote a user entry in a child's transcript: every one of
+// them reaches the model as the user's turn, and only one author in the set
+// is the person. It is for the reader's screen alone; the model is told
+// nothing of it. The zero value is an entry held with no author, which a
+// surface draws as it always has.
+// See docs/interface/surfaces.md#the-agent-manager.
+type Author string
+
+const (
+	// AuthorBrief: the orchestrator's brief, the first entry of a turn.
+	AuthorBrief Author = "brief"
+	// AuthorOrchestrator: a later steer the orchestrator sent.
+	AuthorOrchestrator Author = "orchestrator"
+	// AuthorPerson: the person's own follow-up or steer.
+	AuthorPerson Author = "person"
+	// AuthorHook: a subagent_stop hook that did not take the answer as the end.
+	AuthorHook Author = "hook"
+	// AuthorLanding: another writer's patch landed and the copy did not carry it.
+	AuthorLanding Author = "landing"
+	// AuthorReading: the child's own reading found it off its task.
+	AuthorReading Author = "reading"
+	// AuthorSession: another shhh session handed it a line.
+	AuthorSession Author = "session"
+	// AuthorSupervisor: the harness itself, telling a child that stopped on
+	// a status note to carry on to its report.
+	AuthorSupervisor Author = "supervisor"
+)
+
+// authorOfSteer is who wrote a steer, from where it came.
+func authorOfSteer(from SteerSource) Author {
+	switch from {
+	case SteerFromLane:
+		return AuthorPerson
+	case SteerFromParent:
+		return AuthorOrchestrator
+	case SteerFromHook:
+		return AuthorHook
+	case SteerFromLanding:
+		return AuthorLanding
+	case SteerFromReading:
+		return AuthorReading
+	case SteerFromSession:
+		return AuthorSession
+	}
+	return ""
+}
+
 // TranscriptEntry is one item of a child's live transcript. Entries are
 // append-only; a tool entry is appended when the call starts (Pending) and
 // completed in place when its result lands, so indices stay stable for the
@@ -373,6 +420,9 @@ type TranscriptEntry struct {
 	Text string // user / assistant / system entries
 	Tool string // EntryTool: tool name
 	Args string // EntryTool: raw arguments
+	// Author is who wrote an EntryUser entry; empty on every other kind and
+	// on a user entry nobody recorded an author for.
+	Author Author
 	// Result is a tool entry's result text, and a system entry's fold
 	// expansion — the long form of a notice whose row is the short one.
 	Result  string

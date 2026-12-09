@@ -45,20 +45,20 @@
 · the keyboard in a child · the rail stays, marked, and says what is queued for it
    shhh chat · gpt-4o                                                                                                                           
   ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
-  ❯ long survey                                                                             │  THIS TURN                                step 2  
-  ────────────────────────────────────────────────────────────────────────────────────────  │  0 files this turn · 6 tools                      
-                                                                                            │                                                   
+  ◇ orchestrator's brief                                                                    │  THIS TURN                                step 2  
+    long survey                                                                             │  0 files this turn · 6 tools                      
+  ────────────────────────────────────────────────────────────────────────────────────────  │                                                   
                                                                                             │  ALERTS                               1 standing  
-    ⚙ read internal/agent/loop.go                                                           │   ✗ go test  exit 1                               
-      Reading the round accounting first.                                                   │                                                   
-                                                                                            │  AGENTS                                2 running  
+                                                                                            │   ✗ go test  exit 1                               
+    ⚙ read internal/agent/loop.go                                                           │                                                   
+      Reading the round accounting first.                                                   │  AGENTS                                2 running  
                                                                                             │  ■ orchestrator                            $0.51  
-      The objective is where the round counter is read. The evidence is that loop.go reads  │    ready                                          
-      it once and round.go not at all. Next I will run the round tests.                     │❯ ◇ researcher-1                            $0.05  
-                                                                                            │    ▸ running                                      
+                                                                                            │    ready                                          
+      The objective is where the round counter is read. The evidence is that loop.go reads  │❯ ◇ researcher-1                            $0.05  
+      it once and round.go not at all. Next I will run the round tests.                     │    ▸ running                                      
                                                                                             │  └◇ reviewer-2                             $0.05  
-    ⚙ read twice                                                                 running    │     ▸ running                                     
-                                                                                            │  ✗ reviewer-1                      failed  $0.05  
+                                                                                            │     ▸ running                                     
+    ⚙ read twice                                                                 running    │  ✗ reviewer-1                      failed  $0.05  
                                                                                             │    cancelled                                      
                                                                                             │                                                   
                                                                                             │  CONTEXT                             32% of 128k  
@@ -77,9 +77,9 @@
 · the keyboard in a child's child · the breadcrumb is the lineage
    shhh chat · gpt-4o                                                                                                                           
   ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
-  ❯ long survey                                                                             │  THIS TURN                                step 2  
-  ────────────────────────────────────────────────────────────────────────────────────────  │  0 files this turn · 6 tools                      
-                                                                                            │                                                   
+  ◇ orchestrator's brief                                                                    │  THIS TURN                                step 2  
+    long survey                                                                             │  0 files this turn · 6 tools                      
+  ────────────────────────────────────────────────────────────────────────────────────────  │                                                   
                                                                                             │  ALERTS                               1 standing  
                                                                                             │   ✗ go test  exit 1                               
                                                                                             │                                                   
@@ -109,20 +109,20 @@
 · another agent waiting · the rail says so and names the chord
    shhh chat · gpt-4o                                                                                                                           
   ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
-  ❯ long survey                                                                             │  THIS TURN                                step 2  
-  ────────────────────────────────────────────────────────────────────────────────────────  │  0 files this turn · 6 tools                      
-                                                                                            │                                                   
+  ◇ orchestrator's brief                                                                    │  THIS TURN                                step 2  
+    long survey                                                                             │  0 files this turn · 6 tools                      
+  ────────────────────────────────────────────────────────────────────────────────────────  │                                                   
                                                                                             │  ALERTS                               1 standing  
-    ⚙ read internal/agent/loop.go                                                           │   ✗ go test  exit 1                               
-      Reading the round accounting first.                                                   │                                                   
-                                                                                            │  AGENTS                                2 running  
+                                                                                            │   ✗ go test  exit 1                               
+    ⚙ read internal/agent/loop.go                                                           │                                                   
+      Reading the round accounting first.                                                   │  AGENTS                                2 running  
                                                                                             │  ■ orchestrator                            $0.51  
-      The objective is where the round counter is read. The evidence is that loop.go reads  │    ready                                          
-      it once and round.go not at all. Next I will run the round tests.                     │❯ ◇ researcher-1                            $0.05  
-                                                                                            │    ▸ running                                      
+                                                                                            │    ready                                          
+      The objective is where the round counter is read. The evidence is that loop.go reads  │❯ ◇ researcher-1                            $0.05  
+      it once and round.go not at all. Next I will run the round tests.                     │    ▸ running                                      
                                                                                             │  └◇ reviewer-2                             $0.05  
-    ⚙ read twice                                                                 running    │     ▸ running                                     
-                                                                                            │  ✗ reviewer-1                      failed  $0.05  
+                                                                                            │     ▸ running                                     
+    ⚙ read twice                                                                 running    │  ✗ reviewer-1                      failed  $0.05  
                                                                                             │    cancelled                                      
                                                                                             │                                                   
                                                                                             │  CONTEXT                             32% of 128k  
@@ -141,12 +141,12 @@
 · a parked child · held on the frame and on the map, and no key the frame cannot answer
    shhh chat · gpt-4o                                                                                                                           
   ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
-  ❯ long survey                                                                             │  THIS TURN                                step 2  
-  ────────────────────────────────────────────────────────────────────────────────────────  │  0 files this turn · 6 tools                      
-                                                                                            │                                                   
+  ◇ orchestrator's brief                                                                    │  THIS TURN                                step 2  
+    long survey                                                                             │  0 files this turn · 6 tools                      
+  ────────────────────────────────────────────────────────────────────────────────────────  │                                                   
                                                                                             │  ALERTS                               1 standing  
-    ⚙ read x                                                                                │   ✗ go test  exit 1                               
-                                                                                            │                                                   
+                                                                                            │   ✗ go test  exit 1                               
+    ⚙ read x                                                                                │                                                   
                                                                                             │  AGENTS                                   1 held  
                                                                                             │  ■ orchestrator                            $0.51  
                                                                                             │    ready                                          
@@ -206,21 +206,21 @@
 · the keyboard in a child · the rail stays, marked, and says what is queued for it
 ␛[48;5;233m  ␛[97;1m shhh chat␛[38;5;245;22m · gpt-4o␛[39m                                                                                                                           ␛[m
 ␛[48;5;233m  ␛[38;5;245m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[39m  ␛[m
-␛[48;5;233m  ␛[94m❯␛[39m ␛[97mlong survey␛[39m                                                                             ␛[38;5;245m│␛[39m  ␛[94;1mTHIS TURN␛[39;22m                                ␛[38;5;245mstep 2␛[39m  ␛[m
-␛[48;5;233m  ␛[38;5;246m────────────────────────────────────────────────────────────────────────────────────────␛[39m  ␛[38;5;245m│␛[39m  ␛[38;5;245m0 files this turn · 6 tools␛[39m                      ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mALERTS␛[39;22m                               ␛[91m1 standing␛[39m  ␛[m
-␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[39m ␛[38;5;248minternal/agent/loop.go␛[39m                                                         ␛[48;5;233m  ␛[38;5;245m│␛[39m   ␛[91m✗␛[39m ␛[38;5;252mgo test␛[39m  ␛[38;5;245mexit 1␛[39m                               ␛[m
-␛[48;5;233m  ␛[48;5;234m    ␛[38;5;252mReading the round accounting first.␛[39m                                                 ␛[48;5;233m  ␛[38;5;245m│␛[39m                                                   ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mAGENTS␛[39;22m                                ␛[38;5;245m2 running␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[38;5;245m■␛[39m ␛[38;5;252morchestrator␛[39m                            ␛[38;5;245m$0.51␛[39m  ␛[m
-␛[48;5;233m      ␛[38;5;248;3mThe objective is where the round counter is read. The evidence is that loop.go reads␛[39;23m  ␛[38;5;245m│␛[39m    ␛[38;5;248mready␛[39m                                          ␛[m
-␛[48;5;233m      ␛[38;5;248;3mit once and round.go not at all. Next I will run the round tests.␛[39;23m                     ␛[38;5;245m│␛[94m❯␛[39m ␛[94;48;5;61m◇␛[39m ␛[97mresearcher-1                            $0.05␛[39;48;5;233m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m    ␛[38;5;205m▸ running␛[39m                                      ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[38;5;248m└␛[94m◇␛[39m ␛[38;5;252mreviewer-2␛[39m                             ␛[38;5;245m$0.05␛[39m  ␛[m
-␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[38;5;245m twice␛[39m                                                                 ␛[38;5;205mrunning␛[39m  ␛[48;5;233m  ␛[38;5;245m│␛[39m     ␛[38;5;205m▸ running␛[39m                                     ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[91m✗␛[39m ␛[38;5;252mreviewer-1␛[39m                      ␛[91mfailed␛[39m  ␛[38;5;245m$0.05␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m    ␛[38;5;248mcancelled␛[39m                                      ␛[m
+␛[48;5;233m  ␛[38;5;214m◇␛[39m ␛[38;5;214morchestrator's brief␛[39m                                                                    ␛[38;5;245m│␛[39m  ␛[94;1mTHIS TURN␛[39;22m                                ␛[38;5;245mstep 2␛[39m  ␛[m
+␛[48;5;233m    ␛[97mlong survey␛[39m                                                                             ␛[38;5;245m│␛[39m  ␛[38;5;245m0 files this turn · 6 tools␛[39m                      ␛[m
+␛[48;5;233m  ␛[38;5;246m────────────────────────────────────────────────────────────────────────────────────────␛[39m  ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mALERTS␛[39;22m                               ␛[91m1 standing␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m   ␛[91m✗␛[39m ␛[38;5;252mgo test␛[39m  ␛[38;5;245mexit 1␛[39m                               ␛[m
+␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[39m ␛[38;5;248minternal/agent/loop.go␛[39m                                                         ␛[48;5;233m  ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m  ␛[48;5;234m    ␛[38;5;252mReading the round accounting first.␛[39m                                                 ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mAGENTS␛[39;22m                                ␛[38;5;245m2 running␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[38;5;245m■␛[39m ␛[38;5;252morchestrator␛[39m                            ␛[38;5;245m$0.51␛[39m  ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m    ␛[38;5;248mready␛[39m                                          ␛[m
+␛[48;5;233m      ␛[38;5;248;3mThe objective is where the round counter is read. The evidence is that loop.go reads␛[39;23m  ␛[38;5;245m│␛[94m❯␛[39m ␛[94;48;5;61m◇␛[39m ␛[97mresearcher-1                            $0.05␛[39;48;5;233m  ␛[m
+␛[48;5;233m      ␛[38;5;248;3mit once and round.go not at all. Next I will run the round tests.␛[39;23m                     ␛[38;5;245m│␛[39m    ␛[38;5;205m▸ running␛[39m                                      ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[38;5;248m└␛[94m◇␛[39m ␛[38;5;252mreviewer-2␛[39m                             ␛[38;5;245m$0.05␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m     ␛[38;5;205m▸ running␛[39m                                     ␛[m
+␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[38;5;245m twice␛[39m                                                                 ␛[38;5;205mrunning␛[39m  ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[91m✗␛[39m ␛[38;5;252mreviewer-1␛[39m                      ␛[91mfailed␛[39m  ␛[38;5;245m$0.05␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m    ␛[38;5;248mcancelled␛[39m                                      ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mCONTEXT␛[39;22m                             ␛[92m32% of 128k␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[92m▰▰▰▰▰▰▰▰␛[38;5;245m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[39m                   ␛[92m41k␛[39m  ␛[m
@@ -238,9 +238,9 @@
 · the keyboard in a child's child · the breadcrumb is the lineage
 ␛[48;5;233m  ␛[97;1m shhh chat␛[38;5;245;22m · gpt-4o␛[39m                                                                                                                           ␛[m
 ␛[48;5;233m  ␛[38;5;245m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[39m  ␛[m
-␛[48;5;233m  ␛[94m❯␛[39m ␛[97mlong survey␛[39m                                                                             ␛[38;5;245m│␛[39m  ␛[94;1mTHIS TURN␛[39;22m                                ␛[38;5;245mstep 2␛[39m  ␛[m
-␛[48;5;233m  ␛[38;5;246m────────────────────────────────────────────────────────────────────────────────────────␛[39m  ␛[38;5;245m│␛[39m  ␛[38;5;245m0 files this turn · 6 tools␛[39m                      ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m  ␛[38;5;214m◇␛[39m ␛[38;5;214morchestrator's brief␛[39m                                                                    ␛[38;5;245m│␛[39m  ␛[94;1mTHIS TURN␛[39;22m                                ␛[38;5;245mstep 2␛[39m  ␛[m
+␛[48;5;233m    ␛[97mlong survey␛[39m                                                                             ␛[38;5;245m│␛[39m  ␛[38;5;245m0 files this turn · 6 tools␛[39m                      ␛[m
+␛[48;5;233m  ␛[38;5;246m────────────────────────────────────────────────────────────────────────────────────────␛[39m  ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mALERTS␛[39;22m                               ␛[91m1 standing␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m   ␛[91m✗␛[39m ␛[38;5;252mgo test␛[39m  ␛[38;5;245mexit 1␛[39m                               ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
@@ -270,21 +270,21 @@
 · another agent waiting · the rail says so and names the chord
 ␛[48;5;233m  ␛[97;1m shhh chat␛[38;5;245;22m · gpt-4o␛[39m                                                                                                                           ␛[m
 ␛[48;5;233m  ␛[38;5;245m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[39m  ␛[m
-␛[48;5;233m  ␛[94m❯␛[39m ␛[97mlong survey␛[39m                                                                             ␛[38;5;245m│␛[39m  ␛[94;1mTHIS TURN␛[39;22m                                ␛[38;5;245mstep 2␛[39m  ␛[m
-␛[48;5;233m  ␛[38;5;246m────────────────────────────────────────────────────────────────────────────────────────␛[39m  ␛[38;5;245m│␛[39m  ␛[38;5;245m0 files this turn · 6 tools␛[39m                      ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mALERTS␛[39;22m                               ␛[91m1 standing␛[39m  ␛[m
-␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[39m ␛[38;5;248minternal/agent/loop.go␛[39m                                                         ␛[48;5;233m  ␛[38;5;245m│␛[39m   ␛[91m✗␛[39m ␛[38;5;252mgo test␛[39m  ␛[38;5;245mexit 1␛[39m                               ␛[m
-␛[48;5;233m  ␛[48;5;234m    ␛[38;5;252mReading the round accounting first.␛[39m                                                 ␛[48;5;233m  ␛[38;5;245m│␛[39m                                                   ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mAGENTS␛[39;22m                                ␛[38;5;245m2 running␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[38;5;245m■␛[39m ␛[38;5;252morchestrator␛[39m                            ␛[38;5;245m$0.51␛[39m  ␛[m
-␛[48;5;233m      ␛[38;5;248;3mThe objective is where the round counter is read. The evidence is that loop.go reads␛[39;23m  ␛[38;5;245m│␛[39m    ␛[38;5;248mready␛[39m                                          ␛[m
-␛[48;5;233m      ␛[38;5;248;3mit once and round.go not at all. Next I will run the round tests.␛[39;23m                     ␛[38;5;245m│␛[94m❯␛[39m ␛[94;48;5;61m◇␛[39m ␛[97mresearcher-1                            $0.05␛[39;48;5;233m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m    ␛[38;5;205m▸ running␛[39m                                      ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[38;5;248m└␛[94m◇␛[39m ␛[38;5;252mreviewer-2␛[39m                             ␛[38;5;245m$0.05␛[39m  ␛[m
-␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[38;5;245m twice␛[39m                                                                 ␛[38;5;205mrunning␛[39m  ␛[48;5;233m  ␛[38;5;245m│␛[39m     ␛[38;5;205m▸ running␛[39m                                     ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[91m✗␛[39m ␛[38;5;252mreviewer-1␛[39m                      ␛[91mfailed␛[39m  ␛[38;5;245m$0.05␛[39m  ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m    ␛[38;5;248mcancelled␛[39m                                      ␛[m
+␛[48;5;233m  ␛[38;5;214m◇␛[39m ␛[38;5;214morchestrator's brief␛[39m                                                                    ␛[38;5;245m│␛[39m  ␛[94;1mTHIS TURN␛[39;22m                                ␛[38;5;245mstep 2␛[39m  ␛[m
+␛[48;5;233m    ␛[97mlong survey␛[39m                                                                             ␛[38;5;245m│␛[39m  ␛[38;5;245m0 files this turn · 6 tools␛[39m                      ␛[m
+␛[48;5;233m  ␛[38;5;246m────────────────────────────────────────────────────────────────────────────────────────␛[39m  ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mALERTS␛[39;22m                               ␛[91m1 standing␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m   ␛[91m✗␛[39m ␛[38;5;252mgo test␛[39m  ␛[38;5;245mexit 1␛[39m                               ␛[m
+␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[39m ␛[38;5;248minternal/agent/loop.go␛[39m                                                         ␛[48;5;233m  ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m  ␛[48;5;234m    ␛[38;5;252mReading the round accounting first.␛[39m                                                 ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mAGENTS␛[39;22m                                ␛[38;5;245m2 running␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[38;5;245m■␛[39m ␛[38;5;252morchestrator␛[39m                            ␛[38;5;245m$0.51␛[39m  ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m    ␛[38;5;248mready␛[39m                                          ␛[m
+␛[48;5;233m      ␛[38;5;248;3mThe objective is where the round counter is read. The evidence is that loop.go reads␛[39;23m  ␛[38;5;245m│␛[94m❯␛[39m ␛[94;48;5;61m◇␛[39m ␛[97mresearcher-1                            $0.05␛[39;48;5;233m  ␛[m
+␛[48;5;233m      ␛[38;5;248;3mit once and round.go not at all. Next I will run the round tests.␛[39;23m                     ␛[38;5;245m│␛[39m    ␛[38;5;205m▸ running␛[39m                                      ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[38;5;248m└␛[94m◇␛[39m ␛[38;5;252mreviewer-2␛[39m                             ␛[38;5;245m$0.05␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m     ␛[38;5;205m▸ running␛[39m                                     ␛[m
+␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[38;5;245m twice␛[39m                                                                 ␛[38;5;205mrunning␛[39m  ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[91m✗␛[39m ␛[38;5;252mreviewer-1␛[39m                      ␛[91mfailed␛[39m  ␛[38;5;245m$0.05␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m    ␛[38;5;248mcancelled␛[39m                                      ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mCONTEXT␛[39;22m                             ␛[92m32% of 128k␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[92m▰▰▰▰▰▰▰▰␛[38;5;245m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[39m                   ␛[92m41k␛[39m  ␛[m
@@ -302,13 +302,13 @@
 · a parked child · held on the frame and on the map, and no key the frame cannot answer
 ␛[48;5;233m  ␛[97;1m shhh chat␛[38;5;245;22m · gpt-4o␛[39m                                                                                                                           ␛[m
 ␛[48;5;233m  ␛[38;5;245m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[39m  ␛[m
-␛[48;5;233m  ␛[94m❯␛[39m ␛[97mlong survey␛[39m                                                                             ␛[38;5;245m│␛[39m  ␛[94;1mTHIS TURN␛[39;22m                                ␛[38;5;245mstep 2␛[39m  ␛[m
-␛[48;5;233m  ␛[38;5;246m────────────────────────────────────────────────────────────────────────────────────────␛[39m  ␛[38;5;245m│␛[39m  ␛[38;5;245m0 files this turn · 6 tools␛[39m                      ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m                                                   ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mALERTS␛[39;22m                               ␛[91m1 standing␛[39m  ␛[m
-␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[39m ␛[38;5;248mx␛[39m                                                                              ␛[48;5;233m  ␛[38;5;245m│␛[39m   ␛[91m✗␛[39m ␛[38;5;252mgo test␛[39m  ␛[38;5;245mexit 1␛[39m                               ␛[m
-␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m                                                   ␛[m
-␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mAGENTS␛[39;22m                                   ␛[38;5;245m1 held␛[39m  ␛[m
+␛[48;5;233m  ␛[38;5;214m◇␛[39m ␛[38;5;214morchestrator's brief␛[39m                                                                    ␛[38;5;245m│␛[39m  ␛[94;1mTHIS TURN␛[39;22m                                ␛[38;5;245mstep 2␛[39m  ␛[m
+␛[48;5;233m    ␛[97mlong survey␛[39m                                                                             ␛[38;5;245m│␛[39m  ␛[38;5;245m0 files this turn · 6 tools␛[39m                      ␛[m
+␛[48;5;233m  ␛[38;5;246m────────────────────────────────────────────────────────────────────────────────────────␛[39m  ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[94;1mALERTS␛[39;22m                               ␛[91m1 standing␛[39m  ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m   ␛[91m✗␛[39m ␛[38;5;252mgo test␛[39m  ␛[38;5;245mexit 1␛[39m                               ␛[m
+␛[48;5;233m  ␛[48;5;234m  ␛[38;5;214m⚙␛[39m ␛[38;5;252mread␛[39m ␛[38;5;248mx␛[39m                                                                              ␛[48;5;233m  ␛[38;5;245m│␛[39m                                                   ␛[m
+␛[48;5;233m  ␛[48;5;234m                                                                                        ␛[48;5;233m  ␛[38;5;245m│␛[39m  ␛[94;1mAGENTS␛[39;22m                                   ␛[38;5;245m1 held␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m  ␛[38;5;245m■␛[39m ␛[38;5;252morchestrator␛[39m                            ␛[38;5;245m$0.51␛[39m  ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[39m    ␛[38;5;248mready␛[39m                                          ␛[m
 ␛[48;5;233m                                                                                            ␛[38;5;245m│␛[94m❯␛[39m ␛[38;5;245;48;5;61m◇␛[39m ␛[97mresearcher-1                             held␛[39;48;5;233m  ␛[m

@@ -42,6 +42,10 @@ func (m Model) entryFences(e entry, width int) []markdown.Fence {
 		_, fences := markdown.Layout(e.text, replyOptions(width))
 		return fences
 	case e.kind == entryUser:
+		if _, ok := authorLabel(e.author); ok {
+			// Its head and its fold shift the rows the layout counts from.
+			return nil
+		}
 		o := mdOptions(width)
 		o.Prose = markdown.ProseBright
 		_, fences := markdown.Layout(e.text, o)

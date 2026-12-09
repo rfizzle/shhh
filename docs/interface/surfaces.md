@@ -2236,6 +2236,24 @@ root is the same kind of thing.
 A child's approvals route to wherever you are, so detaching does not mean
 missing a decision.
 
+**An attached child's transcript says who wrote each message it was given.**
+The model reads every one of them as the user's turn, but only the person's
+own follow-up is the person's: it keeps the prompt mark and the rule under it,
+and, as everywhere, no speaker label
+([the activity row](#the-activity-row) says why). The rest are headed by the
+agent mark and the author in words: `◇ orchestrator's brief` for the task the
+child was spawned with, `◇ orchestrator` for a later steer, and `◇ hook`,
+`◇ landing`, `◇ reading` or `◇ shhh` for the machinery that wrote one: a
+`subagent_stop` hook that kept the child working, a landed patch the copy did
+not carry, a reading that found it off its task, and the finish turn a child
+that stopped on a status note is given. A message of more than six rows that
+the person did not write opens folded to its first three rows, with the count
+of the rest in its head and the key that opens it at the foot; that key is
+`[enter]` in reading mode and a click on the head, the same one that folds a
+step's detail, and it folds the message again. A child's task is often a page
+long and the person came to read what the child did. A message no author is
+recorded for is drawn as the person's, as it was before authors were kept.
+
 **In the transcript a fan-out is a card whose footer is a list.** A round
 that spawned two or more children is one step, and it is drawn on the step's
 grammar: `◇ spawned 3 agents` as the header, with `in parallel` and the

@@ -62,7 +62,7 @@ func (c *child) drainSteering() []string {
 	msgs := make([]string, 0, len(queued))
 	for _, q := range queued {
 		msgs = append(msgs, q.text)
-		c.transcript = append(c.transcript, TranscriptEntry{Kind: EntryUser, Text: q.text})
+		c.transcript = append(c.transcript, TranscriptEntry{Kind: EntryUser, Author: authorOfSteer(q.from), Text: q.text})
 		switch q.from {
 		case SteerFromParent:
 			c.parentSteers++
