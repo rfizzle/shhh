@@ -305,7 +305,7 @@ func (m Model) frameActivity(width int) string {
 		if m.frameWorking() {
 			return components.TurnStatus{Frame: m.spinFrame, Phase: m.attachedReading().phase}.View(width)
 		}
-		return sty.Frame.Idle.Render(components.Clip("idle", width))
+		return m.attachedRestLabel(width)
 	}
 	// A session that has just been rewound says where it stands, and says it
 	// ahead of the last turn's summary: after a rewind that summary is about
@@ -326,6 +326,69 @@ func (m Model) frameActivity(width int) string {
 		}
 	}
 	return sty.Frame.Idle.Render(components.Clip("idle", width))
+}
+
+// attachedRestLabel is the slot over a child that is not running: the child's
+// own state, in the word the state table gives it and the vitals rail beside
+// the frame draws, and `idle` only for the child it names, one whose turn was
+// cancelled and waits to be steered. A parked child says `held`, which is
+// the word its row on the rail's map says.
+//
+// While the session works elsewhere the label adds a count and never another
+// agent's phase: what is counted is the parent's own turn and every other
+// child that is running or blocked and not parked, the children the rail's
+// AGENTS tally counts as working. A call or a process in flight is part of the
+// turn that made it, so it is inside those counts already
+// (docs/interface/surfaces.md#the-input-frame).
+func (m Model) attachedRestLabel(width int) string {
+	var st subagent.Status
+	found := false
+	if m.wiring.Subagents != nil {
+		st, found = m.wiring.Subagents.Get(m.attachedTo)
+	}
+	word := components.StateIdle.Painted()
+	switch {
+	case !found:
+	case st.Held:
+		word = sty.Frame.Idle.Render("held")
+	default:
+		switch st.State {
+		case subagent.StateQueued:
+			word = components.StateQueued.Painted()
+		case subagent.StateBlocked:
+			word = components.StateBlocked.Painted()
+		case subagent.StateDone:
+			word = components.StateDone.Painted()
+		case subagent.StateFailed:
+			word = components.StateFailed.Painted()
+		case subagent.StateUnreported:
+			word = components.StateUnreported.Painted()
+		}
+	}
+	if n := m.workingElsewhere(); n > 0 {
+		word += sty.Frame.Idle.Render(fmt.Sprintf(" · %d working elsewhere", n))
+	}
+	return components.Clip(word, width)
+}
+
+// workingElsewhere counts the sessions at work other than the one on screen.
+func (m Model) workingElsewhere() int {
+	n := 0
+	if m.working() {
+		n++
+	}
+	if m.wiring.Subagents == nil {
+		return n
+	}
+	for _, st := range m.wiring.Subagents.Snapshot() {
+		if st.Name == m.attachedTo || st.Held {
+			continue
+		}
+		if st.State == subagent.StateRunning || st.State == subagent.StateBlocked {
+			n++
+		}
+	}
+	return n
 }
 
 // frameHints is the contextual bottom-rail hint set, swapped by state; it

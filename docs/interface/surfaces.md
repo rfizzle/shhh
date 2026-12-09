@@ -1125,6 +1125,16 @@ turn's account is the close row's, and on terminals wide enough for the
 [inspector rail](#the-inspector-rail) its THIS TURN block counts the tools as
 well.
 
+Attached to a child that is not running, the rail states the child's own
+state in the word the state table gives it and the vitals rail beside it
+draws — `done`, `failed`, `held`, `queued`, `blocked`, `no report` — and
+`idle` only for the child it names, one whose turn was cancelled and waits to
+be steered, so a finished child is not taken for a session that has stopped
+while the money is still being spent. While the session works elsewhere, the
+parent's turn or another child that is running or blocked, the word carries a
+count, `done · 2 working elsewhere`, and never another agent's phase; a
+running child keeps its own phase.
+
 The rail states it at its near corner, two rows above the prompt glyph,
 because it is the one thing on the frame that moves and the eye watching it is
 already on the cursor. Against the far edge of a wide terminal the same words
