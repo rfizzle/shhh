@@ -93,14 +93,15 @@ func uniqReads(rest []string) bool {
 }
 
 // dateReads: date prints, and sets the clock given -s or a bare timestamp.
-// The operand a print takes starts with a plus (a format).
+// The operand a print takes starts with a plus (a format). --set is matched
+// as any abbreviation of it takes it (--se=…), by the matcher the guards use.
 func dateReads(rest []string) bool {
 	for i := 0; i < len(rest); i++ {
 		w := rest[i]
 		switch {
 		case w == "-d" || w == "-r" || w == "-f" || w == "--date" || w == "--reference" || w == "--file":
 			i++ // a time or a file to read
-		case w == "-s" || strings.HasPrefix(w, "--set"):
+		case w == "-s" || strings.HasPrefix(w, "--set") || bannedFlag("date", w, "--set"):
 			return false
 		case strings.HasPrefix(w, "--"):
 		case strings.HasPrefix(w, "-"):

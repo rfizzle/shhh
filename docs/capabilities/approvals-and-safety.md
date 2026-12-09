@@ -247,9 +247,14 @@ a program. An entry is matched on its leading words and then on the rest of the
 line: a flag that writes a file, runs another program or rewrites configuration
 refuses the line, and so does an operand that names a file to write (`uniq in
 out`), a name to set (`hostname name`) or a clock to set (`date -s`). The
-version entries (`node --version`) and `env` take nothing after them. A short
-flag is found inside a cluster (`rg -uz`), and a git long flag is found
-abbreviated, as git reads it. The Go read verbs (`go list`, `go doc`, `go mod
+version entries (`node --version`) and `env` take nothing after them. A flag
+is matched however the program would take it: a short flag is found inside a
+cluster (`rg -uz`), and a long flag is found abbreviated (`sort --out=x`, `git
+log --outp`), as `getopt_long` and git read it. Any `--` word that is a prefix
+of a banned long flag refuses the line, even where the program would call the
+prefix ambiguous, because refusing more than the program accepts is the side
+to be wrong on; a bare `--` and a word that is no banned flag's prefix are
+unchanged. The Go read verbs (`go list`, `go doc`, `go mod
 graph`, `go mod why`) are closed by list instead: a flag not on the verb's short
 safe list is refused, and so is a `-f` template that does more than print
 fields, so a flag Go adds later fails closed. Nothing on the list writes, runs a program or

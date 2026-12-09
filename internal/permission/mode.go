@@ -799,7 +799,10 @@ func readOnlyInvocation(words []string) bool {
 // bannedFlag reports whether word is the banned flag, however the program
 // takes it. Beyond the flag itself and its flag=value form, a short flag is
 // found inside a cluster (-uz, -ofile) for the programs that read one, and a
-// git long flag is found abbreviated (--outp), which git accepts.
+// long flag is found abbreviated (--out, --compress-prog), which getopt_long
+// and git accept for any unambiguous prefix. Any prefix of the banned flag is
+// refused, ambiguous or not: wrong on the side of asking is the right side.
+// See docs/capabilities/approvals-and-safety.md#the-inspection-list-is-read-only-invocations.
 func bannedFlag(program, word, banned string) bool {
 	if word == banned || strings.HasPrefix(word, banned+"=") {
 		return true
@@ -811,7 +814,7 @@ func bannedFlag(program, word, banned string) bool {
 	if len(banned) == 2 && banned[1] != '-' && len(word) > 2 && word[0] == '-' && word[1] != '-' {
 		return strings.IndexByte(word[1:], banned[1]) >= 0
 	}
-	if program == "git" && strings.HasPrefix(banned, "--") && strings.HasPrefix(word, "--") && len(word) >= 3 {
+	if strings.HasPrefix(banned, "--") && strings.HasPrefix(word, "--") && len(word) >= 3 {
 		name, _, _ := strings.Cut(word, "=")
 		return strings.HasPrefix(banned, name)
 	}

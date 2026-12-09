@@ -2,6 +2,7 @@ package permission
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/rfizzle/shhh/internal/safety"
@@ -11,26 +12,28 @@ import (
 // runs a program, the invocations that are that form. Every one is refused.
 var writingForms = map[string][]string{
 	"find":     {"find . -delete", "find . -exec rm {} ;", "find . -fprint out.txt", "find . '-ok' rm {} ;"},
-	"fd":       {"fd -x rm", "fd -Hx rm", "fd --exec-batch rm"},
-	"sort":     {"sort -o out go.mod", "sort -ro out go.mod", "sort -oout go.mod", "sort --output=out go.mod", "sort --compress-program=sh go.mod"},
+	"fd":       {"fd -x rm", "fd -Hx rm", "fd --exec-batch rm", "fd --exe rm", "fd --exec-b rm"},
+	"sort":     {"sort -o out go.mod", "sort -ro out go.mod", "sort -oout go.mod", "sort --output=out go.mod", "sort --compress-program=sh go.mod", "sort --out=x go.mod", "sort --compress-prog=sh go.mod", "sort --o x go.mod"},
 	"tree":     {"tree -o out.html", "tree -Fo out.html"},
-	"rg":       {"rg --pre ./x foo", "rg --pre=./x foo", "rg -z foo", "rg -uz foo", "rg --search-zip foo", "rg --hostname-bin ./x foo"},
-	"file":     {"file -C", "file --compile -m x"},
+	"rg":       {"rg --pre ./x foo", "rg --pre=./x foo", "rg -z foo", "rg -uz foo", "rg --search-zip foo", "rg --hostname-bin ./x foo", "rg --pr=./x foo", "rg --hostname ./x foo", "rg --search foo"},
+	"file":     {"file -C", "file --compile -m x", "file --comp", "file --comp -m x"},
 	"uniq":     {"uniq in out", "uniq -c in out"},
-	"date":     {"date -s 2020-01-01", "date --set=2020-01-01", "date 010100002020", "date -u -s x"},
-	"hostname": {"hostname newname", "hostname -F /etc/hostname", "hostname -b x"},
+	"date":     {"date -s 2020-01-01", "date --set=2020-01-01", "date 010100002020", "date -u -s x", "date --se=2020-01-01", "date --s 2020-01-01", "date --set 2020-01-01"},
+	"hostname": {"hostname newname", "hostname -F /etc/hostname", "hostname -b x", "hostname --fi", "hostname --bo", "hostname --fi=/etc/hostname"},
 	"env":      {"env FOO=bar sh", "env sh -c id"},
-	"git log":  {"git log --output=out", "git log --output out", "git log --outp=out"},
-	"git diff": {"git diff --output=out", "git diff --ext-diff", "git diff --ext"},
-	"git show": {"git show --output=out HEAD"},
+	"git log":  {"git log --output=out", "git log --output out", "git log --outp=out", "git log --ext-d"},
+	"git diff": {"git diff --output=out", "git diff --ext-diff", "git diff --ext", "git diff --outp=out"},
+	"git show": {"git show --output=out HEAD", "git show --outp=out HEAD", "git show --ext-d HEAD"},
 	"git branch": {
 		"git branch topic", "git branch topic HEAD~1", "git branch -D topic", "git branch -m old new",
 		"git branch -vD topic", "git branch --set-upstream-to=origin/x", "git branch -c a b", "git branch --edit-description",
 		"git branch --contains HEAD topic", "git branch -f topic",
+		"git branch --del topic", "git branch --mo a b", "git branch --cop a b", "git branch --set-up=origin/x",
+		"git branch --unset", "git branch --edit-desc",
 	},
 	"git remote -v":           {"git remote -v add x https://example.com/x.git", "git remote -v remove origin"},
-	"git tag -l":              {"git tag -l -d v1", "git tag -ld v1", "git tag -l -a v1 -m x", "git tag -l -f v1", "git tag -l --delete v1"},
-	"git stash list":          {"git stash list --output=out"},
+	"git tag -l":              {"git tag -l -d v1", "git tag -ld v1", "git tag -l -a v1 -m x", "git tag -l -f v1", "git tag -l --delete v1", "git tag -l --dele v1", "git tag -l --annot v1", "git tag -l --sig v1", "git tag -l --forc v1", "git tag -l --mess=x v1", "git tag -l --fil=x v1", "git tag -l --local v1", "git tag -l --edi v1", "git tag -l --create v1"},
+	"git stash list":          {"git stash list --output=out", "git stash list --outp=out", "git stash list --ext-d"},
 	"go list":                 {"go list -toolexec=/tmp/x ./...", "go list -exec /tmp/x ./...", "go list -mod=mod ./...", "go list -compiled ./...", "go list -export ./...", "go list -modfile=x ./...", "go list '-toolexec' x ./..."},
 	"go doc":                  {"go doc -http fmt", "go doc --http fmt"},
 	"go mod graph":            {"go mod graph -modfile=/tmp/x"},
@@ -45,6 +48,17 @@ var writingForms = map[string][]string{
 	"cargo --version":         {"cargo --version install x"},
 	"rustc --version":         {"rustc --version x.rs"},
 	"golangci-lint --version": {"golangci-lint --version run --fix"},
+}
+
+// abbreviable reports whether an entry's program has its long flags matched as
+// a prefix. The others keep their one-dash rule: find has no long flag that
+// acts, and the Go tools read a flag whole, one dash or two.
+func abbreviable(entry string) bool {
+	switch strings.Fields(entry)[0] {
+	case "find", "go", "gofmt", "golangci-lint":
+		return false
+	}
+	return true
 }
 
 // noWritingForm are the entries whose every invocation reads: a tool that
@@ -87,6 +101,51 @@ func TestInspection_EveryAllowlistedInvocationIsReadOnly(t *testing.T) {
 	for _, entry := range noWritingForm {
 		if !slices.Contains(ReadOnlyCommands(), entry) {
 			t.Errorf("noWritingForm names %q, which is not on the list", entry)
+		}
+	}
+}
+
+// Every banned long flag of a guarded entry has a writing form that spells it
+// abbreviated, so an entry cannot join the guards without one, and the matcher
+// is shown to take the program's own shorthand for each.
+func TestInspection_EveryBannedLongFlagHasAnAbbreviatedForm(t *testing.T) {
+	for entry, banned := range readOnlyGuards {
+		if !abbreviable(entry) {
+			continue
+		}
+		for _, flag := range banned {
+			if !strings.HasPrefix(flag, "--") {
+				continue
+			}
+			found := false
+			for _, c := range writingForms[entry] {
+				for _, w := range strings.Fields(c) {
+					name, _, _ := strings.Cut(w, "=")
+					if len(name) >= 3 && strings.HasPrefix(name, "--") && name != flag && strings.HasPrefix(flag, name) {
+						found = true
+					}
+				}
+			}
+			if !found {
+				t.Errorf("%q bans %s and has no writing form that abbreviates it", entry, flag)
+			}
+		}
+	}
+}
+
+// A word that is not a prefix of a banned flag, and a bare --, are not the
+// banned flag.
+func TestInspection_AnUnrelatedLongWordIsStillARead(t *testing.T) {
+	if !posixShell {
+		t.Skip("commands run through a shell that does not quote the POSIX way")
+	}
+	for _, c := range []string{
+		"sort --reverse go.mod", "sort -- go.mod", "rg --hidden foo", "rg --sort path foo", "file --brief go.mod",
+		"git log --oneline -5", "git log --no-ext-diff", "hostname --fqdn", "date --utc", "date --date=yesterday",
+		"git branch --list 'x*'", "git tag -l --sort=-v:refname",
+	} {
+		if !ReadOnlyAllowed(c, nil) {
+			t.Errorf("%q reads and the list refuses it", c)
 		}
 	}
 }
