@@ -341,10 +341,7 @@ func (m *Model) cancelCloseGate() {
 // its own the session would look finished for as long as the suite takes.
 func (m Model) closeGateBlock(width int) string {
 	suite, _ := m.closeGateSuite()
-	if suite == "" {
-		return waitNotice("Running the quality gate…", width)
-	}
-	return waitNotice(fmt.Sprintf("Running the %q quality-gate suite…", suite), width)
+	return m.waitRow("the quality gate the turn owes", suite, width)
 }
 
 // gateToggle answers /gate on and /gate off, and reports whether it did. The

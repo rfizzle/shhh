@@ -141,8 +141,14 @@ func (m *Model) setTurnState(s state) {
 		defer m.armPressureCard()
 	}
 	if m.state.isSurface() {
+		if s != m.turnBack {
+			m.waitSince = clock()
+		}
 		m.turnBack = s
 		return
+	}
+	if s != m.state {
+		m.waitSince = clock()
 	}
 	m.state = s
 }
@@ -159,6 +165,10 @@ func (m *Model) enterSurface(s state) {
 	// reading mode re-renders the history through a cursor gutter and can
 	// expand a row under coordinates that were taken before it did.
 	m.cancelSelection()
+	if s == stateModelList {
+		// The one surface that is a wait, and counted as one (zone.go).
+		m.waitSince = clock()
+	}
 	m.state = s
 }
 

@@ -10,23 +10,31 @@
 # it for the colour assignments. Trailing spaces are significant in both.
 
 ── layout ──────────────────────────────────────────────────
-· four children working · a row each, and the frame's count
-◇ researcher-1 · Say where the round c…                   running…
-└◇ reviewer-1 · long survey                               running…
-◇ researcher-2 · Say where the round l…                   running…
-◇ researcher-3 · Say where the loop ex…                   running…
+· four children working · one line counts them, and the frame counts them in words
+  ▎▸ agents  4 · 4 working
 ╭─ idle ─────────────────────────────────────────────────────────╮
 │ ›                                                              │
-├─ ⏸ manual · ctx 32% ▰▰▱▱▱▱▱▱ · $0.51 · ◇4 ─────────────────────┤
+├─ ⏸ manual · ctx 32% ▰▰▱▱▱▱▱▱ · $0.51 · 4 agents ───────────────┤
+╰─ [enter] send · [shift+tab] mode · [ctrl+/] find ──────────────╯
+
+· and two background processes running · no row while they run, the frame counts them
+  ▎▸ agents  4 · 4 working
+╭─ idle ─────────────────────────────────────────────────────────╮
+│ ›                                                              │
+├─ ⏸ manual · ctx 32% ▰▰▱▱▱▱▱▱ · $0.51 · 4 agents · 2 processes ─┤
 ╰─ [enter] send · [shift+tab] mode · [ctrl+/] find ──────────────╯
 
 ── ansi ────────────────────────────────────────────────────
-· four children working · a row each, and the frame's count
-␛[38;5;254m◇␛[m researcher-1␛[38;5;244m · Say where the round c…␛[m                   ␛[38;5;244mrunning…␛[m
-␛[38;5;244m└␛[m␛[38;5;254m◇␛[m reviewer-1␛[38;5;244m · long survey␛[m                               ␛[38;5;244mrunning…␛[m
-␛[38;5;254m◇␛[m researcher-2␛[38;5;244m · Say where the round l…␛[m                   ␛[38;5;244mrunning…␛[m
-␛[38;5;254m◇␛[m researcher-3␛[38;5;244m · Say where the loop ex…␛[m                   ␛[38;5;244mrunning…␛[m
+· four children working · one line counts them, and the frame counts them in words
+  ␛[38;5;244m▎␛[m␛[38;5;254m▸␛[m ␛[38;5;254magents␛[m  ␛[38;5;254m4␛[m␛[38;5;244m · 4 working␛[m
 ␛[38;5;244m╭─␛[m ␛[38;5;244midle␛[m ␛[38;5;244m─────────────────────────────────────────────────────────╮␛[m
 ␛[38;5;244m│␛[m ␛[38;5;244m›␛[m ␛[38;5;254m                                                            ␛[m ␛[38;5;244m│␛[m
-␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mctx 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51 · ␛[38;5;254m◇4␛[m ␛[38;5;244m─────────────────────┤␛[m
+␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mctx 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51 · ␛[38;5;254m4 agents␛[m ␛[38;5;244m───────────────┤␛[m
+␛[38;5;244m╰─␛[m ␛[38;5;254m[enter]␛[38;5;244m send · ␛[38;5;254m[shift+tab]␛[38;5;244m mode · ␛[38;5;254m[ctrl+/]␛[38;5;244m find␛[m ␛[38;5;244m──────────────╯␛[m
+
+· and two background processes running · no row while they run, the frame counts them
+  ␛[38;5;244m▎␛[m␛[38;5;254m▸␛[m ␛[38;5;254magents␛[m  ␛[38;5;254m4␛[m␛[38;5;244m · 4 working␛[m
+␛[38;5;244m╭─␛[m ␛[38;5;244midle␛[m ␛[38;5;244m─────────────────────────────────────────────────────────╮␛[m
+␛[38;5;244m│␛[m ␛[38;5;244m›␛[m ␛[38;5;254m                                                            ␛[m ␛[38;5;244m│␛[m
+␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mctx 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51 · ␛[38;5;254m4 agents · 2 processes␛[m ␛[38;5;244m─┤␛[m
 ␛[38;5;244m╰─␛[m ␛[38;5;254m[enter]␛[38;5;244m send · ␛[38;5;254m[shift+tab]␛[38;5;244m mode · ␛[38;5;254m[ctrl+/]␛[38;5;244m find␛[m ␛[38;5;244m──────────────╯␛[m

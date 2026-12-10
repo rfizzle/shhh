@@ -111,9 +111,9 @@ func (m Model) paint(cur *cursorSink) string {
 	view := s.in(s.view, s.pane)
 	draw(m.paneView(view), view)
 	draw(m.liveTail(s.pane.Dx()), s.in(s.tail, s.pane))
-	// Working sub-agents render as compact progress rows above the divider
-	//; hidden while the agent list or an attached view covers them.
-	draw(m.renderAgentRows(s.pane.Dx()), s.in(s.agents, s.pane))
+	// Under what holds the turn, what wants the person and the count of the
+	// agents that are fine (zone.go).
+	draw(m.standingRows(s.pane.Dx()), s.in(s.standing, s.pane))
 
 	// Past a 130-column terminal the body shares its rows with the inspector
 	// rail; the split is horizontal only, so the row budget the
@@ -308,9 +308,9 @@ func (m Model) paneView(area uv.Rectangle) string {
 	return m.transcriptBody()
 }
 
-// liveTail is the block the turn draws under the transcript while it works:
-// the running command's own activity row, the retry countdown, the notice
-// for the housekeeping the status rail does not report. It is the one part
+// liveTail is what holds the turn, drawn under the transcript while it works:
+// the running command's row, the retry's wait, the wait for the housekeeping
+// the status rail does not report (zone.go). It is the one part
 // of the pane whose height is not fixed, so the layout asks it rather than
 // assuming — the row it takes used to be spent without being budgeted for,
 // which put the bottom of the frame one row past the bottom of the terminal.
@@ -362,7 +362,7 @@ func (m Model) liveBlock(width int) string {
 			return row
 		}
 		if m.approval.request != nil && m.approval.request.kind != approvalExec {
-			return waitNotice("Applying changes…", width)
+			return m.waitRow("applying the approved change", "", width)
 		}
 		// The running command renders as a live activity row whose tail is
 		// its last output line; spinner ticks keep it fresh. Where the step
@@ -384,25 +384,29 @@ func (m Model) liveBlock(width int) string {
 		if m.retry == nil {
 			return ""
 		}
-		// The failure row is already in the transcript; this is the part of
-		// it that drains. A wait is a meter, never a spinner.
+		// The failure row is already in the transcript; this is the wait it
+		// left, counting down to the next attempt.
 		return m.retryWaitBlock(width)
 	case stateModelList:
-		return waitNotice("Listing models…", width)
+		return m.waitRow("listing the provider's models", "", width)
 	}
 	return ""
 }
 
-// waitNotice is a wait the frame's status does not name, as a still notice
-// line: the frame's status is the one thing on screen that animates, and a
-// spinner under the transcript would count the turn beside it
+// waitRow is a wait that holds the turn, as a row of the zone: the still
+// `·`, what it waits on, and how long it has waited. Still, because the
+// frame's status is the one thing on screen that animates, and a spinner
+// under the transcript would count the turn beside it
 // (docs/interface/surfaces.md#the-input-frame).
-func waitNotice(text string, width int) string {
-	return components.NoticeLine{Text: text}.View(width)
+func (m Model) waitRow(subject, aside string, width int) string {
+	return components.RunRow{
+		State: components.StateQueued, Kind: components.RunKindWait,
+		Subject: subject, Aside: aside, Clock: m.waitClock(),
+	}.View(width)
 }
 
 // liveTailHeight is what that block costs the transcript. It is measured
-// rather than declared: a retry countdown is a meter and its two offers, and
+// rather than declared: a retry's wait is a row and its offers, and
 // a constant saying otherwise was how the surface came to overrun the
 // terminal by a row.
 func (m Model) liveTailHeight() int {

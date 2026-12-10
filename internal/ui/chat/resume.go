@@ -712,33 +712,47 @@ func (m Model) modelRate(name string) (float64, bool) {
 	return in + out, true
 }
 
-// retryWaitBlock is the live block under the row that stalled: the draining
-// meter, the attempt and the bound, and the two offers.
+// retryWaitBlock is the wait the stalled row left, as the zone's row for it:
+// what the provider said, the attempt and the bound, when the next attempt
+// goes, how long the turn has waited, and the two offers under it. The
+// countdown is the state word, so the row says when without a spinner.
 func (m Model) retryWaitBlock(width int) string {
 	if m.retry == nil {
 		return ""
 	}
 	r := m.retry
-	left := r.deadline.Sub(clock())
-	if left < 0 {
-		left = 0
-	}
-	pct := 0
-	if r.wait > 0 {
-		pct = int(left * 100 / r.wait)
-	}
-	w := components.RetryWait{
-		Pct:  min(max(pct, 0), 100),
-		Text: "retry in " + countdownText(left),
-		Note: fmt.Sprintf("attempt %d of %d", r.attempt, r.max),
+	left := max(r.deadline.Sub(clock()), 0)
+	row := components.RunRow{
+		State: components.StateRetrying, Kind: components.RunKindRetry,
+		// The attempt against the bound leads, since it is what a narrow row
+		// keeps: what the provider said is in the failure card above.
+		Subject: fmt.Sprintf("attempt %d of %d", r.attempt, r.max),
+		Aside:   retrySubject(r.fail),
+		Word:    "in " + countdownText(left),
+		Clock:   m.waitClock(),
 	}
 	if r.fallback != "" {
-		w.Keys = append(w.Keys, components.KeyOffer{
+		row.Keys = append(row.Keys, components.KeyOffer{
 			Key: keys.Bracket(keys.Wait.Fallback), Label: "finish this turn on " + r.fallback,
 		})
 	}
-	w.Keys = append(w.Keys, components.KeyOffer{Key: keys.Bracket(keys.Wait.Stop), Label: m.retryStopLabel()})
-	return w.View(width)
+	row.Keys = append(row.Keys, components.KeyOffer{Key: keys.Bracket(keys.Wait.Stop), Label: m.retryStopLabel()})
+	return row.View(width)
+}
+
+// retrySubject is what the wait is for: the provider and what it said, in
+// the failure's own class word.
+//
+// See docs/capabilities/providers.md#a-stall-is-waited-out-on-one-schedule.
+func retrySubject(f *failure.Failure) string {
+	if f == nil {
+		return "the provider"
+	}
+	who := f.Provider
+	if who == "" {
+		who = "the provider"
+	}
+	return strings.TrimSpace(who + " " + string(f.Class))
 }
 
 // countdownText is the wait in whole seconds. FormatElapsed's tenth of a

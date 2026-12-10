@@ -40,8 +40,8 @@
     agent while the ceiling is the session's, so a raise for one turn never reaches the agent. Next I
     will read the pause row and the offer beside it.
 
-  ▎▸ run     go test ./internal/agent/... -run TestRoundLimit                                  running…
-  ok  github.com/rfizzle/shhh/internal/agent  0.412s
+  ▎▸ run     go test ./internal/agent/... -run TestRoundLimit
+             ok  github.com/rfizzle/shhh/internal/agent  0.412s
 
 · a second status, and the one it replaced folded to its first line
 ❯ trace the checkpoint
@@ -114,8 +114,8 @@
     ␛[3;38;5;248magent while the ceiling is the session's, so a raise for one turn never reaches the agent. Next I␛[m
     ␛[3;38;5;248mwill read the pause row and the offer beside it.␛[m
 
-  ␛[38;5;214m▎␛[m␛[38;5;205m▸␛[m ␛[97mrun␛[m     ␛[97mgo test ./internal/agent/... -run TestRoundLimit␛[m                                  ␛[38;5;205mrunning…␛[m
-  ␛[38;5;248mok  github.com/rfizzle/shhh/internal/agent  0.412s␛[m
+  ␛[38;5;214m▎␛[m␛[38;5;205m▸␛[m ␛[97mrun␛[m     ␛[97mgo test ./internal/agent/... -run TestRoundLimit␛[m
+             ␛[38;5;248mok  github.com/rfizzle/shhh/internal/agent  0.412s␛[m
 
 · a second status, and the one it replaced folded to its first line
 ␛[94m❯␛[m ␛[97mtrace the checkpoint␛[m

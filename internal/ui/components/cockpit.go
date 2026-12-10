@@ -54,8 +54,10 @@ type Cockpit struct {
 	Tokens string
 	Spend  string
 	// Agents is the live sub-agent count, a child waiting on the user among
-	// them.
-	Agents int
+	// them, and Processes the background processes still running. They are
+	// the rail's one count of the work beside the turn (WorkSegment).
+	Agents    int
+	Processes int
 	// Extra segments (queued steering, policy label, …) render after the
 	// built-ins.
 	Extra []string
@@ -121,12 +123,35 @@ func (c Cockpit) ctxMeter() string {
 	return CtxMeter(c.CtxWord, c.CtxPct, c.WarnPct, c.AlertPct)
 }
 
-// agentsSegment renders the sub-agent count, `◇3`. It is a count and carries
-// no badge for a child waiting on the user: that child says so on its own
-// lane, and the frame's title counts its ask among the decisions waiting
-// (docs/interface/departures.md#the-childrens-tally-says-who-needs-you-first).
-func (c Cockpit) agentsSegment() string {
-	return sty.info.Render(fmt.Sprintf("◇%d", c.Agents))
+// WorkSegment is the count of what runs beside the turn, in words: `3 agents
+// · 1 process`. It is the one place a running background process is drawn
+// while it is healthy, and the agents' count stands beside the zone's line
+// for them the way the zone's line stands for their rows
+// (docs/interface/surfaces.md#the-input-frame). It carries no badge for a
+// child waiting on the user: that child has its own row under the
+// transcript, and the frame's title counts its ask among the decisions
+// waiting (docs/interface/departures.md#the-childrens-tally-says-who-needs-you-first).
+// Empty when nothing runs.
+func (c Cockpit) WorkSegment() string {
+	var said []string
+	if c.Agents > 0 {
+		said = append(said, countWord(c.Agents, "agent", "agents"))
+	}
+	if c.Processes > 0 {
+		said = append(said, countWord(c.Processes, "process", "processes"))
+	}
+	if len(said) == 0 {
+		return ""
+	}
+	return sty.info.Render(strings.Join(said, detailSep))
+}
+
+// countWord is `1 agent`, `3 agents`.
+func countWord(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprintf("%d %s", n, many)
 }
 
 // Rail drop ranks (docs/interface/surfaces.md#the-input-frame): when a
@@ -179,8 +204,8 @@ func (c Cockpit) RailSegments() []RailSegment {
 	for _, e := range c.Extra {
 		segs = append(segs, RailSegment{Text: sty.status.Render(e), Drop: RailNormal})
 	}
-	if c.Agents > 0 {
-		segs = append(segs, RailSegment{Text: c.agentsSegment(), Drop: RailNormal})
+	if work := c.WorkSegment(); work != "" {
+		segs = append(segs, RailSegment{Text: work, Drop: RailNormal})
 	}
 	return segs
 }
@@ -228,8 +253,8 @@ func (c Cockpit) View(width int) string {
 	for _, e := range c.Extra {
 		segments = append(segments, sty.status.Render(e))
 	}
-	if c.Agents > 0 {
-		segments = append(segments, c.agentsSegment())
+	if work := c.WorkSegment(); work != "" {
+		segments = append(segments, work)
 	}
 
 	for {

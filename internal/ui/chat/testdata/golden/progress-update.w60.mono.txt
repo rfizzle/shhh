@@ -44,8 +44,8 @@
     the agent while the ceiling is the session's, so a
       … 2 more lines
 
-  ▎▸ run     go test ./internal/agent/... …  running…
-  ok  github.com/rfizzle/shhh/internal/agent  0.412s
+  ▎▸ run     go test ./internal/agent/... -run TestR…
+             ok  github.com/rfizzle/shhh/internal/agent  0.…
 
 · a second status, and the one it replaced folded to its first line
 ❯ trace the checkpoint
@@ -127,8 +127,8 @@
     ␛[3;38;5;244mthe agent while the ceiling is the session's, so a␛[m
       ␛[38;5;244m… 2 more lines␛[m
 
-  ␛[38;5;254m▎␛[m␛[38;5;254m▸␛[m ␛[38;5;254mrun␛[m     ␛[38;5;254mgo test ./internal/agent/... …␛[m  ␛[38;5;254mrunning…␛[m
-  ␛[38;5;244mok  github.com/rfizzle/shhh/internal/agent  0.412s␛[m
+  ␛[38;5;254m▎␛[m␛[38;5;254m▸␛[m ␛[38;5;254mrun␛[m     ␛[38;5;254mgo test ./internal/agent/... -run TestR…␛[m
+             ␛[38;5;244mok  github.com/rfizzle/shhh/internal/agent  0.…␛[m
 
 · a second status, and the one it replaced folded to its first line
 ␛[38;5;254m❯␛[m trace the checkpoint

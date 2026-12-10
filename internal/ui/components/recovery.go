@@ -209,49 +209,6 @@ func detailLine(s string, width int) string {
 	return strings.Repeat(" ", detailIndent) + Clip(s, max(width-detailIndent, 1))
 }
 
-// RetryWait is the live block a stalled failure row grows while a bounded
-// retry waits out the provider's own countdown. The row above
-// it is history and does not move; this is the part that drains.
-//
-// The shape is the recovery-rows golden: a draining accent meter with its seconds
-// beside it, then the offers, both in the detail body's column.
-//
-// It is a passive renderer like the row: what the offered keys do, how long
-// the wait is and whether there is a cheaper model to offer belong to the
-// host.
-type RetryWait struct {
-	// Pct is how much of the wait is left, 0–100. The meter drains right to
-	// left as it runs down.
-	Pct int
-	// Text states the wait beside the bar — `retry in 12s`. A bar is a shape;
-	// the number is the measurement, and the two turn colour together.
-	Text string
-	// Note trails the meter in dim: the attempt and the bound. It is what
-	// makes "retries are bounded" a thing you can see rather than a promise.
-	Note string
-	// Keys are the offers while it waits. Esc belongs among them: a wait you
-	// cannot stop is a hang with a progress bar.
-	Keys []KeyOffer
-}
-
-// View renders the draining meter and the offers, in the detail body's column
-// under the row that stalled.
-func (w RetryWait) View(width int) string {
-	meter := Meter{pctValue: w.Pct, cellCount: meterCellsCountdown, tone: meterCountdown, Text: w.Text}
-	head := meter.View()
-	if w.Note != "" {
-		head += sty.dim.Render(" · " + w.Note)
-	}
-	lines := []string{detailLine(head, width)}
-	// The offers wrap rather than clip, as the row's own do (keyLines): a
-	// fallback model's name is long enough to push ctrl+c off a narrow
-	// terminal, and ctrl+c is the way out of the wait.
-	for _, keys := range packOffers(w.Keys, max(width-detailIndent, 1)) {
-		lines = append(lines, detailLine(keys, width))
-	}
-	return strings.Join(lines, "\n")
-}
-
 // keyLine renders the offers and the note as one line: the keys in Key, the
 // words for them and the note in dim — or, where the row does not hold the
 // keyboard, the keys grey beside the one key that hands it over.

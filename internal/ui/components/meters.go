@@ -26,10 +26,9 @@ import (
 // wants some other count is a meter that is drifting. The rail's is the count
 // at the rail's own floor — a rail with more columns asks railCells for them.
 const (
-	meterCellsVitals    = 8  // the context meter in the vitals rail
-	meterCellsRail      = 22 // context and step progress in the inspector rail
-	meterCellsAgent     = 5  // an agent lane's progress
-	meterCellsCountdown = 20 // a retry countdown
+	meterCellsVitals = 8  // the context meter in the vitals rail
+	meterCellsRail   = 22 // context and step progress in the inspector rail
+	meterCellsAgent  = 5  // an agent lane's progress
 )
 
 // railCells is a rail run's cell count at a rail width: the role's count at

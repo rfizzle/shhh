@@ -807,7 +807,7 @@ func tallyStates(states []fanoutState) (running, blocked, held, done, failed, un
 // of the line that asks anything of you. A child waiting on you is still a
 // live child, so it is counted among the running in both forms, which is what
 // the artboard's `3 running · 1 needs you` over three children counts and
-// what the vitals' `◇3` counts too.
+// what the vitals' `3 agents` counts too.
 //
 // The tally of finished children is left to the rows until nothing is
 // running, when it becomes the whole story.

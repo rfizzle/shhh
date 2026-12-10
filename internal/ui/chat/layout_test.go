@@ -102,8 +102,8 @@ func TestLayout_VerticalSplitIsOneDivision(t *testing.T) {
 		if rows != m.height {
 			t.Errorf("%s: header+rail+body+bottom = %d rows, terminal is %d", name, rows, m.height)
 		}
-		if inner := s.view.Dy() + s.tail.Dy() + s.agents.Dy(); inner != s.body.Dy() {
-			t.Errorf("%s: view+tail+agents = %d rows, body is %d", name, inner, s.body.Dy())
+		if inner := s.view.Dy() + s.tail.Dy() + s.standing.Dy(); inner != s.body.Dy() {
+			t.Errorf("%s: view+tail+standing = %d rows, body is %d", name, inner, s.body.Dy())
 		}
 		if s.tail.Dy() != m.liveTailHeight() {
 			t.Errorf("%s: the tail's rows (%d) are not what it asked for (%d)",
@@ -113,8 +113,8 @@ func TestLayout_VerticalSplitIsOneDivision(t *testing.T) {
 }
 
 // TestLayout_RetryWaitIsPaidForByTheRowsItTakes is the specific rung that was
-// wrong: the countdown is a meter *and* the offers under it, and a constant
-// saying it was one row is how the surface came to overrun the terminal.
+// wrong: the wait is a row *and* the offers under it, and a constant saying
+// it was one row is how the surface came to overrun the terminal.
 func TestLayout_RetryWaitIsPaidForByTheRowsItTakes(t *testing.T) {
 	m := layoutStates(t, 110, 30)["waiting to retry"]
 	tail := m.liveTail(m.paneWidth())

@@ -27,7 +27,7 @@ func waitLineModel(t *testing.T, st state, mut func(*Model)) Model {
 }
 
 // TestNotice_TheWaitLinesDoNotSpin: what the session draws under the
-// transcript while it waits on something is a still notice line, or nothing
+// transcript while it waits on something is a still wait row, or nothing
 // where the frame's status or the transcript already says it. The frame's
 // status is the one thing on screen that animates, so no frame of the tick
 // moves any of these.
@@ -41,9 +41,9 @@ func TestNotice_TheWaitLinesDoNotSpin(t *testing.T) {
 	}{
 		{"applying changes", stateRunningCmd, func(m *Model) {
 			m.approval.request = &approvalRequest{kind: approvalDiff}
-		}, "· Applying changes…"},
-		{"listing models", stateModelList, nil, "· Listing models…"},
-		{"running the quality gate", stateCloseGate, nil, "· Running the quality gate…"},
+		}, "▎· wait applying the approved change"},
+		{"listing models", stateModelList, nil, "▎· wait listing the provider's models"},
+		{"running the quality gate", stateCloseGate, nil, "▎· wait the quality gate the turn owes"},
 		// The frame's status says `deciding…`, which is the same wait.
 		{"checking permission", stateClassifying, nil, ""},
 		// The transcript's last row is `· Compacting conversation…`.

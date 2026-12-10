@@ -111,7 +111,7 @@ func TestProgram_TheCancelChordStopsARunningCommand(t *testing.T) {
 	waitForText(t, tm, "[y] run it once")
 	tm.Send(programAllow)
 	<-started
-	waitForText(t, tm, "running…")
+	waitForText(t, tm, "▎▸ run")
 	tm.Send(programCancel)
 	waitForText(t, tm, "cancelled")
 
@@ -236,7 +236,7 @@ func TestProgram_ARunningCommandTailsIntoItsRow(t *testing.T) {
 	release()
 	waitForText(t, tm, "[y] run it once")
 	tm.Send(programAllow)
-	waitForAll(t, tm, "running…", "0.412s")
+	waitForAll(t, tm, "▎▸ run", "0.412s")
 	close(next)
 	waitForText(t, tm, "its row settled")
 
@@ -334,7 +334,7 @@ func TestProgram_AMenuGreysWhatTheTurnCannotOffer(t *testing.T) {
 	release()
 	waitForText(t, tm, "[y] run it once")
 	tm.Send(programAllow)
-	waitForText(t, tm, "running…")
+	waitForText(t, tm, "▎▸ run")
 	tm.Type("/comp")
 	waitForText(t, tm, "idle only")
 	programPress(t, tm, "ctrl+/")

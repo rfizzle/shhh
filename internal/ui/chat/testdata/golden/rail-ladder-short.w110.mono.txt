@@ -13,11 +13,10 @@
 · twenty-two rows · the static blocks go to the foot line, the asks stay
    shhh chat · gpt-4o                                                                                         
   ──────────────────────────────────────────────────────────────────────────────────────────────────────────  
-    ⚙ read 3 files in internal/agent/ · searched ErrRoundLimit                                      1.2s      
       Locate the round accounting                                                                             
                                                                                                               
                                                                                                               
-                                                                                                          ┃   
+                                                                                                              
    ▎✗ wrote internal/agent/loop.go · ran go test ./internal/agent/...                       exit 1 · 22s  ┃   
       Thread the sentinel through the loop                                                                ┃   
       --- FAIL: TestRoundLimit                                                                    1 line  ┃   
@@ -27,11 +26,12 @@
    ▎✎ 1 file changed +12 −4 · all tracked in git · /undo 1 takes it back                                  ┃   
     ✗ failed                                                                                              ┃   
                                                                                                           ┃   
-  ⚠ researcher-1 · Say where the round counter is rea…                         waiting approval: run echo hi  
+    ▎⚠ agent   researcher-1 · Say where the round counter is read.                        needs you           
+               run echo hi                                                                                    
   2 files this turn                                                                                           
   ╭─ ⠋ waiting… ───────────────────────────────────────────────────────────────────────────────────────────╮  
   │ ›                                                                                                      │  
-  ├─ ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 · ◇1 ─────────────────────────────────────────────────────────┤  
+  ├─ ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 · 1 agent · 1 process ────────────────────────────────────────┤  
   ╰─ [ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find ────────────────────────────────────────────────╯  
 
 · the foot line's door · the rail in full, nothing shed
@@ -53,20 +53,19 @@
   ↓ 5 more · agents · processes · calls · context · spend                                                     
                                                                                                               
   [↑↓/jk] scroll · [?] keys · [esc] back                               a reading · every block, nothing shed  
-  ⚠ researcher-1 · Say where the round counter is rea…                         waiting approval: run echo hi  
+    ▎⚠ agent   researcher-1 · Say where the round counter is read.                        needs you           
   ──────────────────────────────────────────────────────────────────────────────────────────────────────────  
-  ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 · ◇1                                                                
+  ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 · 1 agent · 1 process                                               
   rail                                                                                                        
 
 ── ansi ────────────────────────────────────────────────────
 · twenty-two rows · the static blocks go to the foot line, the asks stay
   ␛[38;5;254;1m shhh chat␛[38;5;244;22m · gpt-4o␛[m                                                                                         
   ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m  
-    ␛[38;5;254m⚙␛[m ␛[38;5;254mread␛[38;5;244m 3 files in internal/agent/ · searched ErrRoundLimit␛[m                                      ␛[38;5;244m1.2s␛[m      
       ␛[38;5;254mLocate the round accounting␛[m                                                                             
                                                                                                               
                                                                                                               
-                                                                                                          ␛[38;5;244m┃␛[m   
+                                                                                                              
    ␛[38;5;254m▎✗␛[m ␛[38;5;254mwrote␛[m ␛[38;5;244minternal/agent/loop.go · ran go test ./internal/agent/...␛[m                       ␛[38;5;254mexit 1␛[38;5;244m · 22s␛[m  ␛[38;5;244m┃␛[m   
       ␛[38;5;254mThread the sentinel through the loop␛[m                                                                ␛[38;5;244m┃␛[m   
       ␛[38;5;244m--- FAIL: TestRoundLimit␛[m                                                                    ␛[38;5;244m1 line␛[m  ␛[38;5;244m┃␛[m   
@@ -76,11 +75,12 @@
    ␛[38;5;254m▎✎␛[m ␛[38;5;254m1 file changed +12␛[m ␛[38;5;254m−4␛[38;5;244m · all tracked in git · /undo 1 takes it back␛[m                                  ␛[38;5;244m┃␛[m   
     ␛[38;5;254m✗␛[m ␛[38;5;254mfailed␛[m                                                                                              ␛[38;5;244m┃␛[m   
                                                                                                           ␛[38;5;244m┃␛[m   
-  ␛[38;5;254m⚠␛[m researcher-1␛[38;5;244m · Say where the round counter is rea…␛[m                         ␛[38;5;254mwaiting approval: run echo hi␛[m  
+    ␛[38;5;254m▎⚠␛[m ␛[38;5;254magent␛[m   ␛[38;5;254mresearcher-1␛[38;5;244m · Say where the round counter is read.␛[m                        ␛[38;5;254mneeds you␛[m           
+               ␛[38;5;244mrun echo hi␛[m                                                                                    
   ␛[38;5;244m2 files this turn␛[m                                                                                           
   ␛[38;5;244m╭─␛[m ␛[38;5;254m⠋ waiting…␛[m ␛[38;5;244m───────────────────────────────────────────────────────────────────────────────────────────╮␛[m  
   ␛[38;5;244m│␛[m ␛[38;5;254;1m›␛[m ␛[38;5;254m                                                                                                    ␛[m ␛[38;5;244m│␛[m  
-  ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51 · ␛[38;5;254m◇1␛[m ␛[38;5;244m─────────────────────────────────────────────────────────┤␛[m  
+  ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51 · ␛[38;5;254m1 agent · 1 process␛[m ␛[38;5;244m────────────────────────────────────────┤␛[m  
   ␛[38;5;244m╰─␛[m ␛[38;5;254m[ctrl+p]␛[38;5;244m hold · ␛[38;5;254m[ctrl+c]␛[38;5;244m stop the run · ␛[38;5;254m[ctrl+/]␛[38;5;244m find␛[m ␛[38;5;244m────────────────────────────────────────────────╯␛[m  
 
 · the foot line's door · the rail in full, nothing shed
@@ -102,7 +102,7 @@
   ␛[38;5;244m↓ 5 more · agents · processes · calls · context · spend␛[m                                                     
                                                                                                               
   ␛[38;5;254m[↑↓/jk]␛[38;5;244m scroll · ␛[38;5;254m[?]␛[38;5;244m keys · ␛[38;5;254m[esc]␛[38;5;244m back␛[m                               ␛[38;5;244ma reading · every block, nothing shed␛[m  
-  ␛[38;5;254m⚠␛[m researcher-1␛[38;5;244m · Say where the round counter is rea…␛[m                         ␛[38;5;254mwaiting approval: run echo hi␛[m  
+    ␛[38;5;254m▎⚠␛[m ␛[38;5;254magent␛[m   ␛[38;5;254mresearcher-1␛[38;5;244m · Say where the round counter is read.␛[m                        ␛[38;5;254mneeds you␛[m           
   ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m  
-  ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51 · ␛[38;5;254m◇1␛[m                                                                
+  ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51 · ␛[38;5;254m1 agent · 1 process␛[m                                               
   ␛[38;5;244mrail␛[m                                                                                                        

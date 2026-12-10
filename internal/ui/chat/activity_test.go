@@ -496,8 +496,8 @@ func TestRunningCommandRow_LiveTail(t *testing.T) {
 	m.runTail.Set("ok  internal/agent  0.31s")
 
 	view := stripANSI(m.View().Content)
-	if !strings.Contains(view, "go test ./...") || !strings.Contains(view, "running…") {
-		t.Fatalf("running commands render as a live row:\n%s", view)
+	if !strings.Contains(view, "▎▸ run     go test ./...") || strings.Contains(view, "running…") {
+		t.Fatalf("a running command is the zone's row, its clock and no state word:\n%s", view)
 	}
 	if !strings.Contains(view, "ok  internal/agent") {
 		t.Fatalf("the running row shows the live output tail:\n%s", view)
@@ -854,7 +854,8 @@ func TestFetchWaitRow_TheSessionsOwnFetchShowsItsWait(t *testing.T) {
 	if !ok {
 		t.Fatal("the fetch in flight drew no waiting row")
 	}
-	if !strings.Contains(stripANSI(row), "waiting 3s · docs.rs asked") {
+	if got := stripANSI(row); !strings.Contains(got, "▎· wait") || !strings.Contains(got, "docs.rs asked") ||
+		!strings.Contains(got, "in 3s") {
 		t.Fatalf("the live row does not say what it is waiting for:\n%s", row)
 	}
 }

@@ -44,8 +44,8 @@
                                                             
                                                             
                                                             
-                                                            
-  ⚠ researcher-1 · Say where the rou…  waiting approval: r  
+    ▎⚠ agent   researcher-1 · Say whe…  needs you           
+               run echo hi                                  
   2 files this turn                                         
   ╭─ ⠋ waiting… ─────────────────────────────────────────╮  
   │ ›                                                    │  
@@ -87,8 +87,8 @@
                                                             
                                                             
                                                             
-                                                            
-  ␛[38;5;254m⚠␛[m researcher-1␛[38;5;244m · Say where the rou…␛[m  ␛[38;5;254mwaiting approval: r␛[m  
+    ␛[38;5;254m▎⚠␛[m ␛[38;5;254magent␛[m   ␛[38;5;254mresearcher-1␛[38;5;244m · Say whe…␛[m  ␛[38;5;254mneeds you␛[m           
+               ␛[38;5;244mrun echo hi␛[m                                  
   ␛[38;5;244m2 files this turn␛[m                                         
   ␛[38;5;244m╭─␛[m ␛[38;5;254m⠋ waiting…␛[m ␛[38;5;244m─────────────────────────────────────────╮␛[m  
   ␛[38;5;244m│␛[m ␛[38;5;254;1m›␛[m ␛[38;5;254m                                                  ␛[m ␛[38;5;244m│␛[m  

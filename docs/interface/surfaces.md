@@ -152,14 +152,32 @@ A call still in flight is drawn once, and drawn still. Inside a step that is
 already a card, the card draws it: its mark is its kind's own, its outcome
 says `running`, its time counts the command still running, and the command's
 last line out stands under its body. A command whose step is not a card
-yet, or one the reader ran themselves, is a row under the transcript behind the still `▸`: the outcome
-field says it is running, the duration field ticks that call's own clock, and
-the last line it has printed sits under it until it finishes. The
+yet, or one the reader ran themselves, is a row of the zone under the
+transcript ([the input frame](#the-input-frame)). The
 [frame](#the-input-frame) below states the phase the turn is in, and its
 status is what animates for the turn, so no step or call it is running
 spins in the transcript; it
 leaves the command here, where the field that grows has the width of the pane
 behind it.
+
+Everything in that zone is one row, on this grid. The pointer column is held
+clear; then the `▎` — the accent beside a command, del where it broke or
+stops on you, the warning tone where it ended without what it owed, dim for
+the rest; the state's mark from the state table, still; the kind in the verb
+column — `run`, `wait`, `retry`, `agent`, `agents`, `proc`; the subject,
+which is the field that grows and clips, with what is said of it after a ` · `
+in dim; and on the right, in fixed columns, the state word and the clock. The
+state word is drawn only where the state is not running — `needs you`,
+`failed`, `no report`, `exited 1`, `in 8s` — so a row that is simply running
+says so with its mark and its clock, and a word on the right always means
+something is not as it should be or not yet. The word holds its column whether
+a clock is beside it or not, and stands far enough from the clock that a time
+in it is not read as one phrase with the clock. A second line, indented under
+the subject, says why or what it printed last; it is the first thing the row
+gives up when the rows or the columns run short, and the state word and the
+clock are never cut. Offers a row makes while it holds the turn — a retry's
+other model, the way out of the wait — stand on lines of their own under it
+and wrap rather than clip.
 
 A row prints no key for what enter does on it: reading mode's hint bar says
 that for the row under its cursor, and a key written on a row above a live
@@ -1038,7 +1056,7 @@ thing twice: the phase is named here, not also under the transcript.
 
 The five are `thinking…`, `deciding…`, `acting…`, `streaming…` and
 `waiting…`. The third
-is not `running`, because that is the word the [row for a call in
+is not `running`, because that is the word the [card of a call in
 flight](#the-activity-row) already carries as its outcome, a few rows above
 this one: one word with two subjects on one screen is read as one subject, and
 which of the two is meant — the whole turn, or the one command — is the thing
@@ -1190,7 +1208,9 @@ The vitals rail carries what moves: the permission mode, the context
 pressure and the spend, at every width, and beyond those only what is live —
 the round counter once a turn has used a round, idle included, since how much
 of the ceiling the last turn spent is what the reader about to send the next
-one is asking; the count of children while there are any; and the token pair
+one is asking; the count of what runs beside the turn while anything does,
+children and background processes in words, `2 agents · 1 process`; and the
+token pair
 only where no price is known, because a stat that cannot be reported is left
 out and the pair is the nearest honest stand-in for the bill
 ([principles](principles.md#a-stat-that-cannot-be-reported-is-left-out)).
@@ -1370,30 +1390,49 @@ same columns — which is how a chip is looked at or taken back without the
 sentence being cleared to type a command ([a staged
 attachment](#a-staged-attachment)).
 
-Above all of that, while children are working, one compact row apiece: the
-child's name joined to what it was asked to do with the separator every other
-row joins two facts with ([one grid](principles.md#one-grid)), then what it is
-doing now and what it has spent. What it is doing is said in the word its
-lane says for the same child — `writing` where its role changes files,
-`running` where it does not — so the two drawings of one child one screen
-apart never name its state two ways. Six of them, and then a count of the rest.
-They go while a child's request is on the card, because the card's title rail
-names the child asking and its lane in the transcript already says why it
-stopped — a row between the two states a third time the very thing the reader
-is about to answer, in the rows they have to look past to reach the answer.
-With no card up they stand: below the [inspector rail](#the-inspector-rail)'s
-threshold they are the only drawing of the fan-out beside the lanes
-themselves.
+Above all of that, between the transcript and the frame, is the zone: what is
+running and what wants the person, drawn as [the row the zone is made
+of](#the-activity-row). Normal is quiet and an exception gets a row. It holds,
+in this order, what is holding the turn — a running command with the last line
+it printed under it, a wait the turn is sitting out (applying a change,
+listing models, the quality gate the turn owes, a host's own wait on a fetch),
+a retry waiting out a busy provider with its offers under it — then a row for
+each thing that wants the person or went wrong, each with one line under it
+saying why: a child that needs you, one that failed, one that ended with no
+report, a background process that died with the last line it wrote; then one
+line that counts the children that are fine, `agents 4 · 3 working · 1
+queued`, with the clock of the one that has run longest. The count's total is
+every child the zone is about, the ones with rows of their own included. One
+child alone is named rather than counted, `agent researcher-1 · <task>`,
+because a count of one says less than its name. Nothing running and nothing
+wanting the person draws no zone at all.
 
-A child's ending is said in those same two places and in no third one. A
-child drawn as a lane settles into the words on its lane — the outcome in the
-state field, the first line of what it wrote under that — so nothing is added
-below the block to say it again. A child that ran alone has no lane, only the
-row its spawn left, and there the line saying it finished is the only account
-of it. What counts children rather than drawing them stays either way: the
-vitals rail's tally of how many there are and how many are stuck, and the
-frame's own mark for a decision waiting, because a count is not a second
-drawing.
+What the zone leaves out it leaves to the place that already holds it. Tokens,
+tool counts, spend and budgets are the [agent manager](#the-agent-manager)'s
+and `/stats`'s; a healthy child is a number in the count, and its lane in the
+transcript and the rail's map are where it is drawn; a background process that
+is running has no row, and the vitals rail counts it. Where rows run short the
+lines under the rows go first, then the rows that still do not fit fold into a
+line that counts them, and the count stays last.
+
+A failed or no-report child's row, and a dead process's, stays through the end
+of the turn it happened in and while the session rests after it, so the person
+sees it whenever they look back at the screen; their next prompt is the
+acknowledgement, and from then on the transcript is where it is read. A
+child's row goes while its own request is on the card, because the card's
+title rail names the child asking and its lane in the transcript already says
+why it stopped — a row between the two states a third time the very thing the
+reader is about to answer, in the rows they have to look past to reach the
+answer. It is still counted, and every other row stands.
+
+A child's ending is otherwise said where it is recorded. A child drawn as a
+lane settles into the words on its lane — the outcome in the state field, the
+first line of what it wrote under that — so nothing is added below the block
+to say it again. A child that ran alone has no lane, only the row its spawn
+left, and there the line saying it finished is the only account of it. What
+counts children rather than drawing them stays either way: the vitals rail's
+count of them, and the frame's own mark for a decision waiting, because a
+count is not a second drawing.
 
 A paste past a certain size stops being a sentence and becomes one of those
 chips. A log or a stack trace typed into a three-row box buries the sentence

@@ -23,7 +23,7 @@
 
 
 · the session's own fetch · the live row under the transcript
-   ▸ web     https://docs.rs/tokio/latest/t…  waiting 20s · docs.rs asked
+  ▎· wait    docs.rs asked · https://docs.rs/tokio/latest/toki…  in 20s
 
 ── ansi ────────────────────────────────────────────────────
 · a child's rows · one host waited out, another still running
@@ -39,4 +39,4 @@
 
 
 · the session's own fetch · the live row under the transcript
-   ␛[38;5;254m▸␛[m ␛[38;5;254mweb␛[m     ␛[38;5;254mhttps://docs.rs/tokio/latest/t…␛[m  ␛[38;5;254mwaiting 20s␛[m␛[38;5;244m · ␛[m␛[38;5;244mdocs.rs asked␛[m
+  ␛[38;5;244m▎␛[m␛[38;5;244m·␛[m ␛[38;5;254mwait␛[m    ␛[38;5;254mdocs.rs asked␛[m␛[38;5;244m · https://docs.rs/tokio/latest/toki…␛[m  ␛[38;5;244min 20s␛[m

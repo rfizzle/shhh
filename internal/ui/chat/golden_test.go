@@ -43,6 +43,7 @@ import (
 	"github.com/rfizzle/shhh/internal/permission"
 	"github.com/rfizzle/shhh/internal/persona"
 	"github.com/rfizzle/shhh/internal/plan"
+	"github.com/rfizzle/shhh/internal/process"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/quality"
 	"github.com/rfizzle/shhh/internal/storage"
@@ -3344,14 +3345,14 @@ func TestGolden_ScreenAttached(t *testing.T) {
 		})
 }
 
-// TestGolden_AgentRows captures the working children where the input is: one
-// compact row a child directly above the frame, a grandchild behind the
-// corner under the child that spawned it, and the frame's vitals counting
-// them, at every width the frame is captured at. The two are one capture
-// because the rows are drawn onto the rows the frame leaves them, and the
-// count is the one drawing of the children that stays when the rows go
-// (docs/interface/surfaces.md#the-input-frame).
+// TestGolden_AgentRows captures the working children where the input is:
+// four of them, a grandchild among them, are one line that counts them
+// directly above the frame, and the frame's vitals count them again in words
+// beside the background processes, at every width the frame is captured at.
+// The two are one capture because the line is drawn onto the rows the frame
+// leaves it (docs/interface/surfaces.md#the-input-frame).
 func TestGolden_AgentRows(t *testing.T) {
+	holdClock(t)
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: blockingEnv(), Now: goldenClock})
 	t.Cleanup(sup.Close)
 	for _, task := range []string{"Say where the round counter is read.",
@@ -3365,9 +3366,83 @@ func TestGolden_AgentRows(t *testing.T) {
 		m.wiring.Subagents = sup
 		m.adoptChildren()
 		m.invalidateRenderCache()
+		withProcs := withProcesses(goldenModel(t, width), newProcessHost())
+		withProcs.wiring.Subagents = sup
+		withProcs.turnStarted = goldenNow
+		withProcs.invalidateRenderCache()
 		return []golden.Panel{
-			{Label: "four children working · a row each, and the frame's count",
-				View: m.renderAgentRows(m.paneWidth()) + "\n" + promptSurface(m)},
+			{Label: "four children working · one line counts them, and the frame counts them in words",
+				View: m.standingRows(m.paneWidth()) + "\n" + promptSurface(m)},
+			{Label: "and two background processes running · no row while they run, the frame counts them",
+				View: withProcs.standingRows(withProcs.paneWidth()) + "\n" + promptSurface(withProcs)},
+		}
+	})
+}
+
+// TestGolden_Zone captures the zone under the transcript in each state the
+// design names: what holds the turn, a row for each thing that wants the
+// person or went wrong with the line that says why, then one line counting
+// the agents that are fine — or naming the one, where there is one
+// (docs/interface/surfaces.md#the-input-frame).
+func TestGolden_Zone(t *testing.T) {
+	holdClock(t)
+	ago := func(d time.Duration) time.Time { return goldenNow.Add(-d) }
+	working := func(name, task string, d time.Duration) subagent.Status {
+		return subagent.Status{Name: name, Task: task, State: subagent.StateRunning, Started: ago(d)}
+	}
+	captureGolden(t, "zone", "the zone under the transcript", goldenWidths, func(width int) []golden.Panel {
+		m := frameModel(t, width, 40)
+		m.turnStarted = ago(5 * time.Minute)
+		zone := func(m Model, agents ...subagent.Status) string {
+			m.invalidateRenderCache()
+			var parts []string
+			for _, p := range []string{m.liveTail(width), m.standingView(agents, width)} {
+				if p != "" {
+					parts = append(parts, p)
+				}
+			}
+			return strings.Join(parts, "\n")
+		}
+		command := m
+		command.state = stateRunningCmd
+		command.runningCommand = "go test ./internal/agent/... ./internal/ui/chat/... -run TestRoundLimitPause -count=1"
+		command.runStart = ago(42 * time.Second)
+		command.runTail = &commandTail{}
+		command.runTail.Set("--- FAIL: TestRoundLimitPause/the ceiling holds the turn open (0.42s)")
+		gate := m
+		gate.state, gate.waitSince = stateCloseGate, ago(12*time.Second)
+		retrying := m
+		retrying.state, retrying.waitSince = stateRetryWait, ago(62*time.Second)
+		retrying.retry = &retryWait{fail: &failure.Failure{Class: failure.ClassOverloaded, Provider: "anthropic"},
+			attempt: 2, max: 3, wait: 16 * time.Second, deadline: goldenNow.Add(8 * time.Second)}
+		dead := withProcesses(m, &processHost{infos: []process.Info{
+			{Name: "web", Command: "npm run dev", ExitCode: 1, Started: ago(3 * time.Minute), Ended: ago(4 * time.Second)},
+			{Name: "watch", Command: "go run ./cmd/watch", Running: true, Started: ago(90 * time.Second)},
+		}})
+		return []golden.Panel{
+			{Label: "everything healthy · what holds the turn, then one line for the rest", View: zone(command,
+				working("researcher-1", "Say where the round counter is read.", 72*time.Second),
+				working("researcher-2", "Say where the round limit is set.", 50*time.Second),
+				working("researcher-3", "Say where the loop exits.", 40*time.Second),
+				subagent.Status{Name: "reviewer-1", Task: "long survey", State: subagent.StateQueued, Started: ago(5 * time.Second)})},
+			{Label: "an agent needs you, one failed, one ended with no report · each says why, the rest stay a count", View: zone(m,
+				subagent.Status{Name: "writer-2", Task: "Thread the sentinel through the loop", State: subagent.StateBlocked,
+					Detail: "waiting approval: apply patch (+12 −4, 1 file)", Started: ago(160 * time.Second)},
+				subagent.Status{Name: "reviewer-1", Task: "long survey", State: subagent.StateFailed,
+					Detail: "cancelled", Started: ago(4 * time.Minute), Elapsed: 3 * time.Minute},
+				subagent.Status{Name: "researcher-3", Task: "Say where the loop exits.", State: subagent.StateUnreported,
+					Detail: "no report · " + subagent.UnreportedReason + " · 6 tools", Started: ago(4 * time.Minute), Elapsed: 2 * time.Minute},
+				working("researcher-1", "Say where the round counter is read.", 185*time.Second),
+				working("researcher-2", "Say where the round limit is set.", 60*time.Second),
+				subagent.Status{Name: "researcher-4", Task: "Say where the ceiling is checked.", State: subagent.StateQueued, Started: ago(3 * time.Second)})},
+			{Label: "one agent alone is named, since a count of one says less than its name", View: zone(m,
+				working("researcher-1", "Say where the round counter is read.", 72*time.Second))},
+			{Label: "a wait holds the turn like a command does", View: zone(gate)},
+			{Label: "and a retry, with its offers under it", View: zone(retrying)},
+			{Label: "a background process has no row while it runs, and one when it dies", View: zone(dead)},
+			{Label: "a failure from before the last prompt has gone to the transcript", View: zone(m,
+				subagent.Status{Name: "reviewer-1", Task: "long survey", State: subagent.StateFailed,
+					Detail: "cancelled", Started: ago(20 * time.Minute), Elapsed: 3 * time.Minute})},
 		}
 	})
 }

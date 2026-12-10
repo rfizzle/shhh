@@ -13,9 +13,9 @@ import (
 func TestCockpit_Segments(t *testing.T) {
 	c := Cockpit{Mode: "accept edits", ModeKind: CockpitPermissive, Round: "round 7 of 25",
 		CtxPct: 62, Tokens: "↑41.2k ↓9.8k", Spend: "$0.14",
-		Agents: 2}
+		Agents: 2, Processes: 1}
 	view := c.View(120)
-	for _, want := range []string{"⏵⏵ accept edits", "round 7 of 25", "ctx", "62%", "▰", "$0.14", "◇2"} {
+	for _, want := range []string{"⏵⏵ accept edits", "round 7 of 25", "ctx", "62%", "▰", "$0.14", "2 agents · 1 process"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("cockpit should contain %q:\n%s", want, view)
 		}

@@ -25,6 +25,10 @@ type runningTurn struct {
 	// runs), and what it has spent.
 	turnStarted time.Time
 	turnEnded   time.Time
+	// waitSince is when the turn arrived in the state it is in, which is the
+	// clock a wait under the transcript counts: applying a change, listing
+	// models, the quality gate, a retry (zone.go). Zero draws no clock.
+	waitSince time.Time
 	// turnOpen marks a turn the user started and that has not yet closed, so
 	// the close rows are appended once, for a real turn; turnOutcome
 	// is how it ended.

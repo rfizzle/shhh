@@ -991,18 +991,19 @@ The rest is a gap the binary closed. A plan's step in flight and the rail's
 running agents draw the kit's still `▸`; nothing on a card, a lane or the
 rail animates. A running step's card says `running` in the outcome slot, in
 the spin colour, with its duration beside it, and its kind's own glyph held
-still: the lane's word, on the card that holds the work. It is `running` and
-not the `running…` a row under the transcript says, because the slot is
-where the step's answer will stand, and an answer carries no ellipsis; and
+still: the lane's word, on the card that holds the work. It carries no
+ellipsis, because the slot is where the step's answer will stand, and an
+answer carries none; and
 an earlier call's `ok` or a write's line count waits for the step to end
 rather than standing as the answer of a step still going. Where a call in
 flight has more to say than that it runs — a host being waited out — the
-slot says that instead. The lines the session drew under the transcript
-while it waited are still notice lines, `·` and the words — `Applying changes…`, `Listing
-models…`, `Running the quality gate…` — or are not drawn where something on
-screen already says the same: a permission check is the frame's `deciding…`,
-and a compaction is the transcript's own `· Compacting conversation…` row
-directly above where the line stood.
+slot says that instead. Under the transcript a running row says no word at
+all, only its still mark and its clock, and a wait is a row of the same
+shape behind the still `·` — `wait  the quality gate the turn owes` — or is
+not drawn where something on screen already says the same: a permission
+check is the frame's `deciding…`, and a compaction is the transcript's own
+`· Compacting conversation…` row directly above where the row would stand
+([the input frame](surfaces.md#the-input-frame)).
 
 ## A failure card's header carries the class
 

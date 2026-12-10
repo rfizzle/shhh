@@ -11,8 +11,8 @@
 
 ── layout ──────────────────────────────────────────────────
 · feed · the command, its outcome, its clock and its last line out
-  ▎▸ run     go test ./internal/agent/... ./internal/ui/chat/... -run TestRoundLimitPause -count=1 -timeout 120s   running…    42s
-  --- FAIL: TestRoundLimitPause/the ceiling holds the turn open (0.42s)
+  ▎▸ run     go test ./internal/agent/... ./internal/ui/chat/... -run TestRoundLimitPause -count=1 -timeout 120s               42s
+             --- FAIL: TestRoundLimitPause/the ceiling holds the turn open (0.42s)
 
 · frame · the phase and the turn's clock, and no second copy
 ╭─ ⠋ acting… · turn 1m 04s ──────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -22,8 +22,8 @@
 
 ── ansi ────────────────────────────────────────────────────
 · feed · the command, its outcome, its clock and its last line out
-  ␛[38;5;214m▎␛[m␛[38;5;205m▸␛[m ␛[97mrun␛[m     ␛[97mgo test ./internal/agent/... ./internal/ui/chat/... -run TestRoundLimitPause -count=1 -timeout 120s␛[m   ␛[38;5;205mrunning…␛[m    ␛[38;5;245m42s␛[m
-  ␛[38;5;248m--- FAIL: TestRoundLimitPause/the ceiling holds the turn open (0.42s)␛[m
+  ␛[38;5;214m▎␛[m␛[38;5;205m▸␛[m ␛[97mrun␛[m     ␛[97mgo test ./internal/agent/... ./internal/ui/chat/... -run TestRoundLimitPause -count=1 -timeout 120s␛[m               ␛[38;5;245m42s␛[m
+             ␛[38;5;248m--- FAIL: TestRoundLimitPause/the ceiling holds the turn open (0.42s)␛[m
 
 · frame · the phase and the turn's clock, and no second copy
 ␛[38;5;245m╭─␛[m ␛[38;5;205m⠋ acting…␛[38;5;245m · turn 1m 04s␛[m ␛[38;5;245m──────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m

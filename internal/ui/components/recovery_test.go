@@ -170,41 +170,6 @@ func TestSecretPrompt_EscResolvesToNothing(t *testing.T) {
 	}
 }
 
-// The retry countdown. The rules it has to keep are the tick rules':
-// a bar that states its number, and cells that drain rather than fill.
-func TestRetryWait_StatesItsNumberAndItsBound(t *testing.T) {
-	w := RetryWait{
-		Pct: 60, Text: "retry in 12s", Note: "attempt 2 of 3",
-		Keys: []KeyOffer{
-			{Key: "[m]", Label: "finish this turn on gpt-4o-mini"},
-			{Key: "[ctrl+c]", Label: "stop and keep the 3 edits"},
-		},
-	}
-	view := ansi.Strip(w.View(80))
-	for _, want := range []string{"▰", "▱", "retry in 12s", "attempt 2 of 3", "[m]", "[ctrl+c]"} {
-		if !strings.Contains(view, want) {
-			t.Errorf("the countdown should say %q, got:\n%s", want, view)
-		}
-	}
-	// Both lines sit in the detail body's column, under the row that stalled.
-	for _, line := range strings.Split(view, "\n") {
-		if !strings.HasPrefix(line, "    ") {
-			t.Errorf("every line indents to the detail body, got %q", line)
-		}
-	}
-}
-
-func TestRetryWait_Drains(t *testing.T) {
-	full := ansi.Strip(RetryWait{Pct: 100, Text: "retry in 20s"}.View(80))
-	part := ansi.Strip(RetryWait{Pct: 25, Text: "retry in 5s"}.View(80))
-	if strings.Count(full, "▰") <= strings.Count(part, "▰") {
-		t.Errorf("a countdown loses cells as it runs down:\n%s\n%s", full, part)
-	}
-	if strings.Count(part, "▱") == 0 {
-		t.Error("a partly drained countdown should show the cells it has given up")
-	}
-}
-
 // Every offer a recovery row acts on is drawn whole at every width the design
 // names, whether its keys are live or waiting behind a handover: an offer
 // clipped off the edge is a key that acts
@@ -240,20 +205,8 @@ func TestRecoveryRow_EveryOfferTheRowActsOnIsDrawnWhole(t *testing.T) {
 				{Key: "[r]", Chord: "[alt+r]", Label: "ask again from scratch"},
 			}},
 	}
-	// The wait a stalled row grows carries offers of its own, and esc — the
-	// way out of the wait — stands after a fallback model's long name.
-	wait := RetryWait{Pct: 60, Text: "retry in 12s", Note: "attempt 2 of 3", Keys: []KeyOffer{
-		{Key: "[m]", Label: "finish this turn on claude-haiku-4-5-20251001"},
-		{Key: "[ctrl+c]", Label: "stop and keep the 3 edits"},
-	}}
-	for _, width := range []int{60, 80, 110, 130} {
-		view := ansi.Strip(wait.View(width))
-		for _, k := range wait.Keys {
-			if offer := k.Key + " " + k.Label; !strings.Contains(view, offer) {
-				t.Errorf("retry wait at %d: %q is not drawn whole:\n%s", width, offer, view)
-			}
-		}
-	}
+	// The wait a stalled row leaves carries offers of its own, and is held to
+	// the same rule on its own row (TestRunRow_EveryOfferIsDrawnWhole).
 	for name, row := range rows {
 		for _, tc := range []struct {
 			how      string

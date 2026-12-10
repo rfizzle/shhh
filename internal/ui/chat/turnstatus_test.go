@@ -105,12 +105,12 @@ func TestTurnStatus_TheRailLeavesTheCommandToTheFeed(t *testing.T) {
 		t.Fatalf("the feed's row should carry the command's live tail:\n%s", row)
 	}
 
-	// Two words as well as two clocks: `running…` is the outcome of the one
-	// call the row is about, so the rail states the turn's phase in a word of
-	// its own rather than standing a few rows from itself with a second
-	// subject (docs/interface/surfaces.md#the-input-frame).
-	if !strings.Contains(row, components.OutcomeRunning) {
-		t.Fatalf("the feed's row should state the call's own outcome:\n%s", row)
+	// The row says the call runs with its mark and its clock, and no state
+	// word, since a word appears only when it is not running; the rail states
+	// the turn's phase in a word of its own
+	// (docs/interface/surfaces.md#the-input-frame).
+	if !strings.Contains(row, "▎▸ run") || strings.Contains(row, components.OutcomeRunning) {
+		t.Fatalf("the feed's row is the zone's running row:\n%s", row)
 	}
 	if strings.Contains(rail, "running") {
 		t.Fatalf("the rail should not carry the row's outcome word: %q", rail)

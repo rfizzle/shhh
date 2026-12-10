@@ -185,56 +185,28 @@ func TestAgentRowsAndBadge(t *testing.T) {
 
 	view := m.View().Content
 	if !strings.Contains(view, "researcher-1") {
-		t.Fatalf("view missing the agent progress row:\n%s", view)
+		t.Fatalf("view missing the agent's row:\n%s", view)
 	}
-	if bar := m.renderStatusBar(120); !strings.Contains(bar, "◇1") {
-		t.Fatalf("status bar missing the agent badge: %q", bar)
+	if bar := m.renderStatusBar(120); !strings.Contains(bar, "1 agent") {
+		t.Fatalf("status bar missing the agent count: %q", bar)
 	}
-	if m.agentRowsHeight() != 1 {
-		t.Fatalf("agentRowsHeight = %d, want 1", m.agentRowsHeight())
+	if m.standingHeight() != 1 {
+		t.Fatalf("standingHeight = %d, want 1", m.standingHeight())
 	}
 
-	// Cancelling the tree clears the rows once the child finishes.
+	// Cancelling the tree ends the child: it is no longer counted, and its
+	// row says how it ended until the next prompt.
 	m.cancelSubagents()
 	waitFor(t, func() bool { a, _ := sup.ActiveCounts(); return a == 0 })
-	if m.agentRowsHeight() != 0 {
-		t.Fatal("finished children must not occupy progress rows")
+	m.turnStarted = clock().Add(time.Hour)
+	if m.standingHeight() != 0 {
+		t.Fatal("a child that ended before the last prompt occupies no row")
 	}
 }
 
-// TestAgentRowsNestAGrandchildUnderItsParent: the compact rows above the
-// input draw the tree the fan-out block above them draws — a child a child
-// spawned sits directly under its parent, whatever order the supervisor
-// started it in, behind the same corner the lanes, the manager and the rail's
-// map hang it off (docs/interface/surfaces.md#the-agent-manager).
-func TestAgentRowsNestAGrandchildUnderItsParent(t *testing.T) {
-	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: blockingEnv()})
-	t.Cleanup(sup.Close)
-	m := newSubagentModel(t, sup)
-
-	for _, task := range []string{"one", "two"} {
-		spawnInto(t, sup, `{"role":"researcher","task":"`+task+`"}`)
-	}
-	waitFor(t, func() bool { running, _ := sup.ActiveCounts(); return running == 2 })
-	// Spawned last, so in the supervisor's own order it would be the bottom
-	// row, beside its parent's sibling rather than under the agent that
-	// asked for it.
-	spawnUnder(t, sup, "researcher-1", subagent.RoleReviewer, "reviewer-1")
-
-	rows := strings.Split(ansi.Strip(m.renderAgentRows(100)), "\n")
-	if len(rows) != 3 {
-		t.Fatalf("rows = %d, want 3:\n%s", len(rows), strings.Join(rows, "\n"))
-	}
-	for i, want := range []string{"◇ researcher-1 · one", "└◇ reviewer-1 · long survey", "◇ researcher-2 · two"} {
-		if !strings.HasPrefix(rows[i], want) {
-			t.Fatalf("row %d = %q, want it to start %q", i, rows[i], want)
-		}
-	}
-}
-
-// TestAgentRowsClipATaskOnACharacter: a task too long for its third of the
-// row is cut at a character and a column count, never at a byte, so a task
-// written in anything but ASCII does not end in half a character.
+// TestAgentRowsClipATaskOnACharacter: a task too long for its row is cut at a
+// character and a column count, never at a byte, so a task written in
+// anything but ASCII does not end in half a character.
 func TestAgentRowsClipATaskOnACharacter(t *testing.T) {
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: blockingEnv()})
 	t.Cleanup(sup.Close)
@@ -246,34 +218,34 @@ func TestAgentRowsClipATaskOnACharacter(t *testing.T) {
 	spawnInto(t, sup, `{"role":"researcher","task":"`+task+`"}`)
 	waitFor(t, func() bool { running, _ := sup.ActiveCounts(); return running == 1 })
 
-	row := ansi.Strip(m.renderAgentRows(100))
+	row := ansi.Strip(m.standingRows(100))
 	if !utf8.ValidString(row) {
 		t.Fatalf("the row holds a broken character: %q", row)
 	}
-	if want := " · a" + strings.Repeat("é", 31) + "…"; !strings.Contains(row, want) {
-		t.Fatalf("row = %q, want the task clipped to %q", row, want)
+	if !strings.Contains(row, " · aéé") || !strings.Contains(row, "é…") {
+		t.Fatalf("row = %q, want the task clipped on a character", row)
 	}
 }
 
 // A child asking is drawn twice already: the card that routes its request
 // names it on its title rail, and its lane in the transcript says what it is
-// waiting on. The compact row between the two is a third drawing of one
-// child, and it is in the rows the reader has to look past to reach the
-// answer they came to give — so it goes while the card is up and comes back
-// when the queue is empty. What counts children rather than drawing them
-// stays either way (docs/interface/surfaces.md#the-input-frame).
+// waiting on. A row between the two is a third drawing of one child, and it
+// is in the rows the reader has to look past to reach the answer they came
+// to give — so it goes while the card is up and comes back when the queue is
+// empty. What counts children rather than drawing them stays either way
+// (docs/interface/surfaces.md#the-input-frame).
 func TestAgentRowsGoUnderARoutedCard(t *testing.T) {
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: blockingEnv()})
 	t.Cleanup(sup.Close)
 	m := newSubagentModel(t, sup)
 	spawnBlockedChild(t, sup)
 
-	if got := m.agentRowsHeight(); got != 1 {
-		t.Fatalf("agentRowsHeight = %d with nothing on the card, want 1", got)
+	if got := m.standingHeight(); got != 1 {
+		t.Fatalf("standingHeight = %d with nothing on the card, want 1", got)
 	}
 	// And the row joins the child's name to its task with the separator
 	// every other row in the product joins two facts with.
-	if row := ansi.Strip(m.renderAgentRows(100)); !strings.Contains(row, "researcher-1 · long survey") {
+	if row := ansi.Strip(m.standingRows(100)); !strings.Contains(row, "researcher-1 · long survey") {
 		t.Fatalf("the row does not join name and task with the separator: %q", row)
 	}
 
@@ -281,11 +253,11 @@ func TestAgentRowsGoUnderARoutedCard(t *testing.T) {
 	ask.Command = "echo hi"
 	updated, _ := m.Update(subagentEventMsg{ev: subagent.Event{Kind: subagent.EventAsk, Ask: ask}})
 	m = updated.(Model)
-	if got := m.agentRowsHeight(); got != 0 {
-		t.Fatalf("agentRowsHeight = %d under a routed card, want 0", got)
+	if got := m.standingHeight(); got != 0 {
+		t.Fatalf("standingHeight = %d under a routed card, want 0", got)
 	}
-	if bar := ansi.Strip(m.renderStatusBar(120)); !strings.Contains(bar, "◇1") {
-		t.Fatalf("the vitals chip stopped counting the session's agents: %q", bar)
+	if bar := ansi.Strip(m.renderStatusBar(120)); !strings.Contains(bar, "1 agent") {
+		t.Fatalf("the vitals stopped counting the session's agents: %q", bar)
 	}
 	if got := m.waitingCount(); got != 1 {
 		t.Fatalf("waitingCount = %d under a routed card, want the queue's one", got)
@@ -294,8 +266,8 @@ func TestAgentRowsGoUnderARoutedCard(t *testing.T) {
 	m = handover(t, m)
 	updated, _ = m.Update(tea.KeyPressMsg{Code: 'y', Text: "y"})
 	m = updated.(Model)
-	if got := m.agentRowsHeight(); got != 1 {
-		t.Fatalf("agentRowsHeight = %d once the card is answered, want 1", got)
+	if got := m.standingHeight(); got != 1 {
+		t.Fatalf("standingHeight = %d once the card is answered, want 1", got)
 	}
 }
 
@@ -1079,11 +1051,9 @@ func TestChildAskOffersNoGrantOnAFlaggedCommand(t *testing.T) {
 	}
 }
 
-// The compact row above the input says what a working child is doing in
-// the word its lane says for the same child: a writer is `writing` on both,
-// a reader `running` on both, so one child's state is never named two ways
-// one screen apart (docs/interface/surfaces.md#the-input-frame).
-func TestAgents_TheCompactRowSaysTheLanesWord(t *testing.T) {
+// A working child's lane says what it is doing in the word for its role: a
+// writer is `writing`, a reader `running`.
+func TestAgents_TheLaneSaysTheRolesWord(t *testing.T) {
 	// A writer works in a copy of a checkout, so the root is a repository.
 	sup := subagent.New(context.Background(), subagent.Options{Root: keptRepo(t), NewEnv: blockingEnv()})
 	t.Cleanup(sup.Close)
@@ -1095,22 +1065,12 @@ func TestAgents_TheCompactRowSaysTheLanesWord(t *testing.T) {
 	m := goldenModel(t, 110)
 	m.wiring.Subagents = sup
 	m.adoptChildren()
-	rows := strings.Split(ansi.Strip(m.renderAgentRows(110)), "\n")
 	for _, tc := range []struct {
-		name, row, word string
+		name, word string
 	}{
-		{"writer-1", "◇ writer-1 · docs/loop.md writing", "writing"},
-		{"reader-3", "◇ reader-3 · survey internal/ui running…", "running…"},
+		{"writer-1", "writing"},
+		{"reader-3", "running…"},
 	} {
-		var row string
-		for _, r := range rows {
-			if strings.Contains(r, tc.name) {
-				row = strings.Join(strings.Fields(r), " ")
-			}
-		}
-		if row != tc.row {
-			t.Errorf("%s: the compact row is %q, want %q", tc.name, row, tc.row)
-		}
 		st, _ := sup.Get(tc.name)
 		p := m.childProgress(st)
 		lane := components.FanoutLane{State: p.State, Name: st.Name, Task: firstLine(st.Task), Writes: p.Writes, Elapsed: "41s"}

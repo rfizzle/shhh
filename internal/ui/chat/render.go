@@ -818,10 +818,10 @@ func (m Model) cockpitData(includeQueued bool) components.Cockpit {
 	if p := m.policyLabel(); p != "" {
 		c.Extra = append(c.Extra, p)
 	}
-	// Working sub-agents, a child blocked on an approval among them.
-	if m.wiring.Subagents != nil {
-		c.Agents, _ = m.wiring.Subagents.ActiveCounts()
-	}
+	// Working sub-agents, a child blocked on an approval among them, and the
+	// background processes still running, which have no row of their own
+	// while they are healthy (zone.go).
+	c.Agents, c.Processes = m.frameWork()
 	return c
 }
 

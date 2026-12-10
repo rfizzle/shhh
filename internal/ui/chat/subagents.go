@@ -1,12 +1,12 @@
 package chat
 
-// Sub-agent orchestration surface: the parent session renders child
-// activity as compact progress rows, routes detached children's approval
-// requests through the same approval-card surface (labeled with the agent
-// name), and cancels the whole child tree with the turn.
+// Sub-agent orchestration surface: the parent session counts its children
+// under the transcript and gives a row to the ones that want the person
+// (zone.go), routes detached children's approval requests through the same
+// approval-card surface (labeled with the agent name), and cancels the whole
+// child tree with the turn.
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 
@@ -770,106 +770,6 @@ func (m Model) agentWaiting(st subagent.Status, under map[string][]subagent.Stat
 		}
 	}
 	return false
-}
-
-// maxAgentRows bounds how many progress rows the panel occupies.
-const maxAgentRows = 6
-
-// activeAgentStatuses are the children still working (queued, running, or
-// blocked); finished ones live on as transcript entries instead.
-func (m Model) activeAgentStatuses() []subagent.Status {
-	if m.wiring.Subagents == nil {
-		return nil
-	}
-	var out []subagent.Status
-	for _, st := range m.wiring.Subagents.Snapshot() {
-		switch st.State {
-		case subagent.StateQueued, subagent.StateRunning, subagent.StateBlocked:
-			out = append(out, st)
-		}
-	}
-	return out
-}
-
-// agentRowsHeight is how many lines the progress rows currently occupy; the
-// rows hide while the agent list or an attached view covers them.
-//
-// They hide under a routed card too. The card's title rail names the child
-// asking and its lane in the transcript says why it stopped, so a row
-// between the two says a third time what the reader is about to answer —
-// and it says it in the rows they have to look past to reach the card
-// (docs/interface/surfaces.md#the-input-frame).
-func (m Model) agentRowsHeight() int {
-	if m.attachedTo != "" || m.agentList != nil || m.activeChildAsk() != nil {
-		return 0
-	}
-	n := len(m.activeAgentStatuses())
-	if n == 0 {
-		return 0
-	}
-	if n > maxAgentRows {
-		return maxAgentRows + 1
-	}
-	return n
-}
-
-// renderAgentRows renders one compact row per working child: state glyph,
-// name, task, live status, and spend. The rows are in the tree order the
-// fan-out block above them draws its lanes in, and a child a child spawned
-// sits behind the same corner, so the two surfaces one screen apart agree
-// about who spawned whom.
-func (m Model) renderAgentRows(width int) string {
-	statuses, depth := m.nestAgents(m.activeAgentStatuses())
-	if len(statuses) == 0 {
-		return ""
-	}
-	overflow := 0
-	if len(statuses) > maxAgentRows {
-		overflow = len(statuses) - maxAgentRows
-		statuses = statuses[:maxAgentRows]
-	}
-	var rows []string
-	for _, st := range statuses {
-		glyph := sty.Tool.Render("◇")
-		detail := sty.StatusBar.Render(m.agentRowDetail(st))
-		if st.State == subagent.StateBlocked {
-			glyph = sty.Error.Render("⚠")
-			detail = sty.Error.Render(st.Detail)
-		}
-		// The separator every other row that joins two facts joins them
-		// with, and not a gap: two spaces read as a column that is not
-		// there, because the names are not one width and so the tasks under
-		// them never line up (docs/interface/principles.md#one-grid).
-		left := components.AgentNesting(depth[st.Name]) + glyph + " " + st.Name
-		if task := firstLine(st.Task); task != "" {
-			left += sty.ToolArgs.Render(" · " + components.Clip(task, max(width/3, 8)))
-		}
-		right := detail
-		if spend := st.Spend.In + st.Spend.Out; spend > 0 {
-			right += "  " + sty.StatusBar.Render("~"+formatTokenCount(spend)+" tok")
-		}
-		rows = append(rows, joinRow(left, right, width))
-	}
-	if overflow > 0 {
-		rows = append(rows, sty.ToolArgs.Render(fmt.Sprintf("… +%d more agents", overflow)))
-	}
-	return strings.Join(rows, "\n")
-}
-
-// agentRowDetail is a working child's status as its compact row says it: the
-// supervisor's words, with the lane's word for a child still working in
-// place of its `running` (the supervisor's own word, not the state table's),
-// so a writer says `writing` here as it does on its lane one screen up. See
-// docs/interface/surfaces.md#the-input-frame.
-func (m Model) agentRowDetail(st subagent.Status) string {
-	if st.State != subagent.StateRunning || st.Held {
-		return st.Detail
-	}
-	rest, ok := strings.CutPrefix(st.Detail, "running")
-	if !ok || (rest != "" && !strings.HasPrefix(rest, " ")) {
-		return st.Detail
-	}
-	return components.LaneWord(m.childWrites(st)) + rest
 }
 
 // joinRow left-aligns left and right within width, clipping left when needed.

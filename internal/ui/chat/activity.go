@@ -658,22 +658,33 @@ func (m Model) activityRowDetail(e entry, stepDetail bool, width int) components
 // the running spinner is already asking for, and it reads the remaining wait
 // off the fetcher each time.
 func (m Model) fetchWaitFields(toolName, toolArgs string) (outcome, counts string, ok bool) {
-	if !receipt.IsFetch(toolName) || m.wiring.FetchWaiting == nil {
+	host, left, ok := m.fetchWait(toolName, toolArgs)
+	if !ok {
 		return "", "", false
 	}
-	host := web.FetchHost(json.RawMessage(toolArgs))
+	return "waiting " + countdownText(left), hostAsked(host), true
+}
+
+// fetchWait is the host a fetch is waiting out and how long is left of it.
+func (m Model) fetchWait(toolName, toolArgs string) (host string, left time.Duration, ok bool) {
+	if !receipt.IsFetch(toolName) || m.wiring.FetchWaiting == nil {
+		return "", 0, false
+	}
+	host = web.FetchHost(json.RawMessage(toolArgs))
 	if host == "" {
-		return "", "", false
+		return "", 0, false
 	}
 	left, waiting := m.wiring.FetchWaiting(host)
 	if !waiting {
-		return "", "", false
+		return "", 0, false
 	}
-	// "asked" is what the host did, not what shhh decided: the wait is the
-	// site's own number, and the row says whose it is so the reader knows
-	// the session is being polite rather than slow.
-	return "waiting " + countdownText(left), host + " asked", true
+	return host, left, true
 }
+
+// hostAsked says whose wait it is. "asked" is what the host did, not what
+// shhh decided: the wait is the site's own number, and the row says whose it
+// is so the reader knows the session is being polite rather than slow.
+func hostAsked(host string) string { return host + " asked" }
 
 // fetchWaitRow is the live row for the session's own in-flight fetch while
 // the host it asked is being waited out. The parent's tool calls reach the
@@ -685,39 +696,38 @@ func (m Model) fetchWaitRow(width int) (string, bool) {
 		return "", false
 	}
 	call := m.approval.request.call
-	outcome, counts, ok := m.fetchWaitFields(call.Name, call.Arguments)
+	host, left, ok := m.fetchWait(call.Name, call.Arguments)
 	if !ok {
 		return "", false
 	}
 	rc := m.callReceipt(call.Name, call.Arguments, "", nil)
-	row := components.ActivityRow{
-		Kind:    activityKind(rc.Kind),
-		State:   components.ActivityRunning,
-		Verb:    rc.Verb,
-		Target:  rc.Subject,
-		Outcome: outcome,
-		Counts:  counts,
-	}
-	return row.View(width), true
+	return components.RunRow{
+		State: components.StateQueued, Kind: components.RunKindWait,
+		// Whose wait it is leads, and what was asked of the host clips first.
+		Subject: hostAsked(host), Aside: rc.Subject,
+		// No clock: the session does not know when the host's wait began, and
+		// the turn's time in this state includes the fetch before it. The
+		// countdown is the number the row is read for.
+		Word: "in " + countdownText(left),
+	}.View(width), true
 }
 
-// runningCommandRow renders the in-flight command as a live activity row with
-// its output tail; spinner ticks keep its clock and tail fresh while the
-// command runs. Its glyph is the still `▸`: the frame's status is what
-// animates for the turn (docs/interface/surfaces.md#the-step).
+// runningCommandRow renders the in-flight command as the zone's row for it,
+// its last line out under the subject; spinner ticks keep its clock and that
+// line fresh while the command runs. Its glyph is the still `▸`: the frame's
+// status is what animates for the turn (docs/interface/surfaces.md#the-step).
 func (s streamState) runningCommandRow(width int) string {
-	row := components.ActivityRow{
-		Kind:    components.ActivityCommand,
-		State:   components.ActivityRunning,
-		Verb:    "run",
-		Target:  firstLine(s.runningCommand),
-		Outcome: components.OutcomeRunning,
+	row := components.RunRow{
+		State:   components.StateRunning,
+		Kind:    components.RunKindCommand,
+		Subject: firstLine(s.runningCommand),
+		Mutates: true,
 	}
 	if !s.runStart.IsZero() {
-		row.Duration = activityDuration(clock().Sub(s.runStart))
+		row.Clock = zoneClock(clock().Sub(s.runStart))
 	}
 	if s.runTail != nil {
-		row.Tail = s.runTail.Line()
+		row.Note = s.runTail.Line()
 	}
 	return row.View(width)
 }

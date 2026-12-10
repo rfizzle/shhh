@@ -236,9 +236,9 @@ func TestRateLimit_WaitsOnACountdownWithItsBound(t *testing.T) {
 		t.Errorf("the provider's own wait should be believed, got %v", next.retry.wait)
 	}
 	block := stripANSI(next.retryWaitBlock(110))
-	for _, want := range []string{"▰", "retry in", "attempt 1 of 3", "[m]", "gpt-4.1", "[ctrl+c]"} {
+	for _, want := range []string{"▎↻ retry", "openai rate limited", "attempt 1 of 3", "in 2", "[m]", "gpt-4.1", "[ctrl+c]"} {
 		if !strings.Contains(block, want) {
-			t.Errorf("the countdown should say %q, got:\n%s", want, block)
+			t.Errorf("the wait should say %q, got:\n%s", want, block)
 		}
 	}
 	// The row above it is the classified failure, without a second set of

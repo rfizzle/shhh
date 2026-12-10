@@ -66,6 +66,7 @@ type frame struct {
 	surf      *surfaceLayout
 	panel     *panelBody
 	tail      *tailBlock
+	standing  *tailBlock
 	rails     *[]string
 	interrupt *[]string
 	mode      *frameLayout
@@ -188,12 +189,13 @@ func (r rule) folds(content int) bool { return content < r.fold }
 type Layout struct {
 	// Padding is the inset on each side of the terminal.
 	Padding rule
-	// Header, Focus, Bottom, Tail and Agents are the rows: the title row, the
-	// line under it that says which pane has the keyboard, the command-center
-	// frame, the live block under the feed and the working children's rows.
-	// What lies between Focus and Bottom is the body, and the feed takes what
-	// Tail and Agents leave of it.
-	Header, Focus, Bottom, Tail, Agents rule
+	// Header, Focus, Bottom, Tail and Standing are the rows: the title row,
+	// the line under it that says which pane has the keyboard, the
+	// command-center frame, what is holding the turn under the feed, and
+	// under that what wants the person and the count of the agents that are
+	// fine (zone.go). What lies between Focus and Bottom is the body, and the
+	// feed takes what Tail and Standing leave of it.
+	Header, Focus, Bottom, Tail, Standing rule
 	// Feed, Divider, Rail and Gutter are the columns of the body. Rail is a
 	// ladder that folds below its rung, and Divider goes with it; Gutter is
 	// the feed's scroll column.
@@ -204,16 +206,16 @@ type Layout struct {
 // `shhh code` draw. It is a value the size owns rather than a field on the
 // model, which would count against the model's width.
 var chatLayout = Layout{
-	Padding: fixed(horizontalPadding),
-	Header:  fixed(headerHeight),
-	Focus:   fixed(dividerHeight),
-	Bottom:  measured(),
-	Tail:    measured(),
-	Agents:  measured(),
-	Feed:    fill(),
-	Divider: fixed(paneDividerWidth),
-	Rail:    ladderRule(components.InspectorWidth, components.InspectorMinContentWidth, components.InspectorWidthFor),
-	Gutter:  fixed(components.ScrollGutterWidth),
+	Padding:  fixed(horizontalPadding),
+	Header:   fixed(headerHeight),
+	Focus:    fixed(dividerHeight),
+	Bottom:   measured(),
+	Tail:     measured(),
+	Standing: measured(),
+	Feed:     fill(),
+	Divider:  fixed(paneDividerWidth),
+	Rail:     ladderRule(components.InspectorWidth, components.InspectorMinContentWidth, components.InspectorWidthFor),
+	Gutter:   fixed(components.ScrollGutterWidth),
 }
 
 // layout is the declaration this model's size draws by.
@@ -328,17 +330,18 @@ type surfaceLayout struct {
 	header uv.Rectangle
 	rail   uv.Rectangle
 	// body is everything between the rail and the bottom panel: the
-	// transcript, whatever the turn is doing under it, and the working
-	// children's rows. The inspector rail spans all of it.
+	// transcript, whatever is holding the turn under it, and the standing
+	// rows under that. The inspector rail spans all of it.
 	body uv.Rectangle
 	// view is the transcript's own rows — the viewport's height.
 	view uv.Rectangle
-	// tail is the live block under the transcript: the thinking
-	// spinner, the running command's row, the retry countdown. Empty
-	// whenever the turn has nothing to say there.
+	// tail is what is holding the turn, under the transcript: the running
+	// command's row, a wait, a retry. Empty whenever nothing holds it.
 	tail uv.Rectangle
-	// agents is the working children's compact progress rows.
-	agents uv.Rectangle
+	// standing is the rows for what wants the person or went wrong, and the
+	// one line counting the agents that are fine (zone.go). Empty when there
+	// is none of either.
+	standing uv.Rectangle
 	// bottom is the command-center frame, or the divider + status bar + the
 	// takeover surface that replaced it.
 	bottom uv.Rectangle
@@ -382,8 +385,8 @@ func (m Model) resolveSurface() surfaceLayout {
 	layout.Vertical(
 		layout.Fill(1),
 		decl.Tail.constraint(m.liveTailHeight()),
-		decl.Agents.constraint(m.agentRowsHeight()),
-	).Split(s.body).Assign(&s.view, &s.tail, &s.agents)
+		decl.Standing.constraint(m.standingHeight()),
+	).Split(s.body).Assign(&s.view, &s.tail, &s.standing)
 
 	return s
 }

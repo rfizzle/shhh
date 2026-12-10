@@ -972,8 +972,8 @@ func TestModelList_RendersSpinnerWhileQuerying(t *testing.T) {
 	m.input.SetValue("/model")
 	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = updated.(Model)
-	if !strings.Contains(m.View().Content, "Listing models…") {
-		t.Fatal("the query should show its own status line")
+	if !strings.Contains(stripANSI(m.View().Content), "listing the provider's models") {
+		t.Fatal("the query should show its own wait row")
 	}
 }
 
