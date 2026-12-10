@@ -132,7 +132,7 @@ func (r InspectorRail) summaryBlock(width int) (railBlock, bool) {
 	}
 	meta := strings.Join(fields, " · ")
 	title := summaryTitle()
-	b := railBlock{heading: railHeading(title, meta, metaStyle, width), class: railLive}
+	b := railBlock{heading: r.whoseHeading(title, meta, metaStyle, width), class: railLive}
 	if s.State == SummaryOffTarget && !s.Behind() {
 		// A run that has left its instruction is the one reading that asks
 		// something of the reader. One that is behind asks nothing: it is not
@@ -150,7 +150,7 @@ func (r InspectorRail) summaryBlock(width int) (railBlock, bool) {
 	if s.Stale {
 		collapsed += sty.dim.Render(" · ") + sty.accent.Render("stale")
 	}
-	b.collapsedHeading = railHeading(title, collapsed, metaStyle, width)
+	b.collapsedHeading = r.whoseHeading(title, collapsed, metaStyle, width)
 
 	lines := Wrap(s.Text, width-inspectorIndent)
 	if len(lines) > summaryLines {

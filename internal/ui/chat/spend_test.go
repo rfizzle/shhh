@@ -347,8 +347,19 @@ func TestInspectorSpend_SharesAreTheScreens(t *testing.T) {
 	ledger.Record(meter.Origin{Source: spend.SourceClassifier}, "cheap", llm.Usage{PromptTokens: 3_000, CompletionTokens: 40})
 
 	rail := stripANSI(strings.Join(m.inspectorData().Lines(components.InspectorWidth, 0), "\n"))
-	if !strings.Contains(rail, "session total · "+formatCost(ledger.Total().Cost)) {
-		t.Fatalf("the rail keeps the session total:\n%s", rail)
+	// The heading leads with the session total; with no agent there is nothing
+	// to divide it between, so no line under it.
+	heading := ""
+	for _, line := range strings.Split(rail, "\n") {
+		if strings.Contains(line, "SPEND") {
+			heading = line
+		}
+	}
+	if !strings.HasSuffix(strings.TrimRight(heading, " "), formatCost(ledger.Total().Cost)) {
+		t.Fatalf("the rail leads with the session total:\n%s", rail)
+	}
+	if strings.Contains(rail, "session total") || strings.Contains(rail, "agents $") {
+		t.Fatalf("a session with no agents has no line to break the total down:\n%s", rail)
 	}
 	for _, name := range []string{"gpt-4o", "cheap", "classifier"} {
 		if strings.Contains(rail, name) {

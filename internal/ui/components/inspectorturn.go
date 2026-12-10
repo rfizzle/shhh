@@ -48,8 +48,8 @@ func (r InspectorRail) turnBlock(width int) (railBlock, bool) {
 		// not be, so no denominator and no meter.
 		meta = fmt.Sprintf("step %d", t.Step)
 	}
-	b := railBlock{heading: railHeading("THIS TURN", meta, sty.dim, width), class: railLive,
-		collapsedHeading: railHeading("THIS TURN", t.collapsedMeta(width), sty.dim, width)}
+	b := railBlock{heading: r.whoseHeading("THIS TURN", meta, sty.dim, width), class: railLive,
+		collapsedHeading: r.whoseHeading("THIS TURN", t.collapsedMeta(width), sty.dim, width)}
 	if t.Running {
 		b.class = railAsks
 	}

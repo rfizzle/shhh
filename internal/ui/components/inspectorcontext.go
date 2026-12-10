@@ -52,12 +52,12 @@ func (r InspectorRail) contextBlock(width int) (railBlock, bool) {
 	if level != "" {
 		class = railLive
 	}
-	b := railBlock{heading: railHeading("CONTEXT",
+	b := railBlock{heading: r.whoseHeading("CONTEXT",
 		style.Render(join(fmt.Sprintf("%d%% of %s", pct, formatTokens(c.Window)), level)), style, width), class: class}
 	if c.Estimated {
 		// Collapsed, the heading carries the sigil the count row did: an
 		// estimate stays one when it is the only figure on screen.
-		b.collapsedHeading = railHeading("CONTEXT",
+		b.collapsedHeading = r.whoseHeading("CONTEXT",
 			style.Render(join(fmt.Sprintf("~%d%% of %s", pct, formatTokens(c.Window)), level)), style, width)
 	}
 	count := formatTokens(c.Tokens)

@@ -126,6 +126,12 @@ func InspectorWidthFor(content int) int {
 // InspectorRail is the whole rail. A nil block pointer (or an empty agent
 // list) is a block with nothing to say, and is omitted.
 type InspectorRail struct {
+	// Whose is the agent the keyboard is not in, named on the blocks that are
+	// that one agent's — the summary, the turn and the context — while a child
+	// holds it, so a number beside a child's transcript says whose it is. The
+	// session's own blocks carry none, and it is empty with the keyboard in the
+	// session (docs/interface/surfaces.md#the-inspector-rail).
+	Whose   string
 	Summary *InspectorSummary
 	Turn    *InspectorTurn
 	Plan    *InspectorPlan
@@ -834,6 +840,22 @@ func railHeading(label, meta string, metaStyle lipgloss.Style, width int) string
 		meta = metaStyle.Render(meta)
 	}
 	return railRow(sty.headline.Render(label), meta, width, inspectorIndent)
+}
+
+// whoseHeading is railHeading for a block that is one agent's: the label, then
+// whose it is in dim when the rail is naming one. The right-hand figure is the
+// number and is never the part that goes: where the label and the name do not
+// fit beside it, the name is left off whole rather than clipped to a stub that
+// names nobody.
+func (r InspectorRail) whoseHeading(label, meta string, metaStyle lipgloss.Style, width int) string {
+	if meta != "" && !strings.Contains(meta, "\x1b") {
+		meta = metaStyle.Render(meta)
+	}
+	tail := " · " + r.Whose
+	if r.Whose == "" || lipgloss.Width(label+tail) > railRoom(width, meta, inspectorIndent) {
+		return railHeading(label, meta, metaStyle, width)
+	}
+	return railRow(sty.headline.Render(label)+sty.dim.Render(tail), meta, width, inspectorIndent)
 }
 
 // railRow lays one row out: indent, left field, right field against the

@@ -1220,6 +1220,15 @@ opened. The header sheds them from the right as the terminal narrows, except
 the model, which goes last: a reader checking mid-session which model is
 answering looks up, not down.
 
+The header names the agent whose transcript is on screen. With the keyboard in
+a child it carries the child's name after the branch and then the model that
+child runs on, `shhh code · ~/Projects/shhh · master · containment-secrets ·
+claude-sonnet-5`, where it would otherwise carry the session's, which is
+another agent's. A child's status carries its model and not a reasoning level,
+so no level is stated for it and the plan marker, which is the session's, is
+left off; the name sheds before the branch does, and the model stays last.
+With the keyboard in the session the header is as described above.
+
 A session whose commands run in a sandbox container ends the header with one
 more chip, `⛨ sandbox`: a glyph and a word, so it reads the same with no
 colour at all
@@ -1929,7 +1938,19 @@ list is the agent manager's, one chord away.
 One row of the map is marked, and the mark is where the keyboard is. That is
 what lets the rail stay up while the keyboard is in an agent's session: the
 changeset, the window and the bill are the whole session's whichever agent is
-on screen, and the mark is what stops them being read as that agent's. A
+on screen, and the mark is what stops them being read as that agent's. One
+mark on one row was not enough, though: `10 tools` on the rail beside a
+child's own `13 tools` read as two answers to one question. So while a child
+holds the keyboard each block that is one agent's — the summary, this turn and
+the context window — says whose it is after its name, `THIS TURN · orchestrator`,
+in the word the map's first row uses, and keeps its figure at the right
+(`step 2`, `6% of 1.0M`, `as of round 8`). The blocks that are the whole
+session's — the map itself, alerts, calls and processes, tools and the bill —
+are not labelled, and with the keyboard in the session itself no heading is.
+The figure is the number and the label is not: on a rail too narrow for both
+the label is left off whole, never cut to a stub that names nobody, so at
+the narrowest rail a long stamp such as `round 3 · 25 rounds ago · stale`
+stands beside a bare `SUMMARY`. A
 chord walks the map, in both directions and wrapping at both ends, so moving
 between sessions is a keystroke rather than a surface to open and close.
 Everything you do *to* an agent — answer it, steer it, retry it, cancel it,
@@ -2127,13 +2148,24 @@ the fold marker open the whole of it (`/mcp`, [the supporting
 screens](#the-supporting-screens)): every source, the tools each brought, and
 for one that is not up what would move it.
 
-The last block is the bill. Its heading carries what the running turn has
-cost, and once the turn has closed what it came to — the figure its close row
-states — until the next turn opens; the one row under it is `session total`,
-the figure the block is read for. The shares that total adds up to are not on
-the rail: how the bill divides by model, the kinds of request each model
-answered and what the children that ran on it cost are `/stats`'s, which the
-heading opens (`/stats`, [the supporting screens](#the-supporting-screens)).
+The last block is the bill. Its heading carries the session's total, the
+figure the block is read for, whichever session holds the keyboard. Where a
+session has agents the line under it says how the total divides:
+`orchestrator $0.29 · agents $2.14 · other $0.03`, the orchestrator's own, the
+sum of the figures on the agents' rows, and what neither accounts for — the
+permission classifier, the session's readings and the rest of the machinery
+around a turn — so the rows never sum to less than the heading with nothing
+saying why. `other` is left out when it is nothing, `agents` while none has
+been billed, and the whole line when nothing is left to divide: a session with
+no agent, or whose bill is all the orchestrator's. The line wraps at its
+separators on a narrow rail rather than clipping a figure. A bill the pricing
+table could not price in full is not divided, because estimates would state
+figures nobody was charged: it keeps what the block was, the turn's cost in the
+heading and `session total` under it, in tokens (`~12.2k tok`). What a turn
+cost is its close row's, and `/stats` has it by turn. The shares that total
+adds up to by model are not on the rail: how the bill divides by model, the
+kinds of request each model answered and what the children that ran on it
+cost are `/stats`'s, which the heading opens (`/stats`, [the supporting screens](#the-supporting-screens)).
 The machinery around a turn — the permission classifier, the session's
 readings, the title — [runs on a smaller
 model](../capabilities/providers.md#a-bounded-call-runs-on-the-small-model)

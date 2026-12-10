@@ -595,6 +595,11 @@ func (m Model) roleEditorFinished(msg roleEditorDoneMsg) (tea.Model, tea.Cmd) {
 	return m.systemNotice("edited " + msg.path + ". The next " + msg.name + " this session spawns is the file as it now reads")
 }
 
+// orchestratorName is what the session itself is called beside its children:
+// the first row of the map, and the label the rail's blocks wear while a child
+// holds the keyboard, so the two cannot read as different agents.
+const orchestratorName = "orchestrator"
+
 func (m Model) orchestratorRow() components.AgentRow {
 	state := components.AgentRunning
 	if m.attachedTo == "" {
@@ -624,7 +629,7 @@ func (m Model) orchestratorRow() components.AgentRow {
 	}
 	return components.AgentRow{
 		State:  state,
-		Name:   "orchestrator",
+		Name:   orchestratorName,
 		Status: status,
 		// The orchestrator's own spend as it was priced request by request,
 		// cache split and all — the row sits beside children whose figures

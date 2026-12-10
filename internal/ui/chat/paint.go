@@ -16,6 +16,7 @@ import (
 	"github.com/charmbracelet/ultraviolet/layout"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/receipt"
+	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/ui/components"
 )
 
@@ -189,21 +190,47 @@ func (m Model) headerFacts() []headerFact {
 			facts = append(facts, headerFact{text: resumeBranch(p)})
 		}
 	}
-	if m.modelName != "" {
-		facts = append(facts, headerFact{text: m.modelName, model: true})
-		// A word and not a colour: whether the plan or a key is paying is
-		// the one thing a person on both would most want to see at a glance.
-		if m.onPlan() {
-			facts = append(facts, headerFact{text: planWord, model: true})
+	if child, ok := m.attachedStatus(); ok {
+		// The header names the agent whose transcript is on screen: the child,
+		// then the model it is running on. Its status carries no reasoning
+		// level, so none is stated — the session's would be another agent's —
+		// and the plan word is left out for the same reason
+		// (docs/interface/surfaces.md#the-input-frame).
+		facts = append(facts, headerFact{text: child.Name})
+		model := child.Model
+		if model == "" {
+			// A child no model was named for runs on the session's.
+			model = m.modelName
 		}
-	}
-	if level := m.reasoningSegment(); level != "" {
-		facts = append(facts, headerFact{text: level})
+		if model != "" {
+			facts = append(facts, headerFact{text: model, model: true})
+		}
+	} else {
+		if m.modelName != "" {
+			facts = append(facts, headerFact{text: m.modelName, model: true})
+			// A word and not a colour: whether the plan or a key is paying is
+			// the one thing a person on both would most want to see at a glance.
+			if m.onPlan() {
+				facts = append(facts, headerFact{text: planWord, model: true})
+			}
+		}
+		if level := m.reasoningSegment(); level != "" {
+			facts = append(facts, headerFact{text: level})
+		}
 	}
 	if m.inSandbox() {
 		facts = append(facts, headerFact{text: sandboxChip, chip: true})
 	}
 	return facts
+}
+
+// attachedStatus is the supervisor's status of the child the keyboard is in,
+// and false with the keyboard in the session or a child it no longer lists.
+func (m Model) attachedStatus() (subagent.Status, bool) {
+	if m.attachedTo == "" || m.wiring.Subagents == nil {
+		return subagent.Status{}, false
+	}
+	return m.wiring.Subagents.Get(m.attachedTo)
 }
 
 // headerCheckout is the survey the header's directory and branch are read

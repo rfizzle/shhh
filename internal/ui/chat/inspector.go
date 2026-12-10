@@ -64,9 +64,11 @@ func (m Model) twoPane() bool { return m.columns().inspector.Dx() > 0 }
 // The changeset, the context and the bill are the session's whichever session
 // the keyboard is in, so hiding all three to read one child's transcript
 // costs every standing question the rail exists to answer and settles none.
-// What keeps that honest is the map: it marks the row holding the keyboard,
-// so the transcript on the left is visibly one child's and the numbers on the
-// right are visibly the session's
+// What keeps that honest is two things: the map marks the row holding the
+// keyboard, and each block that is one agent's — the summary, the turn and the
+// context — names it (railWhose), because a mark on one row did not stop
+// "10 tools" beside a child's transcript being read as that child's. The
+// session's own blocks say nothing, and the bill breaks itself down by agent
 // (docs/interface/surfaces.md#the-inspector-rail).
 func (m Model) inspectorHidden() bool {
 	if m.agentList != nil {
@@ -216,6 +218,7 @@ func (m Model) transcriptReading() transcriptReading {
 func (m Model) resolveInspector() components.InspectorRail {
 	steps := m.planChecklist()
 	return components.InspectorRail{
+		Whose:     m.railWhose(),
 		Summary:   m.inspectorSummary(),
 		Turn:      m.inspectorTurn(steps),
 		Plan:      m.inspectorPlan(steps),
@@ -231,6 +234,16 @@ func (m Model) resolveInspector() components.InspectorRail {
 		Spend:     m.inspectorSpend(),
 		Doors:     railDoorSet(),
 	}
+}
+
+// railWhose is the agent the rail's own blocks belong to while the keyboard is
+// in a child: the one named on the row the AGENTS block gives it. With the
+// keyboard in the session it is empty, and the headings are bare.
+func (m Model) railWhose() string {
+	if m.attachedTo == "" {
+		return ""
+	}
+	return orchestratorName
 }
 
 // inspectorTurn counts this turn's steps and tools. Without an approved plan
@@ -866,8 +879,63 @@ func (m Model) inspectorSpend() *components.InspectorSpend {
 		Turn:    m.totalsLabel(m.railTurnSpend()),
 		Session: m.totalsLabel(total),
 	}
+	// A bill priced in dollars leads with the total and divides it; one the
+	// table could not price is the block it was, because a division of
+	// estimates would state figures nobody was charged.
+	if total.Priced {
+		s.Lead = true
+		s.Breakdown = m.spendBreakdown(total)
+	}
 	return &s
 }
+
+// spendBreakdown is the line under the session total: what the orchestrator
+// spent, what the agents the map lists spent — the figure on each of their
+// rows, summed — and what neither accounts for, which is the permission
+// classifier, the session's readings and the rest of the machinery around a
+// turn. That last part is left out where it is nothing, so the line does not
+// say "other $0.0000", and so is agents where none has been billed yet. A
+// session with no agent has nothing to divide and no line, nor has one whose
+// total is all the orchestrator's, and nor has one with a figure on it that
+// was estimated rather than billed, whose parts would not add up to the total.
+func (m Model) spendBreakdown(total meter.Totals) string {
+	if m.wiring.Subagents == nil {
+		return ""
+	}
+	snapshot := m.wiring.Subagents.Snapshot()
+	if len(snapshot) == 0 {
+		return ""
+	}
+	own := m.mainSpend()
+	var agents meter.Totals
+	for _, st := range snapshot {
+		if spent(st.Spend) && !st.Spend.Priced {
+			return ""
+		}
+		agents = agents.Plus(st.Spend)
+	}
+	if spent(own) && !own.Priced {
+		return ""
+	}
+	parts := []string{orchestratorName + " " + formatCost(own.Cost)}
+	if spent(agents) {
+		parts = append(parts, "agents "+formatCost(agents.Cost))
+	}
+	if other := total.Cost - own.Cost - agents.Cost; other >= spendOtherFloor {
+		parts = append(parts, "other "+formatCost(other))
+	}
+	if len(parts) == 1 {
+		// Everything the total holds is the orchestrator's, which is what the
+		// heading already says.
+		return ""
+	}
+	return strings.Join(parts, " · ")
+}
+
+// spendOtherFloor is the smallest remainder worth a part of its own: half of
+// the last place formatCost writes, so a remainder that would read $0.0000 is
+// not drawn.
+const spendOtherFloor = 0.00005
 
 // railTurnSpend is the figure the SPEND heading carries: the running turn's
 // cost while one is open, and once it has closed what it came to, until the

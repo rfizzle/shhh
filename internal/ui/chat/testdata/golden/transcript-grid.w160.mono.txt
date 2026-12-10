@@ -52,7 +52,7 @@
       the constant from the loop and not from the caller. Next I will move the declaration and run the┃ │                                         ↑41.2k ↓9.8k  
       suite again.                                                                                    ┃ │                                                       
                                                                                                       ┃ │  SPEND                                         $0.51  
-    · Check-in — 36 rounds used. Taking stock, then carrying on.                                      ┃ │  session total · $0.51                                
+    · Check-in — 36 rounds used. Taking stock, then carrying on.                                      ┃ │                                                       
     · Steered — the reading says the edits have moved outside the round loop. Say what you meant if   ┃ │                                                       
       that is wrong.                                                                                  ┃ │                                                       
       [u] take the steer back · [ctrl+o] to use them                                                  ┃ │                                                       
@@ -140,7 +140,7 @@
       ␛[38;5;244;3mthe constant from the loop and not from the caller. Next I will move the declaration and run the␛[23m┃␛[m ␛[38;5;244m│␛[m                                         ␛[38;5;244m↑41.2k ↓9.8k␛[m  
       ␛[38;5;244;3msuite again.␛[m                                                                                    ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                       
                                                                                                       ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254;1mSPEND␛[m                                         ␛[38;5;254m$0.51␛[m  
-    ␛[38;5;244m·␛[m ␛[38;5;244mCheck-in — 36 rounds used. Taking stock, then carrying on.␛[m                                      ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;244msession total · $0.51␛[m                                
+    ␛[38;5;244m·␛[m ␛[38;5;244mCheck-in — 36 rounds used. Taking stock, then carrying on.␛[m                                      ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                       
     ␛[38;5;244m·␛[m ␛[38;5;244mSteered — the reading says the edits have moved outside the round loop. Say what you meant if␛[m   ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                       
       ␛[38;5;244mthat is wrong.␛[m                                                                                  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                       
       ␛[38;5;244m[u] take the steer back · ␛[38;5;254m[ctrl+o] to use them␛[m                                                  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                       
