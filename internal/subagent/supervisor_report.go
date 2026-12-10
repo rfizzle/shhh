@@ -553,7 +553,11 @@ func (c *child) reportText() string {
 		if c.profile.Writes {
 			// Its patch is not put to review until a turn reports, so the
 			// parent is told where the work is and what ends it.
-			sb.WriteString(" " + unreportedWriterText)
+			if hasPatch {
+				sb.WriteString(" " + unreportedKeptText(kept))
+			} else {
+				sb.WriteString(" " + unreportedUnchangedText)
+			}
 		}
 		if report != "" {
 			sb.WriteString("\n\n" + statusNoteFence(st.Name))

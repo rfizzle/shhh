@@ -333,7 +333,12 @@ func (s *Supervisor) endAttempt(c *child, started bool, state State, reason, det
 	if state == StateFailed && started && c.env.Stop != nil {
 		c.env.Stop(c.life(), final)
 	}
-	if state == StateFailed {
+	// A writer that stopped on a status note twice has an unfinished change
+	// nobody has judged, and its copy goes with the session: it is kept the
+	// way a failed writer's is, and a follow-up that reports puts the live
+	// copy to review in its place (claimFollowUp).
+	// See docs/capabilities/subagents.md#a-failed-child-leaves-a-handoff.
+	if state == StateFailed || state == StateUnreported {
 		// What the attempt wrote is kept before anything is torn down,
 		// and before the handoff that names it is written.
 		c.keepStoppedPatch(s.opts.Generators)
@@ -341,7 +346,14 @@ func (s *Supervisor) endAttempt(c *child, started bool, state State, reason, det
 		// Status.Handoff, and each surface says it as far as it has room:
 		// a line that carried it would be trimmed back out by every
 		// surface too narrow for an identifier.
-		s.persistHandoff(c, reason, detail, c.endRound())
+		// A child with no report and nothing kept has nothing for a
+		// handoff to name.
+		c.mu.Lock()
+		keeps := state == StateFailed || c.kept != nil
+		c.mu.Unlock()
+		if keeps {
+			s.persistHandoff(c, reason, detail, c.endRound())
+		}
 	}
 	c.set(state, detail)
 	// An ending is a claim released, so a writer queued behind it asks

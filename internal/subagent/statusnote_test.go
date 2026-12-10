@@ -160,8 +160,8 @@ func TestAWriterWithNoReportSaysItsChangeIsUnlanded(t *testing.T) {
 	if st, _ := sup.Get("writer-1"); st.State != StateUnreported {
 		t.Fatalf("state = %v, want no report", st.State)
 	}
-	if !strings.Contains(report, unreportedWriterText) {
-		t.Fatalf("the parent is not told the writer's change is unlanded:\n%s", report)
+	if !strings.Contains(report, unreportedUnchangedText) {
+		t.Fatalf("the parent is not told the writer has no change held:\n%s", report)
 	}
 }
 

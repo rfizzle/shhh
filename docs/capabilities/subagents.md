@@ -497,7 +497,15 @@ so in those words — that it stopped without reporting, that nothing handed
 over is a finding — and is given the note under a line naming it a status
 note rather than a report; the lane and the rows say `no report` where a
 finished child says `done`; and it can be asked again like a finished child,
-on everything it already read. The limit is stated: a child that stops of its
+on everything it already read. A writer that ends this way has an unfinished
+change nobody has judged, and it is kept the way a failed writer's is: in the
+session's evidence store under a handle, reached from its row, and neither
+applied nor put to a card, because nobody said it was finished. It outlives
+the session. A follow-up that makes the writer finish and report puts its live
+copy to review as any writer's is, and the copy kept before it is no longer
+offered beside it
+([a failed child leaves a handoff](#a-failed-child-leaves-a-handoff)). The
+limit is stated: a child that stops of its
 own accord on *I will now check X*, with no status note asked of it, still
 ends `done`; and one that answered the request with its real report pays one
 more turn to say it again.
@@ -1512,7 +1520,11 @@ store. Once the kept patch lands — from its row's card, as a clean merge
 through that card, or through an integration writer — the handoff is
 rewritten under the same handle: it no longer names the patch, and the paths
 the writer changed are marked as applied, so a replacement resumed from it is
-told that work is already done rather than handed it again. A reader has no
+told that work is already done rather than handed it again. A writer that
+ends `no report` keeps its change the same way, though its copy stays for the
+follow-up that can still finish it: the follow-up's own report is what puts
+the live copy to review, and the patch kept before it stops being offered,
+while a follow-up that stops again keeps what it then holds. A reader has no
 copy or patch to preserve. In every case the failed
 child has released its concurrent slot before the failure is reported, so kept
 work never blocks the fan-out.

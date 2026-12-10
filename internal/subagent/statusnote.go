@@ -27,10 +27,20 @@ const unreportedText = "The agent stopped without reporting. Its last message an
 // surface that draws its end says it: the rows count its tools themselves.
 const UnreportedReason = "ended on a status note"
 
-// unreportedWriterText follows unreportedText for a child that changes
-// files: its change is unfinished, so it has been neither reviewed nor
-// applied, and only a follow-up that reports puts it to review.
-const unreportedWriterText = "What it changed is still in its own copy of the workspace, neither reviewed nor applied; it is put to review only when a follow-up finishes and reports, and it is lost if the session ends first."
+// unreportedKeptText follows unreportedText for a writer whose copy holds a
+// change: it is unfinished, so it has been neither reviewed nor applied, but
+// it is kept the way a failed writer's is and outlives the session. The
+// live copy is what a follow-up that reports puts to review.
+func unreportedKeptText(id string) string {
+	if id != "" {
+		id = " as " + id
+	}
+	return "What it changed is neither reviewed nor applied; the patch is kept" + id + " for the user to review and stays kept if the session ends. A follow-up that finishes and reports puts its change to review in its place."
+}
+
+// unreportedUnchangedText follows unreportedText for a writer whose copy
+// holds nothing to keep.
+const unreportedUnchangedText = "It has no change held for review; what a follow-up that finishes and reports changes is put to review."
 
 // unreportedDetail is the lane's detail for a child that ended without a
 // report, after the state word: why it ended, and how much it did.

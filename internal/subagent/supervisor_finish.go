@@ -57,6 +57,17 @@ func (c *child) claimFollowUp(text string) {
 		c.earlier = append(c.earlier, EarlierReport{Turn: c.turns, Text: c.report})
 	}
 	c.report, c.patchNote = "", ""
+	// The change a writer without a report had kept is still in its copy,
+	// and the follow-up works on it there: it is put to review from that
+	// copy when the follow-up reports, so the snapshot is no longer offered.
+	// It stays in the evidence store, as a retry's does, and a follow-up
+	// that stops again keeps what it then holds.
+	// A card the person is already answering is left to its answer: the
+	// patch it lands is not lost, and the live copy's review then finds the
+	// workspace already holds it.
+	if c.state == StateUnreported && (c.kept == nil || c.kept.review == nil) {
+		c.handoff, c.handoffID, c.kept = Handoff{}, "", nil
+	}
 	// A follow-up is a new question, with a finish turn of its own.
 	c.resumed = false
 	// A follow-up is a new ask the list was not written for, so it starts
