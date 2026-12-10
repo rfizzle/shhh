@@ -1,0 +1,4 @@
+# The full rail: the click lands on the PLAN heading at a cell counted on it,
+# and the quiet rail draws fewer blocks above it. [appearance] is a table the
+# harness does not write, so it is appended after [behavior].
+printf '[appearance]\nfull_rail = true\n' >> $XDG_CONFIG_HOME/shhh/config.toml && $SHHH_BIN code

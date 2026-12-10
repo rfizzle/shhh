@@ -1,0 +1,4 @@
+# The full rail: the ladder is what every block does on a short terminal, and
+# the quiet rail draws few of them. [appearance] is a table the harness does
+# not write, so it is appended after [behavior].
+printf '[appearance]\nfull_rail = true\n' >> $XDG_CONFIG_HOME/shhh/config.toml && $SHHH_BIN code

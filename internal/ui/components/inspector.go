@@ -636,8 +636,14 @@ func fitBlocks(blocks []railBlock, height int) (kept, dropped []railBlock) {
 		if last < 0 {
 			break
 		}
+		// The vitals line is the one home of the context and the bill while
+		// the rail is on screen, so it is the last block a rail too short for
+		// its headings gives up: the one above it goes first.
+		if blocks[last].name == RailVitals && last > 0 {
+			last--
+		}
 		dropped = append(dropped, blocks[last])
-		blocks = blocks[:last]
+		blocks = append(blocks[:last:last], blocks[last+1:]...)
 	}
 	sortByRail(dropped)
 	return blocks, dropped

@@ -1,0 +1,39 @@
+# One queue per agent: the session, and each of the three writers it fans
+# out. writer-1 reads, waits long enough for the quiet rail to be captured,
+# then asks to write a file the reader never approves, so it is the child
+# waiting on you. writer-2 and writer-3 go on reading, slowly, for as long as
+# the scene runs: the last reply of a queue repeats once it runs out.
+#
+# The sentence and the spawns are one reply, so the transcript titles the step
+# with the sentence rather than closing a turn before the calls were asked for.
+[session]
+Fanning three writers over the round accounting.
++tool:spawn_agent:{"role":"writer","task":"Say where the round counter is read.","name":"writer-1"}
++tool:spawn_agent:{"role":"writer","task":"Say where the round limit is set.","name":"writer-2"}
++tool:spawn_agent:{"role":"writer","task":"Say where the loop exits.","name":"writer-3"}
+tool:read_file:{"path":"loop.go"}
+Three writers are on the round accounting.
+
+# writer-1 asks to write a file and is never answered. An edit rather than a
+# command, because a child's command needs a containment mechanism to be
+# carded at all.
+[writer-1]
+tool:read_file:{"path":"loop.go"}
+wait:6
++tool:write_file:{"path":"round.md","content":"The counter is read at the top of the loop.\n"}
+The counter is read at the top of the loop, and nowhere else.
+
+[writer-2]
+tool:read_file:{"path":"loop.go"}
+wait:60
++tool:read_file:{"path":"loop.go"}
+
+[writer-3]
+tool:read_file:{"path":"loop.go"}
+wait:60
++tool:read_file:{"path":"loop.go"}
+
+# The session's own readings of its run take a reply of their own rather than
+# one of anybody's rounds.
+[reading]
+The writers are on the round accounting.

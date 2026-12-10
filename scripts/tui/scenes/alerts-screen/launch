@@ -1,0 +1,4 @@
+# The full rail: the clicks land on cells counted on it, and its blocks hold
+# the rows those cells are on. [appearance] is a table the harness does not
+# write, so it is appended after [behavior].
+printf '[appearance]\nfull_rail = true\n' >> $XDG_CONFIG_HOME/shhh/config.toml && $SHHH_BIN code

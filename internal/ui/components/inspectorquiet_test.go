@@ -172,6 +172,17 @@ func TestQuietRail_TheContextLineIsMarkedPastTheWarning(t *testing.T) {
 	}
 }
 
+// A rail too short for its headings keeps the vitals line: it is the one home
+// of the context and the bill while the rail is up.
+func TestQuietRail_AShortRailKeepsTheVitalsLine(t *testing.T) {
+	for _, h := range []int{4, 6, 8, 10, 12} {
+		view := stripANSI(quietWantsYou().View(InspectorWidth, h))
+		if !strings.Contains(view, "context 78% ▲ · $2.46") {
+			t.Errorf("height %d drops the vitals line:\n%s", h, view)
+		}
+	}
+}
+
 // With no agents the rail is the vitals line alone, and an unpriced bill says
 // its tokens.
 func TestQuietRail_WithNoAgentsIsTheVitalsLine(t *testing.T) {

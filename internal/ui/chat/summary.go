@@ -181,6 +181,9 @@ func (m *Model) summarySteered() {
 		return
 	}
 	m.summary.inFlight = false
+	// The reading /status asked for is the one being discarded, so the next
+	// reading the schedule takes is nobody's answer to it.
+	m.summary.wanted = false
 	if m.summary.cancel != nil {
 		// A reading whose verdict will be discarded is not worth paying the
 		// rest of. It is the generation that discards it, not the

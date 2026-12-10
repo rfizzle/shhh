@@ -1,0 +1,4 @@
+# The full rail: the readings here are on target, and the quiet rail draws
+# SUMMARY only while a reading speaks. [appearance] is a table the harness
+# does not write, so it is appended after [behavior].
+printf '[appearance]\nfull_rail = true\n' >> $XDG_CONFIG_HOME/shhh/config.toml && $SHHH_BIN code

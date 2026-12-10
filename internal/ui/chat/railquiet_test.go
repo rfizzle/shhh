@@ -99,4 +99,13 @@ func TestSummary_AReadingAskedForIsMarkedUntilTheNextLands(t *testing.T) {
 	if s := m.inspectorSummary(); s == nil || s.Asked {
 		t.Fatalf("a reading nobody asked for is not: %+v", s)
 	}
+	// A steer discards the reading /status asked for, and the next one the
+	// schedule takes is not that answer.
+	m.summaryStatus()
+	m.summarySteered()
+	m.summary.inFlight = true
+	land()
+	if s := m.inspectorSummary(); s == nil || s.Asked {
+		t.Fatalf("a reading after the asked one was discarded is not marked: %+v", s)
+	}
 }
