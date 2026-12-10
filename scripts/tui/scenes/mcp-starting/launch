@@ -3,4 +3,6 @@
 # its handshake six seconds after it starts, and tracker is a process that
 # never speaks, under a twelve-second bound. The session opens on both
 # starting (docs/capabilities/mcp.md#a-server-that-did-not-answer-is-a-row).
-printf '\n[mcp.servers.docs]\ncommand = "python3"\nargs = ["%s/stub.py", "6"]\n\n[mcp.servers.tracker]\ncommand = "sleep"\nargs = ["600"]\ntimeout_seconds = 12\n' "$PWD" >> $XDG_CONFIG_HOME/shhh/config.toml && $SHHH_BIN code
+# A source starting is in motion rather than down, which the quiet rail does
+# not draw, so the scene asks for the full rail.
+printf '\n[mcp.servers.docs]\ncommand = "python3"\nargs = ["%s/stub.py", "6"]\n\n[mcp.servers.tracker]\ncommand = "sleep"\nargs = ["600"]\ntimeout_seconds = 12\n\n[appearance]\nfull_rail = true\n' "$PWD" >>$XDG_CONFIG_HOME/shhh/config.toml && $SHHH_BIN code

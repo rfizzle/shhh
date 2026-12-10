@@ -11,8 +11,10 @@
 # Drive it at 130 columns or wider, where the rail is on screen.
 snap 01-start "Some things worth doing first"
 keys "how is cockpit spend reported" Enter
-snap 02-reply "The cockpit uses the session's billed total" "· ↑"
-snap 03-idle "[enter] send" "· ↑"
+# With the rail on screen the frame's line leaves the account to the rail, so
+# the token pair is the CONTEXT block's.
+snap 02-reply "The cockpit uses the session's billed total" "↑"
+snap 03-idle "[enter] send" "↑"
 # One model has answered, so SPEND is the heading and the total.
 snap 04-one-model "scripted-model · " "session total · "
 # The mode comes first, because the classifier only judges in auto: two

@@ -2,4 +2,5 @@
 # so the session starts under a ceiling of one round: the second turn's one
 # read is the whole of its budget, and the turn stops at the limit there.
 # [behavior] is the last table the harness writes, so the bare key lands in it.
-printf 'max_tool_rounds = 1\n' >> $XDG_CONFIG_HOME/shhh/config.toml && $SHHH_BIN code
+# The rail's SPEND block is the full rail's, so [appearance] follows it.
+printf 'max_tool_rounds = 1\n[appearance]\nfull_rail = true\n' >>$XDG_CONFIG_HOME/shhh/config.toml && $SHHH_BIN code

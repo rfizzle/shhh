@@ -22,7 +22,9 @@
 # enter has opened turn 2 on the turns screen; at 10 esc is back at the prompt.
 snap 01-start "Some things worth doing first"
 keys "how is cockpit spend reported" Enter
-snap 02-reply "The cockpit uses the session's billed total" "· ↑"
+# With the rail on screen the frame's line leaves the account to the rail, so
+# the token pair is the CONTEXT block's.
+snap 02-reply "The cockpit uses the session's billed total" "↑"
 # The mode comes first, because the classifier only judges in auto: two
 # presses of the cycle key from the mode a session opens in.
 keys BTab

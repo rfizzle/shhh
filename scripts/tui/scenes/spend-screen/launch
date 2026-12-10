@@ -3,5 +3,6 @@
 # (docs/capabilities/providers.md#a-bounded-call-runs-on-the-small-model). The
 # scripted endpoint bills each request on the model it was asked for, so
 # naming a second model here is what puts a second row on the rail's SPEND
-# block once the classifier has judged a call.
-printf '[provider]\ncheap_model = "scripted-mini"\n' >> $XDG_CONFIG_HOME/shhh/config.toml && $SHHH_BIN code
+# block once the classifier has judged a call. SPEND is the full rail's block,
+# and the clicks land on its heading, so the scene asks for the full rail.
+printf '[provider]\ncheap_model = "scripted-mini"\n[appearance]\nfull_rail = true\n' >>$XDG_CONFIG_HOME/shhh/config.toml && $SHHH_BIN code
