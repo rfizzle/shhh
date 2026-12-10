@@ -71,9 +71,11 @@ func spawnWithBrief(t *testing.T, sup *subagent.Supervisor, task string) {
 	if _, err := sup.WrapExecutor("", nil)(context.Background(), subagent.SpawnToolName, args); err != nil {
 		t.Fatal(err)
 	}
+	// The child is running before its turn has written the brief down, so a
+	// test that appends its own entries waits for the brief to be first.
 	waitFor(t, func() bool {
 		st, ok := sup.Get("researcher-1")
-		return ok && st.State == subagent.StateRunning
+		return ok && st.State == subagent.StateRunning && len(sup.Transcript("researcher-1")) > 0
 	})
 }
 
