@@ -42,7 +42,7 @@ $  a shell command
 ✦  the classifier is deciding
 ✓  a check passed, a turn or a compaction came out well
 ∗  a turn's close
-↓ 6 more · [↑↓/jk] read on
+↓ 7 more · [↑↓/jk] read on
 
 [?] hide the keys
 keys · [esc] back
@@ -79,7 +79,7 @@ $  a shell command
 ▸  running
 ✦  the classifier is deciding
 ✓  a check passed, a turn or a compaction came out well
-↓ 7 more · [↑↓/jk] read on
+↓ 8 more · [↑↓/jk] read on
 
 [?] hide the keys
 keys · [esc] back
@@ -116,7 +116,7 @@ $  a shell command
 ·  accepted or not reached yet
 ▸  running
 ✦  the classifier is deciding
-↓ 8 more · [↑↓/jk] read on
+↓ 9 more · [↑↓/jk] read on
 
 [?] hide the keys
 keys · [esc] back
@@ -153,7 +153,7 @@ $  a shell command
 ✓  a compaction that brought the window back
 ·  accepted or not reached yet
 ▸  running
-↓ 9 more · [↑↓/jk] read on
+↓ 10 more · [↑↓/jk] read on
 
 [?] hide the keys
 keys · [esc] back
@@ -191,7 +191,7 @@ keys · [esc] back
 ␛[38;5;205m✦␛[m  ␛[38;5;245mthe classifier is deciding␛[m
 ␛[92m✓␛[m  ␛[38;5;245ma check passed, a turn or a compaction came out well␛[m
 ␛[38;5;245m∗␛[m  ␛[38;5;245ma turn's close␛[m
-␛[38;5;245m↓ 6 more · [↑↓/jk] read on␛[m
+␛[38;5;245m↓ 7 more · [↑↓/jk] read on␛[m
 
 ␛[38;5;103m[?]␛[m␛[38;5;245m hide the keys␛[m
 ␛[38;5;245mkeys␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m
@@ -228,7 +228,7 @@ keys · [esc] back
 ␛[38;5;205m▸␛[m  ␛[38;5;245mrunning␛[m
 ␛[38;5;205m✦␛[m  ␛[38;5;245mthe classifier is deciding␛[m
 ␛[92m✓␛[m  ␛[38;5;245ma check passed, a turn or a compaction came out well␛[m
-␛[38;5;245m↓ 7 more · [↑↓/jk] read on␛[m
+␛[38;5;245m↓ 8 more · [↑↓/jk] read on␛[m
 
 ␛[38;5;103m[?]␛[m␛[38;5;245m hide the keys␛[m
 ␛[38;5;245mkeys␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m
@@ -265,7 +265,7 @@ keys · [esc] back
 ␛[38;5;245m·␛[m  ␛[38;5;245maccepted or not reached yet␛[m
 ␛[38;5;205m▸␛[m  ␛[38;5;245mrunning␛[m
 ␛[38;5;205m✦␛[m  ␛[38;5;245mthe classifier is deciding␛[m
-␛[38;5;245m↓ 8 more · [↑↓/jk] read on␛[m
+␛[38;5;245m↓ 9 more · [↑↓/jk] read on␛[m
 
 ␛[38;5;103m[?]␛[m␛[38;5;245m hide the keys␛[m
 ␛[38;5;245mkeys␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m
@@ -302,7 +302,7 @@ keys · [esc] back
 ␛[92m✓␛[m  ␛[38;5;245ma compaction that brought the window back␛[m
 ␛[38;5;245m·␛[m  ␛[38;5;245maccepted or not reached yet␛[m
 ␛[38;5;205m▸␛[m  ␛[38;5;245mrunning␛[m
-␛[38;5;245m↓ 9 more · [↑↓/jk] read on␛[m
+␛[38;5;245m↓ 10 more · [↑↓/jk] read on␛[m
 
 ␛[38;5;103m[?]␛[m␛[38;5;245m hide the keys␛[m
 ␛[38;5;245mkeys␛[m␛[38;5;245m · ␛[m␛[92m[esc]␛[m␛[38;5;245m back␛[m

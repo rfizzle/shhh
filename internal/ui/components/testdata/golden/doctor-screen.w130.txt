@@ -174,6 +174,7 @@ $  a shell command
 ■  stopped by you while it ran
 ⚠  stalled, paused, blocked, or waiting on you
 ↺  picked up from a checkpoint
+↻  waiting out a busy provider before trying again
 —  nothing was kept to say
 [?] hide the keys
 
@@ -363,6 +364,7 @@ shhh doctor · 3 checks                                                         
 ␛[38;5;245m■␛[m  ␛[38;5;245mstopped by you while it ran␛[m
 ␛[38;5;214m⚠␛[m  ␛[38;5;245mstalled, paused, blocked, or waiting on you␛[m
 ␛[38;5;245m↺␛[m  ␛[38;5;245mpicked up from a checkpoint␛[m
+␛[38;5;214m↻␛[m  ␛[38;5;245mwaiting out a busy provider before trying again␛[m
 ␛[38;5;245m—␛[m  ␛[38;5;245mnothing was kept to say␛[m
 ␛[38;5;103m[?]␛[m␛[38;5;245m hide the keys␛[m
 

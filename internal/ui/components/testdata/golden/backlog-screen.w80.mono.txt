@@ -273,6 +273,7 @@ $  a shell command
 ■  stopped by you while it ran
 ⚠  stalled, paused, blocked, or waiting on you
 ↺  picked up from a checkpoint
+↻  waiting out a busy provider before trying again
 —  nothing was kept to say
 [?] hide the keys
 
@@ -540,5 +541,6 @@ $  a shell command
 ␛[38;5;244m■␛[m  ␛[38;5;244mstopped by you while it ran␛[m
 ␛[38;5;254m⚠␛[m  ␛[38;5;244mstalled, paused, blocked, or waiting on you␛[m
 ␛[38;5;244m↺␛[m  ␛[38;5;244mpicked up from a checkpoint␛[m
+␛[38;5;254m↻␛[m  ␛[38;5;244mwaiting out a busy provider before trying again␛[m
 ␛[38;5;244m—␛[m  ␛[38;5;244mnothing was kept to say␛[m
 ␛[38;5;254m[?]␛[m␛[38;5;244m hide the keys␛[m

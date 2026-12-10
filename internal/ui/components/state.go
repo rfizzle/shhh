@@ -39,6 +39,7 @@ const (
 	StateError                   // ✗ a tool source that broke
 	StateIdle                    // ■ a child whose turn was cancelled, waiting to be steered
 	StateUnreported              // ⚠ a child that stopped without reporting; it can be asked again
+	StateRetrying                // ↻ a request waiting out a busy provider before it is asked again
 	stateCount
 )
 
@@ -94,6 +95,11 @@ var stateTable = [stateCount]stateRow{
 	// reader has a claim to check before building on it, which is what the
 	// warning family says (docs/capabilities/subagents.md#what-comes-back-says-what-happened-to-it).
 	StateUnreported: {"⚠", accentTone, "no report", "a child that stopped without reporting; it can be asked again"},
+	// A stall the session is waiting out on its own, which is neither the
+	// warning family's (nothing is asked of the reader) nor running (nothing
+	// is in flight): the request goes again when the wait ends
+	// (docs/capabilities/providers.md#a-stall-is-waited-out-on-one-schedule).
+	StateRetrying: {"↻", accentTone, "retrying", "waiting out a busy provider before trying again"},
 }
 
 // Glyph is the state's mark, unpainted: for the callers whose row runs the
@@ -147,5 +153,5 @@ func (s ActivityState) state() State {
 // states is listed under the first of them with the family in its meaning.
 var stateLegend = [...]State{
 	StateQueued, StateRunning, StateChecking, StateDone, StateClosed, StateFailed,
-	StateDenied, StateCancelled, StateStalled, StateRestored, StateUnknown,
+	StateDenied, StateCancelled, StateStalled, StateRestored, StateRetrying, StateUnknown,
 }

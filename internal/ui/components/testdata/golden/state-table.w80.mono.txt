@@ -34,6 +34,7 @@
 ✗ error
 ■ idle
 ⚠ no report
+↻ retrying
 
 · row · a command the reader cancelled
   ▎■ run     go test ./... -run TestRoundLimit                  cancelled   3.7s
@@ -75,6 +76,7 @@
 ␛[38;5;254m✗␛[m ␛[38;5;254merror␛[m
 ␛[38;5;244m■␛[m ␛[38;5;244midle␛[m
 ␛[38;5;254m⚠␛[m ␛[38;5;254mno report␛[m
+␛[38;5;254m↻␛[m ␛[38;5;254mretrying␛[m
 
 · row · a command the reader cancelled
   ␛[38;5;254m▎␛[m␛[38;5;244m■␛[m ␛[38;5;244mrun␛[m     ␛[38;5;244mgo test ./... -run TestRoundLimit␛[m                  ␛[38;5;244mcancelled␛[m   ␛[38;5;244m3.7s␛[m
