@@ -124,16 +124,16 @@ keys Escape
 # requests waiting beside it rather than the card that held the keyboard.
 snap 09b-back "2 waiting" "writer-3 · Approve command"
 keys S-F8
-snap 10-walk "❯ Say where the round counter is read."
+snap 10-walk "Say where the round counter is read."
 keys S-F8
-snap 10-walk "❯ Say where the round limit is set."
+snap 10-walk "Say where the round limit is set."
 keys S-F8
-snap 10-walk "❯ Say where the loop exits."
+snap 10-walk "Say where the loop exits."
 keys S-F8
 wide 130 snap 10-map "orchestrator · writer-3 · reader-3a" "└◇ reader-3a" "✗ writer-1"
 narrow 130 wide 110 snap 10-map "orchestrator · writer-3 · reader-3a"
 narrow 110 wide 80 snap 10-map "… · writer-3 · reader-3a"
-narrow 80 snap 10-map "❯ Say which package the loop's exit"
+narrow 80 snap 10-map "Say which package the loop's exit"
 # The chord itself, twice: it walks spawn order rather than the order the map
 # is drawn in. From the grandchild — the last thing spawned, and the deepest —
 # it wraps to the session itself, and then to the first writer spawned, which
@@ -153,11 +153,11 @@ snap 11b-session "spawned 3 agents" "writer-1  cancelled"
 # than leaving it, so a child's child is two pops from the session
 # (docs/capabilities/subagents.md#a-child-may-delegate-to-a-configured-depth).
 keys "/attach reader-3a" Enter
-snap 12-attached-by-name "❯ Say which package the loop's exit"
+snap 12-attached-by-name "Say which package the loop's exit"
 keys Escape
 # The first pop: the agent that spawned it, which is the segment the
 # breadcrumb beside it has been naming all along.
-snap 13-esc-parent "❯ Say where the loop exits."
+snap 13-esc-parent "Say where the loop exits."
 # That parent has a request of its own standing and arriving armed it, so the
 # next esc is the card's — it goes back to the draft and denies nothing — and
 # the press after it is the second and last pop of the lineage.
