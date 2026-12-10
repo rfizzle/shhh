@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	_ "github.com/rfizzle/shhh/internal/hostgit/hostgittest"
+	_ "github.com/rfizzle/shhh/internal/storage/datadir/datadirtest"
 )
 
 // initTestRepo builds a git repository with one committed file, skipping the

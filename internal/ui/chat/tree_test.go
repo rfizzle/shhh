@@ -10,6 +10,7 @@ import (
 	"github.com/rfizzle/shhh/internal/changeset"
 	_ "github.com/rfizzle/shhh/internal/hostgit/hostgittest"
 	"github.com/rfizzle/shhh/internal/observe"
+	_ "github.com/rfizzle/shhh/internal/storage/datadir/datadirtest"
 	"github.com/rfizzle/shhh/internal/tree"
 )
 

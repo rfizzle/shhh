@@ -10,6 +10,7 @@ import (
 
 	_ "github.com/rfizzle/shhh/internal/hostgit/hostgittest"
 	"github.com/rfizzle/shhh/internal/sandbox"
+	_ "github.com/rfizzle/shhh/internal/storage/datadir/datadirtest"
 )
 
 // newScope is the test constructor: a scope rooted at dir with no problems,

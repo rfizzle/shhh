@@ -51,6 +51,21 @@ has to carry that import in one of its test files; a test in `hostgittest`
 fails for a package that does not. A scratch directory kept in the checkout
 (`.tmp/`) is ignored by `.gitignore`.
 
+A test never resolves the person's data directory. A contained shhh session
+gives the commands it runs a `TMPDIR` under `<data directory>/tmp/<pid>`, and
+shhh's readers refuse every path under the data directory, so a test binary
+that takes the real one sees every `t.TempDir()` path refused (or, where a
+caller swallows the refusal, silently skipped). `make` pins `XDG_DATA_HOME`
+to `$TMPDIR/shhh-test-data`, and a bare `go test` gets the same from a blank
+import of `internal/storage/datadir/datadirtest`, which leaves alone an
+`XDG_DATA_HOME` that is not an ancestor of the temp root. A package whose
+tests hand a temp path to a reader carries that import in one test file; a
+test that pins its own with `t.Setenv` still wins. Which packages need it
+cannot be scanned for, so reproduce a session without one: `D=$(mktemp -d);
+mkdir -p $D/shhh/tmp/1; XDG_DATA_HOME=$D TMPDIR=$D/shhh/tmp/1 go test ./...`
+and every package that fails with "is under shhh's own data directory" wants
+the import.
+
 ## Contract and integration tests
 
 Use a contract test only when the fact being proved is the real boundary:

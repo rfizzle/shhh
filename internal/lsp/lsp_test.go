@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/rfizzle/shhh/internal/logs"
+	_ "github.com/rfizzle/shhh/internal/storage/datadir/datadirtest"
 	"github.com/rfizzle/shhh/internal/tools"
 )
 

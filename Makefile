@@ -12,8 +12,12 @@ GOVET=$(GOCMD) vet
 # branch because a developer happened to export a local setting. Git stops
 # looking for a repository at TMPDIR, in both its plain and its link-resolved
 # spelling, so a temp directory under a checkout is not part of that checkout;
-# a bare go test gets the same from internal/hostgit/hostgittest.
-HERMETIC_ENV=env -u SHHH_API_KEY -u SHHH_BASE_URL -u NO_COLOR GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0= GIT_CEILING_DIRECTORIES=$${TMPDIR:-/tmp}:$$(cd $${TMPDIR:-/tmp} && pwd -P) TMPDIR=$${TMPDIR:-/tmp} XDG_CACHE_HOME=$${TMPDIR:-/tmp}/shhh-cache GOLANGCI_LINT_CACHE=$${TMPDIR:-/tmp}/shhh-golangci-lint
+# a bare go test gets the same from internal/hostgit/hostgittest. A contained
+# session's TMPDIR is under shhh's own data directory, whose paths shhh's
+# readers refuse, so the data directory is pinned inside TMPDIR where no
+# sibling temp directory is under it; a bare go test gets the same from
+# internal/storage/datadir/datadirtest.
+HERMETIC_ENV=env -u SHHH_API_KEY -u SHHH_BASE_URL -u NO_COLOR GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0= XDG_DATA_HOME=$${TMPDIR:-/tmp}/shhh-test-data GIT_CEILING_DIRECTORIES=$${TMPDIR:-/tmp}:$$(cd $${TMPDIR:-/tmp} && pwd -P) TMPDIR=$${TMPDIR:-/tmp} XDG_CACHE_HOME=$${TMPDIR:-/tmp}/shhh-cache GOLANGCI_LINT_CACHE=$${TMPDIR:-/tmp}/shhh-golangci-lint
 # The build tags the other test tiers live behind. vet reads them so a
 # contract or integration file that stopped compiling fails here, in the
 # gate, rather than in the one CI job that selects it. hostlists is the

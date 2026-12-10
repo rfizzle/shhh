@@ -13,6 +13,7 @@ import (
 
 	_ "github.com/rfizzle/shhh/internal/hostgit/hostgittest"
 	"github.com/rfizzle/shhh/internal/permission"
+	_ "github.com/rfizzle/shhh/internal/storage/datadir/datadirtest"
 	"github.com/rfizzle/shhh/internal/structural"
 	"github.com/rfizzle/shhh/internal/tools"
 	"github.com/rfizzle/shhh/internal/web"

@@ -15,6 +15,7 @@ import (
 	"github.com/rfizzle/shhh/internal/evidence"
 	"github.com/rfizzle/shhh/internal/hostgit"
 	"github.com/rfizzle/shhh/internal/hostgit/hostgittest"
+	_ "github.com/rfizzle/shhh/internal/storage/datadir/datadirtest"
 )
 
 // stubInsideRepo decides the repository question for the duration of a test.

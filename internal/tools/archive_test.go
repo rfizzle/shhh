@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	_ "github.com/rfizzle/shhh/internal/storage/datadir/datadirtest"
 )
 
 // fixtureEntry is one entry of an archive a test builds. link makes it a
