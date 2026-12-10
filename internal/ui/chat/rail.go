@@ -19,7 +19,7 @@ import (
 // openRail puts the rail up in full. A session with nothing on its rail yet
 // answers in a row instead, the way every door with nothing behind it does.
 func (m Model) openRail() (tea.Model, tea.Cmd) {
-	rail := m.inspectorData()
+	rail := m.fullRail()
 	if rail.Empty() {
 		return m.systemNotice("the rail has nothing to show yet")
 	}
@@ -62,9 +62,19 @@ func (m Model) railLines(width, height int) []string {
 	if screen == nil {
 		return nil
 	}
-	screen.Rail = m.inspectorData()
+	screen.Rail = m.fullRail()
 	screen.SetSize(width, height)
 	return strings.Split(screen.View(width), "\n")
+}
+
+// fullRail is the rail with every block, whatever the setting: what the rail
+// in full is. The quiet rail leaves THIS TURN, CONTEXT, SPEND and the rest to
+// the surfaces their doors open, and this is the one screen that puts them
+// all back at once (docs/interface/surfaces.md#the-inspector-rail).
+func (m Model) fullRail() components.InspectorRail {
+	rail := m.inspectorData()
+	rail.Quiet = false
+	return rail
 }
 
 // renderRailHint is the one line the screen leaves where the draft box was:

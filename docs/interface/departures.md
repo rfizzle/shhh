@@ -28,7 +28,7 @@ seen.
 
 <!-- BEGIN generated departure counts — written by `make docs` from each section's filed line; edit those, not this. -->
 
-**48 open gaps · 41 open disagreements · 11 closed or withdrawn**
+**49 open gaps · 41 open disagreements · 11 closed or withdrawn**
 
 <!-- END generated departure counts -->
 
@@ -2451,3 +2451,19 @@ set the pages close at twenty-one, to say what a word already says. The pair
 that may never share is a refusal and the reader's own stop, and they do not.
 `internal/ui/components/state_test.go` pins the seven families and fails on an
 eighth.
+
+## The rail's vitals line marks a window past its warning
+
+_Filed 2026-12-10 · closes by the artboard_
+
+*A gap.* No artboard draws the rail's line of vitals, and no guideline page
+lists `▲`. The line is one row, `context 78% ▲ · $2.46`, and a window past the
+warning the frame's meter turns at has to read differently from one under it
+without the colour saying it alone
+([invariant 1](principles.md#colour-never-carries-meaning-alone)). The meter
+says it with a word, `high`, beside its bar; the line has no bar, and a word
+there is a second clause on a row whose whole point is to be one glance. The
+kit's `⚠` is a state, *a person could act*, and a window filling is not yet
+that; `↑` already means tokens sent. So the mark is added once, with the one
+meaning the line gives it — *this figure is past its warning* — and nothing
+else draws it.

@@ -113,6 +113,9 @@ var liveTakers = map[string]liveTaker{
 	"appearance.rail_width": func(c config.Config, _ *sessionEnv, w *chat.Wiring) {
 		w.RailWidth = components.RailWidthOrAuto(c.Appearance.RailWidth)
 	},
+	"appearance.full_rail": func(c config.Config, _ *sessionEnv, w *chat.Wiring) {
+		w.FullRail = c.Appearance.FullRail
+	},
 }
 
 // sessionResolved is the model and the level the session would have opened on

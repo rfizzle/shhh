@@ -39,6 +39,10 @@ type InspectorSummary struct {
 	// taken. Past SummaryBehindRounds the heading says how far and the verdict
 	// is no longer drawn as the state of the session.
 	Age int
+	// Asked marks the reading the person asked for with /status. The quiet
+	// rail draws it while it is current, whatever its verdict: asking is
+	// saying the answer is wanted on screen.
+	Asked bool
 }
 
 // SummaryBehindRounds is how far behind the session a reading may be and still
@@ -183,6 +187,74 @@ func (r InspectorRail) summaryBlock(width int) (railBlock, bool) {
 			break
 		}
 		b.pin(railRow(sty.dim.Render(line), "", width, inspectorIndent+2))
+	}
+	return b, true
+}
+
+// speaks reports whether the reading has something to say to the quiet rail:
+// any verdict but on target, and a reading the person asked for while it is
+// still current. `has enough` speaks too — it is the reading telling the
+// person the session could stop — and an on-target reading nobody asked for
+// is the normal the quiet rail does not repeat
+// (docs/interface/surfaces.md#the-inspector-rail).
+func (s InspectorSummary) speaks() bool {
+	return s.State != SummaryOnTarget || s.Asked && !s.Behind()
+}
+
+// quietSummaryBlock is SUMMARY on the quiet rail: there only while the
+// reading speaks, and then the round it was taken at and its verdict with the
+// reason beside it. The reading's prose is /status's, which is where the
+// person who wants the sentence asks for it.
+func (r InspectorRail) quietSummaryBlock(width int) (railBlock, bool) {
+	s := r.Summary
+	if s == nil || strings.TrimSpace(s.Text) == "" || !s.speaks() {
+		return railBlock{}, false
+	}
+	var fields []string
+	if s.Round > 0 {
+		round := fmt.Sprintf("round %d", s.Round)
+		if s.Behind() {
+			round += fmt.Sprintf(" · %d rounds ago", s.Age)
+		}
+		fields = append(fields, round)
+	}
+	metaStyle := sty.dim
+	if s.Stale {
+		fields, metaStyle = append(fields, "stale"), sty.accent
+	}
+	meta := strings.Join(fields, " · ")
+	b := railBlock{heading: r.whoseHeading(summaryTitle(), meta, metaStyle, width), class: railLive}
+	if s.State == SummaryOffTarget && !s.Behind() {
+		b.class = railAsks
+	}
+	verdict := SummaryLabel(s.State)
+	if s.Behind() {
+		verdict = SummaryBehindLabel(s.State, s.Round)
+	}
+	collapsed := verdict
+	if meta != "" {
+		collapsed += sty.dim.Render(" · ") + metaStyle.Render(meta)
+	}
+	b.collapsedHeading = r.whoseHeading(summaryTitle(), collapsed, metaStyle, width)
+
+	// The reason follows its verdict on the same row and hangs under it, the
+	// way the panel draws a departure: one thought, bounded like the full
+	// block's reason.
+	const sep = " · "
+	hang := inspectorIndent + 2
+	first := width - inspectorIndent - lipgloss.Width(verdict) - lipgloss.Width(sep)
+	rows := WrapHang(s.Reason, first, width-hang)
+	if len(rows) > summaryReasonLines+1 {
+		rows = rows[:summaryReasonLines+1]
+		rows[summaryReasonLines] = Clip(rows[summaryReasonLines], width-hang-1) + "…"
+	}
+	head := verdict
+	if len(rows) > 0 && rows[0] != "" {
+		head += sty.dim.Render(sep + rows[0])
+	}
+	b.rows = append(b.rows, railLine{text: indentRow(head, width), pinned: true, stated: true})
+	for _, line := range rows[min(1, len(rows)):] {
+		b.pin(railRow(sty.dim.Render(line), "", width, hang))
 	}
 	return b, true
 }

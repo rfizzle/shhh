@@ -1137,6 +1137,31 @@ func TestAppearanceRailWidth_LoadsAndWrites(t *testing.T) {
 	}
 }
 
+// The full rail is off unless the file turns it on, and the write door takes
+// it.
+func TestAppearanceFullRail_IsOffUntilWritten(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	if err := os.WriteFile(path, []byte("[appearance]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadFrom(path)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.Appearance.FullRail {
+		t.Fatal("an unset appearance.full_rail is the quiet rail")
+	}
+	if err := Write(path, Edit{Key: "appearance.full_rail", Value: "true"}); err != nil {
+		t.Fatal(err)
+	}
+	if cfg, err = LoadFrom(path); err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.Appearance.FullRail {
+		t.Error("after the write, appearance.full_rail is on")
+	}
+}
+
 // A backlog run commits unless the file says otherwise, so an unset key and
 // one that says true read the same and only false turns it off. The key
 // reads back off the file and through the write door, which is the pair

@@ -13,17 +13,17 @@
 · idle · the turn resolved and the draft has the keyboard
    shhh chat · ~/src/shhh · main · gpt-4o · think medium                                                                          
   ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
-  ❯ fix the round limit                                                          │  THIS TURN                             step 2  
-  ─────────────────────────────────────────────────────────────────────────────  │  0 files this turn · 6 tools                   
+  ❯ fix the round limit                                                          │  ALERTS                            1 standing  
+  ─────────────────────────────────────────────────────────────────────────────  │   ✗ go test  exit 1                    turn 1  
                                                                                  │                                                
-                                                                                 │  ALERTS                            1 standing  
-    ⚙ read 3 files in internal/agent/ · searched ErrRoundLimit           1.2s    │   ✗ go test  exit 1                    turn 1  
+                                                                                 │  context 32% · $0.51                           
+    ⚙ read 3 files in internal/agent/ · searched ErrRoundLimit           1.2s    │                                                
       Locate the round accounting                                                │                                                
-                                                                                 │  CONTEXT                          32% of 128k  
-                                                                                 │  ▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱                   41k  
-                                                                                 │                                  ↑41.2k ↓9.8k  
+                                                                                 │                                                
+                                                                                 │                                                
+                                                                                 │                                                
    ▎✗ wrote internal/agent/loop.go · ran go test ./internal/agent/...  exit 1    │                                                
-      Thread the sentinel through the loop                                       │  SPEND                                  $0.51  
+      Thread the sentinel through the loop                                       │                                                
       --- FAIL: TestRoundLimit                                         1 line    │                                                
                                                                                  │                                                
                                                                                  │                                                
@@ -39,23 +39,23 @@
                                                                                  │                                                
   ╭─ ✓ done ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮  
   │ ›                                                                                                                          │  
-  ├─ ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 ──────────────────────────────────────────────────────────────────────────────────┤  
+  ├─ ⏸ manual ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤  
   ╰─ [enter] send · [shift+tab] mode · [ctrl+/] find ──────────────────────────────────────────────────────────────────────────╯  
 
 · working · the live tail sits under the pane
    shhh chat · ~/src/shhh · main · gpt-4o · think medium                                                                          
   ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
-  ❯ fix the round limit                                                          │  THIS TURN                             step 2  
-  ─────────────────────────────────────────────────────────────────────────────  │  0 files this turn · 6 tools                   
+  ❯ fix the round limit                                                          │  ALERTS                            1 standing  
+  ─────────────────────────────────────────────────────────────────────────────  │   ✗ go test  exit 1                    turn 1  
                                                                                  │                                                
-                                                                                 │  ALERTS                            1 standing  
-    ⚙ read 3 files in internal/agent/ · searched ErrRoundLimit           1.2s    │   ✗ go test  exit 1                    turn 1  
+                                                                                 │  context 32% · $0.51                           
+    ⚙ read 3 files in internal/agent/ · searched ErrRoundLimit           1.2s    │                                                
       Locate the round accounting                                                │                                                
-                                                                                 │  CONTEXT                          32% of 128k  
-                                                                                 │  ▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱                   41k  
-                                                                                 │                                  ↑41.2k ↓9.8k  
+                                                                                 │                                                
+                                                                                 │                                                
+                                                                                 │                                                
    ▎✗ wrote internal/agent/loop.go · ran go test ./internal/agent/...  exit 1    │                                                
-      Thread the sentinel through the loop                                       │  SPEND                                  $0.51  
+      Thread the sentinel through the loop                                       │                                                
       --- FAIL: TestRoundLimit                                         1 line    │                                                
                                                                                  │                                                
                                                                                  │                                                
@@ -71,39 +71,39 @@
                                                                                  │                                                
   ╭─ ⠋ waiting… ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮  
   │ ›                                                                                                                          │  
-  ├─ ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 ──────────────────────────────────────────────────────────────────────────────────┤  
+  ├─ ⏸ manual ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤  
   ╰─ [ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find ────────────────────────────────────────────────────────────────────╯  
 
 · a fan-out · one row a child above the input
    shhh chat · ~/src/shhh · main · gpt-4o · think medium                                                                          
   ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
-                                                                                 │  THIS TURN                             step 2  
-                                                                                 │  0 files this turn · 6 tools                   
+                                                                                 │  ALERTS                            1 standing  
+                                                                                 │   ✗ go test  exit 1                    turn 1  
                                                                                  │                                                
-   ▎✗ wrote internal/agent/loop.go · ran go test ./internal/agent/...  exit 1    │  ALERTS                            1 standing  
-      Thread the sentinel through the loop                                       │   ✗ go test  exit 1                    turn 1  
-      --- FAIL: TestRoundLimit                                         1 line  ┃ │                                                
-                                                                               ┃ │  AGENTS                             4 working  
-                                                                               ┃ │❯ ■ orchestrator                   idle  $0.51  
-                                                                               ┃ │  ⚠ researcher-1                     needs you  
-    ◇ spawned 4 agents · 4 of 32 in the session                   in parallel  ┃ │    waiting approval: run echo hi · 1 tool      
-      ◇ researcher-1 blocked · waiting approval: run echo hi          /agents  ┃ │  └⚠ researcher-4                    needs you  
-     └◇ researcher-4 blocked · waiting approval: run echo hi          /agents  ┃ │     waiting approval: run echo hi · 1 tool     
-      ◇ researcher-2 blocked · waiting approval: run echo hi          /agents  ┃ │  ⚠ researcher-2                     needs you  
-      ◇ researcher-3 blocked · waiting approval: run echo hi          /agents  ┃ │    waiting approval: run echo hi · 1 tool      
-                                                                               ┃ │  ⚠ researcher-3                     needs you  
-                                                                               ┃ │    waiting approval: run echo hi · 1 tool      
+   ▎✗ wrote internal/agent/loop.go · ran go test ./internal/agent/...  exit 1    │  AGENTS                             4 working  
+      Thread the sentinel through the loop                                       │❯ ■ orchestrator                          idle  
+      --- FAIL: TestRoundLimit                                         1 line  ┃ │  ⚠ researcher-1                     needs you  
+                                                                               ┃ │    waiting approval: run echo hi               
+                                                                               ┃ │  └⚠ researcher-4                    needs you  
+                                                                               ┃ │     waiting approval: run echo hi              
+    ◇ spawned 4 agents · 4 of 32 in the session                   in parallel  ┃ │  ⚠ researcher-2                     needs you  
+      ◇ researcher-1 blocked · waiting approval: run echo hi          /agents  ┃ │    waiting approval: run echo hi               
+     └◇ researcher-4 blocked · waiting approval: run echo hi          /agents  ┃ │  ⚠ researcher-3                     needs you  
+      ◇ researcher-2 blocked · waiting approval: run echo hi          /agents  ┃ │    waiting approval: run echo hi               
+      ◇ researcher-3 blocked · waiting approval: run echo hi          /agents  ┃ │                                                
+                                                                               ┃ │  context 32% · $0.51                           
+                                                                               ┃ │                                                
     ∗ worked 24.7s · 6 tools · $0.14                                           ┃ │                                                
-   ▎✎ 1 file changed +12 −4 · all tracked in git · /undo 1 takes it back       ┃ │  CONTEXT                          32% of 128k  
-    ✗ failed                                                                   ┃ │  ▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱                   41k  
-                                                                               ┃ │                                  ↑41.2k ↓9.8k  
+   ▎✎ 1 file changed +12 −4 · all tracked in git · /undo 1 takes it back       ┃ │                                                
+    ✗ failed                                                                   ┃ │                                                
+                                                                               ┃ │                                                
     ▎⚠ agent   researcher-1 · Say where the round counter is…  needs you         │                                                
-    ▎⚠ agent   researcher-2 · Say where the round limit is s…  needs you         │  SPEND                                  $0.51  
+    ▎⚠ agent   researcher-2 · Say where the round limit is s…  needs you         │                                                
     ▎⚠ agent   researcher-3 · Say where the loop exits.        needs you         │                                                
     ▎⚠ agent   researcher-4 · Say who calls the loop.          needs you         │                                                
   ╭─ ✓ done ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮  
   │ ›                                                                                                                          │  
-  ├─ ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 · 4 agents ───────────────────────────────────────────────────────────────────────┤  
+  ├─ ⏸ manual · 4 agents ──────────────────────────────────────────────────────────────────────────────────────────────────────┤  
   ╰─ [enter] send · [shift+tab] mode · [ctrl+/] find ──────────────────────────────────────────────────────────────────────────╯  
 
 · …and that child's request on the card · the rows go
@@ -141,23 +141,23 @@
 · working · a reading of the session leads the rail
    shhh chat · ~/src/shhh · main · gpt-4o · think medium                                                                          
   ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
-  ❯ fix the round limit                                                          │  SUMMARY                       as of round 24  
-  ─────────────────────────────────────────────────────────────────────────────  │  Wiring the round-limit pause into the chat    
-                                                                                 │  model; the sentinel is in and nothing has     
-                                                                                 │  run the tests yet.                            
-    ⚙ read 3 files in internal/agent/ · searched ErrRoundLimit           1.2s    │  ✓ on target                                   
-      Locate the round accounting                                                │                                                
-                                                                                 │  THIS TURN                             step 2  
-                                                                                 │  0 files this turn · 6 tools                   
+  ❯ fix the round limit                                                          │  ALERTS                            1 standing  
+  ─────────────────────────────────────────────────────────────────────────────  │   ✗ go test  exit 1                    turn 1  
                                                                                  │                                                
-   ▎✗ wrote internal/agent/loop.go · ran go test ./internal/agent/...  exit 1    │  ALERTS                            1 standing  
-      Thread the sentinel through the loop                                       │   ✗ go test  exit 1                    turn 1  
+                                                                                 │  context 32% · $0.51                           
+    ⚙ read 3 files in internal/agent/ · searched ErrRoundLimit           1.2s    │                                                
+      Locate the round accounting                                                │                                                
+                                                                                 │                                                
+                                                                                 │                                                
+                                                                                 │                                                
+   ▎✗ wrote internal/agent/loop.go · ran go test ./internal/agent/...  exit 1    │                                                
+      Thread the sentinel through the loop                                       │                                                
       --- FAIL: TestRoundLimit                                         1 line    │                                                
-                                                                                 │  CONTEXT                          32% of 128k  
-                                                                                 │  ▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱                   41k  
-    ∗ worked 24.7s · 6 tools · $0.14                                             │                                  ↑41.2k ↓9.8k  
+                                                                                 │                                                
+                                                                                 │                                                
+    ∗ worked 24.7s · 6 tools · $0.14                                             │                                                
    ▎✎ 1 file changed +12 −4 · all tracked in git · /undo 1 takes it back         │                                                
-    ✗ failed                                                                     │  SPEND                                  $0.51  
+    ✗ failed                                                                     │                                                
                                                                                  │                                                
                                                                                  │                                                
                                                                                  │                                                
@@ -167,29 +167,29 @@
                                                                                  │                                                
   ╭─ ⠋ waiting… ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮  
   │ ›                                                                                                                          │  
-  ├─ ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 ──────────────────────────────────────────────────────────────────────────────────┤  
+  ├─ ⏸ manual ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤  
   ╰─ [ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find ────────────────────────────────────────────────────────────────────╯  
 
 · working · a quiet reading lands · the rail's, not the feed's
    shhh chat · ~/src/shhh · main · gpt-4o · think medium                                                                          
   ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
-  ❯ fix the round limit                                                          │  SUMMARY                       as of round 24  
-  ─────────────────────────────────────────────────────────────────────────────  │  Wiring the round-limit pause into the chat    
-                                                                                 │  model; the sentinel is in and nothing has     
-                                                                                 │  run the tests yet.                            
-    ⚙ read 3 files in internal/agent/ · searched ErrRoundLimit           1.2s    │  ✓ on target                                   
-      Locate the round accounting                                                │                                                
-                                                                                 │  THIS TURN                             step 2  
-                                                                                 │  0 files this turn · 6 tools                   
+  ❯ fix the round limit                                                          │  ALERTS                            1 standing  
+  ─────────────────────────────────────────────────────────────────────────────  │   ✗ go test  exit 1                    turn 1  
                                                                                  │                                                
-   ▎✗ wrote internal/agent/loop.go · ran go test ./internal/agent/...  exit 1    │  ALERTS                            1 standing  
-      Thread the sentinel through the loop                                       │   ✗ go test  exit 1                    turn 1  
+                                                                                 │  context 32% · $0.51                           
+    ⚙ read 3 files in internal/agent/ · searched ErrRoundLimit           1.2s    │                                                
+      Locate the round accounting                                                │                                                
+                                                                                 │                                                
+                                                                                 │                                                
+                                                                                 │                                                
+   ▎✗ wrote internal/agent/loop.go · ran go test ./internal/agent/...  exit 1    │                                                
+      Thread the sentinel through the loop                                       │                                                
       --- FAIL: TestRoundLimit                                         1 line    │                                                
-                                                                                 │  CONTEXT                          32% of 128k  
-                                                                                 │  ▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱                   41k  
-    ∗ worked 24.7s · 6 tools · $0.14                                             │                                  ↑41.2k ↓9.8k  
+                                                                                 │                                                
+                                                                                 │                                                
+    ∗ worked 24.7s · 6 tools · $0.14                                             │                                                
    ▎✎ 1 file changed +12 −4 · all tracked in git · /undo 1 takes it back         │                                                
-    ✗ failed                                                                     │  SPEND                                  $0.51  
+    ✗ failed                                                                     │                                                
                                                                                  │                                                
                                                                                  │                                                
                                                                                  │                                                
@@ -199,29 +199,29 @@
                                                                                  │                                                
   ╭─ ⠋ waiting… ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮  
   │ ›                                                                                                                          │  
-  ├─ ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 ──────────────────────────────────────────────────────────────────────────────────┤  
+  ├─ ⏸ manual ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤  
   ╰─ [ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find ────────────────────────────────────────────────────────────────────╯  
 
 · working · an off-target reading lands · a row under the close
    shhh chat · ~/src/shhh · main · gpt-4o · think medium                                                                          
   ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
-  ❯ fix the round limit                                                          │  SUMMARY                       as of round 24  
-  ─────────────────────────────────────────────────────────────────────────────  │  Rewriting the README instead of the           
-                                                                                 │  round-limit pause.                            
-                                                                                 │  ⚠ off target                                  
-    ⚙ read 3 files in internal/agent/ · searched ErrRoundLimit           1.2s    │    docs were not asked for                     
-      Locate the round accounting                                                │                                                
-                                                                                 │  THIS TURN                             step 2  
-                                                                                 │  0 files this turn · 6 tools                   
+  ❯ fix the round limit                                                          │  SUMMARY                             round 24  
+  ─────────────────────────────────────────────────────────────────────────────  │  ⚠ off target · docs were not asked for        
                                                                                  │                                                
-   ▎✗ wrote internal/agent/loop.go · ran go test ./internal/agent/...  exit 1    │  ALERTS                            1 standing  
-      Thread the sentinel through the loop                                       │   ✗ go test  exit 1                    turn 1  
+                                                                                 │  ALERTS                            1 standing  
+    ⚙ read 3 files in internal/agent/ · searched ErrRoundLimit           1.2s    │   ✗ go test  exit 1                    turn 1  
+      Locate the round accounting                                                │                                                
+                                                                                 │  context 32% · $0.51                           
+                                                                                 │                                                
+                                                                                 │                                                
+   ▎✗ wrote internal/agent/loop.go · ran go test ./internal/agent/...  exit 1    │                                                
+      Thread the sentinel through the loop                                       │                                                
       --- FAIL: TestRoundLimit                                         1 line    │                                                
-                                                                                 │  CONTEXT                          32% of 128k  
-                                                                                 │  ▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱                   41k  
-    ∗ worked 24.7s · 6 tools · $0.14                                             │                                  ↑41.2k ↓9.8k  
+                                                                                 │                                                
+                                                                                 │                                                
+    ∗ worked 24.7s · 6 tools · $0.14                                             │                                                
    ▎✎ 1 file changed +12 −4 · all tracked in git · /undo 1 takes it back         │                                                
-    ✗ failed                                                                     │  SPEND                                  $0.51  
+    ✗ failed                                                                     │                                                
                                                                                  │                                                
     ≡ Rewriting the README instead of the round-limit pause.       off target    │                                                
                                                                                  │                                                
@@ -231,24 +231,24 @@
                                                                                  │                                                
   ╭─ ⠋ waiting… ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮  
   │ ›                                                                                                                          │  
-  ├─ ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 ──────────────────────────────────────────────────────────────────────────────────┤  
+  ├─ ⏸ manual ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤  
   ╰─ [ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find ────────────────────────────────────────────────────────────────────╯  
 
 ── ansi ────────────────────────────────────────────────────
 · idle · the turn resolved and the draft has the keyboard
   ␛[38;5;254;1m shhh chat␛[38;5;244;22m · ~/src/shhh · main · gpt-4o · think medium␛[m                                                                          
   ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m  
-  ␛[38;5;254m❯␛[m fix the round limit                                                          ␛[38;5;244m│␛[m  ␛[38;5;254;1mTHIS TURN␛[m                             ␛[38;5;244mstep 2␛[m  
-  ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────␛[m  ␛[38;5;244m│␛[m  ␛[38;5;244m0 files this turn · 6 tools␛[m                   
+  ␛[38;5;254m❯␛[m fix the round limit                                                          ␛[38;5;244m│␛[m  ␛[38;5;254;1mALERTS␛[m                            ␛[38;5;254m1 standing␛[m  
+  ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────␛[m  ␛[38;5;244m│␛[m   ␛[38;5;254m✗␛[m ␛[38;5;254mgo test␛[m  ␛[38;5;244mexit 1␛[m                    ␛[38;5;244mturn 1␛[m  
                                                                                  ␛[38;5;244m│␛[m                                                
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254;1mALERTS␛[m                            ␛[38;5;254m1 standing␛[m  
-    ␛[38;5;254m⚙␛[m ␛[38;5;254mread␛[38;5;244m 3 files in internal/agent/ · searched ErrRoundLimit␛[m           ␛[38;5;244m1.2s␛[m    ␛[38;5;244m│␛[m   ␛[38;5;254m✗␛[m ␛[38;5;254mgo test␛[m  ␛[38;5;244mexit 1␛[m                    ␛[38;5;244mturn 1␛[m  
+                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;244mcontext ␛[38;5;254m32%␛[38;5;244m · ␛[38;5;254m$0.51␛[m                           
+    ␛[38;5;254m⚙␛[m ␛[38;5;254mread␛[38;5;244m 3 files in internal/agent/ · searched ErrRoundLimit␛[m           ␛[38;5;244m1.2s␛[m    ␛[38;5;244m│␛[m                                                
       ␛[38;5;254mLocate the round accounting␛[m                                                ␛[38;5;244m│␛[m                                                
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254;1mCONTEXT␛[m                          ␛[38;5;254m32% of 128k␛[m  
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254m▰▰▰▰▰▰▰␛[38;5;244m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[m                   ␛[38;5;254m41k␛[m  
-                                                                                 ␛[38;5;244m│␛[m                                  ␛[38;5;244m↑41.2k ↓9.8k␛[m  
+                                                                                 ␛[38;5;244m│␛[m                                                
+                                                                                 ␛[38;5;244m│␛[m                                                
+                                                                                 ␛[38;5;244m│␛[m                                                
    ␛[38;5;254m▎✗␛[m ␛[38;5;254mwrote␛[m ␛[38;5;244minternal/agent/loop.go · ran go test ./internal/agent/...␛[m  ␛[38;5;254mexit 1␛[m    ␛[38;5;244m│␛[m                                                
-      ␛[38;5;254mThread the sentinel through the loop␛[m                                       ␛[38;5;244m│␛[m  ␛[38;5;254;1mSPEND␛[m                                  ␛[38;5;254m$0.51␛[m  
+      ␛[38;5;254mThread the sentinel through the loop␛[m                                       ␛[38;5;244m│␛[m                                                
       ␛[38;5;244m--- FAIL: TestRoundLimit␛[m                                         ␛[38;5;244m1 line␛[m    ␛[38;5;244m│␛[m                                                
                                                                                  ␛[38;5;244m│␛[m                                                
                                                                                  ␛[38;5;244m│␛[m                                                
@@ -264,23 +264,23 @@
                                                                                  ␛[38;5;244m│␛[m                                                
   ␛[38;5;244m╭─␛[m ␛[38;5;254m✓ done␛[m ␛[38;5;244m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m  
   ␛[38;5;244m│␛[m ␛[38;5;244m›␛[m ␛[38;5;254m                                                                                                                        ␛[m ␛[38;5;244m│␛[m  
-  ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51␛[m ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────┤␛[m  
+  ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[m ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤␛[m  
   ␛[38;5;244m╰─␛[m ␛[38;5;254m[enter]␛[38;5;244m send · ␛[38;5;254m[shift+tab]␛[38;5;244m mode · ␛[38;5;254m[ctrl+/]␛[38;5;244m find␛[m ␛[38;5;244m──────────────────────────────────────────────────────────────────────────╯␛[m  
 
 · working · the live tail sits under the pane
   ␛[38;5;254;1m shhh chat␛[38;5;244;22m · ~/src/shhh · main · gpt-4o · think medium␛[m                                                                          
   ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m  
-  ␛[38;5;254m❯␛[m fix the round limit                                                          ␛[38;5;244m│␛[m  ␛[38;5;254;1mTHIS TURN␛[m                             ␛[38;5;244mstep 2␛[m  
-  ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────␛[m  ␛[38;5;244m│␛[m  ␛[38;5;244m0 files this turn · 6 tools␛[m                   
+  ␛[38;5;254m❯␛[m fix the round limit                                                          ␛[38;5;244m│␛[m  ␛[38;5;254;1mALERTS␛[m                            ␛[38;5;254m1 standing␛[m  
+  ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────␛[m  ␛[38;5;244m│␛[m   ␛[38;5;254m✗␛[m ␛[38;5;254mgo test␛[m  ␛[38;5;244mexit 1␛[m                    ␛[38;5;244mturn 1␛[m  
                                                                                  ␛[38;5;244m│␛[m                                                
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254;1mALERTS␛[m                            ␛[38;5;254m1 standing␛[m  
-    ␛[38;5;254m⚙␛[m ␛[38;5;254mread␛[38;5;244m 3 files in internal/agent/ · searched ErrRoundLimit␛[m           ␛[38;5;244m1.2s␛[m    ␛[38;5;244m│␛[m   ␛[38;5;254m✗␛[m ␛[38;5;254mgo test␛[m  ␛[38;5;244mexit 1␛[m                    ␛[38;5;244mturn 1␛[m  
+                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;244mcontext ␛[38;5;254m32%␛[38;5;244m · ␛[38;5;254m$0.51␛[m                           
+    ␛[38;5;254m⚙␛[m ␛[38;5;254mread␛[38;5;244m 3 files in internal/agent/ · searched ErrRoundLimit␛[m           ␛[38;5;244m1.2s␛[m    ␛[38;5;244m│␛[m                                                
       ␛[38;5;254mLocate the round accounting␛[m                                                ␛[38;5;244m│␛[m                                                
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254;1mCONTEXT␛[m                          ␛[38;5;254m32% of 128k␛[m  
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254m▰▰▰▰▰▰▰␛[38;5;244m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[m                   ␛[38;5;254m41k␛[m  
-                                                                                 ␛[38;5;244m│␛[m                                  ␛[38;5;244m↑41.2k ↓9.8k␛[m  
+                                                                                 ␛[38;5;244m│␛[m                                                
+                                                                                 ␛[38;5;244m│␛[m                                                
+                                                                                 ␛[38;5;244m│␛[m                                                
    ␛[38;5;254m▎✗␛[m ␛[38;5;254mwrote␛[m ␛[38;5;244minternal/agent/loop.go · ran go test ./internal/agent/...␛[m  ␛[38;5;254mexit 1␛[m    ␛[38;5;244m│␛[m                                                
-      ␛[38;5;254mThread the sentinel through the loop␛[m                                       ␛[38;5;244m│␛[m  ␛[38;5;254;1mSPEND␛[m                                  ␛[38;5;254m$0.51␛[m  
+      ␛[38;5;254mThread the sentinel through the loop␛[m                                       ␛[38;5;244m│␛[m                                                
       ␛[38;5;244m--- FAIL: TestRoundLimit␛[m                                         ␛[38;5;244m1 line␛[m    ␛[38;5;244m│␛[m                                                
                                                                                  ␛[38;5;244m│␛[m                                                
                                                                                  ␛[38;5;244m│␛[m                                                
@@ -296,39 +296,39 @@
                                                                                  ␛[38;5;244m│␛[m                                                
   ␛[38;5;244m╭─␛[m ␛[38;5;254m⠋ waiting…␛[m ␛[38;5;244m───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m  
   ␛[38;5;244m│␛[m ␛[38;5;254;1m›␛[m ␛[38;5;254m                                                                                                                        ␛[m ␛[38;5;244m│␛[m  
-  ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51␛[m ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────┤␛[m  
+  ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[m ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤␛[m  
   ␛[38;5;244m╰─␛[m ␛[38;5;254m[ctrl+p]␛[38;5;244m hold · ␛[38;5;254m[ctrl+c]␛[38;5;244m stop the run · ␛[38;5;254m[ctrl+/]␛[38;5;244m find␛[m ␛[38;5;244m────────────────────────────────────────────────────────────────────╯␛[m  
 
 · a fan-out · one row a child above the input
   ␛[38;5;254;1m shhh chat␛[38;5;244;22m · ~/src/shhh · main · gpt-4o · think medium␛[m                                                                          
   ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m  
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254;1mTHIS TURN␛[m                             ␛[38;5;244mstep 2␛[m  
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;244m0 files this turn · 6 tools␛[m                   
+                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254;1mALERTS␛[m                            ␛[38;5;254m1 standing␛[m  
+                                                                                 ␛[38;5;244m│␛[m   ␛[38;5;254m✗␛[m ␛[38;5;254mgo test␛[m  ␛[38;5;244mexit 1␛[m                    ␛[38;5;244mturn 1␛[m  
                                                                                  ␛[38;5;244m│␛[m                                                
-   ␛[38;5;254m▎✗␛[m ␛[38;5;254mwrote␛[m ␛[38;5;244minternal/agent/loop.go · ran go test ./internal/agent/...␛[m  ␛[38;5;254mexit 1␛[m    ␛[38;5;244m│␛[m  ␛[38;5;254;1mALERTS␛[m                            ␛[38;5;254m1 standing␛[m  
-      ␛[38;5;254mThread the sentinel through the loop␛[m                                       ␛[38;5;244m│␛[m   ␛[38;5;254m✗␛[m ␛[38;5;254mgo test␛[m  ␛[38;5;244mexit 1␛[m                    ␛[38;5;244mturn 1␛[m  
-      ␛[38;5;244m--- FAIL: TestRoundLimit␛[m                                         ␛[38;5;244m1 line␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
-                                                                               ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254;1mAGENTS␛[m                             ␛[38;5;244m4 working␛[m  
-                                                                               ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[38;5;254m❯␛[m ␛[38;5;244;48;5;237m■␛[39m ␛[38;5;254morchestrator                   idle  $0.51␛[m  
-                                                                               ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254m⚠␛[m ␛[38;5;254mresearcher-1␛[m                     ␛[38;5;254mneeds you␛[m  
-    ␛[38;5;254m◇␛[m ␛[38;5;254mspawned␛[38;5;244m 4 agents · 4 of 32 in the session␛[m                   ␛[38;5;244min parallel␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m    ␛[38;5;244mwaiting approval: run echo hi · 1 tool␛[m      
-      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-1␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m         ␛[38;5;244m /agents␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;244m└␛[38;5;254m⚠␛[m ␛[38;5;254mresearcher-4␛[m                    ␛[38;5;254mneeds you␛[m  
-     ␛[38;5;244m└␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-4␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m         ␛[38;5;244m /agents␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m     ␛[38;5;244mwaiting approval: run echo hi · 1 tool␛[m     
-      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-2␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m         ␛[38;5;244m /agents␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254m⚠␛[m ␛[38;5;254mresearcher-2␛[m                     ␛[38;5;254mneeds you␛[m  
-      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-3␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m         ␛[38;5;244m /agents␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m    ␛[38;5;244mwaiting approval: run echo hi · 1 tool␛[m      
-                                                                               ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254m⚠␛[m ␛[38;5;254mresearcher-3␛[m                     ␛[38;5;254mneeds you␛[m  
-                                                                               ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m    ␛[38;5;244mwaiting approval: run echo hi · 1 tool␛[m      
+   ␛[38;5;254m▎✗␛[m ␛[38;5;254mwrote␛[m ␛[38;5;244minternal/agent/loop.go · ran go test ./internal/agent/...␛[m  ␛[38;5;254mexit 1␛[m    ␛[38;5;244m│␛[m  ␛[38;5;254;1mAGENTS␛[m                             ␛[38;5;244m4 working␛[m  
+      ␛[38;5;254mThread the sentinel through the loop␛[m                                       ␛[38;5;244m│␛[38;5;254m❯␛[m ␛[38;5;244;48;5;237m■␛[39m ␛[38;5;254morchestrator                          idle␛[m  
+      ␛[38;5;244m--- FAIL: TestRoundLimit␛[m                                         ␛[38;5;244m1 line␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254m⚠␛[m ␛[38;5;254mresearcher-1␛[m                     ␛[38;5;254mneeds you␛[m  
+                                                                               ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m    ␛[38;5;244mwaiting approval: run echo hi␛[m               
+                                                                               ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;244m└␛[38;5;254m⚠␛[m ␛[38;5;254mresearcher-4␛[m                    ␛[38;5;254mneeds you␛[m  
+                                                                               ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m     ␛[38;5;244mwaiting approval: run echo hi␛[m              
+    ␛[38;5;254m◇␛[m ␛[38;5;254mspawned␛[38;5;244m 4 agents · 4 of 32 in the session␛[m                   ␛[38;5;244min parallel␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254m⚠␛[m ␛[38;5;254mresearcher-2␛[m                     ␛[38;5;254mneeds you␛[m  
+      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-1␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m         ␛[38;5;244m /agents␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m    ␛[38;5;244mwaiting approval: run echo hi␛[m               
+     ␛[38;5;244m└␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-4␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m         ␛[38;5;244m /agents␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254m⚠␛[m ␛[38;5;254mresearcher-3␛[m                     ␛[38;5;254mneeds you␛[m  
+      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-2␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m         ␛[38;5;244m /agents␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m    ␛[38;5;244mwaiting approval: run echo hi␛[m               
+      ␛[38;5;254m◇␛[m ␛[38;5;254mresearcher-3␛[m ␛[38;5;254mblocked␛[38;5;244m · waiting approval: run echo hi␛[m         ␛[38;5;244m /agents␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
+                                                                               ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;244mcontext ␛[38;5;254m32%␛[38;5;244m · ␛[38;5;254m$0.51␛[m                           
+                                                                               ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
     ␛[38;5;244m∗␛[m ␛[38;5;244mworked 24.7s · 6 tools · $0.14␛[m                                           ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
-   ␛[38;5;254m▎✎␛[m ␛[38;5;254m1 file changed +12␛[m ␛[38;5;254m−4␛[38;5;244m · all tracked in git · /undo 1 takes it back␛[m       ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254;1mCONTEXT␛[m                          ␛[38;5;254m32% of 128k␛[m  
-    ␛[38;5;254m✗␛[m ␛[38;5;254mfailed␛[m                                                                   ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254m▰▰▰▰▰▰▰␛[38;5;244m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[m                   ␛[38;5;254m41k␛[m  
-                                                                               ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                  ␛[38;5;244m↑41.2k ↓9.8k␛[m  
+   ␛[38;5;254m▎✎␛[m ␛[38;5;254m1 file changed +12␛[m ␛[38;5;254m−4␛[38;5;244m · all tracked in git · /undo 1 takes it back␛[m       ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
+    ␛[38;5;254m✗␛[m ␛[38;5;254mfailed␛[m                                                                   ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
+                                                                               ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
     ␛[38;5;254m▎⚠␛[m ␛[38;5;254magent␛[m   ␛[38;5;254mresearcher-1␛[38;5;244m · Say where the round counter is…␛[m  ␛[38;5;254mneeds you␛[m         ␛[38;5;244m│␛[m                                                
-    ␛[38;5;254m▎⚠␛[m ␛[38;5;254magent␛[m   ␛[38;5;254mresearcher-2␛[38;5;244m · Say where the round limit is s…␛[m  ␛[38;5;254mneeds you␛[m         ␛[38;5;244m│␛[m  ␛[38;5;254;1mSPEND␛[m                                  ␛[38;5;254m$0.51␛[m  
+    ␛[38;5;254m▎⚠␛[m ␛[38;5;254magent␛[m   ␛[38;5;254mresearcher-2␛[38;5;244m · Say where the round limit is s…␛[m  ␛[38;5;254mneeds you␛[m         ␛[38;5;244m│␛[m                                                
     ␛[38;5;254m▎⚠␛[m ␛[38;5;254magent␛[m   ␛[38;5;254mresearcher-3␛[38;5;244m · Say where the loop exits.␛[m        ␛[38;5;254mneeds you␛[m         ␛[38;5;244m│␛[m                                                
     ␛[38;5;254m▎⚠␛[m ␛[38;5;254magent␛[m   ␛[38;5;254mresearcher-4␛[38;5;244m · Say who calls the loop.␛[m          ␛[38;5;254mneeds you␛[m         ␛[38;5;244m│␛[m                                                
   ␛[38;5;244m╭─␛[m ␛[38;5;254m✓ done␛[m ␛[38;5;244m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m  
   ␛[38;5;244m│␛[m ␛[38;5;244m›␛[m ␛[38;5;254m                                                                                                                        ␛[m ␛[38;5;244m│␛[m  
-  ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51 · ␛[38;5;254m4 agents␛[m ␛[38;5;244m───────────────────────────────────────────────────────────────────────┤␛[m  
+  ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254m4 agents␛[m ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────────────────────────┤␛[m  
   ␛[38;5;244m╰─␛[m ␛[38;5;254m[enter]␛[38;5;244m send · ␛[38;5;254m[shift+tab]␛[38;5;244m mode · ␛[38;5;254m[ctrl+/]␛[38;5;244m find␛[m ␛[38;5;244m──────────────────────────────────────────────────────────────────────────╯␛[m  
 
 · …and that child's request on the card · the rows go
@@ -366,23 +366,23 @@
 · working · a reading of the session leads the rail
   ␛[38;5;254;1m shhh chat␛[38;5;244;22m · ~/src/shhh · main · gpt-4o · think medium␛[m                                                                          
   ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m  
-  ␛[38;5;254m❯␛[m fix the round limit                                                          ␛[38;5;244m│␛[m  ␛[38;5;254;1mSUMMARY␛[m                       ␛[38;5;244mas of round 24␛[m  
-  ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────␛[m  ␛[38;5;244m│␛[m  ␛[38;5;254mWiring the round-limit pause into the chat␛[m    
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254mmodel; the sentinel is in and nothing has␛[m     
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254mrun the tests yet.␛[m                            
-    ␛[38;5;254m⚙␛[m ␛[38;5;254mread␛[38;5;244m 3 files in internal/agent/ · searched ErrRoundLimit␛[m           ␛[38;5;244m1.2s␛[m    ␛[38;5;244m│␛[m  ␛[38;5;244m✓␛[m ␛[38;5;244mon target␛[m                                   
-      ␛[38;5;254mLocate the round accounting␛[m                                                ␛[38;5;244m│␛[m                                                
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254;1mTHIS TURN␛[m                             ␛[38;5;244mstep 2␛[m  
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;244m0 files this turn · 6 tools␛[m                   
+  ␛[38;5;254m❯␛[m fix the round limit                                                          ␛[38;5;244m│␛[m  ␛[38;5;254;1mALERTS␛[m                            ␛[38;5;254m1 standing␛[m  
+  ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────␛[m  ␛[38;5;244m│␛[m   ␛[38;5;254m✗␛[m ␛[38;5;254mgo test␛[m  ␛[38;5;244mexit 1␛[m                    ␛[38;5;244mturn 1␛[m  
                                                                                  ␛[38;5;244m│␛[m                                                
-   ␛[38;5;254m▎✗␛[m ␛[38;5;254mwrote␛[m ␛[38;5;244minternal/agent/loop.go · ran go test ./internal/agent/...␛[m  ␛[38;5;254mexit 1␛[m    ␛[38;5;244m│␛[m  ␛[38;5;254;1mALERTS␛[m                            ␛[38;5;254m1 standing␛[m  
-      ␛[38;5;254mThread the sentinel through the loop␛[m                                       ␛[38;5;244m│␛[m   ␛[38;5;254m✗␛[m ␛[38;5;254mgo test␛[m  ␛[38;5;244mexit 1␛[m                    ␛[38;5;244mturn 1␛[m  
+                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;244mcontext ␛[38;5;254m32%␛[38;5;244m · ␛[38;5;254m$0.51␛[m                           
+    ␛[38;5;254m⚙␛[m ␛[38;5;254mread␛[38;5;244m 3 files in internal/agent/ · searched ErrRoundLimit␛[m           ␛[38;5;244m1.2s␛[m    ␛[38;5;244m│␛[m                                                
+      ␛[38;5;254mLocate the round accounting␛[m                                                ␛[38;5;244m│␛[m                                                
+                                                                                 ␛[38;5;244m│␛[m                                                
+                                                                                 ␛[38;5;244m│␛[m                                                
+                                                                                 ␛[38;5;244m│␛[m                                                
+   ␛[38;5;254m▎✗␛[m ␛[38;5;254mwrote␛[m ␛[38;5;244minternal/agent/loop.go · ran go test ./internal/agent/...␛[m  ␛[38;5;254mexit 1␛[m    ␛[38;5;244m│␛[m                                                
+      ␛[38;5;254mThread the sentinel through the loop␛[m                                       ␛[38;5;244m│␛[m                                                
       ␛[38;5;244m--- FAIL: TestRoundLimit␛[m                                         ␛[38;5;244m1 line␛[m    ␛[38;5;244m│␛[m                                                
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254;1mCONTEXT␛[m                          ␛[38;5;254m32% of 128k␛[m  
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254m▰▰▰▰▰▰▰␛[38;5;244m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[m                   ␛[38;5;254m41k␛[m  
-    ␛[38;5;244m∗␛[m ␛[38;5;244mworked 24.7s · 6 tools · $0.14␛[m                                             ␛[38;5;244m│␛[m                                  ␛[38;5;244m↑41.2k ↓9.8k␛[m  
+                                                                                 ␛[38;5;244m│␛[m                                                
+                                                                                 ␛[38;5;244m│␛[m                                                
+    ␛[38;5;244m∗␛[m ␛[38;5;244mworked 24.7s · 6 tools · $0.14␛[m                                             ␛[38;5;244m│␛[m                                                
    ␛[38;5;254m▎✎␛[m ␛[38;5;254m1 file changed +12␛[m ␛[38;5;254m−4␛[38;5;244m · all tracked in git · /undo 1 takes it back␛[m         ␛[38;5;244m│␛[m                                                
-    ␛[38;5;254m✗␛[m ␛[38;5;254mfailed␛[m                                                                     ␛[38;5;244m│␛[m  ␛[38;5;254;1mSPEND␛[m                                  ␛[38;5;254m$0.51␛[m  
+    ␛[38;5;254m✗␛[m ␛[38;5;254mfailed␛[m                                                                     ␛[38;5;244m│␛[m                                                
                                                                                  ␛[38;5;244m│␛[m                                                
                                                                                  ␛[38;5;244m│␛[m                                                
                                                                                  ␛[38;5;244m│␛[m                                                
@@ -392,29 +392,29 @@
                                                                                  ␛[38;5;244m│␛[m                                                
   ␛[38;5;244m╭─␛[m ␛[38;5;254m⠋ waiting…␛[m ␛[38;5;244m───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m  
   ␛[38;5;244m│␛[m ␛[38;5;254;1m›␛[m ␛[38;5;254m                                                                                                                        ␛[m ␛[38;5;244m│␛[m  
-  ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51␛[m ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────┤␛[m  
+  ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[m ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤␛[m  
   ␛[38;5;244m╰─␛[m ␛[38;5;254m[ctrl+p]␛[38;5;244m hold · ␛[38;5;254m[ctrl+c]␛[38;5;244m stop the run · ␛[38;5;254m[ctrl+/]␛[38;5;244m find␛[m ␛[38;5;244m────────────────────────────────────────────────────────────────────╯␛[m  
 
 · working · a quiet reading lands · the rail's, not the feed's
   ␛[38;5;254;1m shhh chat␛[38;5;244;22m · ~/src/shhh · main · gpt-4o · think medium␛[m                                                                          
   ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m  
-  ␛[38;5;254m❯␛[m fix the round limit                                                          ␛[38;5;244m│␛[m  ␛[38;5;254;1mSUMMARY␛[m                       ␛[38;5;244mas of round 24␛[m  
-  ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────␛[m  ␛[38;5;244m│␛[m  ␛[38;5;254mWiring the round-limit pause into the chat␛[m    
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254mmodel; the sentinel is in and nothing has␛[m     
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254mrun the tests yet.␛[m                            
-    ␛[38;5;254m⚙␛[m ␛[38;5;254mread␛[38;5;244m 3 files in internal/agent/ · searched ErrRoundLimit␛[m           ␛[38;5;244m1.2s␛[m    ␛[38;5;244m│␛[m  ␛[38;5;244m✓␛[m ␛[38;5;244mon target␛[m                                   
-      ␛[38;5;254mLocate the round accounting␛[m                                                ␛[38;5;244m│␛[m                                                
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254;1mTHIS TURN␛[m                             ␛[38;5;244mstep 2␛[m  
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;244m0 files this turn · 6 tools␛[m                   
+  ␛[38;5;254m❯␛[m fix the round limit                                                          ␛[38;5;244m│␛[m  ␛[38;5;254;1mALERTS␛[m                            ␛[38;5;254m1 standing␛[m  
+  ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────␛[m  ␛[38;5;244m│␛[m   ␛[38;5;254m✗␛[m ␛[38;5;254mgo test␛[m  ␛[38;5;244mexit 1␛[m                    ␛[38;5;244mturn 1␛[m  
                                                                                  ␛[38;5;244m│␛[m                                                
-   ␛[38;5;254m▎✗␛[m ␛[38;5;254mwrote␛[m ␛[38;5;244minternal/agent/loop.go · ran go test ./internal/agent/...␛[m  ␛[38;5;254mexit 1␛[m    ␛[38;5;244m│␛[m  ␛[38;5;254;1mALERTS␛[m                            ␛[38;5;254m1 standing␛[m  
-      ␛[38;5;254mThread the sentinel through the loop␛[m                                       ␛[38;5;244m│␛[m   ␛[38;5;254m✗␛[m ␛[38;5;254mgo test␛[m  ␛[38;5;244mexit 1␛[m                    ␛[38;5;244mturn 1␛[m  
+                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;244mcontext ␛[38;5;254m32%␛[38;5;244m · ␛[38;5;254m$0.51␛[m                           
+    ␛[38;5;254m⚙␛[m ␛[38;5;254mread␛[38;5;244m 3 files in internal/agent/ · searched ErrRoundLimit␛[m           ␛[38;5;244m1.2s␛[m    ␛[38;5;244m│␛[m                                                
+      ␛[38;5;254mLocate the round accounting␛[m                                                ␛[38;5;244m│␛[m                                                
+                                                                                 ␛[38;5;244m│␛[m                                                
+                                                                                 ␛[38;5;244m│␛[m                                                
+                                                                                 ␛[38;5;244m│␛[m                                                
+   ␛[38;5;254m▎✗␛[m ␛[38;5;254mwrote␛[m ␛[38;5;244minternal/agent/loop.go · ran go test ./internal/agent/...␛[m  ␛[38;5;254mexit 1␛[m    ␛[38;5;244m│␛[m                                                
+      ␛[38;5;254mThread the sentinel through the loop␛[m                                       ␛[38;5;244m│␛[m                                                
       ␛[38;5;244m--- FAIL: TestRoundLimit␛[m                                         ␛[38;5;244m1 line␛[m    ␛[38;5;244m│␛[m                                                
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254;1mCONTEXT␛[m                          ␛[38;5;254m32% of 128k␛[m  
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254m▰▰▰▰▰▰▰␛[38;5;244m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[m                   ␛[38;5;254m41k␛[m  
-    ␛[38;5;244m∗␛[m ␛[38;5;244mworked 24.7s · 6 tools · $0.14␛[m                                             ␛[38;5;244m│␛[m                                  ␛[38;5;244m↑41.2k ↓9.8k␛[m  
+                                                                                 ␛[38;5;244m│␛[m                                                
+                                                                                 ␛[38;5;244m│␛[m                                                
+    ␛[38;5;244m∗␛[m ␛[38;5;244mworked 24.7s · 6 tools · $0.14␛[m                                             ␛[38;5;244m│␛[m                                                
    ␛[38;5;254m▎✎␛[m ␛[38;5;254m1 file changed +12␛[m ␛[38;5;254m−4␛[38;5;244m · all tracked in git · /undo 1 takes it back␛[m         ␛[38;5;244m│␛[m                                                
-    ␛[38;5;254m✗␛[m ␛[38;5;254mfailed␛[m                                                                     ␛[38;5;244m│␛[m  ␛[38;5;254;1mSPEND␛[m                                  ␛[38;5;254m$0.51␛[m  
+    ␛[38;5;254m✗␛[m ␛[38;5;254mfailed␛[m                                                                     ␛[38;5;244m│␛[m                                                
                                                                                  ␛[38;5;244m│␛[m                                                
                                                                                  ␛[38;5;244m│␛[m                                                
                                                                                  ␛[38;5;244m│␛[m                                                
@@ -424,29 +424,29 @@
                                                                                  ␛[38;5;244m│␛[m                                                
   ␛[38;5;244m╭─␛[m ␛[38;5;254m⠋ waiting…␛[m ␛[38;5;244m───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m  
   ␛[38;5;244m│␛[m ␛[38;5;254;1m›␛[m ␛[38;5;254m                                                                                                                        ␛[m ␛[38;5;244m│␛[m  
-  ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51␛[m ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────┤␛[m  
+  ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[m ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤␛[m  
   ␛[38;5;244m╰─␛[m ␛[38;5;254m[ctrl+p]␛[38;5;244m hold · ␛[38;5;254m[ctrl+c]␛[38;5;244m stop the run · ␛[38;5;254m[ctrl+/]␛[38;5;244m find␛[m ␛[38;5;244m────────────────────────────────────────────────────────────────────╯␛[m  
 
 · working · an off-target reading lands · a row under the close
   ␛[38;5;254;1m shhh chat␛[38;5;244;22m · ~/src/shhh · main · gpt-4o · think medium␛[m                                                                          
   ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m  
-  ␛[38;5;254m❯␛[m fix the round limit                                                          ␛[38;5;244m│␛[m  ␛[38;5;254;1mSUMMARY␛[m                       ␛[38;5;244mas of round 24␛[m  
-  ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────␛[m  ␛[38;5;244m│␛[m  ␛[38;5;254mRewriting the README instead of the␛[m           
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254mround-limit pause.␛[m                            
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254m⚠␛[m ␛[38;5;254moff target␛[m                                  
-    ␛[38;5;254m⚙␛[m ␛[38;5;254mread␛[38;5;244m 3 files in internal/agent/ · searched ErrRoundLimit␛[m           ␛[38;5;244m1.2s␛[m    ␛[38;5;244m│␛[m    ␛[38;5;244mdocs were not asked for␛[m                     
-      ␛[38;5;254mLocate the round accounting␛[m                                                ␛[38;5;244m│␛[m                                                
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254;1mTHIS TURN␛[m                             ␛[38;5;244mstep 2␛[m  
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;244m0 files this turn · 6 tools␛[m                   
+  ␛[38;5;254m❯␛[m fix the round limit                                                          ␛[38;5;244m│␛[m  ␛[38;5;254;1mSUMMARY␛[m                             ␛[38;5;244mround 24␛[m  
+  ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────␛[m  ␛[38;5;244m│␛[m  ␛[38;5;254m⚠␛[m ␛[38;5;254moff target␛[38;5;244m · docs were not asked for␛[m        
                                                                                  ␛[38;5;244m│␛[m                                                
-   ␛[38;5;254m▎✗␛[m ␛[38;5;254mwrote␛[m ␛[38;5;244minternal/agent/loop.go · ran go test ./internal/agent/...␛[m  ␛[38;5;254mexit 1␛[m    ␛[38;5;244m│␛[m  ␛[38;5;254;1mALERTS␛[m                            ␛[38;5;254m1 standing␛[m  
-      ␛[38;5;254mThread the sentinel through the loop␛[m                                       ␛[38;5;244m│␛[m   ␛[38;5;254m✗␛[m ␛[38;5;254mgo test␛[m  ␛[38;5;244mexit 1␛[m                    ␛[38;5;244mturn 1␛[m  
+                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254;1mALERTS␛[m                            ␛[38;5;254m1 standing␛[m  
+    ␛[38;5;254m⚙␛[m ␛[38;5;254mread␛[38;5;244m 3 files in internal/agent/ · searched ErrRoundLimit␛[m           ␛[38;5;244m1.2s␛[m    ␛[38;5;244m│␛[m   ␛[38;5;254m✗␛[m ␛[38;5;254mgo test␛[m  ␛[38;5;244mexit 1␛[m                    ␛[38;5;244mturn 1␛[m  
+      ␛[38;5;254mLocate the round accounting␛[m                                                ␛[38;5;244m│␛[m                                                
+                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;244mcontext ␛[38;5;254m32%␛[38;5;244m · ␛[38;5;254m$0.51␛[m                           
+                                                                                 ␛[38;5;244m│␛[m                                                
+                                                                                 ␛[38;5;244m│␛[m                                                
+   ␛[38;5;254m▎✗␛[m ␛[38;5;254mwrote␛[m ␛[38;5;244minternal/agent/loop.go · ran go test ./internal/agent/...␛[m  ␛[38;5;254mexit 1␛[m    ␛[38;5;244m│␛[m                                                
+      ␛[38;5;254mThread the sentinel through the loop␛[m                                       ␛[38;5;244m│␛[m                                                
       ␛[38;5;244m--- FAIL: TestRoundLimit␛[m                                         ␛[38;5;244m1 line␛[m    ␛[38;5;244m│␛[m                                                
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254;1mCONTEXT␛[m                          ␛[38;5;254m32% of 128k␛[m  
-                                                                                 ␛[38;5;244m│␛[m  ␛[38;5;254m▰▰▰▰▰▰▰␛[38;5;244m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[m                   ␛[38;5;254m41k␛[m  
-    ␛[38;5;244m∗␛[m ␛[38;5;244mworked 24.7s · 6 tools · $0.14␛[m                                             ␛[38;5;244m│␛[m                                  ␛[38;5;244m↑41.2k ↓9.8k␛[m  
+                                                                                 ␛[38;5;244m│␛[m                                                
+                                                                                 ␛[38;5;244m│␛[m                                                
+    ␛[38;5;244m∗␛[m ␛[38;5;244mworked 24.7s · 6 tools · $0.14␛[m                                             ␛[38;5;244m│␛[m                                                
    ␛[38;5;254m▎✎␛[m ␛[38;5;254m1 file changed +12␛[m ␛[38;5;254m−4␛[38;5;244m · all tracked in git · /undo 1 takes it back␛[m         ␛[38;5;244m│␛[m                                                
-    ␛[38;5;254m✗␛[m ␛[38;5;254mfailed␛[m                                                                     ␛[38;5;244m│␛[m  ␛[38;5;254;1mSPEND␛[m                                  ␛[38;5;254m$0.51␛[m  
+    ␛[38;5;254m✗␛[m ␛[38;5;254mfailed␛[m                                                                     ␛[38;5;244m│␛[m                                                
                                                                                  ␛[38;5;244m│␛[m                                                
     ␛[38;5;244m≡␛[m ␛[38;5;244;3mRewriting the README instead of the round-limit pause.␛[m       ␛[38;5;254moff target␛[m    ␛[38;5;244m│␛[m                                                
                                                                                  ␛[38;5;244m│␛[m                                                
@@ -456,5 +456,5 @@
                                                                                  ␛[38;5;244m│␛[m                                                
   ␛[38;5;244m╭─␛[m ␛[38;5;254m⠋ waiting…␛[m ␛[38;5;244m───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m  
   ␛[38;5;244m│␛[m ␛[38;5;254;1m›␛[m ␛[38;5;254m                                                                                                                        ␛[m ␛[38;5;244m│␛[m  
-  ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51␛[m ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────┤␛[m  
+  ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[m ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤␛[m  
   ␛[38;5;244m╰─␛[m ␛[38;5;254m[ctrl+p]␛[38;5;244m hold · ␛[38;5;254m[ctrl+c]␛[38;5;244m stop the run · ␛[38;5;254m[ctrl+/]␛[38;5;244m find␛[m ␛[38;5;244m────────────────────────────────────────────────────────────────────╯␛[m  

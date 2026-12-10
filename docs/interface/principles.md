@@ -134,6 +134,14 @@ six reads happened can decide whether they matter; one who was shown nothing
 does not know there was anything to decide. Density is achieved by folding,
 and folding always leaves a count behind.
 
+A standing block earns its rows. Where a surface watches something that is
+normal most of the time — the inspector rail beside a healthy session — the
+normal is said once and briefly, and a block appears when it has an exception
+to report and goes when the exception is settled: normal is quiet, exceptions
+speak. That is not hiding, because what the quiet surface leaves out is a
+figure with a home of its own one step away, and an exception is never what
+it leaves out ([the inspector rail](surfaces.md#the-inspector-rail)).
+
 ### A key is inert until its surface holds the keyboard
 
 There is one keyboard and there are several things that would like it, so

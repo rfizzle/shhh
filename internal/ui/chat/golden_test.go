@@ -5065,7 +5065,9 @@ func TestGolden_InspectorAlerts(t *testing.T) {
 // asks for.
 func railLadderModel(t *testing.T, sup *subagent.Supervisor, width, height int) Model {
 	t.Helper()
-	m := frameModel(t, width, height)
+	// The full rail: the ladder is what every block does when the rail runs
+	// short, and the quiet rail draws few of them.
+	m := frameModelWith(t, width, height, Wiring{FullRail: true})
 	m.transcript = goldenTranscript()
 	m.turnCount = 1
 	for i := range m.transcript {

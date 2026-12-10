@@ -1402,6 +1402,7 @@ var configLabels = map[string]string{
 	"appearance.paste_lines":               "paste staged taller than",
 	"appearance.paste_columns":             "paste staged wider than",
 	"appearance.rail_width":                "inspector rail width",
+	"appearance.full_rail":                 "every rail block",
 	"history.retention_days":               "history retention",
 	"chats.retention_days":                 "saved chat retention",
 	"reports.retention_days":               "report retention",
@@ -1448,6 +1449,12 @@ var configShows = map[string]func(string) (string, components.FieldTone, string)
 		}
 		return "off", components.ToneNeutral, ""
 	},
+	"appearance.full_rail": func(raw string) (string, components.FieldTone, string) {
+		if raw == "true" {
+			return "on", components.ToneNeutral, "every block, always"
+		}
+		return "off", components.ToneNeutral, ""
+	},
 	"behavior.silent_mode":     offShow("generated commands print and nothing else"),
 	"behavior.memory_disabled": offShow("nothing is remembered between sessions"),
 	"summary.disabled":         offShow("no reading is taken and the rail draws no SUMMARY block"),
@@ -1478,6 +1485,7 @@ var configFallbacks = map[string]string{
 	"behavior.silent_mode":     "off",
 	"behavior.memory_disabled": "on",
 	"appearance.still":         "off",
+	"appearance.full_rail":     "off",
 	"summary.disabled":         "on",
 	"lsp.disabled":             "on",
 	"mcp.disabled":             "on",
@@ -1575,6 +1583,10 @@ var configOptions = map[string]func(config.Config) []components.SelectOption{
 	"appearance.still": func(config.Config) []components.SelectOption {
 		return boolOptions("nothing moves unless something happened: a spinner is one mark beside its word, a clock is redrawn every ten seconds",
 			"spinners turn, labels arrive and counters climb")
+	},
+	"appearance.full_rail": func(config.Config) []components.SelectOption {
+		return boolOptions("every block, always: the summary, the turn, the calls, the tools, the context and the spend",
+			"the map and one line of context and spend; a block appears while it has something to say")
 	},
 	"appearance.window_title": func(config.Config) []components.SelectOption {
 		return boolOptions("the terminal's tab says the command, the directory and a waiting decision",

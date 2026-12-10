@@ -1018,6 +1018,13 @@ type AppearanceConfig struct {
 	// it is a string here and the surface that owns the rail reads it; an
 	// empty value is auto, the way an unset key is everywhere else.
 	RailWidth string `toml:"rail_width"`
+	// FullRail draws every block of the inspector rail, always, where the
+	// rail otherwise keeps to the map and one line of vitals and lets a block
+	// appear only while it has something to say
+	// (docs/interface/surfaces.md#the-inspector-rail). It is off when unset,
+	// because the quiet rail is the product's own; it is for the person who
+	// wants the dashboard.
+	FullRail bool `toml:"full_rail"`
 }
 
 // SessionsConfig is what this session does with what other sessions on the

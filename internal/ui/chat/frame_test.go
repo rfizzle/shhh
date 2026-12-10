@@ -92,10 +92,12 @@ func TestFrameLayoutFor(t *testing.T) {
 }
 
 func TestFrame_WideTwoRails(t *testing.T) {
-	m := frameModel(t, 130, 40) // the wide rung is a 110-column terminal
+	// The wide rung is a 110-column terminal; this one is under the rail's
+	// rung, so the frame's line is the one carrying the context and the bill.
+	m := frameModel(t, 129, 40)
 	view := stripANSI(m.View().Content)
 
-	for _, want := range []string{"╭─", "├─", "╰─", "⏸ manual", "context ", "↑41.2k ↓9.8k", "$0.51", "gpt-4o", "[enter] send · [shift+tab] mode · [ctrl+/] find", "idle"} {
+	for _, want := range []string{"╭─", "├─", "╰─", "⏸ manual", "context ", "$0.51", "gpt-4o", "[enter] send · [shift+tab] mode · [ctrl+/] find", "idle"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("wide frame missing %q:\n%s", want, view)
 		}
@@ -1437,7 +1439,7 @@ func TestHeader_ShedsTheConstantsFromTheRightAndKeepsTheModel(t *testing.T) {
 // The model and the reasoning level are constants of the session and leave
 // the vitals rail; what stays there is what moves.
 func TestVitals_CarryNoSessionConstants(t *testing.T) {
-	m := frameModel(t, 130, 40)
+	m := frameModel(t, 129, 40) // under the rail's rung, where the line carries the context and the bill
 	m.effort, m.wiring.SwitchEffort = effort.High, func(effort.Level) {}
 	rail := stripANSI(m.frameVitals(frameWide, 200))
 	for _, gone := range []string{"gpt-4o", "think"} {

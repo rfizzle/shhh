@@ -42,6 +42,8 @@ func TestProgram_TheRailsFootLineOpensTheWholeRail(t *testing.T) {
 		},
 	}, lead, programTurn{text: "The writer is on it.", hold: open})
 	m.pointer.mouseOn = true
+	// The full rail, whose standing blocks are what a short rail drops.
+	m.wiring.FullRail = true
 	tm := runProgramAt(t, m, 130, 22)
 
 	send(tm, "survey the round accounting")

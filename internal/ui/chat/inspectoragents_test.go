@@ -147,7 +147,8 @@ func oneToolEnv() subagent.EnvFactory {
 func TestInspectorAgents_AWorkingChildSaysItsToolCountOnce(t *testing.T) {
 	sup := subagent.New(context.Background(), subagent.Options{Root: t.TempDir(), NewEnv: oneToolEnv()})
 	t.Cleanup(sup.Close)
-	m := New([]llm.Message{{Role: llm.RoleSystem, Content: "sys"}}, mockStream, Wiring{Subagents: sup})
+	// The full rail's map: the quiet one carries no tool count at all.
+	m := New([]llm.Message{{Role: llm.RoleSystem, Content: "sys"}}, mockStream, Wiring{Subagents: sup, FullRail: true})
 	updated, _ := m.Update(tea.WindowSizeMsg{Width: 144, Height: 40})
 	m = updated.(Model)
 	spawnChild(t, sup, subagent.RoleResearcher, "researcher-1")

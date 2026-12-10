@@ -395,6 +395,9 @@ type Wiring struct {
 	Verbosity string
 	// RailWidth fixes the rail's column count; zero leaves it to the ladder.
 	RailWidth int
+	// FullRail draws every block of the rail, always, rather than the quiet
+	// rail's map and line of vitals (appearance.full_rail).
+	FullRail bool
 	// PasteLines and PasteColumns are the shape past which a paste is staged;
 	// zero on either keeps that half at its default.
 	PasteLines   int

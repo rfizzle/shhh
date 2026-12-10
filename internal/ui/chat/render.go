@@ -825,6 +825,21 @@ func (m Model) cockpitData(includeQueued bool) components.Cockpit {
 	return c
 }
 
+// frameCockpit is the session's cockpit as the frame's line under the input
+// draws it. With the rail on screen the context and the bill have their home
+// on the rail's vitals line, so the frame's line leaves them out and keeps the
+// mode, the round and the count of the work beside the turn: one figure on
+// two surfaces is two figures the reader has to reconcile. With the rail
+// hidden the line carries them, since nothing else on screen does
+// (docs/interface/surfaces.md#the-inspector-rail).
+func (m Model) frameCockpit() components.Cockpit {
+	c := m.cockpitData(false)
+	if m.twoPane() {
+		c.CtxPct, c.Tokens, c.Spend = -1, "", ""
+	}
+	return c
+}
+
 // formatTokenCount is a settled count's shape, `412` or `41.2k`, which every
 // listing and every rail at rest prints a total in.
 func formatTokenCount(n int64) string { return components.FormatCount(n) }

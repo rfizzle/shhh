@@ -552,6 +552,9 @@ var settings = []Setting{
 	}, {
 		Key: "appearance.rail_width", Kind: KindString, Taken: AtTurn, Default: "auto",
 		Desc: "How many columns the inspector rail takes: `auto`, which widens the rail with the terminal, or a column count for a pane you chose the size of.",
+	}, {
+		Key: "appearance.full_rail", Kind: KindBool, Taken: AtTurn, Default: "off",
+		Desc: "Draw every block of the inspector rail, always: the summary, the turn, the calls, the tools, the context and the spend beside the map. Off keeps the rail to the map and one line of context and spend, and a block appears only while it has something to say.",
 	},
 
 	{

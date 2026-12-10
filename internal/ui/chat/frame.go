@@ -1168,7 +1168,7 @@ func (m Model) frameVitals(layout frameLayout, width int) string {
 	if m.attachedTo != "" && m.wiring.Subagents != nil {
 		segs = m.childRailSegments()
 	} else {
-		segs = m.cockpitData(false).RailSegments()
+		segs = m.frameCockpit().RailSegments()
 	}
 	if layout == frameNarrow {
 		minimal := segs[:0:0]

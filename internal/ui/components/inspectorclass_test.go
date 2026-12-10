@@ -282,6 +282,7 @@ func TestInspectorRail_NeverEndsSilently(t *testing.T) {
 			}
 		}
 		missing-- // STEPS is never on this rail: the plan stands in its place
+		missing-- // nor is the vitals line: it is the quiet rail's
 		last := rows[len(rows)-1]
 		if got := stripANSI(last.Text); !strings.Contains(got, fmt.Sprintf("↓ %d more", missing)) {
 			t.Fatalf("w%d: the last row should count the %d blocks that are not there, got %q:\n%s", width, missing, got, view)

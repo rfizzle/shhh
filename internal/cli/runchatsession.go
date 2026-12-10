@@ -538,6 +538,7 @@ func (b *screenBuild) wiring() chat.Wiring {
 		PasteColumns:         cfg.Appearance.PasteColumns,
 		ClipboardRead:        attachment.Read,
 		RailWidth:            components.RailWidthOrAuto(cfg.Appearance.RailWidth),
+		FullRail:             cfg.Appearance.FullRail,
 		NotifyOff:            !cfg.NotifyEnabled(),
 		WindowTitleOff:       !cfg.WindowTitleEnabled(),
 		Defaults: chat.Defaults{

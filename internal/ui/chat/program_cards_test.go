@@ -470,9 +470,10 @@ func TestProgram_AFreeAnswerIsTypedBesideTheRail(t *testing.T) {
 	send(tm, "fix the round limit")
 	release()
 	waitForText(t, tm, "What should the flag be called?")
-	// The rail's own heading, drawn with the card up: a card that took the
-	// screen would have taken the rail with it.
-	waitForText(t, tm, "CONTEXT")
+	// The rail's own vitals line, drawn with the card up: a card that took
+	// the screen would have taken the rail with it, and with the rail on
+	// screen nothing else draws the context.
+	waitForText(t, tm, "context ")
 	programPress(t, tm, "m", "a", "x", "enter")
 	waitForText(t, tm, "max-rounds it is")
 

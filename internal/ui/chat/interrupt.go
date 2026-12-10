@@ -554,7 +554,7 @@ func (m Model) undressedDraft(width int) []string {
 // (docs/interface/principles.md#colour-never-carries-meaning-alone).
 func (m Model) heldDraftRail(width int) string {
 	idle := sty.Frame.Idle
-	c := m.cockpitData(false)
+	c := m.frameCockpit()
 	// The token pair standing in for an unpriced spend is the account and
 	// stays while there is room, but it is not the bill: it sheds before the
 	// position, which is what this block is on screen to say.

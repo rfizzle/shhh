@@ -21,7 +21,8 @@ import (
 // transcript, so every rail block has something to show. The edit is recorded
 // in the changeset store as well as drawn in the transcript, because that is
 // what an applied edit does in a real session and what the rail's
-// session-scoped CHANGES block reads.
+// session-scoped CHANGES block reads. It draws the full rail, since the
+// tests built on it pin the blocks the quiet rail leaves to their doors.
 func inspectorModel(t *testing.T, width, height int) Model {
 	t.Helper()
 	table := pricing.NewTable(map[string]pricing.ModelPricing{
@@ -30,6 +31,7 @@ func inspectorModel(t *testing.T, width, height int) Model {
 	m := New([]llm.Message{{Role: llm.RoleSystem, Content: "sys"}}, mockStream, Wiring{
 		Prices:    table,
 		ModelName: "gpt-4o",
+		FullRail:  true,
 	})
 	m.accumulateUsage(&llm.Usage{PromptTokens: 41200, CompletionTokens: 9800})
 	m.turnStarted = time.Now().Add(-64 * time.Second)

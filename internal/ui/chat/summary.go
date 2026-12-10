@@ -117,6 +117,12 @@ type summaryState struct {
 	rosterPending bool
 	// inFlight marks a reading already asked for; a second is never sent.
 	inFlight bool
+	// wanted marks that the person asked for a reading with /status and it
+	// has not landed yet, and asked that the reading on screen is the one
+	// they asked for. The quiet rail draws an asked reading while it is
+	// current, whatever it says; the next reading the schedule takes clears
+	// it (docs/interface/surfaces.md#the-inspector-rail).
+	wanted, asked bool
 	// runID is the run the in-flight reading belongs to, so a verdict that
 	// arrives after the turn was cancelled is discarded rather than drawn.
 	runID int
@@ -437,6 +443,7 @@ func (m *Model) finishSummary(msg summaryDoneMsg) bool {
 	}
 	m.summary.inFlight = false
 	m.countSummarySpend(msg.verdict)
+	m.summary.asked, m.summary.wanted = m.summary.wanted && !msg.verdict.Failed, false
 	if msg.verdict.Failed {
 		m.summary.failures++
 		// The clock still moves on a failure, so a provider that is down is
@@ -705,6 +712,7 @@ func (m Model) inspectorSummary() *components.InspectorSummary {
 		Round:  v.Round,
 		Stale:  m.summaryStale(),
 		Age:    max(m.agent.Rounds()-v.Round, 0),
+		Asked:  m.summary.asked,
 	}
 }
 
@@ -823,6 +831,8 @@ func (m *Model) summaryStatus() (string, tea.Cmd) {
 		return "the session summary is not configured — no model resolved for it", nil
 	}
 	cmd := m.forceSummaryCmd()
+	// The reading this forces, or the one already out, is the one asked for.
+	m.summary.wanted = m.summary.inFlight
 	v := m.summary.last
 	if v == nil {
 		if cmd != nil {

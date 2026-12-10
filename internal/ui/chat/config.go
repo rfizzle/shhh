@@ -251,6 +251,9 @@ func (m *Model) takeSettings(from, to Wiring) {
 	if to.RailWidth != from.RailWidth {
 		m.railCols = to.RailWidth
 	}
+	if to.FullRail != from.FullRail {
+		m.wiring.FullRail = to.FullRail
+	}
 	// A theme, a density or a rail that moved is a transcript drawn again,
 	// and a rail that moved is a viewport resized, as /ui does for each.
 	m.invalidateRenderCache()

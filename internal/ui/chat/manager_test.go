@@ -374,13 +374,15 @@ func TestGolden_Manager(t *testing.T) {
 // which draws neither.
 func TestGolden_RailProcessesBlock(t *testing.T) {
 	captureGolden(t, "rail-processes", "the rail's PROCESSES and CALLS blocks", goldenWidths, func(width int) []golden.Panel {
+		// PROCESSES and CALLS are the full rail's blocks.
 		m, _ := managerModel(t, width)
+		m.wiring.FullRail = true
 		m.turnStarted = goldenNow.Add(-6 * time.Minute)
 		m.calls = callFixture(t)
 		m.calls.stop("s1")
 		railWidth := components.InspectorWidthFor(width)
 		rail := m.inspectorData()
-		bare := frameModel(t, width, 40)
+		bare := frameModelWith(t, width, 40, Wiring{FullRail: true})
 		return []golden.Panel{
 			{Label: "three processes and a round of two calls", View: rail.View(railWidth, 0)},
 			{Label: "the same rail in 11 rows · what is static goes first", View: rail.View(railWidth, 11)},

@@ -43,17 +43,17 @@
 · the whole surface · the same edge in the pane it sits in
    shhh chat · gpt-4o                                                                                                             
   ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
-   ▎✗ read internal/agent/loop.go · ran go test ./internal/agent/...   exit 1    │  THIS TURN                             step 1  
-      The constant is declared in three files, so the loop is the only one of    │  0 files this turn · 2 tools                   
+   ▎✗ read internal/agent/loop.go · ran go test ./internal/agent/...   exit 1    │  ALERTS                            1 standing  
+      The constant is declared in three files, so the loop is the only one of    │   ✗ go test  exit 1                    turn 1  
       them that can own it.                                                      │                                                
-      --- FAIL: TestRoundLimit                                         1 line    │  ALERTS                            1 standing  
-                                                                               ┃ │   ✗ go test  exit 1                    turn 1  
+      --- FAIL: TestRoundLimit                                         1 line    │  context 32% · $0.51                           
                                                                                ┃ │                                                
-      The objective is one home for the round limit. The evidence is the       ┃ │  CONTEXT                          32% of 128k  
-      failure above, which reads the constant from the loop and not from the   ┃ │  ▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱                   41k  
-      caller. Next I will move the declaration and run the suite again.        ┃ │                                  ↑41.2k ↓9.8k  
                                                                                ┃ │                                                
-    · Check-in — 36 rounds used. Taking stock, then carrying on.               ┃ │  SPEND                                  $0.51  
+      The objective is one home for the round limit. The evidence is the       ┃ │                                                
+      failure above, which reads the constant from the loop and not from the   ┃ │                                                
+      caller. Next I will move the declaration and run the suite again.        ┃ │                                                
+                                                                               ┃ │                                                
+    · Check-in — 36 rounds used. Taking stock, then carrying on.               ┃ │                                                
     · Steered — the reading says the edits have moved outside the round loop.  ┃ │                                                
       Say what you meant if that is wrong.                                     ┃ │                                                
       [u] take the steer back · [ctrl+o] to use them                           ┃ │                                                
@@ -69,7 +69,7 @@
       Re-running the suite now that the constant has one home.                 ┃ │                                                
   ╭─ ⠋ streaming… ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮  
   │ ›                                                                                                                          │  
-  ├─ ⏸ manual · context 32% ▰▰▱▱▱▱▱▱ · $0.51 ──────────────────────────────────────────────────────────────────────────────────┤  
+  ├─ ⏸ manual ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤  
   ╰─ [ctrl+p] hold · [ctrl+c] stop the run · [ctrl+/] find ────────────────────────────────────────────────────────────────────╯  
 
 · reading mode · the cursor takes the gutter the steer held for it
@@ -135,17 +135,17 @@
 · the whole surface · the same edge in the pane it sits in
   ␛[38;5;254;1m shhh chat␛[38;5;244;22m · gpt-4o␛[m                                                                                                             
   ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m  
-   ␛[38;5;254m▎✗␛[m ␛[38;5;254mread␛[m ␛[38;5;244minternal/agent/loop.go · ran go test ./internal/agent/...␛[m   ␛[38;5;254mexit 1␛[m    ␛[38;5;244m│␛[m  ␛[38;5;254;1mTHIS TURN␛[m                             ␛[38;5;244mstep 1␛[m  
-      ␛[38;5;254mThe constant is declared in three files, so the loop is the only one of␛[m    ␛[38;5;244m│␛[m  ␛[38;5;244m0 files this turn · 2 tools␛[m                   
+   ␛[38;5;254m▎✗␛[m ␛[38;5;254mread␛[m ␛[38;5;244minternal/agent/loop.go · ran go test ./internal/agent/...␛[m   ␛[38;5;254mexit 1␛[m    ␛[38;5;244m│␛[m  ␛[38;5;254;1mALERTS␛[m                            ␛[38;5;254m1 standing␛[m  
+      ␛[38;5;254mThe constant is declared in three files, so the loop is the only one of␛[m    ␛[38;5;244m│␛[m   ␛[38;5;254m✗␛[m ␛[38;5;254mgo test␛[m  ␛[38;5;244mexit 1␛[m                    ␛[38;5;244mturn 1␛[m  
       ␛[38;5;254mthem that can own it.␛[m                                                      ␛[38;5;244m│␛[m                                                
-      ␛[38;5;244m--- FAIL: TestRoundLimit␛[m                                         ␛[38;5;244m1 line␛[m    ␛[38;5;244m│␛[m  ␛[38;5;254;1mALERTS␛[m                            ␛[38;5;254m1 standing␛[m  
-                                                                               ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m   ␛[38;5;254m✗␛[m ␛[38;5;254mgo test␛[m  ␛[38;5;244mexit 1␛[m                    ␛[38;5;244mturn 1␛[m  
+      ␛[38;5;244m--- FAIL: TestRoundLimit␛[m                                         ␛[38;5;244m1 line␛[m    ␛[38;5;244m│␛[m  ␛[38;5;244mcontext ␛[38;5;254m32%␛[38;5;244m · ␛[38;5;254m$0.51␛[m                           
                                                                                ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
-      ␛[38;5;244;3mThe objective is one home for the round limit. The evidence is the␛[m       ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254;1mCONTEXT␛[m                          ␛[38;5;254m32% of 128k␛[m  
-      ␛[38;5;244;3mfailure above, which reads the constant from the loop and not from the␛[m   ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254m▰▰▰▰▰▰▰␛[38;5;244m▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱␛[m                   ␛[38;5;254m41k␛[m  
-      ␛[38;5;244;3mcaller. Next I will move the declaration and run the suite again.␛[m        ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                  ␛[38;5;244m↑41.2k ↓9.8k␛[m  
                                                                                ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
-    ␛[38;5;244m·␛[m ␛[38;5;244mCheck-in — 36 rounds used. Taking stock, then carrying on.␛[m               ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m  ␛[38;5;254;1mSPEND␛[m                                  ␛[38;5;254m$0.51␛[m  
+      ␛[38;5;244;3mThe objective is one home for the round limit. The evidence is the␛[m       ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
+      ␛[38;5;244;3mfailure above, which reads the constant from the loop and not from the␛[m   ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
+      ␛[38;5;244;3mcaller. Next I will move the declaration and run the suite again.␛[m        ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
+                                                                               ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
+    ␛[38;5;244m·␛[m ␛[38;5;244mCheck-in — 36 rounds used. Taking stock, then carrying on.␛[m               ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
     ␛[38;5;244m·␛[m ␛[38;5;244mSteered — the reading says the edits have moved outside the round loop.␛[m  ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
       ␛[38;5;244mSay what you meant if that is wrong.␛[m                                     ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
       ␛[38;5;244m[u] take the steer back · ␛[38;5;254m[ctrl+o] to use them␛[m                           ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
@@ -161,7 +161,7 @@
       Re-running the suite now that the constant has one home.                 ␛[38;5;244m┃␛[m ␛[38;5;244m│␛[m                                                
   ␛[38;5;244m╭─␛[m ␛[38;5;254m⠋ streaming…␛[m ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m  
   ␛[38;5;244m│␛[m ␛[38;5;254;1m›␛[m ␛[38;5;254m                                                                                                                        ␛[m ␛[38;5;244m│␛[m  
-  ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[38;5;244m · ␛[38;5;254mcontext 32%␛[m ␛[38;5;254m▰▰␛[38;5;244m▱▱▱▱▱▱ · $0.51␛[m ␛[38;5;244m──────────────────────────────────────────────────────────────────────────────────┤␛[m  
+  ␛[38;5;244m├─␛[m ␛[38;5;254m⏸ manual␛[m ␛[38;5;244m─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤␛[m  
   ␛[38;5;244m╰─␛[m ␛[38;5;254m[ctrl+p]␛[38;5;244m hold · ␛[38;5;254m[ctrl+c]␛[38;5;244m stop the run · ␛[38;5;254m[ctrl+/]␛[38;5;244m find␛[m ␛[38;5;244m────────────────────────────────────────────────────────────────────╯␛[m  
 
 · reading mode · the cursor takes the gutter the steer held for it

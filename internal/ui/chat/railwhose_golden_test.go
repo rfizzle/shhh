@@ -46,7 +46,9 @@ func TestGolden_RailWhose(t *testing.T) {
 	priced, unpriced := newSup(table), newSup(nil)
 	captureGolden(t, "rail-whose", "the rail's blocks say whose they are", []int{130, 144}, func(width int) []golden.Panel {
 		build := func(sup *subagent.Supervisor, prices *pricing.Table, attach string) string {
-			w := Wiring{Subagents: sup, Title: "shhh code", ModelName: "claude-opus-5", Prices: prices}
+			// The labels are the full rail's: the quiet one keeps only
+			// SUMMARY's, and draws it only while the reading speaks.
+			w := Wiring{Subagents: sup, Title: "shhh code", ModelName: "claude-opus-5", Prices: prices, FullRail: true}
 			if prices != nil {
 				ledger := meter.New(prices)
 				ledger.Record(meter.Origin{Source: meter.SourceAgent}, "claude-opus-5", llm.Usage{PromptTokens: 41200, CompletionTokens: 9800})

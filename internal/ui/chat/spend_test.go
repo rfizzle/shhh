@@ -343,6 +343,7 @@ func spendWords(sh spendShare) string {
 // /stats screen's, and the screen still carries every one of them.
 func TestInspectorSpend_SharesAreTheScreens(t *testing.T) {
 	m, ledger := spendModel(t)
+	m.wiring.FullRail = true // SPEND is the full rail's block
 	ledger.Record(meter.Origin{Source: meter.SourceAgent}, "gpt-4o", llm.Usage{PromptTokens: 12_000, CompletionTokens: 900})
 	ledger.Record(meter.Origin{Source: spend.SourceClassifier}, "cheap", llm.Usage{PromptTokens: 3_000, CompletionTokens: 40})
 

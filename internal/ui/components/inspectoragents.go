@@ -107,14 +107,14 @@ func (r InspectorRail) agentsBlock(width int) (railBlock, bool) {
 	shown, folded := r.mappedAgents()
 	rows := make([][]railLine, len(shown))
 	for i, a := range shown {
-		rows[i] = a.railLines(width)
+		rows[i] = a.railLines(width, r.Quiet)
 	}
 	orderGiving(shown, rows)
 	for _, group := range rows {
 		b.rows = append(b.rows, group...)
 	}
 	for _, a := range folded {
-		b.hidden = append(b.hidden, a.railLines(width)...)
+		b.hidden = append(b.hidden, a.railLines(width, r.Quiet)...)
 	}
 	b.fold = func(hidden []railLine) string { return agentsFold(hidden, r.Agents, width) }
 	return b, true
@@ -285,19 +285,22 @@ func (r InspectorRail) mappedAgents() (shown, folded []InspectorAgent) {
 		}
 	}
 	budget := inspectorAgentsSettled
-	for i := len(ordered) - 1; i >= 0; i-- {
-		a := ordered[i]
-		if a.Self || a.Focused || live(a.State) {
-			continue
+	// On the quiet map a child that failed or ended with no report is the
+	// one settled row with something to say, so it takes the budget before
+	// a child that finished well: the quiet rail's exceptions speak first.
+	speaks := func(s fanoutState) bool { return r.Quiet && (s == FanoutFailed || s == FanoutUnreported) }
+	for _, first := range []bool{true, false} {
+		for i := len(ordered) - 1; i >= 0; i-- {
+			a := ordered[i]
+			if a.Self || a.Focused || live(a.State) || !a.State.settled() || speaks(a.State) != first {
+				continue
+			}
+			if budget > 0 {
+				budget--
+				continue
+			}
+			drop[i] = true
 		}
-		if !a.State.settled() {
-			continue
-		}
-		if budget > 0 {
-			budget--
-			continue
-		}
-		drop[i] = true
 	}
 	// A session keeps its row while anything under it is still drawn: the
 	// nested row hangs off it behind a corner, and with the parent folded
@@ -489,8 +492,10 @@ func agentsFold(hidden []railLine, agents []InspectorAgent, width int) string {
 }
 
 // railLines is one session's rows: who it is, how it is and what it has
-// spent, and under that what it is doing or what it found.
-func (a InspectorAgent) railLines(width int) []railLine {
+// spent, and under that what it is doing or what it found. The quiet map's
+// row is who it is and how it is, and only a session that speaks has a line
+// under it (quietLine).
+func (a InspectorAgent) railLines(width int, quiet bool) []railLine {
 	// The mark sits in the indent every other row spends on nothing, so a
 	// marked row starts in the same column as an unmarked one. The mark is
 	// ❯ and the row is lit under it, the way the keyboard's place is said on
@@ -511,8 +516,12 @@ func (a InspectorAgent) railLines(width int) []railLine {
 		// keyboard goes back to, which every host spells as no name at all.
 		target.Name = ""
 	}
+	right := a.rightField()
+	if quiet {
+		right = outcomeStyle(a.State).Render(a.stateWord())
+	}
 	row := railRow(lead+AgentProgress{State: a.State}.rowGlyph()+" "+sty.body.Render(a.Name),
-		a.rightField(), width, 0)
+		right, width, 0)
 	if a.Focused {
 		row = LitRow(row, GridPointerWidth, width)
 	}
@@ -535,10 +544,34 @@ func (a InspectorAgent) railLines(width int) []railLine {
 		counted: true,
 		target:  target,
 	}}
-	if detail := a.detailRow(width); detail != "" {
+	detail := a.detailRow(width)
+	if quiet {
+		detail = a.quietLine(width)
+	}
+	if detail != "" {
 		rows = append(rows, railLine{text: detail, pinned: pinned, ask: ask, target: target})
 	}
 	return rows
+}
+
+// quietLine is the line the quiet map draws under a session, which only a
+// child that speaks gets: one waiting on the person, one that failed and one
+// that ended with no report, each saying why. What it is doing, its meter,
+// its tool count and its spend are the agent manager's, one chord away
+// (docs/interface/surfaces.md#the-inspector-rail). The orchestrator's own
+// line is its round and how long the turn has run, which the frame's line
+// already says, so it has none here even while a decision waits on you.
+func (a InspectorAgent) quietLine(width int) string {
+	if a.Self {
+		return ""
+	}
+	switch a.State {
+	case FanoutBlocked, FanoutFailed, FanoutUnreported:
+	default:
+		return ""
+	}
+	a.Tools, a.Step, a.Steps, a.Planned, a.Budget = 0, 0, 0, false, 0
+	return a.detailRow(width)
 }
 
 // nesting is the column a session started by another session is drawn in

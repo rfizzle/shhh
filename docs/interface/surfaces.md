@@ -1205,7 +1205,8 @@ what it has spent against what the whole session has, and which of the
 parent's rounds it is running under.
 
 The vitals rail carries what moves: the permission mode, the context
-pressure and the spend, at every width, and beyond those only what is live —
+pressure and the spend, at every width the inspector rail is not on screen,
+and beyond those only what is live —
 the round counter once a turn has used a round, idle included, since how much
 of the ceiling the last turn spent is what the reader about to send the next
 one is asking; the count of what runs beside the turn while anything does,
@@ -1231,6 +1232,14 @@ rail is drawn and never stored. It is an extra, so it leaves with the others on
 a narrow rail, and the spend tab keeps the count. A session with none says
 nothing, and a turn's figure and a child's share carry no mark of their own:
 they are already the cost that was billed.
+With the inspector rail on screen the pressure and the spend are the rail's,
+on its [line of vitals](#the-inspector-rail), and this rail leaves them out:
+one figure on two surfaces is two figures to reconcile, and the inspector rail
+is the one that stays put. What it keeps is the mode, the round and the count
+of what runs beside the turn. With the keyboard in a child it keeps the
+child's own pressure and its spend against the session's, since those are the
+child's and the inspector rail's are the session's — `$0.05 of $0.61` beside
+a rail reading `$0.61` is the child's share of the same bill.
 What never moves while a session runs — the directory, the branch, the model
 and the reasoning level — is the header's, in dim after the surface's name
 above the transcript. Those four used to sit on the rail beside the three
@@ -1803,6 +1812,42 @@ Past a width threshold, a rail on the right answers the standing questions —
 what is this turn doing, what has this session changed, what is it costing —
 so you stop running commands to recover what the session already knows.
 
+By default the rail is quiet. While all is well it is the map of agents, one
+row an agent — the mark, the name and the state word, with no spend, tokens or
+tool count on it — and under the map one line of vitals, `context 32% ·
+$0.64`: how full the window is and what the whole session has cost, in tokens
+where nothing priced it. A session that started no agent has no map, and the
+rail is that line. A healthy session read as a dashboard is a screen busy
+about things nobody needs to act on, and every figure the rail stops drawing
+is one step away on the surface that already holds it whole
+([principles](principles.md#fold-never-hide)).
+
+A block appears when it has something to say and goes when it is settled.
+SUMMARY appears while the latest reading is not on target — off target,
+unclear, or saying the session has enough, which is the reading telling you
+the run could stop — and while a reading you asked for with `/status` is
+current; it is then its round and its verdict with the reason beside it, and
+the reading's sentence is `/status`'s. ALERTS appears while one stands, as it
+always has. TOOLS appears while a source is down, blocked on a person or
+broken, and names it; never while every source is up, and not for one still
+starting, which settles on its own. A child gets a second row only when it
+needs you, failed, or ended with no report, and the row says why. Past the
+warning the window's meter turns at, the vitals line marks the figure,
+`context 78% ▲`. The plan, the working list, the backlog and the changeset
+draw as they do below, because each is already the session's own work rather
+than a reading of its health.
+
+What the quiet rail leaves out is where it was before the rail drew it. Each
+agent's tokens, tools, spend and budget are the [agent
+manager](#the-agent-manager)'s; the window in detail, the bill and its
+breakdown and the rounds are `/stats`'s and `/context`'s; the reading is
+`/status`'s; the processes and the calls in flight are `/ps`'s; the turn's
+files, tools and steps are on the row that [closes the
+turn](#the-turns-close). `/rail` opens the rail in full, every block, whatever
+the default. And one setting, `appearance.full_rail`, makes the full rail the
+standing one for a person who wants the dashboard: every block, always, as the
+rest of this section describes them.
+
 One block is scoped to the turn and the rest are scoped to the session, and
 both kinds say their scope in words, because two of them count files and would
 otherwise be read as contradicting each other. A rail row is not a transcript
@@ -1986,6 +2031,9 @@ in the word the map's first row uses, and keeps its figure at the right
 (`step 2`, `6% of 1.0M`, `as of round 8`). The blocks that are the whole
 session's — the map itself, alerts, calls and processes, tools and the bill —
 are not labelled, and with the keyboard in the session itself no heading is.
+The quiet rail has one such block, the summary, and labels it whenever it
+appears; its line of vitals is the session's, like the bill, and is not
+labelled, and the frame's line under the input is then the child's own.
 The figure is the number and the label is not: on a rail too narrow for both
 the label is left off whole, never cut to a stub that names nobody, so at
 the narrowest rail a long stamp such as `round 3 · 25 rounds ago · stale`
@@ -2073,7 +2121,9 @@ is what keeps the heading, the command and the palette's row for the block
 one entry; TOOLS alone opens its screen on the first source that is not up
 where bare `/mcp` opens it on the servers. The rail never takes the keyboard,
 and a reader without a pointer reaches every door from the
-[palette](#the-palette)'s `SCREENS`, by the block's own name. The surface is left by its own esc, and by a
+[palette](#the-palette)'s `SCREENS`, by the block's own name. A block the
+quiet rail is not drawing has no heading to click, and its door is still its
+command and its row in the palette. The surface is left by its own esc, and by a
 click on the cell that opened it: the surface stands over the rail, so the
 row is not there to click again, but the cell is, and a click that opened a
 thing closes it — the way a changed file's diff always has. A block with no

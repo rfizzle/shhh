@@ -218,6 +218,11 @@ func (m Model) transcriptReading() transcriptReading {
 func (m Model) resolveInspector() components.InspectorRail {
 	steps := m.planChecklist()
 	return components.InspectorRail{
+		// The rail a healthy session reads is the map and one line, and a
+		// block appears while it has something to say; the setting is for the
+		// person who wants every block, always
+		// (docs/interface/surfaces.md#the-inspector-rail).
+		Quiet:     !m.wiring.FullRail,
 		Whose:     m.railWhose(),
 		Summary:   m.inspectorSummary(),
 		Turn:      m.inspectorTurn(steps),

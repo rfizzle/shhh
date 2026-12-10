@@ -1483,6 +1483,7 @@ own file could hold.
 | `paste_lines` | number | 10 lines | next turn | The height past which a paste is staged as an attachment instead of typed into the draft; a negative turns that half of the test off. |
 | `paste_columns` | number | 1000 columns | next turn | The width past which a paste is staged as an attachment; a negative turns that half of the test off. |
 | `rail_width` | text | `auto` | next turn | How many columns the inspector rail takes: `auto`, which widens the rail with the terminal, or a column count for a pane you chose the size of. |
+| `full_rail` | true/false | `off` | next turn | Draw every block of the inspector rail, always: the summary, the turn, the calls, the tools, the context and the spend beside the map. Off keeps the rail to the map and one line of context and spend, and a block appears only while it has something to say. |
 
 **`[history]`**
 

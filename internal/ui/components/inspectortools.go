@@ -135,6 +135,23 @@ func (r InspectorRail) toolsBlock(width int) (railBlock, bool) {
 	return b, true
 }
 
+// quietToolsBlock is TOOLS on the quiet rail: the block as it is, but only
+// while a source is down — blocked on a person or failed. Every source up is
+// the normal the quiet rail does not repeat, and one still starting is in
+// motion rather than down: it turns up or error on its own
+// (docs/interface/surfaces.md#the-inspector-rail).
+func (r InspectorRail) quietToolsBlock(width int) (railBlock, bool) {
+	if r.Tools == nil {
+		return railBlock{}, false
+	}
+	for _, s := range r.Tools.Sources {
+		if s.State == ToolSourceBlocked || s.State == ToolSourceFailed {
+			return r.toolsBlock(width)
+		}
+	}
+	return railBlock{}, false
+}
+
 // ToolSourceWord is a source's state in the one word the block's glyph stands
 // for, so a surface that prints the block in words rather than drawing it says
 // the same thing.

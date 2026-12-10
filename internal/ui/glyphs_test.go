@@ -129,6 +129,7 @@ var additions = map[rune]string{
 	'↻': "departures.md#the-turns-total-and-the-retry-draw-two-marks-the-pages-do-not-list",
 	'›': "departures.md#the-prompt-row-and-a-cancelled-state-have-marks-of-their-own",
 	'■': "departures.md#the-prompt-row-and-a-cancelled-state-have-marks-of-their-own",
+	'▲': "departures.md#the-rails-vitals-line-marks-a-window-past-its-warning",
 }
 
 // screenSources is every tree this test reads, relative to internal/ui. The

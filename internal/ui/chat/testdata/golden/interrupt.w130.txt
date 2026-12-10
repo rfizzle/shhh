@@ -24,7 +24,7 @@
 ──── DRAFT ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ╭─ ⏸ 1 waiting ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ › also add a --max-rounds flag while you're in there                                                                       │
-├─ ⏸ manual · round 1 of 150 · context 0% ▱▱▱▱▱▱▱▱ · ↑41.2k ↓9.8k tok ───────────────────────────────────────────────────────┤
+├─ ⏸ manual · round 1 of 150 ────────────────────────────────────────────────────────────────────────────────────────────────┤
 ╰─ [ctrl+space/ctrl+y] answer it · [enter] add to this turn · [ctrl+c] stop the run ─────────────────────────────────────────╯
 
 · ungated · the keys-changed notice due, the handover keeps the rail
@@ -42,7 +42,7 @@
 keys changed: /help key list · /agents agents · /todo backlog · /ui mouse · [ctrl+/] palette · [ctrl+n] queue … — /help       
 ╭─ ⏸ 1 waiting ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ › also add a --max-rounds flag while you're in there                                                                       │
-├─ ⏸ manual · round 1 of 150 · context 0% ▱▱▱▱▱▱▱▱ · ↑41.2k ↓9.8k tok ───────────────────────────────────────────────────────┤
+├─ ⏸ manual · round 1 of 150 ────────────────────────────────────────────────────────────────────────────────────────────────┤
 ╰─ [ctrl+space/ctrl+y] answer it · [enter] add to this turn · [ctrl+c] stop the run ─────────────────────────────────────────╯
 
 · ungated · a long refused call, the pointer kept whole
@@ -60,7 +60,7 @@ keys changed: /help key list · /agents agents · /todo backlog · /ui mouse · 
 ✗ auto denied: rm -rf ./build/cache ./build/intermediate ./build/objects ./dist ./coverage… (/permissions why)                
 ╭─ ⏸ 1 waiting ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ › also add a --max-rounds flag while you're in there                                                                       │
-├─ ⏸ manual · round 1 of 150 · context 0% ▱▱▱▱▱▱▱▱ · ↑41.2k ↓9.8k tok ───────────────────────────────────────────────────────┤
+├─ ⏸ manual · round 1 of 150 ────────────────────────────────────────────────────────────────────────────────────────────────┤
 ╰─ [ctrl+space/ctrl+y] answer it · [enter] add to this turn · [ctrl+c] stop the run ─────────────────────────────────────────╯
 
 · gated · the handover, and the card has it
@@ -110,7 +110,7 @@ keys changed: /help key list · /agents agents · /todo backlog · /ui mouse · 
 ␛[38;5;245m────␛[m ␛[1;94mDRAFT␛[m ␛[38;5;245m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────␛[m
 ␛[38;5;245m╭─␛[m ␛[38;5;214;1m⏸ 1 waiting␛[m ␛[38;5;245m──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m
 ␛[38;5;245m│␛[m ␛[38;5;245m›␛[m ␛[38;5;252malso add a --max-rounds flag while you're in there                                                                      ␛[m ␛[38;5;245m│␛[m
-␛[38;5;245m├─␛[m ␛[38;5;214m⏸ manual␛[38;5;246m · round 1 of 150 · ␛[92mcontext 0%␛[m ␛[38;5;245m▱▱▱▱▱▱▱▱␛[38;5;246m · ↑41.2k ↓9.8k tok␛[m ␛[38;5;245m───────────────────────────────────────────────────────┤␛[m
+␛[38;5;245m├─␛[m ␛[38;5;214m⏸ manual␛[38;5;246m · round 1 of 150␛[m ␛[38;5;245m────────────────────────────────────────────────────────────────────────────────────────────────┤␛[m
 ␛[38;5;245m╰─␛[m ␛[38;5;103m[ctrl+space/ctrl+y]␛[38;5;245m answer it · ␛[38;5;103m[enter]␛[38;5;245m add to this turn · ␛[38;5;103m[ctrl+c]␛[38;5;245m stop the run␛[m ␛[38;5;245m─────────────────────────────────────────╯␛[m
 
 · ungated · the keys-changed notice due, the handover keeps the rail
@@ -128,7 +128,7 @@ keys changed: /help key list · /agents agents · /todo backlog · /ui mouse · 
 ␛[94mkeys changed: /help key list␛[38;5;245m · ␛[94m/agents agents␛[38;5;245m · ␛[94m/todo backlog␛[38;5;245m · ␛[94m/ui mouse␛[38;5;245m · ␛[94m[ctrl+/] palette␛[38;5;245m · ␛[94m[ctrl+n] queue␛[38;5;245m …␛[94m — /help␛[m       
 ␛[38;5;245m╭─␛[m ␛[38;5;214;1m⏸ 1 waiting␛[m ␛[38;5;245m──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m
 ␛[38;5;245m│␛[m ␛[38;5;245m›␛[m ␛[38;5;252malso add a --max-rounds flag while you're in there                                                                      ␛[m ␛[38;5;245m│␛[m
-␛[38;5;245m├─␛[m ␛[38;5;214m⏸ manual␛[38;5;246m · round 1 of 150 · ␛[92mcontext 0%␛[m ␛[38;5;245m▱▱▱▱▱▱▱▱␛[38;5;246m · ↑41.2k ↓9.8k tok␛[m ␛[38;5;245m───────────────────────────────────────────────────────┤␛[m
+␛[38;5;245m├─␛[m ␛[38;5;214m⏸ manual␛[38;5;246m · round 1 of 150␛[m ␛[38;5;245m────────────────────────────────────────────────────────────────────────────────────────────────┤␛[m
 ␛[38;5;245m╰─␛[m ␛[38;5;103m[ctrl+space/ctrl+y]␛[38;5;245m answer it · ␛[38;5;103m[enter]␛[38;5;245m add to this turn · ␛[38;5;103m[ctrl+c]␛[38;5;245m stop the run␛[m ␛[38;5;245m─────────────────────────────────────────╯␛[m
 
 · ungated · a long refused call, the pointer kept whole
@@ -146,7 +146,7 @@ keys changed: /help key list · /agents agents · /todo backlog · /ui mouse · 
 ␛[91m✗ auto denied: rm -rf ./build/cache ./build/intermediate ./build/objects ./dist ./coverage… (/permissions why)␛[m                
 ␛[38;5;245m╭─␛[m ␛[38;5;214;1m⏸ 1 waiting␛[m ␛[38;5;245m──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮␛[m
 ␛[38;5;245m│␛[m ␛[38;5;245m›␛[m ␛[38;5;252malso add a --max-rounds flag while you're in there                                                                      ␛[m ␛[38;5;245m│␛[m
-␛[38;5;245m├─␛[m ␛[38;5;214m⏸ manual␛[38;5;246m · round 1 of 150 · ␛[92mcontext 0%␛[m ␛[38;5;245m▱▱▱▱▱▱▱▱␛[38;5;246m · ↑41.2k ↓9.8k tok␛[m ␛[38;5;245m───────────────────────────────────────────────────────┤␛[m
+␛[38;5;245m├─␛[m ␛[38;5;214m⏸ manual␛[38;5;246m · round 1 of 150␛[m ␛[38;5;245m────────────────────────────────────────────────────────────────────────────────────────────────┤␛[m
 ␛[38;5;245m╰─␛[m ␛[38;5;103m[ctrl+space/ctrl+y]␛[38;5;245m answer it · ␛[38;5;103m[enter]␛[38;5;245m add to this turn · ␛[38;5;103m[ctrl+c]␛[38;5;245m stop the run␛[m ␛[38;5;245m─────────────────────────────────────────╯␛[m
 
 · gated · the handover, and the card has it

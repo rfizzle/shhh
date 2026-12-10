@@ -12,7 +12,9 @@ package components
 // and renders View every frame. It owns no keys, no state and no goroutines,
 // and the block order is fixed — SUMMARY, THIS TURN, ALERTS, PLAN, STEPS,
 // TODO, CHANGES, AGENTS, PROCESSES, CALLS, TOOLS, CONTEXT, SPEND. A block
-// with nothing to say is omitted rather than rendered empty.
+// with nothing to say is omitted rather than rendered empty. That is the full
+// rail; the quiet one draws fewer of them, and a line of vitals where CONTEXT
+// and SPEND were (builders).
 //
 // A rail that does not fit its height gives up the least alive thing first.
 // Each block states its class from its own state every frame — asks and
@@ -126,6 +128,12 @@ func InspectorWidthFor(content int) int {
 // InspectorRail is the whole rail. A nil block pointer (or an empty agent
 // list) is a block with nothing to say, and is omitted.
 type InspectorRail struct {
+	// Quiet draws the rail a healthy session reads: the map, one row an
+	// agent, and one line of vitals, with a block appearing only while it has
+	// something to say. The zero value is the full rail, every block always,
+	// which is what a person who asked for the dashboard gets
+	// (docs/interface/surfaces.md#the-inspector-rail).
+	Quiet bool
 	// Whose is the agent the keyboard is not in, named on the blocks that are
 	// that one agent's — the summary, the turn and the context — while a child
 	// holds it, so a number beside a child's transcript says whose it is. The
@@ -534,16 +542,7 @@ func footRow(dropped []railBlock, width int) string {
 // its door where the host named one.
 func (r InspectorRail) blocks(width int) []railBlock {
 	var blocks []railBlock
-	for _, b := range []struct {
-		name  string
-		build func(int) (railBlock, bool)
-	}{
-		{RailSummary, r.summaryBlock}, {RailTurn, r.turnBlock}, {RailAlerts, r.alertsBlock},
-		{RailPlan, r.planBlock}, {RailSteps, r.stepsBlock}, {RailTodo, r.todoBlock},
-		{RailChanges, r.changesBlock}, {RailAgents, r.agentsBlock},
-		{RailProcesses, r.processesBlock}, {RailCalls, r.callsBlock}, {RailTools, r.toolsBlock},
-		{RailContext, r.contextBlock}, {RailSpend, r.spendBlock},
-	} {
+	for _, b := range r.builders() {
 		if blk, ok := b.build(width); ok {
 			blk.name = b.name
 			if r.Doors[b.name] {
@@ -553,6 +552,39 @@ func (r InspectorRail) blocks(width int) []railBlock {
 		}
 	}
 	return blocks
+}
+
+// railBuilder is one block's name beside what builds it.
+type railBuilder struct {
+	name  string
+	build func(int) (railBlock, bool)
+}
+
+// builders is the rail's blocks in their fixed order. The full rail is every
+// block, always. The quiet rail keeps the blocks that are already exceptions
+// or the session's own work — ALERTS, PLAN, STEPS, TODO, CHANGES — and the
+// map; SUMMARY and TOOLS come only while they have something to say; THIS
+// TURN, PROCESSES, CALLS, CONTEXT and SPEND are not standing, and the last two
+// are the vitals line under everything. Normal is quiet and an exception
+// speaks, and each figure that went is one step away on the surface the
+// block's door opens (docs/interface/principles.md#fold-never-hide,
+// docs/interface/surfaces.md#the-inspector-rail).
+func (r InspectorRail) builders() []railBuilder {
+	if r.Quiet {
+		return []railBuilder{
+			{RailSummary, r.quietSummaryBlock}, {RailAlerts, r.alertsBlock},
+			{RailPlan, r.planBlock}, {RailSteps, r.stepsBlock}, {RailTodo, r.todoBlock},
+			{RailChanges, r.changesBlock}, {RailAgents, r.agentsBlock},
+			{RailTools, r.quietToolsBlock}, {RailVitals, r.vitalsBlock},
+		}
+	}
+	return []railBuilder{
+		{RailSummary, r.summaryBlock}, {RailTurn, r.turnBlock}, {RailAlerts, r.alertsBlock},
+		{RailPlan, r.planBlock}, {RailSteps, r.stepsBlock}, {RailTodo, r.todoBlock},
+		{RailChanges, r.changesBlock}, {RailAgents, r.agentsBlock},
+		{RailProcesses, r.processesBlock}, {RailCalls, r.callsBlock}, {RailTools, r.toolsBlock},
+		{RailContext, r.contextBlock}, {RailSpend, r.spendBlock},
+	}
 }
 
 // fitBlocks truncates the rail into height rows, giving up the least alive
@@ -685,7 +717,7 @@ func toDrop(blocks []railBlock) int {
 
 // railOrder is every block's name in the order the rail draws them.
 var railOrder = []string{RailSummary, RailTurn, RailAlerts, RailPlan, RailSteps, RailTodo,
-	RailChanges, RailAgents, RailTools, RailContext, RailSpend}
+	RailChanges, RailAgents, RailTools, RailContext, RailSpend, RailVitals}
 
 // sortByRail puts the dropped blocks back in the rail's own order, the order
 // the foot line names them in.

@@ -44,6 +44,9 @@ func TestProgram_AServerStartingTurnsUpAndJoinsAtTheNextLine(t *testing.T) {
 			}, true
 		},
 	}
+	// The full rail: a source starting is in motion rather than down, so the
+	// quiet rail draws no TOOLS block for it.
+	m.wiring.FullRail = true
 	tm := runProgramAt(t, m, 130, 40)
 
 	send(tm, "what is in the docs")
