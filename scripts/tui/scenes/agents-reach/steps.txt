@@ -146,7 +146,10 @@ wide 130 snap 11-chord "❯ ✗ writer-1" "orchestrator · writer-1"
 narrow 130 wide 80 snap 11-chord "orchestrator · writer-1"
 narrow 80 snap 11-chord "Killed by the user." "writer-1 ·"
 keys Escape
-snap 11b-session "spawned 3 agents" "writer-1  cancelled"
+# Back in the session, the killed writer has a row of its own under the
+# transcript saying it failed and why, until the next prompt; the rows it
+# takes are the transcript's, so the fan-out card's header is above them.
+snap 11b-session "▎✗ agent   writer-1" "cancelled"
 # And the other way out of a lineage, from the deepest session again — named
 # rather than counted down a list, because the map is drawn in a different
 # order from the one the chord walks. esc pops one level of the tree rather
@@ -170,7 +173,7 @@ keys Escape
 # routed to — which is where the second pop has just put the keyboard: the
 # card holds nothing until it is taken, so the chord that takes it comes
 # first.
-snap 14-still-waiting "spawned 3 agents" "writer-3 · Approve command"
+snap 14-still-waiting "writer-3 · Approve command" "▎✗ agent   writer-1"
 keys C-Space
 keys n
 snap 15-next-card "writer-2 · Approve command"

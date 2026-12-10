@@ -14,7 +14,7 @@ sleep 1
 keys y
 # The command is a wait, so the turn stays open under everything below it and
 # the draft keeps the keyboard the whole time.
-snap 03-running "running…"
+snap 03-running "▎▸ run"
 keys "/comp"
 snap 04-completion "idle only" "⊘ /compact"
 # The palette is the same answer through the other door: the chord opens it

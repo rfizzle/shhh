@@ -1,0 +1,26 @@
+# One queue per agent: the session, and the two writers it starts.
+#
+# The session starts both writers and then runs a command of its own, which
+# takes about six seconds and prints a line a second, so the zone under the
+# transcript has a running command to hold the turn while the writers work.
+[session]
+Two writers over the loop, and a build while they work.
++tool:spawn_agent:{"role":"writer","task":"Stop the loop when it is stopped.","name":"writer-1","paths":["loop.go"]}
++tool:spawn_agent:{"role":"writer","task":"Say where the round limit is set.","name":"writer-2"}
+tool:execute_command:{"command":"for i in 1 2 3 4 5 6; do echo building step $i; sleep 1; done"}
+The build ran while the writers worked.
+
+# writer-1 changes the loop and comes back on a patch, which is put to the
+# person: the agent that needs you.
+[writer-1]
+tool:read_file:{"path":"loop.go"}
+tool:write_file:{"path":"loop.go","content":"package agent\n\nfunc loop() {\n    for round := 0; round < limit && !stopped; round++ {\n        step()\n    }\n}\n"}
+The loop now stops when it is stopped.
+
+# writer-2's second request is refused, and the agent fails.
+[writer-2]
+tool:read_file:{"path":"loop.go"}
+status:400:the request was malformed
+
+[reading]
+Two writers over the loop.

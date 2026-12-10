@@ -25,7 +25,7 @@ snap 07-moved-answer "The moved command is recorded"
 keys "watch the command" Enter
 snap 08-stop-card "waiting"
 keys y
-snap 09-running "running…"
+snap 09-running "▎▸ run"
 keys C-c
 # The row's own outcome field.
 snap 10-stopped "cancelled · "

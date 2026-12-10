@@ -35,7 +35,7 @@ snap 03-card "[y] run it once"
 keys y
 # A command in flight, which is the state the empty box looked worst in: the
 # feed carries the command's own row and the frame carries the turn.
-snap 04-running "running…"
+snap 04-running "▎▸ run"
 snap 05-tail "0.412s"
 # And the turn resolved, which is where a reader spends the longest with
 # nothing typed.

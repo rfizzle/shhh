@@ -1,0 +1,36 @@
+# program test: TestProgram_ASpawnCardStartsTheChildrenAsLanes,
+#   TestProgram_ARunningCommandTailsIntoItsRow
+#
+# The zone under the transcript while a turn runs a command beside two
+# writers: one comes back on a patch that needs the person, the other fails.
+# What the captures are for is the zone's one shape. The command holds the
+# turn as a row with its last line under it; each agent that wants the person
+# or went wrong has a row of its own with the line that says why; the frame's
+# line counts the agents in words (docs/interface/surfaces.md#the-input-frame).
+setup printf 'package agent\n\nfunc loop() {\n    for round := 0; round < limit; round++ {\n        step()\n    }\n}\n' > loop.go
+setup git add loop.go
+setup git config user.email tui@shhh
+setup git config user.name tui
+setup git commit -q -m 'seed the repository'
+snap 01-start "Some things worth doing first"
+# Accept edits, so the writers' edits inside their own copies go through
+# without a card of their own: the card one of them needs you for is its
+# patch.
+keys BTab
+keys "build while two writers work on the loop" Enter
+snap 02-spawn-card "Start 2 writers"
+sleep 1
+keys y
+# The session's own command card stands in front of the writers' requests, so
+# while it is up the zone draws the writer that needs you on a row of its own,
+# with what it waits on under it, and the one that failed with why.
+snap 03-needs-you "needs you" "apply patch" "▎✗ agent   writer-2" "[y] run it once"
+sleep 1
+keys y
+# The command runs and holds the turn: its row, its clock and the last line
+# it printed. The writer's patch is on the card now, so its row goes while
+# the card is up; the failed writer's row stands.
+snap 04-running "building step" "▎▸ run     for i in" "▎✗ agent   writer-2" "apply patch"
+# The turn ends with the patch still waiting. The failed writer's row stays
+# until the next prompt.
+snap 05-settled "The build ran while the writers worked." "▎✗ agent   writer-2" "apply patch"
