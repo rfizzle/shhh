@@ -107,7 +107,6 @@ checksum:
 
 # The release notes are CHANGELOG.md's section for the tag, extracted by
 # scripts/changelognotes and passed with --release-notes (release.yml), which
-# makes goreleaser skip its own generation. Disabled so a run without the flag
-# does not publish commit subjects as notes.
-changelog:
-  disable: true
+# replaces goreleaser's own generation. The changelog step must stay enabled:
+# disabled, goreleaser skips the notes file with it and publishes an empty
+# release body.
