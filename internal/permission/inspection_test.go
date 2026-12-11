@@ -227,10 +227,12 @@ func TestGitStartsDriver(t *testing.T) {
 		"git diff --no-textconv --no-ext-diff":      false,
 		"git log -p --no-ext-diff --no-textconv":    false,
 		"git show --no-textconv --no-ext-diff HEAD": false,
+
 		"git stash list -p --no-textconv --no-ext-diff":   false,
 		"git blame --no-textconv f":                       false,
 		"git diff --no-textconv --no-ext-diff --textconv": true,
 		"git diff --no-textconv --no-ext-diff --ext-diff": true,
+
 		"git status":          false,
 		"git ls-files":        false,
 		"git stash show -p":   false,
