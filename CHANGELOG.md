@@ -6,6 +6,84 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ## Unreleased
 
+## v0.27.0 - 2026-12-11
+
+### Security
+
+- A command on the read-only list is refused when it spells a banned flag
+  short. `sort --out=FILE` was run without asking where `sort --output=FILE`
+  was refused, because GNU tools take any unambiguous prefix of a long flag;
+  the same went for `sort --compress-prog`, `file --comp` and `date --se`.
+- A `git` you did not approve no longer starts a program the checkout's own
+  configuration names. Every command a session runs is now given git's file
+  watcher off, signature display off, a submodule's diff in its short form,
+  merges shown separately, optional locks off and `cat` as the pager. On a
+  checkout you have not trusted, `git diff`, `show`, `log`, `blame` and
+  `stash list` are refused when its configuration names a diff driver, unless
+  the line carries `--no-textconv --no-ext-diff`, and `git log` and `show` are
+  refused outright when it defines a format that verifies signatures; the
+  refusal tells the model why. `--textconv`, `--show-signature`,
+  `--remerge-diff`, `--diff-merges`, `--submodule`, `git describe --dirty`,
+  `file -z` and `tree -R` are no longer read-only and ask like any other
+  command. A checkout you trust runs these as typed.
+- A writer sub-agent's patch that changes a file outside the paths it claimed
+  says so on its card, and a run nobody is watching declines it instead of
+  applying it. A rename counts at both ends, and a claim reaches only what is
+  under it: a claim on one directory no longer covers a sibling whose name
+  merely begins the same way.
+- Go 1.26.12 and `golang.org/x/net` v0.64.0, for advisories in form and
+  media-type parsing and in IDNA processing.
+
+### Added
+
+- `appearance.full_rail` brings back the full inspector rail (see Changed).
+- A sub-agent can end as `no report`. A sub-agent that stopped on a progress
+  note used to be handed back as `done`, with the note as its report. It is
+  now told once to carry on and finish; if it stops the same way again it
+  ends `no report`, the session is told that nothing it said is a finding,
+  and it still takes a follow-up. A writer that ends this way keeps its
+  change for you to review, as a failed writer does.
+
+### Changed
+
+- The screen is quieter about agents and background work. Under the
+  transcript you see what is holding the turn (a command, a wait, a retry), a
+  row for each agent that needs you, failed or ended with no report, a row
+  for a process that died, and one line counting the agents that are simply
+  working. The rail is the map of agents and one line with the context and
+  the spend; the summary, alerts and tools blocks appear when they have
+  something to say (an off-target reading, a standing alert, a tool that is
+  down). The line under the input counts agents and processes in words and
+  leaves context and spend to the rail while the rail is on screen. Per-agent
+  tokens, tools and spend are in the agents manager; the bill and the context
+  detail are in `/stats`; `/rail` still opens every block.
+- Inside a sub-agent's view: its brief is headed as the orchestrator's and
+  folds past six rows, a steer says who sent it, the frame names the agent's
+  own state (`done`, `failed`, `no report`) and how much else is working, and
+  the header names the agent and its model.
+- A summary that has fallen more than three rounds behind says how far and
+  no longer shows its verdict as current. The summary is told which
+  sub-agents exist, and a sub-agent starting or finishing brings a new one.
+- A command still running at the time limit is moved to the background even
+  if it has printed nothing. A pipeline ending in `tail` or `grep -c` prints
+  nothing until it ends, and used to be killed for that.
+- The quality gate says `blocked`, and names the host, when a check failed
+  because the session's network policy refused it; that is no longer
+  reported as a failing check.
+- The notice that the tree moved names a process the session itself started
+  instead of calling its changes somebody else's. A gate run and a git write
+  count as the session's own doing too.
+- On macOS, the tools can read and write the session's own scratch
+  directory, so a file a command leaves in `$TMPDIR` can be read back.
+  Everything else under shhh's data directory is still refused.
+
+### Fixed
+
+- A transcript you scrolled up stays where you left it when a round lands or
+  another agent moves; only your own act returns it to the end.
+- On macOS, a contained `git` no longer prints a file-watcher error before
+  its output.
+
 ## v0.26.0 - 2026-12-09
 
 ### Security
