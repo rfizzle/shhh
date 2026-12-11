@@ -27,7 +27,10 @@ TIER_TAGS=contract,integration,hostlists
 # through a version manager leaves it in GOROOT and nowhere else. Falling back
 # to GOROOT is what keeps `make fmt` and the gofmt gate from quietly doing
 # nothing on a machine where the binary is right there.
-GOFMT ?= $(shell command -v gofmt 2>/dev/null || echo "$$(go env GOROOT)/bin/gofmt")
+# The toolchain's own gofmt is asked first: two Go releases can align the same
+# literal differently, so the gofmt that happens to be on PATH can pass a file
+# the pinned toolchain (CI's, and prepush's) rejects.
+GOFMT ?= $(shell g="$$(go env GOROOT)/bin/gofmt"; if [ -x "$$g" ]; then echo "$$g"; else command -v gofmt 2>/dev/null || echo "$$g"; fi)
 GOIMPORTS=goimports
 GOLANGCI_LINT=golangci-lint
 # Pinned the way golangci-lint is (test.yml spells its version out): a scan whose
