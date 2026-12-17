@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -146,7 +147,10 @@ type Server struct {
 	stderr *tailBuffer
 	// cmd is the stdio process, kept so Close can wait for it.
 	cmd *exec.Cmd
-	mu  sync.Mutex
+	// unauthorized is set when a remote server answered a request with 401,
+	// so the failure that follows can say what to do about it.
+	unauthorized atomic.Bool
+	mu           sync.Mutex
 	// pending is a re-listing a list-changed notification asked for, waiting
 	// for a round boundary to be taken. The notification arrives on the
 	// transport's own goroutine, in the middle of whatever the session is
@@ -261,7 +265,7 @@ func (s *Server) transport(ctx context.Context, mask func(name string) bool) (sd
 	case TransportHTTP:
 		return &sdk.StreamableClientTransport{
 			Endpoint:   def.URL,
-			HTTPClient: httpClient(def.Headers),
+			HTTPClient: s.httpClient(def.Headers),
 			// The standalone notification stream is what a remote server
 			// says its lists changed over. shhh acts on that now, so the
 			// stream is what carries a prompt or a resource the server added
@@ -269,7 +273,7 @@ func (s *Server) transport(ctx context.Context, mask func(name string) bool) (sd
 			// the server held at connect, for the life of the session.
 		}, nil
 	case TransportSSE:
-		return &sdk.SSEClientTransport{Endpoint: def.URL, HTTPClient: httpClient(def.Headers)}, nil
+		return &sdk.SSEClientTransport{Endpoint: def.URL, HTTPClient: s.httpClient(def.Headers)}, nil
 	}
 	return nil, fmt.Errorf("server %s: unknown transport %q", def.Name, def.Transport)
 }
@@ -343,11 +347,35 @@ func mergeEnv(base []string, extra map[string]string) []string {
 // remote server: shhh sends what it was told to send and runs no
 // authorisation flow of its own
 // (docs/capabilities/mcp.md#shhh-speaks-the-protocol-and-nothing-else).
-func httpClient(headers map[string]string) *http.Client {
-	if len(headers) == 0 {
-		return http.DefaultClient
+func (s *Server) httpClient(headers map[string]string) *http.Client {
+	base := httpBase
+	if base == nil {
+		base = http.DefaultTransport
 	}
-	return &http.Client{Transport: profile.NewTransport(profile.Endpoint{Headers: headers}, nil)}
+	return &http.Client{Transport: &watchAuth{
+		base: profile.NewTransport(profile.Endpoint{Headers: headers}, base),
+		seen: &s.unauthorized,
+	}}
+}
+
+// httpBase is the round tripper remote servers are reached through; nil is
+// the process's default. It is the seam a test replaces so no socket opens.
+var httpBase http.RoundTripper
+
+// watchAuth notes a 401 and passes the response on untouched, so a failure
+// the SDK words as a bare "Unauthorized" can be given the way out. It reads
+// the status only, never a header or a body.
+type watchAuth struct {
+	base http.RoundTripper
+	seen *atomic.Bool
+}
+
+func (w *watchAuth) RoundTrip(r *http.Request) (*http.Response, error) {
+	resp, err := w.base.RoundTrip(r)
+	if resp != nil && resp.StatusCode == http.StatusUnauthorized {
+		w.seen.Store(true)
+	}
+	return resp, err
 }
 
 // listAll fetches the three lists a server can hold. Only the tools decide
@@ -1071,6 +1099,11 @@ func (s *Server) stepErr(step string, err error) error {
 		if t := s.stderr.String(); t != "" {
 			tail = "\n" + t
 		}
+	}
+	if s.unauthorized.Load() {
+		// The server's name is on the line already; the url and the headers
+		// are not repeated, since either may carry a credential.
+		tail = "\nshhh has no sign-in flow: send a token with `shhh mcp add --header`, or put a local proxy that holds the session in front of the server" + tail
 	}
 	return fmt.Errorf("%s: %w%s", step, err, tail)
 }

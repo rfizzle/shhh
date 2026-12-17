@@ -37,7 +37,9 @@ exist, they are what every other client uses, and a login flow inside shhh
 would be a second implementation of one that already works, with its own
 bugs, its own token cache and its own way of going stale. A server that
 answers a request with "log in first" is reported as a server that did not
-connect, with the forwarder named as the fix.
+connect, with the way through named: a token sent with `shhh mcp add
+--header`, or a local proxy that holds the session. A sign-in flow of its own
+is not in 1.0.
 
 The same rule gives the session's secrets one shape. A token goes in a
 header or an environment variable as a reference to the environment, and

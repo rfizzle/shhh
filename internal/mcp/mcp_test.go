@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -17,6 +18,7 @@ import (
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/rfizzle/agentcore/secret"
 	"github.com/rfizzle/shhh/internal/logs"
+	"github.com/rfizzle/shhh/internal/testhttp"
 	"github.com/rfizzle/shhh/internal/web"
 )
 
@@ -1597,5 +1599,43 @@ func TestToolsetClose_ClosesServersTogether(t *testing.T) {
 	_ = ts.Close()
 	if took := time.Since(started); took > 3500*time.Millisecond {
 		t.Fatalf("three servers took %s to close; they should close together, in about two seconds", took)
+	}
+}
+
+// A remote server that answers 401 is reported with the way through, since
+// shhh carries no sign-in of its own. The sentence names the server and
+// nothing from the definition: not the url, not a header value.
+func TestARemoteServerThatAsksForSignInIsToldWhatToDo(t *testing.T) {
+	var reg testhttp.Registry
+	srv := reg.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("WWW-Authenticate", `Bearer resource_metadata="http://x.invalid/meta"`)
+		http.Error(w, "sign in", http.StatusUnauthorized)
+	}))
+	old := httpBase
+	httpBase = &reg
+	t.Cleanup(func() { httpBase = old })
+
+	for _, tr := range []Transport{TransportHTTP, TransportSSE} {
+		def := Definition{
+			Name: "remote", Scope: ScopeUser, Transport: tr, URL: srv.URL + "/mcp",
+			Headers: map[string]string{"X-Key": "hunter2-secret"},
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		_, err := Dial(ctx, def, nil)
+		cancel()
+		if err == nil {
+			t.Fatalf("%s: dial of a 401 server succeeded", tr)
+		}
+		msg := err.Error()
+		for _, want := range []string{"server remote", "no sign-in", "mcp add --header", "local proxy"} {
+			if !strings.Contains(msg, want) {
+				t.Errorf("%s: message lacks %q:\n%s", tr, want, msg)
+			}
+		}
+		for _, leak := range []string{"hunter2-secret", "WWW-Authenticate", "resource_metadata"} {
+			if strings.Contains(msg, leak) {
+				t.Errorf("%s: message carries %q:\n%s", tr, leak, msg)
+			}
+		}
 	}
 }
