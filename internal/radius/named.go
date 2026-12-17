@@ -17,6 +17,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -78,33 +79,65 @@ func (r *nameReader) names(text string, depth int) {
 	}
 	prev := ""
 	segs := splitSegments(text)
+	// listDirs are the directories the and-or list being read has been in, the
+	// one it started in and each a followed `cd` moved to: a command behind
+	// `||` runs in one of them, according to which command before it failed.
+	var listDirs []string
+	note := func() {
+		if r.known && !slices.Contains(listDirs, r.where.Dir) {
+			listDirs = append(listDirs, r.where.Dir)
+		}
+	}
 	for k, seg := range segs {
 		parts := parens(seg.text)
+		if prev != "&&" && prev != "||" && prev != "|" {
+			listDirs = listDirs[:0]
+			note()
+		}
 		// A cd moves the commands after it only where it runs in this shell
 		// and surely: not in a pipe (`|&` included), not in an and-or list
 		// that is piped or put in the background, not in a subshell or a
-		// group, and not behind `||`. A command behind `||` ran where a
-		// failed one left it, so it is read with relative paths un-proved,
-		// and leaves the line as it found it unless it changes directory.
+		// group, and not behind `||`.
 		r.follow = !seg.piped && prev != "|" && seg.op != "|" && prev != "||" && len(parts) == 1 &&
 			!strings.ContainsAny(seg.text, "{}") && !listForks(segs[k:])
 		saved := r.destroyReader
+		// A command behind `||` ran where a failed one left it, so it is read
+		// once from every directory the list has been in, and leaves the line
+		// as it found it unless it changes directory. Where the list was
+		// never in a directory the reading proves, its relative paths stay
+		// un-proved. A path is read from a directory it may not have run in
+		// before it is left unread: the refusals over-read, never under-read.
+		// See docs/capabilities/approvals-and-safety.md#a-command-that-writes-where-git-runs-it-is-refused.
+		runs := []destroyReader{saved}
 		if prev == "||" {
-			r.known = false
-		}
-		for _, part := range parts {
-			if r.err != nil {
-				return
+			runs = runs[:0]
+			for _, d := range listDirs {
+				run := saved
+				run.where.Dir, run.known = d, true
+				runs = append(runs, run)
 			}
-			toks := tokenize(part)
-			r.namedIn(toks, depth)
-			// After a command that sets HOME, a home spelling names that
-			// home too, and still names the shell's own, since the setting
-			// may be a subshell's. A prefix assignment is not one: it is the
-			// next command's environment, expanded after its words were.
-			if home, ok := setsHome(toks); ok {
-				if v, ok := r.homeValue(home); ok {
-					r.alt = v
+			if len(runs) == 0 {
+				run := saved
+				run.known = false
+				runs = append(runs, run)
+			}
+		}
+		for _, run := range runs {
+			r.destroyReader = run
+			for _, part := range parts {
+				if r.err != nil {
+					return
+				}
+				toks := tokenize(part)
+				r.namedIn(toks, depth)
+				// After a command that sets HOME, a home spelling names that
+				// home too, and still names the shell's own, since the setting
+				// may be a subshell's. A prefix assignment is not one: it is the
+				// next command's environment, expanded after its words were.
+				if home, ok := setsHome(toks); ok {
+					if v, ok := r.homeValue(home); ok {
+						r.alt = v
+					}
 				}
 			}
 		}
@@ -113,6 +146,7 @@ func (r *nameReader) names(text string, depth int) {
 				r.destroyReader = saved
 			}
 		}
+		note()
 		prev = seg.op
 	}
 }

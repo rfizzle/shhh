@@ -973,8 +973,10 @@ home directory, glued to a path or standing for one (`~/.ssh/id_rsa${X}`),
 `$'…'` quoting, `~+`, a default such as `${HOME:-/}`, another user's home
 (`~root`, which is not behind the mask), a relative path after a `cd` to
 anywhere but one existing directory the line names, or after a `cd` in a
-pipe, in the background, in a subshell or behind `||` (`cd ~ && cat
-.ssh/id_rsa` is followed),
+pipe, in the background or in a subshell (`cd ~ && cat .ssh/id_rsa` is
+followed; a relative path behind `||` is read from every directory the list
+has been in, so `false || cat .ssh/id_rsa` and `cd sub || cp x p` are read
+from where the list started and, for the latter, from `sub` too),
 a relative path in a
 process started somewhere of its own, a word no program could open (a name
 under a regular file), and one the system will not look up for you, which is
@@ -1043,9 +1045,7 @@ keys a person sets for themselves, so they go to the mode like any command.
 
 **It refuses what the line writes, not what a command can do.** A path the
 line builds (`$DIR/pre-commit`), a relative path after a `cd` the reading
-cannot follow, a relative path in a command behind `||` (which ran where a
-failed command left it, so `false || cp x .git/hooks/pre-commit` is not
-proven), a config key built by the shell, code handed to an interpreter
+cannot follow, a config key built by the shell, code handed to an interpreter
 (`python3 -c`), a script one command writes and the next runs, a program that
 writes where it is not told to (`git init --template`, `git submodule add`),
 a file created by `curl -o` or `tar x`, and a git told a program for one run

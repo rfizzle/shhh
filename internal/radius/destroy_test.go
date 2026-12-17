@@ -35,6 +35,15 @@ func TestDestruction_ProvenInside(t *testing.T) {
 		// An escaped `>` is a letter, so the pipe after it still cuts.
 		{`echo x \>| rm -rf .`, false},
 		{`echo x \>| rm -rf .tmp/test-build`, true},
+		// Behind || a deletion is proven only where every directory it could
+		// run in proves it: here the one the line started in. A cd before the
+		// || leaves two, and the reading does not prove either.
+		{"false || rm -rf .tmp/test-build", true},
+		{"false || rm -rf .tmp/out/", false},
+		{"false || rm -rf .", false},
+		{"cd .tmp || rm -rf test-build", false},
+		{"cd .tmp && true || rm -rf test-build", false},
+		{"cd .tmp && true || rm -rf ../.tmp/test-build", false},
 	}
 	for _, c := range cases {
 		if got := Destroys(c.command, w).ProvenInside(ws); got != c.want {
