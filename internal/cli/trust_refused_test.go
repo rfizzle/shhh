@@ -25,14 +25,14 @@ func TestARefusedKindIsNamedOnEverySurface(t *testing.T) {
 	tr := refusedSkills("/repo")
 	why := ".shhh/skills/x is a link to /etc, outside what trust covers"
 	withProjectTrust(t, tr)
-	if got := trustStartupNote(); got != "trust: skills not loaded — "+why {
+	if got := trustStartupNote(nil); got != "trust: skills not loaded — "+why {
 		t.Errorf("note = %q", got)
 	}
-	f := doctorTrust(tr, true)
+	f := doctorTrust(tr, true, nil)
 	if f.Outcome != "not loaded" || f.Consequence != why || f.Apply != nil || f.Subject != "trusted · skills not loaded" {
 		t.Errorf("doctor = %+v", f)
 	}
-	block := trustPromptBlock(tr, false)
+	block := trustPromptBlock(tr, false, nil)
 	for _, want := range []string{"declares skills that this session did not load, because trust cannot cover .shhh/skills/x among its skills" +
 		", and such a file does not load until it is a regular file inside what trust covers"} {
 		if !strings.Contains(block, want) {
@@ -44,7 +44,7 @@ func TestARefusedKindIsNamedOnEverySurface(t *testing.T) {
 	}
 	// Held or untrusted, nothing loads anyway, and the refusal is not the news.
 	tr.Granted = false
-	if names, _, _ := notLoaded(tr); names != nil || doctorTrust(tr, true).Outcome != "untrusted" {
+	if names, _, _ := notLoaded(tr); names != nil || doctorTrust(tr, true, nil).Outcome != "untrusted" {
 		t.Error("an untrusted checkout reported a refusal")
 	}
 }

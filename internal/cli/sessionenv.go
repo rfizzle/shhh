@@ -166,7 +166,7 @@ func (s chatSession) systemPrompt(configExtra string) (text string, projectToken
 	// cannot state a cut the prompt did not make.
 	survey.Instruction = project.CheckInstructions(instructions, survey.Root, dropped)
 	survey.Instruction.Block = block
-	extra := prompt.CombineExtra(configExtra, block, project.PromptBlock(survey), trustPromptBlock(projectTrust(), s.conversation), s.promptExtra)
+	extra := prompt.CombineExtra(configExtra, block, project.PromptBlock(survey), trustPromptBlock(projectTrust(), s.conversation, s.lspWithheld), s.promptExtra)
 	return s.buildPrompt(info, extra), agent.EstimateTokens(block), survey
 }
 
@@ -232,7 +232,7 @@ func buildSessionEnv(cmd *cobra.Command, session chatSession, ledger *meter.Ledg
 	// headless one has no screen to read it off later. The re-stamp is what
 	// makes it once: the next session reads the checkout as this one found it
 	// (trust.go).
-	if note := trustStartupNote(); note != "" {
+	if note := trustStartupNote(session.lspWithheld); note != "" {
 		_ = report.Fprintln(os.Stderr, report.Row{State: report.Warn, Subject: note})
 	}
 	restampProjectTrust()

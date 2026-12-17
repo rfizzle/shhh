@@ -364,6 +364,7 @@ func openServeLoop(cmd *cobra.Command, opts serveOpts, db *storage.DB, p rpc.Sta
 	// through the pointer, and one shared between sessions would leave the
 	// second reading the first's answer.
 	flags := opts.flags
+	servers, withheldServers := openSessionLSP(cmd.Context())
 	session := chatSession{
 		title:          "shhh serve",
 		kind:           "code",
@@ -373,7 +374,8 @@ func openServeLoop(cmd *cobra.Command, opts serveOpts, db *storage.DB, p rpc.Sta
 		continueLast:   p.Continue,
 		resumeName:     p.Resume,
 		web:            openWebTools(cfg),
-		lsp:            openSessionLSP(cmd.Context()),
+		lsp:            servers,
+		lspWithheld:    withheldServers,
 		structural:     structural.Detect(),
 		gate:           true,
 		processes:      true,

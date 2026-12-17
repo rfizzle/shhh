@@ -244,3 +244,25 @@ func pressKey(k string) tea.KeyPressMsg {
 	}
 	return tea.KeyPressMsg{Code: []rune(k)[0], Text: k}
 }
+
+// The sentence under the question where a language server is on the machine:
+// an answer also lets it start, and it runs what the build files name. Two
+// servers and an untrusted checkout, then one server and a changed one.
+func TestGolden_UntrustedWithServers(t *testing.T) {
+	root := seed(t, quiet())
+	r := Build(root, trust.ReadTrust(root, nil), nil)
+	r.Servers = []string{"gopls", "rust-analyzer"}
+	captureGolden(t, "trust-review-untrusted-servers", "the trust review over an untrusted checkout with language servers on the machine",
+		func(width int) []golden.Panel {
+			return []golden.Panel{{Label: "untrusted, two language servers", View: shown(r).View(width)}}
+		})
+}
+
+func TestGolden_ChangedWithServer(t *testing.T) {
+	r := changedCheckout(t)
+	r.Servers = []string{"gopls"}
+	captureGolden(t, "trust-review-changed-server", "the trust review over a changed checkout with a language server on the machine",
+		func(width int) []golden.Panel {
+			return []golden.Panel{{Label: "changed, one language server", View: shown(r).View(width)}}
+		})
+}

@@ -110,11 +110,11 @@ func openSessionStore(ctx context.Context) (*storage.DB, error) {
 // openSessionLSP is openLSP timed as the language servers' phase: looking
 // for them is a walk of PATH for every server shhh knows, paid before the
 // first paint whether or not one is found.
-func openSessionLSP(ctx context.Context) *lsp.Toolset {
+func openSessionLSP(ctx context.Context) (*lsp.Toolset, []string) {
 	started := time.Now()
-	ts := openLSP(ConfigFrom(ctx))
+	ts, withheld := openLSP(ConfigFrom(ctx))
 	notePhase(startupFrom(ctx), observe.PhaseLSP, time.Since(started))
-	return ts
+	return ts, withheld
 }
 
 // firstPaint is what the chat model calls once its first frame is drawn,

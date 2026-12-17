@@ -18,7 +18,7 @@ import (
 // while the pane was up records nothing.
 func TestTheSessionsReviewIsTheDoorsReview(t *testing.T) {
 	root := anUntrustedCheckout(t)
-	review := sessionReview("shhh code --continue")()
+	review := sessionReview("shhh code --continue", nil)()
 	if review.Screen == nil || review.Say != "" {
 		t.Fatalf("nothing to review in a checkout that waits: %+v", review)
 	}
@@ -35,7 +35,7 @@ func TestTheSessionsReviewIsTheDoorsReview(t *testing.T) {
 		t.Fatal("an accept of a tree that moved was recorded")
 	}
 
-	review = sessionReview("shhh code --continue")()
+	review = sessionReview("shhh code --continue", nil)()
 	line, done := review.Answer(trustreview.Accept)
 	if !done {
 		t.Error("an accept that was recorded did not say so")
@@ -59,7 +59,7 @@ func TestTheClosingLineSaysWhatIsInForceNow(t *testing.T) {
 	if !held.Held() {
 		t.Fatal("the fixture is not held")
 	}
-	line := reviewClosing(report.Done("trusted", "/r"), held, "shhh chat --continue")
+	line := reviewClosing(report.Done("trusted", "/r"), held, "shhh chat --continue", nil)
 	for _, want := range []string{"quality suites and skills", "take the accepted files at once", "hooks, MCP servers", "load from the next session", "quit and run `shhh chat --continue`"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("the held closing line lacks %q: %q", want, line)
@@ -71,7 +71,7 @@ func TestTheClosingLineSaysWhatIsInForceNow(t *testing.T) {
 // below the root and a process a session started are refused with a line.
 func TestTheSessionsReviewSkipsAndRefuses(t *testing.T) {
 	root := anUntrustedCheckout(t)
-	review := sessionReview("shhh chat --continue")()
+	review := sessionReview("shhh chat --continue", nil)()
 	if line, done := review.Answer(trustreview.Skip); done || !strings.Contains(line, "carried on without") {
 		t.Errorf("the skip said %q", line)
 	}
@@ -79,19 +79,19 @@ func TestTheSessionsReviewSkipsAndRefuses(t *testing.T) {
 	if projectTrust().Granted {
 		t.Fatal("a skip recorded trust")
 	}
-	if again := sessionReview("")(); again.Screen == nil {
+	if again := sessionReview("", nil)(); again.Screen == nil {
 		t.Error("a declined checkout's /trust did not open the review")
 	}
 
 	sub := filepath.Join(root, "sub")
 	must(t, os.MkdirAll(sub, 0o755))
 	standIn(t, sub)
-	if below := sessionReview("")(); below.Screen != nil || !strings.Contains(below.Say, "runs from its root") {
+	if below := sessionReview("", nil)(); below.Screen != nil || !strings.Contains(below.Say, "runs from its root") {
 		t.Errorf("below the root: %+v", below)
 	}
 	standIn(t, root)
 	t.Setenv(sessionCommandEnv, "1")
-	if from := sessionReview("")(); from.Screen != nil || from.Say == "" {
+	if from := sessionReview("", nil)(); from.Screen != nil || from.Say == "" {
 		t.Errorf("from a session's command: %+v", from)
 	}
 }
@@ -102,7 +102,7 @@ func TestTheSessionsReviewIsNothingWhereNothingWaits(t *testing.T) {
 	root := t.TempDir()
 	standIn(t, root)
 	withProjectTrust(t, trust.Trust{Root: root, Granted: true, Present: []trust.Kind{trust.KindHooks}})
-	if review := sessionReview("")(); review.Screen != nil || review.Say != "" {
+	if review := sessionReview("", nil)(); review.Screen != nil || review.Say != "" {
 		t.Errorf("a trusted, unchanged checkout offered a review: %+v", review)
 	}
 }

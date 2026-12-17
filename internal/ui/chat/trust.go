@@ -13,6 +13,7 @@ package chat
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/rfizzle/shhh/internal/permission"
@@ -33,6 +34,12 @@ type Trust struct {
 	// Withheld names what this checkout declares and the session did not
 	// load, in the words the doctor uses for the same list.
 	Withheld []string
+	// Servers is the language servers this session did not start, composed
+	// by the caller as one noun ("language servers (gopls)") because the same
+	// answer withheld them; empty where none was. The chat package names no
+	// server itself.
+	// See docs/capabilities/approvals-and-safety.md#a-language-server-starts-only-in-a-trusted-checkout.
+	Servers string
 	// Changed names the files that moved since the person trusted the
 	// checkout, root-relative. While it is set the checkout is held: the
 	// answer stands, Withheld is everything the checkout declares, and every
@@ -90,7 +97,16 @@ func (m Model) trust() Trust {
 }
 
 // withholding reports whether anything at all was left out.
-func (t Trust) withholding() bool { return len(t.Withheld) > 0 }
+func (t Trust) withholding() bool { return len(t.Withheld) > 0 || t.Servers != "" }
+
+// withheldNames is what was left out as a list: the kinds, then the language
+// servers as one more name.
+func (t Trust) withheldNames() []string {
+	if t.Servers == "" {
+		return t.Withheld
+	}
+	return append(slices.Clone(t.Withheld), t.Servers)
+}
 
 // held reports whether the checkout was trusted and its files moved since.
 func (t Trust) held() bool { return len(t.Changed) > 0 }
@@ -181,7 +197,7 @@ func (t Trust) status() string {
 			why = "Your trust in this checkout was recorded before changes were tracked"
 		}
 		return "Held\n" + why + ", so its " +
-			joinAnd(t.Withheld) + " are not in this session.\n" +
+			joinAnd(t.withheldNames()) + " are not in this session.\n" +
 			"/trust accepts the change from the next session on; /trust off withdraws the answer."
 	}
 	if names, why, more := t.notLoaded(); len(names) > 0 {
@@ -194,7 +210,7 @@ func (t Trust) status() string {
 	if !t.withholding() {
 		return ""
 	}
-	return "Withheld\nThis checkout is not trusted, so its " + joinAnd(t.Withheld) +
+	return "Withheld\nThis checkout is not trusted, so its " + joinAnd(t.withheldNames()) +
 		" are not in this session.\n/trust loads them from the next session on."
 }
 

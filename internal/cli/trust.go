@@ -481,6 +481,16 @@ func joinAnd(names []string) string {
 	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
 }
 
+// withServers is the withheld kinds with the withheld language servers as one
+// more name, where there are any: they are held back by the same answer and
+// every surface that lists what trust withheld lists them with it.
+func withServers(names, servers []string) []string {
+	if noun := languageServersName(servers); noun != "" {
+		return append(slices.Clone(names), noun)
+	}
+	return names
+}
+
 // kindNames is a list of resource kinds as a sentence says them.
 func kindNames(kinds []trust.Kind) []string {
 	out := make([]string, 0, len(kinds))
@@ -495,7 +505,7 @@ func kindNames(kinds []trust.Kind) []string {
 // answer is in force, because the toolchain declaration is read again at
 // once (forgetProjectTrust) and a reply saying only "the next session" reads
 // as covering the tools line that just changed under it.
-func trustManager(db *storage.DB) func(args []string) string {
+func trustManager(db *storage.DB, servers []string) func(args []string) string {
 	return func(args []string) string {
 		// Recorded about the tree as it is now rather than as the session
 		// started on it: the reply says what the answer covers, and that
@@ -508,13 +518,13 @@ func trustManager(db *storage.DB) func(args []string) string {
 			if err != nil {
 				return err.Error()
 			}
-			return trustLine(row) + " — " + trustTakesEffect(t, true)
+			return trustLine(row) + " — " + trustTakesEffect(t, true, servers)
 		case len(args) == 1 && args[0] == "off":
 			row, err := setProjectTrust(db, t, false)
 			if err != nil {
 				return err.Error()
 			}
-			return trustLine(row) + " — " + trustTakesEffect(t, false)
+			return trustLine(row) + " — " + trustTakesEffect(t, false, nil)
 		}
 		return "usage: /trust · /trust off"
 	}
@@ -528,14 +538,26 @@ func trustManager(db *storage.DB) func(args []string) string {
 // session. The kinds named are the ones the checkout holds, in the words the
 // confirmation row already used for them.
 // See docs/capabilities/approvals-and-safety.md#a-checkout-declares-what-it-runs.
-func trustTakesEffect(t trust.Trust, granted bool) string {
+//
+// servers is the language servers this session did not start; they, like the
+// rest of what was assembled at the start, wait for the next session.
+// See docs/capabilities/approvals-and-safety.md#a-language-server-starts-only-in-a-trusted-checkout.
+func trustTakesEffect(t trust.Trust, granted bool, servers []string) string {
+	noun := ""
+	if granted {
+		noun = languageServersName(servers)
+	}
 	// A held checkout was trusted when the session started, so the suites
 	// and skills it built then read the record again as they run: an accept
 	// puts the files the person saw into force at once. What was assembled
 	// at the start (hooks, servers, agent profiles, wordings, settings) waits.
 	if granted && t.Held() {
+		later := "its hooks, MCP servers, agent profiles, wordings and settings load"
+		if noun != "" {
+			later += " and its " + noun + " start"
+		}
 		return "its quality suites and skills, the toolchain declaration and any backlog run started now take the accepted files at once; " +
-			"its hooks, MCP servers, agent profiles, wordings and settings load from the next session."
+			later + " from the next session."
 	}
 	var later []trust.Kind
 	for _, k := range t.Present {
@@ -554,15 +576,22 @@ func trustTakesEffect(t trust.Trust, granted bool) string {
 		{true, true}: " load", {true, false}: " loads",
 		{false, true}: " stop loading", {false, false}: " stops loading",
 	}[[2]bool{granted, plural}]
-	return "this session reads the toolchain declaration again now, and a backlog run started now follows the answer; " + rest + verb + " from the next session."
+	out := "this session reads the toolchain declaration again now, and a backlog run started now follows the answer; " + rest + verb
+	if noun != "" {
+		out += " and its " + noun + " start"
+	}
+	return out + " from the next session."
 }
 
 // chatTrust is the session's standing as the chat TUI takes it: the withheld
 // list for the start screen and /status, and the answer behind /trust.
-func chatTrust(db *storage.DB, resume string) chat.Trust {
+//
+// servers is the language servers the session did not start, and the screen
+// is handed them as one noun so it composes no server names of its own.
+func chatTrust(db *storage.DB, resume string, servers []string) chat.Trust {
 	t := projectTrust()
-	ct := chat.Trust{Withheld: t.WithheldNames(), Changed: t.ChangedFiles, Unrecorded: t.Unrecorded,
-		Granted: t.Allows(), Manage: trustManager(db), Review: reviewSaid, ReviewPane: sessionReview(resume)}
+	ct := chat.Trust{Withheld: t.WithheldNames(), Servers: languageServersName(servers), Changed: t.ChangedFiles, Unrecorded: t.Unrecorded,
+		Granted: t.Allows(), Manage: trustManager(db, servers), Review: reviewSaid, ReviewPane: sessionReview(resume, servers)}
 	if t.Allows() {
 		ct.Refusals = t.Refusals
 	}
@@ -616,7 +645,7 @@ func refusalFix(r trust.Refusal) string {
 // behaviour nobody can account for. A held checkout is named first and by its
 // files, because the act that ends it is accepting those. Nothing when there
 // was nothing to say.
-func trustStartupNote() string {
+func trustStartupNote(servers []string) string {
 	t := projectTrust()
 	if t.Held() {
 		return "trust: " + heldWhy(t) + ", so nothing it declares is in this session — " +
@@ -625,7 +654,7 @@ func trustStartupNote() string {
 	if names, why, _ := notLoaded(t); len(names) > 0 {
 		return "trust: " + joinAnd(names) + " not loaded — " + strings.Join(why, " · ")
 	}
-	if names := t.WithheldNames(); len(names) > 0 {
+	if names := withServers(t.WithheldNames(), servers); len(names) > 0 {
 		return "trust: this checkout is not trusted, so its " + joinAnd(names) +
 			" are not in this session — /trust here or `shhh trust` reviews them"
 	}
@@ -661,7 +690,13 @@ func heldWhy(t trust.Trust) string {
 // withholding exists for. conversation is a session that runs no commands,
 // which is told nothing about checking its work with one.
 // See docs/capabilities/approvals-and-safety.md#the-model-is-told-what-was-held-back.
-func trustPromptBlock(t trust.Trust, conversation bool) string {
+//
+// The language servers are one more thing held back, in the same voice: they
+// were not started, and what to do about it is the user's. The tools that
+// would have talked to them are not registered, so the model has nothing to
+// retry, and it is not told how they would start.
+func trustPromptBlock(t trust.Trust, conversation bool, servers []string) string {
+	noun := languageServersName(servers)
 	// A refused kind is named with its first path and never a link's target:
 	// both are the checkout's own words, and the target is the one it chose.
 	withheld, refused := t.Withheld(), []string{}
@@ -677,11 +712,15 @@ func trustPromptBlock(t trust.Trust, conversation bool) string {
 		// The change was a removal and nothing is left to withhold, but a
 		// model that wrote or deleted the file still needs to hear the change
 		// is waiting on the user.
-		return "# Project trust\n" + joinAnd(t.ChangedFiles) + " changed since the user trusted the checkout, and a change " +
-			"loads only once the user accepts it. Whether to accept it is the user's decision, and they have already been told; " +
+		out := "# Project trust\n" + joinAnd(t.ChangedFiles) + " changed since the user trusted the checkout, and a change " +
+			"loads only once the user accepts it."
+		if noun != "" {
+			out += " Its " + noun + " were not started for the same reason."
+		}
+		return out + " Whether to accept it is the user's decision, and they have already been told; " +
 			"do not ask them to or suggest how."
 	}
-	if len(withheld) == 0 {
+	if len(withheld) == 0 && noun == "" {
 		return ""
 	}
 	// A held checkout is told why in its own words: the files that moved are
@@ -697,9 +736,22 @@ func trustPromptBlock(t trust.Trust, conversation bool) string {
 		why = "because " + joinAnd(t.ChangedFiles) + " changed since the user trusted the checkout, and a change loads only once the user accepts it"
 	}
 	var b strings.Builder
-	b.WriteString("# Project trust\nThis checkout declares " + joinAnd(kindNames(withheld)) +
-		" that this session did not load, " + why + ". " +
-		"Where the project's instructions mention them, they describe things this session does not have: do not look for them or ask for them")
+	b.WriteString("# Project trust\n")
+	switch {
+	case len(withheld) == 0:
+		b.WriteString("This checkout's " + noun + " were not started, " + why + ". ")
+	case noun != "":
+		b.WriteString("This checkout declares " + joinAnd(kindNames(withheld)) + " that this session did not load, " + why +
+			", and its " + noun + " were not started for the same reason. ")
+	default:
+		b.WriteString("This checkout declares " + joinAnd(kindNames(withheld)) + " that this session did not load, " + why + ". ")
+	}
+	b.WriteString("Where the project's instructions mention them, they describe things this session does not have: ")
+	if noun != "" {
+		b.WriteString("do not look for them, run them by command or ask for them")
+	} else {
+		b.WriteString("do not look for them or ask for them")
+	}
 	if !conversation && slices.Contains(withheld, trust.KindGate) {
 		b.WriteString("; check your work with ordinary commands instead, which are approved like any other")
 	}
@@ -712,20 +764,27 @@ func trustPromptBlock(t trust.Trust, conversation bool) string {
 // the row opens its own, because the row is acted on long after the probe
 // returned and a handle held open across a whole doctor run is a lock this
 // screen has no reason to take.
-func probeTrust(context.Context, config.Config) doctor.Finding {
+func probeTrust(_ context.Context, cfg config.Config) doctor.Finding {
 	db, err := openStore()
 	if db != nil {
 		_ = db.Close()
 	}
-	return doctorTrust(projectTrust(), err == nil)
+	t := projectTrust()
+	// The doctor has no session to ask which servers were left out, so it
+	// looks on PATH itself, under the same answer the session read.
+	var servers []string
+	if !t.RunsOwnPrograms() {
+		servers = detectedServers(cfg)
+	}
+	return doctorTrust(t, err == nil, servers)
 }
 
 // doctorTrust is that reading. A trusted checkout and one that declares
 // nothing are both fine and say so; a checkout waiting on the person is `⊘`
 // with what it is holding back, because withholding is a diagnostic and
 // never a fault — the session started, with less in it.
-func doctorTrust(t trust.Trust, offer bool) doctor.Finding {
-	names := t.WithheldNames()
+func doctorTrust(t trust.Trust, offer bool, servers []string) doctor.Finding {
+	names := withServers(t.WithheldNames(), servers)
 	refusedNames, refusedWhy, first := notLoaded(t)
 	switch {
 	case t.Root == "":

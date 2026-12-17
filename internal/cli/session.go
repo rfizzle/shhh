@@ -60,6 +60,10 @@ type chatSession struct {
 	// the definition/references tools; nil (no servers detected, or disabled)
 	// is a clean no-op. `shhh code` only.
 	lsp *lsp.Toolset
+	// lspWithheld names the servers found on PATH that were not started
+	// because the checkout is not trusted, for the surfaces that say what
+	// trust held back.
+	lspWithheld []string
 	// structural wraps external code tools (fd, ast-grep, sd, tokei,
 	// jaq), each registered only when its binary is on PATH; nil leaves them
 	// unregistered. `shhh code` only.

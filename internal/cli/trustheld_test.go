@@ -196,7 +196,7 @@ func TestSlashTrustRecordsTheTreeAsItIsNow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	trustManager(db)(nil)
+	trustManager(db, nil)(nil)
 	if tr := trust.ReadTrust(root, db); !tr.Allows() {
 		t.Errorf("/trust recorded a tree other than the one standing: %v", tr.ChangedFiles)
 	}
@@ -220,7 +220,7 @@ func TestAYesOnTheCardAcceptsWhatItShowed(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = db.Close()
-	ct := chatTrust(nil, "")
+	ct := chatTrust(nil, "", nil)
 	suites := filepath.Join(root, filepath.FromSlash(quality.ConfigRelPath))
 	if accepts, others := ct.CardAccepts(suites); !accepts || others {
 		t.Fatalf("an unchanged checkout's card: accepts %v, others %v", accepts, others)

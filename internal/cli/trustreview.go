@@ -49,7 +49,7 @@ func reviewTrust(cmd *cobra.Command, session *chatSession) error {
 	if !trustgate.Waiting(t) {
 		return nil
 	}
-	done, _, err := reviewAt(t, true)
+	done, _, err := reviewAt(t, true, session.lspWithheld)
 	if err != nil {
 		value, detail := trustgate.Said(err)
 		reviewSaid = components.StartNote{Label: "review", Value: value, Detail: detail}
@@ -64,10 +64,14 @@ func reviewTrust(cmd *cobra.Command, session *chatSession) error {
 	}
 	session.skills = loadSkills()
 	session.web = openWebTools(cfg)
+	// The language servers are built again whether or not the session had any:
+	// an untrusted checkout was given none, and the accept is what lets them
+	// start.
+	// See docs/capabilities/approvals-and-safety.md#a-language-server-starts-only-in-a-trusted-checkout.
 	if session.lsp != nil {
 		session.lsp.Close()
-		session.lsp = openSessionLSP(cmd.Context())
 	}
+	session.lsp, session.lspWithheld = openSessionLSP(cmd.Context())
 	return nil
 }
 
@@ -120,15 +124,16 @@ func runChatPasses(cmd *cobra.Command, args []string, session chatSession, build
 
 // reviewAt is the review of t through this process's store and screen
 // (trustgate.Door), with the receipt of an accept. A process a session
-// started answers nothing, here as anywhere.
-func reviewAt(t trust.Trust, honourDecline bool) (done bool, row report.Row, err error) {
+// started answers nothing, here as anywhere. servers is the language servers
+// an accept would let start, which the review says in a sentence.
+func reviewAt(t trust.Trust, honourDecline bool, servers []string) (done bool, row report.Row, err error) {
 	switch {
 	case fromSession():
 		return false, row, errTrustFromSession
 	case !trustgate.AtRoot(t, workingDir()):
 		return false, row, trustgate.NotAtRoot(shortPath(t.Root))
 	}
-	door := trustgate.Door{Build: buildReading, Show: runReview, Open: openGateStore,
+	door := trustgate.Door{Build: buildReading, Show: runReview, Open: openGateStore, Servers: servers,
 		Accept: func(r trustreview.Reading) (err error) { row, err = acceptReading(r); return err }}
 	done, err = door.Review(t, honourDecline)
 	return done, row, err
@@ -149,7 +154,7 @@ func openGateStore() (trustgate.Store, error) {
 // answer is recorded at once and loads as its closing line says
 // (reviewClosing). Nothing to review is the zero value, and /trust is
 // the manager's.
-func sessionReview(resume string) func() chat.TrustReview {
+func sessionReview(resume string, servers []string) func() chat.TrustReview {
 	return func() chat.TrustReview {
 		forgetProjectTrust()
 		t := projectTrust()
@@ -157,7 +162,7 @@ func sessionReview(resume string) func() chat.TrustReview {
 			return chat.TrustReview{}
 		}
 		var row report.Row
-		door := trustgate.Door{Build: buildReading, Open: openGateStore,
+		door := trustgate.Door{Build: buildReading, Open: openGateStore, Servers: servers,
 			Accept: func(r trustreview.Reading) (err error) { row, err = acceptReading(r); return err }}
 		var screen *trustreview.Screen
 		var answer func(trustreview.Answer) (bool, error)
@@ -179,7 +184,7 @@ func sessionReview(resume string) func() chat.TrustReview {
 			case err != nil:
 				return err.Error(), false
 			case done:
-				return reviewClosing(row, t, resume), true
+				return reviewClosing(row, t, resume, servers), true
 			}
 			return "carried on without: nothing this checkout declares loads, and the review stays out of the start until its files change; /trust opens it again", false
 		}}
@@ -190,8 +195,8 @@ func sessionReview(resume string) func() chat.TrustReview {
 // recorded, what takes effect now and what waits for the next session (t is
 // the standing before the accept, which says whether the checkout was held),
 // and how to pick the conversation up in a new one.
-func reviewClosing(row report.Row, t trust.Trust, resume string) string {
-	return trustLine(row) + " — " + trustTakesEffect(t, true) +
+func reviewClosing(row report.Row, t trust.Trust, resume string, servers []string) string {
+	return trustLine(row) + " — " + trustTakesEffect(t, true, servers) +
 		" To pick this conversation up in a new session, quit and run `" + resume + "`."
 }
 
@@ -243,7 +248,7 @@ func trustCommand(cmd *cobra.Command, yes bool) error {
 	out := cmd.OutOrStdout()
 	t := projectTrust()
 	if !yes && reviewTerminal() && trustgate.Waiting(t) && !fromSession() {
-		done, row, err := reviewAt(t, false)
+		done, row, err := reviewAt(t, false, withheldServers(t, ConfigFrom(cmd.Context())))
 		if done {
 			return report.Fprintln(out, row)
 		}

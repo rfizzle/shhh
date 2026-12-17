@@ -199,3 +199,26 @@ func TestScreen_AnOpenFileIsPaged(t *testing.T) {
 		t.Errorf("second page:\n%s", v)
 	}
 }
+
+// The sentence about language servers is drawn only where the caller named
+// one, and agrees with the count: the review itself never looks for them.
+func TestScreen_NamesTheLanguageServersOnlyWhenGiven(t *testing.T) {
+	root := seed(t, clean)
+	r := Build(root, trust.ReadTrust(root, nil), nil)
+	if got := New(r).View(80); strings.Contains(got, "start here") {
+		t.Errorf("a reading with no servers drew the sentence:\n%s", got)
+	}
+	r.Servers = []string{"gopls"}
+	if got := New(r).View(80); !strings.Contains(got, "Trusting also lets gopls start here; it runs what its build files name.") {
+		t.Errorf("one server:\n%s", got)
+	}
+	r.Servers = []string{"gopls", "pyright", "rust-analyzer"}
+	if got := strings.Join(strings.Fields(New(r).View(80)), " "); !strings.Contains(got,
+		"Trusting also lets gopls, pyright and rust-analyzer start here; they run what its build files name.") {
+		t.Errorf("three servers:\n%s", got)
+	}
+	r.Untrusted = false
+	if got := New(r).View(110); !strings.Contains(got, "Accepting also lets gopls, pyright and rust-analyzer start here; they run") {
+		t.Errorf("a held checkout:\n%s", got)
+	}
+}

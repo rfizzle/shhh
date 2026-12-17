@@ -517,11 +517,13 @@ every other row, and a run that has swept without writing is not on target.
 
 ## Six questions for the language server
 
-Where a language server was detected, the agent asks it rather than guessing
-at a spelling. It can jump to a declaration, list every real usage, search the
-project's symbol index by name, outline a file, read a symbol's type and
-documentation without opening the file it is declared in, and ask what is
-currently wrong with a file or with everything it has checked.
+Where a language server was detected and the checkout is trusted, the agent
+asks it rather than guessing at a spelling
+([a language server starts only in a trusted checkout](approvals-and-safety.md#a-language-server-starts-only-in-a-trusted-checkout)).
+It can jump to a declaration, list every real usage, search the project's
+symbol index by name, outline a file, read a symbol's type and documentation
+without opening the file it is declared in, and ask what is currently wrong
+with a file or with everything it has checked.
 
 Symbol search, the outline and hover are the ones that change how a session
 looks for things. A pattern has to anticipate how a declaration was written —

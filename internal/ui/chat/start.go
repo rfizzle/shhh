@@ -591,9 +591,15 @@ func trustNote(t Trust) (components.StartNote, bool) {
 		}
 		return components.StartNote{Label: "trust", Value: strings.Join(names, ", ") + " not loaded", Detail: detail}, true
 	case t.withholding():
+		// A checkout that declares nothing has nothing to review: /trust
+		// records the answer, which is what lets the servers start.
+		tail := " · /trust reviews them"
+		if len(t.Withheld) == 0 {
+			tail = " · /trust turns them on"
+		}
 		return components.StartNote{
 			Label: "trust", Value: "withheld",
-			Detail: strings.Join(t.Withheld, ", ") + " · /trust reviews them",
+			Detail: strings.Join(t.withheldNames(), ", ") + tail,
 		}, true
 	}
 	return components.StartNote{}, false

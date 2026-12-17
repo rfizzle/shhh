@@ -227,6 +227,11 @@ type Reading struct {
 	// reading did not see the whole checkout, so a plain accept of it is an
 	// accept of files nobody was shown.
 	Capped bool
+	// Servers names the language servers on this machine that an accept would
+	// let start in the checkout. The caller supplies them: the review reads
+	// and decodes and starts nothing, and it does not look at PATH.
+	// See docs/capabilities/approvals-and-safety.md#a-language-server-starts-only-in-a-trusted-checkout.
+	Servers []string
 }
 
 // Files counts every file the reading holds.

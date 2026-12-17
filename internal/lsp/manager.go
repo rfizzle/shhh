@@ -105,6 +105,11 @@ type Manager struct {
 
 // NewManager builds a manager over the detected specs, rooted at the
 // workspace directory. No server starts until a file it owns is touched.
+//
+// The caller answers for whether the checkout may run programs it carries:
+// a server runs what the workspace's build files name, so this package
+// builds a manager for whoever asks and the gate sits above it.
+// See docs/capabilities/approvals-and-safety.md#a-language-server-starts-only-in-a-trusted-checkout.
 func NewManager(root string, specs []ServerSpec, opts Options) *Manager {
 	if opts.RequestTimeout <= 0 {
 		opts.RequestTimeout = DefaultRequestTimeout

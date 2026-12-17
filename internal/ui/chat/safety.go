@@ -246,7 +246,7 @@ func (m Model) safetyTrust() components.SafetySection {
 		sec.Lines, sec.Absent = []string{"trusted, and held — files changed since, so nothing it declares loads"}, true
 	case t.Granted:
 		sec.Lines = []string{"trusted — its skills, agent profiles, suites, hooks and servers load"}
-	case len(t.Withheld) > 0:
+	case t.withholding():
 		sec.Lines, sec.Absent = []string{"not trusted"}, true
 	default:
 		sec.Lines = []string{"not trusted, and it declares nothing that would load"}

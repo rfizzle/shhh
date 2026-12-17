@@ -3587,7 +3587,10 @@ A trust row follows them only when there is something to say about the
 checkout's answer
 ([approvals-and-safety.md](../capabilities/approvals-and-safety.md#a-checkout-declares-what-it-runs)):
 what was withheld and `shhh trust reviews them`, where nobody has answered
-for it; or, in every session while a trusted checkout's declared files have
+for it, the language servers on the machine among the names
+([approvals-and-safety.md](../capabilities/approvals-and-safety.md#a-language-server-starts-only-in-a-trusted-checkout)),
+and `/trust turns them on` where the checkout declares nothing else and there
+is nothing to review; or, in every session while a trusted checkout's declared files have
 moved since the answer, `held · shhh trust reviews the change` with the files
 that moved under it
 ([approvals-and-safety.md](../capabilities/approvals-and-safety.md#a-change-waits-for-you-to-accept-it)).
@@ -3731,7 +3734,10 @@ carry on without, and esc.
 
 It opens on a summary that asks one question — *Trust this checkout?*, or
 how many files changed since you trusted it — beside the checkout's path,
-under it one sentence that nothing has loaded, and then one row per kind: a
+under it one sentence that nothing has loaded, and, where a language server
+is on the machine, one more that an answer also lets it start and that it runs
+what the checkout's build files name (a sentence, not a row: there is no file
+to open), and then one row per kind: a
 dot, the kind, how many files it holds, and what the kind does in the fewest
 words that are true of it, counted from what its files declare — the commands
 it runs, the programs it starts and the servers it reaches, the keys it sets,

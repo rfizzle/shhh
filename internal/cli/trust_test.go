@@ -174,7 +174,7 @@ func TestTrustReplyNamesWhatIsReadNowAndWhatWaits(t *testing.T) {
 	answer := trust.Trust{Root: "/repo", Fingerprint: "fp1",
 		Present: []trust.Kind{trust.KindSkills, trust.KindGate, trust.KindServers, trust.KindToolchain}}
 	withProjectTrust(t, answer)
-	manage := trustManager(db)
+	manage := trustManager(db, nil)
 
 	if got, want := manage(nil), "✓ trusted /repo · skills · quality suites · MCP servers · toolchain — "+
 		"this session reads the toolchain declaration again now, and a backlog run started now follows the answer; its skills, quality suites and MCP servers load from the next session."; got != want {
@@ -248,7 +248,7 @@ func TestRecordingTrustDropsTheHeldReading(t *testing.T) {
 // it, never a failure, because the session started — with less in it.
 func TestDoctorTrustReadsAsADiagnostic(t *testing.T) {
 	held := trust.Trust{Root: "/repo", Present: []trust.Kind{trust.KindSkills, trust.KindAgents}}
-	f := doctorTrust(held, true)
+	f := doctorTrust(held, true, nil)
 	if f.State != components.DoctorSkipped {
 		t.Fatalf("withholding read as %v rather than a diagnostic", f.State)
 	}
@@ -263,19 +263,19 @@ func TestDoctorTrustReadsAsADiagnostic(t *testing.T) {
 	// nothing loads, and offers the one answer that accepts it.
 	edited := held
 	edited.Granted, edited.Changed, edited.ChangedFiles = true, []trust.Kind{trust.KindSkills}, []string{".agents/skills"}
-	if f := doctorTrust(edited, true); f.Outcome != "changed" || f.State != components.DoctorSkipped ||
+	if f := doctorTrust(edited, true, nil); f.Outcome != "changed" || f.State != components.DoctorSkipped ||
 		f.Apply == nil || !strings.Contains(f.Consequence, ".agents/skills") || !strings.Contains(f.Consequence, "nothing it declares loads") {
 		t.Errorf("an edited checkout reads as %+v", f)
 	}
-	if f := doctorTrust(trust.Trust{Root: "/repo", Granted: true}, true); f.Outcome != "ok" {
+	if f := doctorTrust(trust.Trust{Root: "/repo", Granted: true}, true, nil); f.Outcome != "ok" {
 		t.Errorf("a trusted checkout reads as %q", f.Outcome)
 	}
 	// A repository that declares nothing has nothing to withhold, and a
 	// warning on every empty checkout is a warning nobody reads.
-	if f := doctorTrust(trust.Trust{Root: "/repo"}, true); f.Action != "" {
+	if f := doctorTrust(trust.Trust{Root: "/repo"}, true, nil); f.Action != "" {
 		t.Errorf("an empty checkout was offered trust: %+v", f)
 	}
-	if f := doctorTrust(trust.Trust{}, true); f.Outcome != "empty" {
+	if f := doctorTrust(trust.Trust{}, true, nil); f.Outcome != "empty" {
 		t.Errorf("outside a project = %+v", f)
 	}
 }
@@ -284,12 +284,12 @@ func TestDoctorTrustReadsAsADiagnostic(t *testing.T) {
 // back — the headless run has no screen to read it off later.
 func TestTrustStartupNoteNamesWhatIsMissing(t *testing.T) {
 	withProjectTrust(t, trust.Trust{Root: "/repo", Present: []trust.Kind{trust.KindServers}})
-	note := trustStartupNote()
+	note := trustStartupNote(nil)
 	if !strings.Contains(note, "MCP servers") || !strings.Contains(note, "`shhh trust`") {
 		t.Errorf("note = %q", note)
 	}
 	withProjectTrust(t, trust.Trust{Root: "/repo", Granted: true, Present: []trust.Kind{trust.KindServers}})
-	if note := trustStartupNote(); note != "" {
+	if note := trustStartupNote(nil); note != "" {
 		t.Errorf("a trusted checkout still complained: %q", note)
 	}
 }
@@ -343,11 +343,11 @@ func TestAnEditedCheckoutIsHeldUntilTheChangeIsAccepted(t *testing.T) {
 	if openQualityGate(config.Config{}, nil, nil, false) != nil {
 		t.Fatal("an edit to the suites loaded the edited suites")
 	}
-	note := trustStartupNote()
+	note := trustStartupNote(nil)
 	if !strings.Contains(note, ".shhh/quality.json changed") || !strings.Contains(note, "`shhh trust` reviews the change") {
 		t.Errorf("the first session after the edit said %q", note)
 	}
-	if chat := chatTrust(nil, ""); !slices.Equal(chat.Changed, []string{".shhh/quality.json"}) ||
+	if chat := chatTrust(nil, "", nil); !slices.Equal(chat.Changed, []string{".shhh/quality.json"}) ||
 		!slices.Equal(chat.Withheld, []string{string(trust.KindGate)}) || chat.Granted {
 		t.Errorf("the start screen was handed %+v", chat)
 	}
@@ -356,7 +356,7 @@ func TestAnEditedCheckoutIsHeldUntilTheChangeIsAccepted(t *testing.T) {
 	// The second session is held the same way: the start did not accept it.
 	forgetProjectTrust()
 	readTrustAt(t, root)
-	if note := trustStartupNote(); !strings.Contains(note, ".shhh/quality.json changed") {
+	if note := trustStartupNote(nil); !strings.Contains(note, ".shhh/quality.json changed") {
 		t.Errorf("the second session said %q", note)
 	}
 	if openQualityGate(config.Config{}, nil, nil, false) != nil {
@@ -371,7 +371,7 @@ func TestAnEditedCheckoutIsHeldUntilTheChangeIsAccepted(t *testing.T) {
 		t.Fatal(err)
 	}
 	readTrustAt(t, root)
-	if note := trustStartupNote(); note != "" {
+	if note := trustStartupNote(nil); note != "" {
 		t.Errorf("the session after accepting said %q", note)
 	}
 	if openQualityGate(config.Config{}, nil, nil, false) == nil {
@@ -498,13 +498,13 @@ func TestTrustCommandTakesOffAndNothingElse(t *testing.T) {
 func TestDoctorTrustRowGolden(t *testing.T) {
 	present := []trust.Kind{trust.KindSkills, trust.KindGate}
 	checks := []components.DoctorCheck{
-		doctor.Check("trust", doctorTrust(trust.Trust{Root: "/repo", Granted: true, Present: present}, true), 0),
+		doctor.Check("trust", doctorTrust(trust.Trust{Root: "/repo", Granted: true, Present: present}, true, nil), 0),
 		doctor.Check("trust", doctorTrust(trust.Trust{Root: "/repo", Granted: true, Present: present,
-			Changed: []trust.Kind{trust.KindGate}, ChangedFiles: []string{".shhh/quality.json"}}, true), 0),
-		doctor.Check("trust", doctorTrust(trust.Trust{Root: "/repo", Present: present}, true), 0),
+			Changed: []trust.Kind{trust.KindGate}, ChangedFiles: []string{".shhh/quality.json"}}, true, nil), 0),
+		doctor.Check("trust", doctorTrust(trust.Trust{Root: "/repo", Present: present}, true, nil), 0),
 		doctor.Check("trust", doctorTrust(trust.Trust{Root: "/repo", Granted: true, Present: present,
 			Refusals: []trust.Refusal{{Kind: trust.KindSkills, Path: ".shhh/skills/x",
-				Why: ".shhh/skills/x is a link to /etc, outside what trust covers"}}}, true), 0),
+				Why: ".shhh/skills/x is a link to /etc, outside what trust covers"}}}, true, nil), 0),
 	}
 	assertReportGolden(t, "doctor.trust", doctor.ReportOf("shhh doctor", "check", "checks", checks).Render(80))
 }
@@ -515,7 +515,7 @@ func TestDoctorTrustRowGolden(t *testing.T) {
 // See docs/capabilities/approvals-and-safety.md#the-model-is-told-what-was-held-back.
 func TestTrustPromptBlockNamesWhatWasHeldBackAndNotHowToUndoIt(t *testing.T) {
 	held := trust.Trust{Root: "/checkout", Present: []trust.Kind{trust.KindSkills, trust.KindGate}}
-	block := trustPromptBlock(held, false)
+	block := trustPromptBlock(held, false, nil)
 	for _, want := range []string{"# Project trust", "skills and quality suites", "ordinary commands", "do not ask them to trust it"} {
 		if !strings.Contains(block, want) {
 			t.Errorf("the block lacks %q:\n%s", want, block)
@@ -524,17 +524,17 @@ func TestTrustPromptBlockNamesWhatWasHeldBackAndNotHowToUndoIt(t *testing.T) {
 	if strings.Contains(block, "/trust") || strings.Contains(block, "shhh trust") {
 		t.Errorf("the block must not tell the model how to trust the checkout:\n%s", block)
 	}
-	if got := trustPromptBlock(held, true); strings.Contains(got, "ordinary commands") {
+	if got := trustPromptBlock(held, true, nil); strings.Contains(got, "ordinary commands") {
 		t.Errorf("a conversation runs no commands and is not told to check with one:\n%s", got)
 	}
-	if got := trustPromptBlock(trust.Trust{Root: "/checkout", Granted: true, Present: held.Present}, false); got != "" {
+	if got := trustPromptBlock(trust.Trust{Root: "/checkout", Granted: true, Present: held.Present}, false, nil); got != "" {
 		t.Errorf("a trusted checkout withholds nothing and says nothing, got:\n%s", got)
 	}
 	// A held checkout is told why in its own words — the files that moved —
 	// and still not how to accept them.
 	moved := trust.Trust{Root: "/checkout", Granted: true, Present: held.Present,
 		Changed: []trust.Kind{trust.KindHooks}, ChangedFiles: []string{".shhh/hooks.json"}}
-	got := trustPromptBlock(moved, false)
+	got := trustPromptBlock(moved, false, nil)
 	for _, want := range []string{".shhh/hooks.json changed since the user trusted the checkout", "user's decision"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the held block does not say %q:\n%s", want, got)
@@ -547,7 +547,7 @@ func TestTrustPromptBlockNamesWhatWasHeldBackAndNotHowToUndoIt(t *testing.T) {
 	// withhold, and the model is still told the change waits on the user.
 	removed := trust.Trust{Root: "/checkout", Granted: true,
 		Changed: []trust.Kind{trust.KindHooks}, ChangedFiles: []string{".shhh/hooks.json"}}
-	if got := trustPromptBlock(removed, false); !strings.Contains(got, ".shhh/hooks.json changed since the user trusted the checkout") ||
+	if got := trustPromptBlock(removed, false, nil); !strings.Contains(got, ".shhh/hooks.json changed since the user trusted the checkout") ||
 		strings.Contains(got, "/trust") {
 		t.Errorf("a held checkout with nothing left told the model:\n%s", got)
 	}

@@ -72,6 +72,9 @@ copy — the code it is actually editing — and one that climbs out of it is
 refused. The language server itself is the session's, not one per child: a
 project-wide symbol search is answered out of the checkout the copy was made
 from, which holds the same code apart from what the child has just changed.
+It starts only where the session's checkout is trusted, and a child is
+covered by its session's answer
+([approvals-and-safety.md](approvals-and-safety.md#a-language-server-starts-only-in-a-trusted-checkout)).
 
 A writer's applied edit comes back carrying the language server's verdict on
 the file it just wrote, as one applied on your own screen does. A child that

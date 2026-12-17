@@ -90,6 +90,7 @@ func newCodeCmd() *cobra.Command {
 				return fmt.Errorf("--resume needs a chat to open: pass --resume=<name>, or --resume on its own to pick one")
 			}
 			newSession := func() chatSession {
+				servers, withheldServers := openSessionLSP(cmd.Context())
 				return chatSession{
 					title:          "shhh code",
 					kind:           "code",
@@ -100,7 +101,8 @@ func newCodeCmd() *cobra.Command {
 					resumePick:     resumeChat == resumeFromPicker,
 					resumeName:     resumeNamed(resumeChat),
 					web:            openWebTools(ConfigFrom(cmd.Context())),
-					lsp:            openSessionLSP(cmd.Context()),
+					lsp:            servers,
+					lspWithheld:    withheldServers,
 					structural:     structural.Detect(),
 					gate:           true,
 					processes:      true,

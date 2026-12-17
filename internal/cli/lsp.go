@@ -3,34 +3,88 @@ package cli
 import (
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/rfizzle/shhh/internal/config"
 	"github.com/rfizzle/shhh/internal/lsp"
 	"github.com/rfizzle/shhh/internal/tools"
+	"github.com/rfizzle/shhh/internal/trust"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 )
 
 // openLSP builds the session's LSP toolset: auto-detected language
 // servers rooted at the working directory. nil — a clean no-op — when the
 // integration is disabled or no known server binary is on PATH.
-func openLSP(cfg config.Config) *lsp.Toolset {
+//
+// A language server runs on the host, outside the containment wrap, as the
+// person, and what it runs on opening the workspace is what the checkout's
+// build files name. So it starts only where the checkout may run programs it
+// carries — the answer the commit's git hooks already ask — and anywhere else
+// there is no manager, no server and none of the navigation tools. withheld
+// is then the names of the servers found on PATH, for the surfaces that say
+// what trust held back. An error reading the answer lands on the zero value,
+// which withholds. Trust is read through projectTrust once, as the session
+// is assembled, as for hooks and MCP servers.
+// See docs/capabilities/approvals-and-safety.md#a-language-server-starts-only-in-a-trusted-checkout.
+func openLSP(cfg config.Config) (ts *lsp.Toolset, withheld []string) {
 	if cfg.LSP.Disabled {
-		return nil
+		return nil, nil
 	}
 	specs := lsp.DetectServers()
 	if len(specs) == 0 {
-		return nil
+		return nil, nil
+	}
+	if !projectTrust().RunsOwnPrograms() {
+		for _, s := range specs {
+			withheld = append(withheld, s.Name)
+		}
+		slices.Sort(withheld)
+		return nil, withheld
 	}
 	root, err := os.Getwd()
 	if err != nil {
-		return nil
+		return nil, nil
 	}
 	return lsp.NewToolset(lsp.NewManager(root, specs, lsp.Options{
 		RequestTimeout:     time.Duration(cfg.LSP.RequestTimeoutSeconds) * time.Second,
 		DiagnosticsTimeout: time.Duration(cfg.LSP.DiagnosticsTimeoutSeconds) * time.Second,
-	}))
+	})), nil
+}
+
+// withheldServers is the servers a process with no session would find held
+// back under t: those on PATH where the checkout may not run its programs.
+func withheldServers(t trust.Trust, cfg config.Config) []string {
+	if t.RunsOwnPrograms() {
+		return nil
+	}
+	return detectedServers(cfg)
+}
+
+// detectedServers is the names of the language servers on PATH, for a
+// surface that has no session to ask (the doctor), and nothing where the
+// integration is off.
+func detectedServers(cfg config.Config) []string {
+	if cfg.LSP.Disabled {
+		return nil
+	}
+	var names []string
+	for _, s := range lsp.DetectServers() {
+		names = append(names, s.Name)
+	}
+	slices.Sort(names)
+	return names
+}
+
+// languageServersName is the withheld servers as one noun phrase for a
+// sentence or a row, "language servers (gopls, pyright)": always the plural,
+// so the sentences it joins agree with it. Empty where nothing was withheld.
+func languageServersName(names []string) string {
+	if len(names) == 0 {
+		return ""
+	}
+	return "language servers (" + strings.Join(names, ", ") + ")"
 }
 
 // lspMutationHook appends fresh language-server diagnostics for the touched

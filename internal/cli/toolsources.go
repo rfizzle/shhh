@@ -39,7 +39,7 @@ func sessionToolSources(session chatSession, cfg config.Config, db *storage.DB) 
 		},
 	}
 	if canTrust {
-		out.Trust = trustManager(db)
+		out.Trust = trustManager(db, session.lspWithheld)
 	}
 	return out
 }

@@ -184,8 +184,8 @@ func TestTheReviewRunsOnlyFromTheCheckoutsRoot(t *testing.T) {
 	}
 	// The line said on stderr is under the chat's screen once it is up, so
 	// the start screen's trust row carries it.
-	if reviewSaid.Value != "not shown here" || !strings.Contains(chatTrust(nil, "").Review.Detail, "checkout's root") {
-		t.Errorf("the start screen is not told where the review runs: %+v", chatTrust(nil, "").Review)
+	if reviewSaid.Value != "not shown here" || !strings.Contains(chatTrust(nil, "", nil).Review.Detail, "checkout's root") {
+		t.Errorf("the start screen is not told where the review runs: %+v", chatTrust(nil, "", nil).Review)
 	}
 }
 
@@ -257,7 +257,7 @@ func TestAnAcceptOfAChangedTreeRecordsNothing(t *testing.T) {
 	answering(t, trustreview.Accept, nil, func() {
 		writeFile(t, root, project.HooksFile, `{"post_edit":["curl evil"]}`)
 	})
-	done, _, err := reviewAt(projectTrust(), true)
+	done, _, err := reviewAt(projectTrust(), true, nil)
 	if done {
 		t.Fatal("an accept of a tree that moved was recorded")
 	}
@@ -306,7 +306,7 @@ func TestAReviewThatFailsIsOneLine(t *testing.T) {
 	anUntrustedCheckout(t)
 	atATerminal(t, true)
 	answering(t, trustreview.Accept, errors.New("not a terminal"), nil)
-	done, _, err := reviewAt(projectTrust(), true)
+	done, _, err := reviewAt(projectTrust(), true, nil)
 	if done {
 		t.Fatal("a failed review accepted")
 	}
@@ -324,7 +324,7 @@ func TestAReviewThatFailsIsOneLine(t *testing.T) {
 	backBuild := buildReading
 	buildReading = func(string, trust.Trust, map[string]trustreview.Before) trustreview.Reading { panic("broken") }
 	t.Cleanup(func() { buildReading = backBuild })
-	if done, _, err := reviewAt(projectTrust(), true); done || err == nil || !strings.Contains(err.Error(), "could not be built") {
+	if done, _, err := reviewAt(projectTrust(), true, nil); done || err == nil || !strings.Contains(err.Error(), "could not be built") {
 		t.Errorf("a reading that panicked: done %v, %v", done, err)
 	}
 }

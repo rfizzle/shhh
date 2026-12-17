@@ -56,6 +56,9 @@ type Door struct {
 	Build  func(string, trust.Trust, map[string]trustreview.Before) trustreview.Reading
 	Show   func(*trustreview.Screen) (trustreview.Answer, error)
 	Accept func(trustreview.Reading) error
+	// Servers is the language servers an accept would let start, which the
+	// review says in a sentence. The review package does not look for them.
+	Servers []string
 }
 
 // Review shows the review of t and acts on the answer: an accept records the
@@ -76,6 +79,7 @@ func (d Door) Review(t trust.Trust, honourDecline bool) (done bool, err error) {
 	kept, _ := db.TrustedFiles(t.Root)
 	_ = db.Close()
 	reading, err := Reading(d.Build, t, kept)
+	reading.Servers = d.Servers
 	if err == nil {
 		var answer trustreview.Answer
 		answer, err = d.Show(trustreview.New(reading))
@@ -116,6 +120,7 @@ func (d Door) Pane(t trust.Trust) (*trustreview.Screen, func(trustreview.Answer)
 	if err != nil {
 		return nil, nil, NotRun(err)
 	}
+	reading.Servers = d.Servers
 	return trustreview.New(reading), func(a trustreview.Answer) (bool, error) { return d.Answered(reading, a) }, nil
 }
 

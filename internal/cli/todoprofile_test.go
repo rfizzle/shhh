@@ -111,7 +111,7 @@ func TestBacklogProfile_AnUntrustedCheckoutsProfileIsWithheld(t *testing.T) {
 	if got := backlogProfileFor(config.Config{}); got.name() != "code" {
 		t.Fatalf("an untrusted checkout's profile was read: %+v %v", got.words, got.err)
 	}
-	if note := trustStartupNote(); !strings.Contains(note, string(trust.KindProfile)) {
+	if note := trustStartupNote(nil); !strings.Contains(note, string(trust.KindProfile)) {
 		t.Fatalf("the withheld list does not name the profile: %q", note)
 	}
 }

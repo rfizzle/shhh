@@ -31,9 +31,9 @@ func TestManyRefusalsStayBounded(t *testing.T) {
 	}
 	withProjectTrust(t, tr)
 	const bound = 1500
-	note := trustStartupNote()
-	f := doctorTrust(tr, true)
-	block := trustPromptBlock(tr, false)
+	note := trustStartupNote(nil)
+	f := doctorTrust(tr, true, nil)
+	block := trustPromptBlock(tr, false, nil)
 	for what, text := range map[string]string{"headless line": note, "doctor": f.Consequence + strings.Join(f.Fix, "\n"), "prompt": block} {
 		if len(text) > bound {
 			t.Errorf("the %s is %d bytes:\n%.400s", what, len(text), text)

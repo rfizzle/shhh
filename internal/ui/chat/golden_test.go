@@ -1552,7 +1552,10 @@ func TestGolden_StartScreen(t *testing.T) {
 				// it and the offer that costs an approval falls back to the
 				// toolchain's own tests, exactly as it does with no gate.
 				i.Gate = StartGate{Path: ".shhh/quality.json"}
-				i.Trust = Trust{Withheld: []string{"skills", "agent profiles", "quality suites"}}
+				i.Trust = Trust{Withheld: []string{"skills", "agent profiles", "quality suites"}, Servers: "language servers (gopls)"}
+			})},
+			{Label: "a checkout that declares nothing, with a language server on the machine · /trust records the answer", View: build(func(i *StartInfo) {
+				i.Trust = Trust{Servers: "language servers (gopls)"}
 			})},
 			{Label: "a trusted checkout whose settings and hooks changed since the answer · held until accepted", View: build(func(i *StartInfo) {
 				i.Gate = StartGate{Path: ".shhh/quality.json"}

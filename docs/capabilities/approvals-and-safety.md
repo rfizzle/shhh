@@ -1627,7 +1627,7 @@ before a line of them runs, so a suite rewritten mid-session by a command, a
 branch switch or a write nobody accepted does not run in the session that
 rewrote it, and the gate says the file is held. Every other covered file —
 the hooks, the server lists, the settings, the wordings, the backlog profile,
-the agent profiles — is read once, as the session starts. A project skill is
+the agent profiles, and whether the language servers start — is read once, as the session starts. A project skill is
 read again when it is activated, and is refused the same way where the
 skills it was read from have moved.
 
@@ -1700,6 +1700,49 @@ The project's skills are the checkout root's three directories. A skills
 directory between the working directory and the root is not loaded and is
 named once, without holding the root's skills
 ([`skills.md`](skills.md#where-skills-live)).
+
+### A language server starts only in a trusted checkout
+
+A language server is a program shhh starts on the host, outside the
+containment wrap, as you, and what it runs on opening a workspace is what the
+checkout's build files name: a Rust server runs the workspace's build scripts
+and procedural macros, the TypeScript server runs the TypeScript the checkout
+carries in its own dependencies, the Go server runs the `go` command, which
+may fetch the toolchain the module names and runs the C compiler on a package
+that uses it, and the Python server runs the interpreter on the path. None of
+them runs nothing, so the rule is one rule for every server and not a table
+that goes stale with each release.
+
+It is the answer a commit's git hooks already ask: may a program the
+checkout carries be run by something shhh starts. Where the checkout is
+trusted and unchanged, the servers on the machine start as they always did,
+when a file they own is first touched. Where it is untrusted, declined or
+held, none starts, and the six navigation tools are not offered at all, as
+when no server is installed. Search, reading, the outline of a text file and
+the structural tools go on working. The model is told through the trust block
+that its language servers were not started and that whether to trust the
+checkout is your decision, and not how to change it
+([the model is told what was held back](#the-model-is-told-what-was-held-back)).
+
+You are told wherever trust already says what it withheld, with one more name,
+`language servers (gopls)`: the start screen's trust row, which for a checkout
+that declares nothing says `/trust turns them on`; `/status`; the line before
+a headless run; the doctor's trust row and its offer; and the review, which
+adds one sentence under what it says nothing has loaded, naming the servers an
+answer would let start. The review shows no row for them: there is no file to
+open, and nothing is fingerprinted. The build files move with ordinary work,
+and holding the whole checkout over a dependency added would teach people to
+skip the review. Trust never reviewed the project's code; it reviews what
+shhh itself starts, and a pull that brings a hostile build script brings code
+you were about to build yourself.
+
+The answer is read once, as the session starts, like the hooks and the
+servers: trusting mid-session starts the servers in the next session, and a
+checkout that becomes held mid-session does not stop one already running. An
+accept in the review at the door is the exception, because the session is
+built after it. A child agent uses its session's language server and so its
+session's answer. `--disposable` lifts approvals inside containment and does
+not touch trust, so it does not lift this either.
 
 ### The review before the session
 

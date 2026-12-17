@@ -34,6 +34,9 @@ func (s *Screen) summary(width int) []string {
 	r := s.Reading
 	out := []string{s.title(width), ""}
 	out = append(out, wrapRows("Nothing it declares has loaded yet.", width)...)
+	if line := serversLine(r); line != "" {
+		out = append(out, wrapRows(line, width)...)
+	}
 	out = append(out, "")
 	if len(r.Groups) == 0 {
 		return append(out, paint(components.Palette.Dim, components.Clip("nothing to review", width)), "")
@@ -76,6 +79,30 @@ func (s *Screen) summary(width int) []string {
 		fold = strconv.Itoa(first) + " above · " + fold
 	}
 	return append(out, paint(components.Palette.Status, components.Clip(fold, width)), "")
+}
+
+// serversLine is the one sentence the review adds where a language server is
+// on the machine: an answer here also lets it start, and it runs what the
+// checkout's build files name. It is a sentence and not a kind's row because
+// there is no file to open and nothing in it is fingerprinted. Nothing where
+// no server was named.
+// See docs/capabilities/approvals-and-safety.md#a-language-server-starts-only-in-a-trusted-checkout.
+func serversLine(r Reading) string {
+	if len(r.Servers) == 0 {
+		return ""
+	}
+	names := r.Servers[0]
+	if n := len(r.Servers); n > 1 {
+		names = strings.Join(r.Servers[:n-1], ", ") + " and " + r.Servers[n-1]
+	}
+	verb, lead := "it runs", "Trusting also lets "
+	if !r.Untrusted {
+		lead = "Accepting also lets "
+	}
+	if len(r.Servers) > 1 {
+		verb = "they run"
+	}
+	return lead + names + " start here; " + verb + " what its build files name."
 }
 
 func rowsIn(blocks [][]string) int {
