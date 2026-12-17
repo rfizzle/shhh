@@ -263,6 +263,9 @@ func splitSegments(command string) []segment {
 			} else {
 				cur.WriteRune(r)
 			}
+		case r == '|' && i > 0 && runes[i-1] == '>':
+			// `>|` is a redirection that overrides noclobber, not a pipe.
+			cur.WriteRune(r)
 		case r == '|':
 			if peek(runes, i+1) == '|' {
 				i++

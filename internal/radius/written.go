@@ -63,7 +63,27 @@ func (r *nameReader) written(toks []token) {
 	if at < 0 {
 		return
 	}
-	verb, args := path.Base(strings.TrimLeft(words[at].text, "({")), words[at+1:]
+	// A carrier's or prefix's own option (`sudo -u root`, `nice -n 5`,
+	// `timeout 5`) cannot be told from the command behind it without its
+	// option table, so after one every word is tried as the verb, as the
+	// destruction reading reads every suffix after a carrier.
+	carried := false
+	for _, w := range words[:at] {
+		base := path.Base(strings.TrimLeft(w.text, "({"))
+		carried = carried || carriers[base] || argPrefixes[base]
+	}
+	if !carried {
+		r.writtenBy(words[at:])
+		return
+	}
+	for i := at; i < len(words) && r.err == nil; i++ {
+		r.writtenBy(words[i:])
+	}
+}
+
+// writtenBy judges the command whose verb is the first of words.
+func (r *nameReader) writtenBy(words []token) {
+	verb, args := path.Base(strings.TrimLeft(words[0].text, "({")), words[1:]
 	switch verb {
 	case "dd":
 		r.judgeDD(args)
@@ -122,10 +142,35 @@ func (r *nameReader) judgeDD(args []token) {
 	}
 }
 
+// editsInPlace reports whether sed was told to edit its files: --in-place, or
+// a short bundle with an `i` in it (`-i`, `-Ei`, `-ri`, `-i.bak`). A bundle's
+// letters end where an option that takes its value glued on (`-e`, `-f`,
+// `-l`) begins, so `-e s/i/j/` is not one.
+func editsInPlace(args []token) bool {
+	for _, t := range args {
+		w := t.text
+		if strings.HasPrefix(w, "--in-place") {
+			return true
+		}
+		if len(w) < 2 || w[0] != '-' || w[1] == '-' {
+			continue
+		}
+		for _, c := range w[1:] {
+			if c == 'i' {
+				return true
+			}
+			if c == 'e' || c == 'f' || c == 'l' {
+				break
+			}
+		}
+	}
+	return false
+}
+
 // judgeOperands judges the operands a writing verb writes.
 func (r *nameReader) judgeOperands(verb string, args []token) {
 	rule, ok := writeOperands[verb]
-	if !ok || rule.needInPlace && !hasFlag(args, "-i") && !hasFlag(args, "--in-place") {
+	if !ok || rule.needInPlace && !editsInPlace(args) {
 		return
 	}
 	// A copier told its directory (-t) writes there, and its last operand is
@@ -266,9 +311,11 @@ func programKey(key, value string) bool {
 		return strings.HasPrefix(value, "!")
 	case "core":
 		switch name {
-		case "hookspath", "fsmonitor", "sshcommand", "editor", "pager", "askpass", "gitproxy":
+		case "hookspath", "fsmonitor", "sshcommand", "askpass", "gitproxy", "alternaterefscommand":
 			return sub == ""
 		}
+	case "interactive":
+		return sub == "" && name == "difffilter"
 	case "include":
 		return name == "path" && sub == ""
 	case "includeif":
@@ -279,27 +326,16 @@ func programKey(key, value string) bool {
 		return sub != "" && (name == "clean" || name == "smudge" || name == "process")
 	case "merge":
 		return sub != "" && name == "driver"
-	case "mergetool", "difftool":
-		return sub != "" && name == "cmd"
 	case "credential":
 		return name == "helper"
 	case "gpg":
 		return name == "program"
-	case "sequence":
-		return sub == "" && name == "editor"
 	case "uploadpack":
 		return sub == "" && name == "packobjectshook"
 	case "init":
 		return sub == "" && name == "templatedir"
 	case "remote":
 		return sub != "" && (name == "uploadpack" || name == "receivepack" || name == "vcs")
-	case "pager":
-		// pager.<command> is a boolean or the program that pages it.
-		switch strings.ToLower(value) {
-		case "true", "false", "yes", "no", "on", "off", "0", "1", "":
-			return false
-		}
-		return sub == "" && name != ""
 	}
 	return false
 }

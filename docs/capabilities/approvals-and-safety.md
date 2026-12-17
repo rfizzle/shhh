@@ -961,24 +961,32 @@ without a container nothing else stands between a command and a hook that
 runs at your next commit.
 
 What is read is what the line writes, not every path it names: a redirection's
-target (`>`, `>>`, `2>`, glued or not), `dd of=`, and the operands of `tee`,
-`touch`, `cp`, `mv`, `ln`, `install`, `rsync` (the destination, or the
-directory `-t` names), `chmod`, `chown` and `sed -i`. `cat .git/hooks/pre-commit`
-and `ls .git/hooks` are reads and are not refused. The paths come from the
-same reading the protected-path rule makes, so `cd`, `sh -c`, `eval`, `sudo`,
-substitutions and the home spellings are followed the same way.
+target (`>`, `>>`, `>|`, `2>`, glued or not), `dd of=`, and the operands of
+`tee`, `touch`, `cp`, `mv`, `ln`, `install`, `rsync` (the destination, or the
+directory `-t` names), `chmod`, `chown` and `sed -i` (in any bundle of short
+options, or `--in-place`). `cat .git/hooks/pre-commit` and `ls .git/hooks` are
+reads and are not refused. The paths come from the same reading the
+protected-path rule makes, so `cd`, `sh -c`, `eval`, substitutions and the
+home spellings are followed the same way. Behind `sudo`, `env`, `nice`,
+`timeout`, `xargs`, `command`, `time` and the like, every word after the
+carrier is tried as the verb, because a carrier's own options (`sudo -u root`,
+`nice -n 5`) cannot be told from the command behind them.
 
 A `git config` that sets a key writes no path the line names, so the key is
-read: `core.hooksPath`, `core.fsmonitor`, `core.sshCommand`, `core.editor`,
-`core.pager`, `core.askPass`, `core.gitProxy`, `include.path`,
-`includeIf.*.path`, an `alias.*` whose value starts with `!`, `diff.external`,
-`diff.*.command` and `.textconv`, `filter.*.clean`, `.smudge` and `.process`,
-`merge.*.driver`, `mergetool.*.cmd` and `difftool.*.cmd`, any
-`credential.*.helper`, `gpg.*.program`, `sequence.editor`,
-`uploadpack.packObjectsHook`, `init.templateDir`, `remote.*.uploadpack`,
-`.receivepack` and `.vcs`, and a `pager.*` set to a program, in any scope,
-`--global` and `--file` included. Reading a key, listing, and unsetting are
-not refused.
+read, and the rule is one sentence: a key that names a program git starts on
+its own, or a file it reads as configuration, is refused. The keys are
+`core.hooksPath`, `core.fsmonitor`, `core.sshCommand`, `core.askPass`,
+`core.gitProxy`, `core.alternateRefsCommand`, `interactive.diffFilter`,
+`include.path`, `includeIf.*.path`, an `alias.*` whose value starts with `!`,
+`diff.external`, `diff.*.command` and `.textconv`, `filter.*.clean`, `.smudge`
+and `.process`, `merge.*.driver`, any `credential.*.helper`, `gpg.*.program`,
+`uploadpack.packObjectsHook`, `init.templateDir`, and `remote.*.uploadpack`,
+`.receivepack` and `.vcs`, in any scope, `--global` and `--file` included.
+Reading a key, listing, and unsetting are not refused. A program a person
+starts by naming it — `core.editor`, `core.pager`, `pager.*`,
+`sequence.editor`, `mergetool.*.cmd`, `difftool.*.cmd` — is not on the list: a
+git the model runs does not open an editor or a merge tool, and these are the
+keys a person sets for themselves, so they go to the mode like any command.
 
 **It refuses what the line writes, not what a command can do.** A path the
 line builds (`$DIR/pre-commit`), a relative path after a `cd` the reading
@@ -986,7 +994,15 @@ cannot follow, a config key built by the shell, code handed to an interpreter
 (`python3 -c`), a script one command writes and the next runs, a program that
 writes where it is not told to (`git init --template`, `git submodule add`),
 a file created by `curl -o` or `tar x`, and a git told a program for one run
-with `-c` are not caught. A line the reading cannot resolve is answered as it
+with `-c` are not caught. Neither are the person's own global git
+configuration reached as a file (`>> ~/.gitconfig`; the file tools' guard does
+not name it either, so only the `--global` spelling of a key is refused, and
+the mode decides the file), an in-place editor other than `sed` (`perl -pi`),
+a read-write open (`1<>`), an option with a value after the destination
+(`install evil.sh .git/hooks/pre-commit -m 755`, `cp … --suffix bak`, which
+read the value as the destination), and any key not on the list above, which
+is closed: `trailer.*.cmd`, `browser.*.cmd` and `sendemail.sendmailcmd` are
+examples. A line the reading cannot resolve is answered as it
 was before: the mode decides. Containment is what answers those where it is
 in force: the store's hooks and config are read-only inside a container. The
 person who means it types the command after `!`.

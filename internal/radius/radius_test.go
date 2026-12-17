@@ -54,6 +54,10 @@ func TestOutline_Redirection(t *testing.T) {
 		{"cat a.txt >> combined.txt", []string{"combined.txt"}},
 		// An input redirection reads; it is not blast radius.
 		{"wc -l < main.go", nil},
+		// `>|` is a redirection that overrides noclobber, not a pipe.
+		{"echo hi >| out.txt", []string{"out.txt"}},
+		{"echo hi >|out.txt", []string{"out.txt"}},
+		{"cat a | tee out.txt", []string{"out.txt"}},
 	}
 	for _, tc := range cases {
 		got := paths(Outline(tc.command))
@@ -233,6 +237,9 @@ func TestSplitSegments_QuotesAndRedirections(t *testing.T) {
 		{"go build ./... 2>&1", []string{"go build ./... 2>&1"}},
 		// A trailing & backgrounds the command and ends it.
 		{"sleep 1 &", []string{"sleep 1"}},
+		// `>|` is a redirection, and a pipe after other text still is one.
+		{"echo x >| f", []string{"echo x >| f"}},
+		{"echo x > f | cat", []string{"echo x > f", "cat"}},
 	}
 	for _, tc := range cases {
 		segs := splitSegments(tc.command)
