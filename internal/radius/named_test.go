@@ -20,6 +20,9 @@ import (
 func TestNamesMasked_HandsTheCheckEveryPathTheLineNames(t *testing.T) {
 	ws, home := "/w", "/h"
 	key := "/h/.ssh/k"
+	// A real directory of the test's own, so what the host keeps at a fixed
+	// path cannot change the verdict.
+	elsewhere := t.TempDir()
 	for _, c := range []struct {
 		name, line string
 		dir        string
@@ -109,7 +112,7 @@ func TestNamesMasked_HandsTheCheckEveryPathTheLineNames(t *testing.T) {
 		{name: "a HOME prefix on sh -c", line: "HOME=/ sh -c 'cat ~/h/.ssh/k'", dir: ws, hands: []string{key}},
 		{name: "env HOME= on sh -c", line: "env HOME=/ sh -c 'cat ~/h/.ssh/k'", dir: ws, hands: []string{key}},
 		{name: "a HOME prefix on bash -c with $HOME", line: "HOME=/ bash -c 'cat $HOME/h/.ssh/k'", dir: ws, hands: []string{key}},
-		{name: "a HOME prefix elsewhere", line: "HOME=/tmp/x sh -c 'cat ~/.ssh/k'", dir: ws, hands: []string{"/tmp/x/.ssh/k"}, handsNot: []string{key}},
+		{name: "a HOME prefix elsewhere", line: "HOME=" + elsewhere + " sh -c 'cat ~/.ssh/k'", dir: ws, hands: []string{elsewhere + "/.ssh/k"}, handsNot: []string{key}},
 		{name: "a HOME prefix the line builds", line: "HOME=$Y sh -c 'cat ~/.ssh/k; cat /h/.aws/c'", dir: ws, hands: []string{"/h/.aws/c"}, handsNot: []string{key}},
 		{name: "a HOME prefix on eval", line: "HOME=/ eval cat ~/h/.ssh/k", dir: ws, hands: []string{key}},
 		// A short option's value glued to it.
