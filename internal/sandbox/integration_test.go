@@ -1200,3 +1200,108 @@ func TestSeatbeltKeepsTheRepositorysProgramsReadOnly(t *testing.T) {
 	}
 	refuseTheHookWrite(t, avail)
 }
+
+// socketProbeEnv names the socket the contained half of the masked-socket
+// claim is to dial. It rides in as a declared session secret, the only way a
+// name the allowlist has never heard of reaches a contained command.
+const socketProbeEnv = "SHHH_IT_SOCKET_PROBE"
+
+// TestSocketProbe is the half of the masked-socket claim that runs inside
+// containment: it dials the socket it was told of and prints whether it got
+// through. A test that is not being used as the probe skips.
+func TestSocketProbe(t *testing.T) {
+	path := os.Getenv(socketProbeEnv)
+	if path == "" {
+		t.Skip("only the contained half of the masked-socket tests runs this")
+	}
+	conn, err := net.Dial("unix", path)
+	if err != nil {
+		fmt.Println("REFUSED", err)
+		return
+	}
+	_ = conn.Close()
+	fmt.Println("CONNECTED")
+}
+
+// The claim that a socket shhh listens on is out of a contained command's
+// reach, put to each kernel: the control connects, the same binary under the
+// wrap with the socket registered does not. Run with
+//
+//	go test -tags integration ./internal/sandbox -run TestBubblewrapRefusesAMaskedSocket -v
+//
+// on Linux with bubblewrap, and the Seatbelt twin on macOS.
+func TestBubblewrapRefusesAMaskedSocket(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skipf("bubblewrap is the Linux mechanism and this host is %s", runtime.GOOS)
+	}
+	avail := detectBwrap()
+	if !avail.OK {
+		t.Skipf("no bubblewrap containment here: %s", avail.Detail)
+	}
+	refuseTheMaskedSocket(t, avail)
+}
+
+func TestSeatbeltRefusesAMaskedSocket(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skipf("Seatbelt is the macOS mechanism and this host is %s", runtime.GOOS)
+	}
+	avail := detectSeatbelt()
+	if !avail.OK {
+		t.Skipf("no Seatbelt containment here: %s", avail.Detail)
+	}
+	refuseTheMaskedSocket(t, avail)
+}
+
+func refuseTheMaskedSocket(t *testing.T, avail Availability) {
+	t.Helper()
+	testHome(t)
+	policy, ws := workspacePolicy(t)
+	policy.Cwd = ws
+
+	// In the workspace, which is writable, so under bubblewrap the mask is
+	// what hides it and not the private temporary directory; a short name
+	// because a unix socket path is capped near a hundred bytes.
+	path := filepath.Join(ws, "s.sock")
+	if len(path) > 90 {
+		t.Skipf("the workspace path is too long for a unix socket: %s", path)
+	}
+	l, err := net.Listen("unix", path)
+	if err != nil {
+		t.Skipf("no unix socket here: %v", err)
+	}
+	t.Cleanup(func() { _ = l.Close() })
+	go func() {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				return
+			}
+			_ = c.Close()
+		}
+	}()
+	SetMaskedSockets(path)
+	t.Cleanup(func() { SetMaskedSockets() })
+
+	policy.Env = append(os.Environ(), socketProbeEnv+"="+path)
+	policy.SecretNames = []string{socketProbeEnv}
+	binary := copyTestBinary(t, ws)
+	probe := []string{binary, "-test.run", "^TestSocketProbe$", "-test.v"}
+
+	control := exec.Command(probe[0], probe[1:]...)
+	control.Env = policy.Env
+	if out, err := control.CombinedOutput(); err != nil || !strings.Contains(string(out), "CONNECTED") {
+		t.Fatalf("the uncontained control must connect, or this proves nothing: %v:\n%s", err, out)
+	}
+
+	argv, err := WrapArgv(avail, policy, probe)
+	if err != nil {
+		t.Fatalf("WrapArgv under %s: %v", avail.Mechanism, err)
+	}
+	out, _ := capture(t, argv[0], argv[1:]...)
+	if strings.Contains(out, "CONNECTED") {
+		t.Errorf("a contained command connected to a masked socket under %s:\n%s", avail.Mechanism, out)
+	}
+	if !strings.Contains(out, "REFUSED") {
+		t.Errorf("the contained probe never reported, so the refusal is not proved under %s:\n%s", avail.Mechanism, out)
+	}
+}

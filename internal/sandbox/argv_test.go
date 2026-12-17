@@ -318,3 +318,52 @@ func TestAStaleAgentAddressMasksNothingAndStillRuns(t *testing.T) {
 		}
 	}
 }
+
+// A socket shhh itself listens on is masked the way the agent's is, under both
+// mechanisms, so a contained command cannot connect to a session's own door.
+func TestARegisteredSocketIsMaskedByBothMechanisms(t *testing.T) {
+	testHome(t)
+	t.Setenv("SSH_AUTH_SOCK", "")
+	sock := writeSocketPath(t)
+	SetMaskedSockets(sock)
+	t.Cleanup(func() { SetMaskedSockets() })
+	policy, _ := workspacePolicy(t)
+
+	argv, err := Wrap(Availability{Mechanism: "bwrap", OK: true}, policy, "true")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(strings.Join(argv, " "), "--ro-bind /dev/null "+sock) {
+		t.Errorf("bubblewrap should mask a registered socket: %v", argv)
+	}
+
+	argv, err = Wrap(Availability{Mechanism: "sandbox-exec", OK: true}, policy, "true")
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile := argv[2]
+	for _, rule := range []string{"(deny network-outbound\n  (literal " + sbplQuote(sock) + "))", "(deny file-read* file-write*\n  (literal " + sbplQuote(sock) + "))"} {
+		if !strings.Contains(profile, rule) {
+			t.Errorf("Seatbelt should carry %q:\n%s", rule, profile)
+		}
+	}
+}
+
+// A registered path nothing listens on masks nothing, for the reason a stale
+// agent address does: bubblewrap fails the whole wrap at a mount it cannot
+// make.
+func TestAStaleRegisteredSocketMasksNothing(t *testing.T) {
+	testHome(t)
+	t.Setenv("SSH_AUTH_SOCK", "")
+	SetMaskedSockets(filepath.Join(t.TempDir(), "gone.sock"))
+	t.Cleanup(func() { SetMaskedSockets() })
+	policy, _ := workspacePolicy(t)
+
+	argv, err := Wrap(Availability{Mechanism: "bwrap", OK: true}, policy, "true")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(strings.Join(argv, " "), "gone.sock") {
+		t.Errorf("a path nothing listens on must not be bound over: %v", argv)
+	}
+}

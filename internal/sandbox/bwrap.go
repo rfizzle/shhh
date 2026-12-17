@@ -84,13 +84,13 @@ func bwrapPrefix(s spec) []string {
 	for _, f := range s.denyFiles {
 		argv = append(argv, "--ro-bind", "/dev/null", f)
 	}
-	if s.agentSocket != "" {
-		// After the write grants, so an agent listening in a directory the
+	for _, sock := range s.sockets {
+		// After the write grants, so a socket listening in a directory the
 		// command may write to is still masked. The path is known to exist
 		// by the time it gets here, which is what makes this safe: bwrap
 		// cannot create a mount point on the read-only root, so a bind at a
 		// path nothing is listening on would fail the whole wrap.
-		argv = append(argv, "--ro-bind", "/dev/null", s.agentSocket)
+		argv = append(argv, "--ro-bind", "/dev/null", sock)
 	}
 	if s.goCacheHost != "" {
 		// The session's build cache, over the fresh tmpfs's own: last, after

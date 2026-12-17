@@ -239,9 +239,10 @@ type spec struct {
 	denyDirs  []string // existing directories to mask (read as empty)
 	denyFiles []string // existing regular files to mask (read as empty)
 	env       []string // the whole environment the command gets, allowlisted
-	// agentSocket is the ssh agent's socket, masked rather than left
-	// reachable; empty when this host has no agent.
-	agentSocket string
+	// sockets are the unix sockets masked rather than left reachable: the ssh
+	// agent's, and every socket shhh itself listens on. Resolved, and only
+	// ones something is listening on.
+	sockets []string
 	// appleGit is the developer-toolchain git resolved before Seatbelt
 	// starts. /usr/bin/git is an xcrun shim whose private cache sits outside
 	// the contained process's temporary directory.
@@ -646,6 +647,57 @@ func containedEnv(env, secrets []string) []string {
 	return out
 }
 
+var (
+	socketsMu sync.Mutex
+	sockets   []string
+)
+
+// SetMaskedSockets records the unix sockets shhh itself is listening on, so a
+// command it contains cannot connect to them. The listener sets it where it
+// starts listening and clears it on the way out; it replaces what was set
+// before.
+//
+// A client of such a socket is trusted with the session by what it can
+// reach, and a contained command is the one thing that must not be able to
+// reach it. The mask is of the named sockets and not of their directory:
+// bubblewrap hides a socket inside a directory it masks, but Seatbelt's
+// directory mask stops reads and writes and not a connect
+// (docs/capabilities/containment.md#a-contained-command-carries-almost-no-environment).
+func SetMaskedSockets(paths ...string) {
+	socketsMu.Lock()
+	defer socketsMu.Unlock()
+	sockets = append([]string(nil), paths...)
+}
+
+// MaskedSockets is the registered sockets that resolve, which drops one nothing
+// listens on for the reason agentSocketPath does.
+func MaskedSockets() []string {
+	socketsMu.Lock()
+	paths := append([]string(nil), sockets...)
+	socketsMu.Unlock()
+	var out []string
+	for _, p := range paths {
+		if resolved, err := resolvePath(p); err == nil && !slices.Contains(out, resolved) {
+			out = append(out, resolved)
+		}
+	}
+	return out
+}
+
+// socketsToMask is the agent's socket and then every registered one, each once.
+func socketsToMask() []string {
+	var out []string
+	if agent := agentSocketPath(); agent != "" {
+		out = append(out, agent)
+	}
+	for _, p := range MaskedSockets() {
+		if !slices.Contains(out, p) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 // agentSocketPath is where this host's ssh agent listens, or "" when it has
 // none. Dropping the variable is most of the answer, but the path is a
 // convention as much as an address, so the socket itself is masked too.
@@ -684,7 +736,7 @@ func agentSocketPath() string {
 // and a report that named a private tmpdir there would be describing a
 // containment that is not happening.
 func resolvePolicy(p Policy, mechanism string) (spec, error) {
-	s := spec{shell: shellPath(), env: containedEnv(p.Env, p.SecretNames), agentSocket: agentSocketPath(), privateGoCache: p.PrivateGoCache}
+	s := spec{shell: shellPath(), env: containedEnv(p.Env, p.SecretNames), sockets: socketsToMask(), privateGoCache: p.PrivateGoCache}
 	// Past the allowlist, and here rather than in a later mutator, so the
 	// report `shhh doctor` prints is what a command is told: a contained git
 	// is handed the switches every command the session runs gets, and so no

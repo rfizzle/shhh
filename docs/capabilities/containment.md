@@ -338,7 +338,12 @@ that arrives.
 
 Dropping the address is most of the answer and not all of it, because a path
 is a convention as much as an address: the agent's socket is masked as well,
-so a command that guessed where to look finds nothing there.
+so a command that guessed where to look finds nothing there. So is every
+socket shhh itself listens on — a served session's, a terminal session's
+inbox — because whoever can connect to one is a client of the session. The
+mask names the socket and not its directory: under Seatbelt a directory mask
+stops reads and writes and not a connect, so only a socket named is out of
+reach, and under bubblewrap a directory's mask hides what is inside it as well.
 
 Where the mechanism has namespaces to give, they go with it, for the same
 reason and at no cost: on Linux a contained command gets its own process, IPC

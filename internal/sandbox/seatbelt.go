@@ -130,14 +130,15 @@ func seatbeltProfile(s spec) string {
 		}
 		b.WriteString(")\n")
 	}
-	if s.agentSocket != "" {
-		// The variable is already gone from the environment, but the path is
-		// a convention as much as an address and a command that guessed it
-		// would be talking to a key it cannot read. Connecting to a unix
-		// socket is an outbound network operation in SBPL, so both the file
-		// and the connect are denied.
-		fmt.Fprintf(&b, "(deny file-read* file-write*\n  (literal %s))\n", sbplQuote(s.agentSocket))
-		fmt.Fprintf(&b, "(deny network-outbound\n  (literal %s))\n", sbplQuote(s.agentSocket))
+	for _, sock := range s.sockets {
+		// The ssh agent's variable is already gone from the environment, but
+		// the path is a convention as much as an address and a command that
+		// guessed it would be talking to a key it cannot read; a socket shhh
+		// itself listens on answers to whoever reaches it. Connecting to a
+		// unix socket is an outbound network operation in SBPL, so both the
+		// file and the connect are denied.
+		fmt.Fprintf(&b, "(deny file-read* file-write*\n  (literal %s))\n", sbplQuote(sock))
+		fmt.Fprintf(&b, "(deny network-outbound\n  (literal %s))\n", sbplQuote(sock))
 	}
 	if !s.network {
 		b.WriteString("(deny network*)\n")
