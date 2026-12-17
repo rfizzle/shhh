@@ -91,8 +91,8 @@ func newServeCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "serve",
-		Short: "Serve the coding agent over JSON-RPC for another client to drive",
-		Long: "Speak JSON-RPC over stdio or a unix socket so a client that is not shhh's own terminal " +
+		Short: "Serve the coding agent over JSON-RPC for another client to drive (experimental)",
+		Long: "Experimental: the protocol may change in any release. Speak JSON-RPC over stdio or a unix socket so a client that is not shhh's own terminal " +
 			"can open a session, run a turn, answer its approvals, end the session and read the same " +
 			"events `shhh code -p --output jsonl` prints. One JSON object per line, in both directions.",
 		Args: cobra.NoArgs,

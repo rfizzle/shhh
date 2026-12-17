@@ -12,7 +12,7 @@
     cmd [prompt] [--flags]             Generate one shell command
     code [command] [prompt] [--flags]  Start a coding agent session
     send <slot> <text> [--flags]       Hand a running session a line it reads at its next boundary
-    serve [--flags]                    Serve the coding agent over JSON-RPC for another client to drive
+    serve [--flags]                    Serve the coding agent over JSON-RPC for another client to drive (experimental)
     sessions [--flags]                 List the sessions running on this machine
            
   RECORDS  
