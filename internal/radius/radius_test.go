@@ -240,6 +240,10 @@ func TestSplitSegments_QuotesAndRedirections(t *testing.T) {
 		// `>|` is a redirection, and a pipe after other text still is one.
 		{"echo x >| f", []string{"echo x >| f"}},
 		{"echo x > f | cat", []string{"echo x > f", "cat"}},
+		// An escaped or quoted `>` is a letter, so the pipe after it is one.
+		{`echo x \>| cat`, []string{`echo x \>`, "cat"}},
+		{`echo x\>|cat`, []string{`echo x\>`, "cat"}},
+		{`echo ">"| cat`, []string{`echo ">"`, "cat"}},
 	}
 	for _, tc := range cases {
 		segs := splitSegments(tc.command)

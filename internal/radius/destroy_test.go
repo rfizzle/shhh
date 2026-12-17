@@ -32,6 +32,9 @@ func TestDestruction_ProvenInside(t *testing.T) {
 		{"rm -rf .", false},
 		{"rm -rf ~", false},
 		{"ls .tmp", false},
+		// An escaped `>` is a letter, so the pipe after it still cuts.
+		{`echo x \>| rm -rf .`, false},
+		{`echo x \>| rm -rf .tmp/test-build`, true},
 	}
 	for _, c := range cases {
 		if got := Destroys(c.command, w).ProvenInside(ws); got != c.want {

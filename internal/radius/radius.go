@@ -235,6 +235,9 @@ func splitSegments(command string) []segment {
 	}
 	runes := []rune(command)
 	var quote rune
+	// redirect is where the last `>` written outside quotes and escapes
+	// stands; a `|` right after it is `>|`, a redirection, not a pipe.
+	redirect := -1
 	for i := 0; i < len(runes); i++ {
 		r := runes[i]
 		if quote != 0 {
@@ -245,6 +248,9 @@ func splitSegments(command string) []segment {
 			continue
 		}
 		switch {
+		case r == '>':
+			redirect = i
+			cur.WriteRune(r)
 		case r == '\'' || r == '"':
 			quote = r
 			cur.WriteRune(r)
@@ -263,7 +269,7 @@ func splitSegments(command string) []segment {
 			} else {
 				cur.WriteRune(r)
 			}
-		case r == '|' && i > 0 && runes[i-1] == '>':
+		case r == '|' && redirect == i-1:
 			// `>|` is a redirection that overrides noclobber, not a pipe.
 			cur.WriteRune(r)
 		case r == '|':

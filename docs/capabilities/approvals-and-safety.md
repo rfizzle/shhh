@@ -990,7 +990,9 @@ keys a person sets for themselves, so they go to the mode like any command.
 
 **It refuses what the line writes, not what a command can do.** A path the
 line builds (`$DIR/pre-commit`), a relative path after a `cd` the reading
-cannot follow, a config key built by the shell, code handed to an interpreter
+cannot follow, a relative path in a command behind `||` (which ran where a
+failed command left it, so `false || cp x .git/hooks/pre-commit` is not
+proven), a config key built by the shell, code handed to an interpreter
 (`python3 -c`), a script one command writes and the next runs, a program that
 writes where it is not told to (`git init --template`, `git submodule add`),
 a file created by `curl -o` or `tar x`, and a git told a program for one run
