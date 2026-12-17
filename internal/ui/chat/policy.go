@@ -209,6 +209,9 @@ func (m Model) ruleRefusal(req *approvalRequest) (r approval.Refusal, why string
 	r, ok = m.rules().Rule(ruleCall(req))
 	if !ok {
 		if r, ok = m.rules().Masked(ruleCall(req)); ok {
+			if r.Reason == permission.DenyReasonGitPath {
+				return r, gitPathWhy, true
+			}
 			return r, maskedWhy, true
 		}
 		if r, ok = m.rules().NamedProgram(ruleCall(req)); ok {

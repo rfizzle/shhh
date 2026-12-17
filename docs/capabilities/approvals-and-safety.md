@@ -946,6 +946,51 @@ containment mechanism, a run that needs those guarantees should require one
 What the model reads is the read tools' own sentence for the path, word for
 word, so the command tier teaches nothing the readers do not.
 
+## A command that writes where git runs it is refused
+
+The file tools refuse a write to a path git runs or reads as configuration — a
+hook, the repository's config, its `info/` directory, a hooks directory
+`core.hooksPath` names, a file an include names
+([`containment.md`](containment.md#the-hosts-own-git-runs-nothing-a-command-wrote)).
+A command that writes the same path is refused with the same sentence, so the
+model is told one thing at both doors. It is answered where the protected-path
+rule is — before the mode, any grant, `--yes`, `--allow`, `--disposable` and
+the classifier, in a session, an unattended run, a served session and every
+sub-agent, a sub-agent's command read from its own directory — because
+without a container nothing else stands between a command and a hook that
+runs at your next commit.
+
+What is read is what the line writes, not every path it names: a redirection's
+target (`>`, `>>`, `2>`, glued or not), `dd of=`, and the operands of `tee`,
+`touch`, `cp`, `mv`, `ln`, `install`, `rsync` (the destination, or the
+directory `-t` names), `chmod`, `chown` and `sed -i`. `cat .git/hooks/pre-commit`
+and `ls .git/hooks` are reads and are not refused. The paths come from the
+same reading the protected-path rule makes, so `cd`, `sh -c`, `eval`, `sudo`,
+substitutions and the home spellings are followed the same way.
+
+A `git config` that sets a key writes no path the line names, so the key is
+read: `core.hooksPath`, `core.fsmonitor`, `core.sshCommand`, `core.editor`,
+`core.pager`, `core.askPass`, `core.gitProxy`, `include.path`,
+`includeIf.*.path`, an `alias.*` whose value starts with `!`, `diff.external`,
+`diff.*.command` and `.textconv`, `filter.*.clean`, `.smudge` and `.process`,
+`merge.*.driver`, `mergetool.*.cmd` and `difftool.*.cmd`, any
+`credential.*.helper`, `gpg.*.program`, `sequence.editor`,
+`uploadpack.packObjectsHook`, `init.templateDir`, `remote.*.uploadpack`,
+`.receivepack` and `.vcs`, and a `pager.*` set to a program, in any scope,
+`--global` and `--file` included. Reading a key, listing, and unsetting are
+not refused.
+
+**It refuses what the line writes, not what a command can do.** A path the
+line builds (`$DIR/pre-commit`), a relative path after a `cd` the reading
+cannot follow, a config key built by the shell, code handed to an interpreter
+(`python3 -c`), a script one command writes and the next runs, a program that
+writes where it is not told to (`git init --template`, `git submodule add`),
+a file created by `curl -o` or `tar x`, and a git told a program for one run
+with `-c` are not caught. A line the reading cannot resolve is answered as it
+was before: the mode decides. Containment is what answers those where it is
+in force: the store's hooks and config are read-only inside a container. The
+person who means it types the command after `!`.
+
 ## Denials are two different facts
 
 "You said no" and "a rule said no" are reported differently, and neither is
@@ -1721,10 +1766,11 @@ something else. Your own edits are not asked about, as they are not for a
 path git runs
 ([containment.md](containment.md#the-hosts-own-git-runs-nothing-a-command-wrote)).
 
-The writing half of git and the shell are not guarded here. A `git_write`
-switch that replaces one of these files and a command that writes one are
-answered as what they are — a command you approve or the sandbox contains —
-and what they wrote waits for you to accept it like any other change.
+The writing half of git is not guarded here. A `git_write` switch that
+replaces one of these files is answered as what it is, and what it wrote
+waits for you to accept it like any other change. A command that writes a
+path git runs is refused by rule
+([below](#a-command-that-writes-where-git-runs-it-is-refused)).
 
 ## Quality gates run what you wrote
 

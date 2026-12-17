@@ -196,11 +196,33 @@ func (r Router) Masked(c Call) (Refusal, bool) {
 	if c.Command == "" || c.Write || c.Host != "" {
 		return Refusal{}, false
 	}
-	err := radius.NamesMasked(tools.WithoutHeredocBodies(c.Command), r.where(c.InDir), tools.RefuseSecret)
+	body := tools.WithoutHeredocBodies(c.Command)
+	err := radius.NamesMasked(body, r.where(c.InDir), tools.RefuseSecret)
+	if err == nil {
+		return r.writesGitPath(body, c)
+	}
+	return Refusal{Result: "error: " + err.Error(), Reason: MaskedReason, Code: observe.ReasonSafety}, true
+}
+
+// writesGitPath is the refusal for a command that writes a path git runs or
+// reads as configuration, or sets a git configuration key that names a
+// program or an include: the file tools' rule and their sentence, put to the
+// paths a command line writes. Reading such a path is not refused. A path
+// the line builds, and one relative to a directory the reading cannot
+// follow, is refused by nothing here, and containment is what answers it.
+// See docs/capabilities/approvals-and-safety.md#a-command-that-writes-where-git-runs-it-is-refused.
+func (r Router) writesGitPath(body string, c Call) (Refusal, bool) {
+	root := r.where(true).Dir
+	err := radius.NamesWritten(body, r.where(c.InDir), func(p string) error {
+		if tools.GitProgramPath(root, p) {
+			return tools.ErrGitProgramPath
+		}
+		return nil
+	})
 	if err == nil {
 		return Refusal{}, false
 	}
-	return Refusal{Result: "error: " + err.Error(), Reason: MaskedReason, Code: observe.ReasonSafety}, true
+	return Refusal{Result: tools.GitProgramPathResult, Reason: permission.DenyReasonGitPath, Code: observe.ReasonSafety}, true
 }
 
 // namedProgramWait is how long the configuration read NamedProgram makes may

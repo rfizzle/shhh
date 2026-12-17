@@ -56,6 +56,9 @@ type nameReader struct {
 	// follow is whether a `cd` in the command being read moves the commands
 	// after it (names says when).
 	follow bool
+	// writes is whether the reading is of the paths a command writes and
+	// the git configuration it sets (NamesWritten), not of every word.
+	writes bool
 }
 
 // names reads each command of a line in order, and first the line inside
@@ -185,8 +188,16 @@ func setsHome(toks []token) (token, bool) {
 // carries. A command that changes directory leaves the commands after it with
 // relative paths that no longer mean where.Dir.
 func (r *nameReader) namedIn(toks []token, depth int) {
+	if r.writes {
+		if r.written(toks); r.err != nil {
+			return
+		}
+	}
 	for i, t := range toks {
 		for _, w := range spellings(t.raw) {
+			if r.writes {
+				break
+			}
 			if r.judge(w); r.err != nil {
 				return
 			}
