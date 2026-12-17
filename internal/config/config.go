@@ -14,7 +14,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/BurntSushi/toml"
 	"github.com/rfizzle/shhh/internal/hook"
 )
 
@@ -1585,7 +1584,7 @@ func LoadFrom(paths ...string) (Config, error) {
 			}
 			return Config{}, err
 		}
-		meta, err := toml.Decode(string(mapRenames(p, UpdateUser, data)), &cfg)
+		meta, err := decodeRenamed(p, UpdateUser, data, &cfg)
 		if err != nil {
 			return Config{}, err
 		}

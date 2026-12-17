@@ -251,7 +251,7 @@ func LayerProject(cfg Config, path string) (Config, Project, error) {
 // bytes it checked and not a second read of the file.
 func LayerProjectData(cfg Config, path string, data []byte) (Config, Project, error) {
 	var over Config
-	meta, err := toml.Decode(string(mapRenames(path, UpdateProject, data)), &over)
+	meta, err := decodeRenamed(path, UpdateProject, data, &over)
 	if err != nil {
 		return cfg, Project{}, err
 	}

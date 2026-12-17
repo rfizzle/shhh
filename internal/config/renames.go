@@ -12,7 +12,9 @@ package config
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -110,8 +112,9 @@ func RespelledKeys() []Respelled {
 func noteRespelled(r Respelled) {
 	respelled.mu.Lock()
 	defer respelled.mu.Unlock()
-	for _, s := range respelled.seen {
+	for i, s := range respelled.seen {
 		if s.Path == r.Path && s.From == r.From {
+			respelled.seen[i] = r
 			return
 		}
 	}
@@ -127,10 +130,20 @@ func noteRespelled(r Respelled) {
 // the file sets both spellings the new one is kept and the old is dropped.
 // A file that does not parse comes back as it was, for the decode to report.
 // See docs/capabilities/configuration.md#a-renamed-key-keeps-working.
-func mapRenames(path, update string, data []byte) []byte {
+//
+// A file that holds one table under two letter cases is never rewritten
+// either: the encoder would write them sorted, and which of the two the
+// decoder lets win would then depend on a spelling elsewhere in the file. It
+// is read, or refused, exactly as it was before a key could be renamed. A
+// path that is not absolute is a review's read of a checkout's file and
+// registers nothing: the real load, under the real path, says it once.
+//
+// The bool is whether the text was rewritten, which is what a later decode
+// error needs to know before it cites a line.
+func mapRenames(path, update string, data []byte) ([]byte, bool) {
 	var tree map[string]any
-	if _, err := toml.Decode(string(data), &tree); err != nil {
-		return data
+	if _, err := toml.Decode(string(data), &tree); err != nil || foldedTwice(tree) {
+		return data, false
 	}
 	var used []Respelled
 	for _, r := range renames {
@@ -144,16 +157,67 @@ func mapRenames(path, update string, data []byte) []byte {
 		used = append(used, Respelled{Path: path, Update: update, Rename: r, Both: both})
 	}
 	if len(used) == 0 {
-		return data
+		return data, false
 	}
 	var out bytes.Buffer
 	if err := toml.NewEncoder(&out).Encode(tree); err != nil {
-		return data
+		return data, false
 	}
-	for _, u := range used {
-		noteRespelled(u)
+	if filepath.IsAbs(path) {
+		for _, u := range used {
+			noteRespelled(u)
+		}
 	}
-	return out.Bytes()
+	return out.Bytes(), true
+}
+
+// decodeRenamed decodes the file with its renamed keys read as the new ones.
+// A decode that fails over rewritten text would cite a line of text the
+// person did not write, so the error is taken from the file as written where
+// that fails too, and otherwise names the key and no line.
+func decodeRenamed(path, update string, data []byte, v *Config) (toml.MetaData, error) {
+	mapped, changed := mapRenames(path, update, data)
+	meta, err := toml.Decode(string(mapped), v)
+	if err == nil || !changed {
+		return meta, err
+	}
+	if _, werr := toml.Decode(string(data), new(Config)); werr != nil {
+		return meta, werr
+	}
+	var pe toml.ParseError
+	if errors.As(err, &pe) {
+		return meta, fmt.Errorf("key %q: %s (the file holds an old spelling of a renamed key)", pe.LastKey, pe.Message)
+	}
+	return meta, err
+}
+
+// foldedTwice says some table holds two keys that are one key to the
+// decoder, which matches without regard to case.
+func foldedTwice(v any) bool {
+	switch t := v.(type) {
+	case map[string]any:
+		seen := map[string]bool{}
+		for k, sub := range t {
+			f := strings.ToLower(k)
+			if seen[f] || foldedTwice(sub) {
+				return true
+			}
+			seen[f] = true
+		}
+	case []map[string]any:
+		for _, sub := range t {
+			if foldedTwice(sub) {
+				return true
+			}
+		}
+	case []any:
+		for _, sub := range t {
+			if foldedTwice(sub) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // foldPath finds the table holding the last segment of path and the key as

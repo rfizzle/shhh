@@ -1,6 +1,7 @@
 package config
 
 import (
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -57,7 +58,7 @@ func TestLoad_ARenamedKeyIsFoundInAnyCase(t *testing.T) {
 // renamed key is still refused.
 func TestLoad_ANewFileIsUntouchedAndATypoIsStillRefused(t *testing.T) {
 	data := []byte("[provider]\nmodel = \"x\" # kept\n")
-	if got := mapRenames("p", UpdateUser, data); &got[0] != &data[0] {
+	if got, changed := mapRenames("p", UpdateUser, data); changed || &got[0] != &data[0] {
 		t.Error("a file holding no old spelling was rewritten")
 	}
 	path := writeTemp(t, "[agents]\nwriter_model = \"tiny\"\nwritr_model = \"x\"\n")
@@ -106,5 +107,109 @@ func TestLayerProject_AnOldSpellingOfARefusedKeyIsStillRefused(t *testing.T) {
 	}
 	if len(proj.Skipped) != 1 || proj.Skipped[0].Key != "behavior.classifier_threshold" {
 		t.Errorf("skipped = %+v", proj.Skipped)
+	}
+}
+
+// A table written under two letter cases is read as it always was, whether or
+// not an old spelling is elsewhere in the file: the mapping never changes
+// which of the two the decoder lets win.
+func TestLoad_ATableInTwoCasesIsReadTheSameWithOrWithoutAnOldSpelling(t *testing.T) {
+	const twice = "[behavior]\ncommand_denylist = [\"a\"]\n[Behavior]\ncommand_denylist = [\"b\"]\n"
+	plain, err := LoadFrom(writeTemp(t, twice))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mixed, err := LoadFrom(writeTemp(t, twice+"[agents]\nresearcher_model = \"x\"\n"))
+	if err != nil {
+		// Refused as before, which is also the same answer: nothing loaded.
+		if !strings.Contains(err.Error(), "agents.researcher_model") {
+			t.Fatal(err)
+		}
+		return
+	}
+	if got, want := strings.Join(mixed.Behavior.CommandDenylist, ","), strings.Join(plain.Behavior.CommandDenylist, ","); got != want {
+		t.Errorf("the deny list is %q beside an old spelling and %q without one", got, want)
+	}
+}
+
+// A table under two cases beside an old spelling gives one answer every time,
+// not one that depends on map order.
+func TestLoad_AnOldSpellingBesideATableInTwoCasesIsDeterministic(t *testing.T) {
+	text := "[Agents]\nresearcher_model = \"a\"\n[agents]\nwriter_model = \"b\"\n"
+	var first string
+	for i := range 60 {
+		_, err := LoadFrom(writeTemp(t, text))
+		got := "loaded"
+		if err != nil {
+			got = err.Error()
+			if j := strings.Index(got, "config "); j >= 0 {
+				got = got[j:]
+				got = got[strings.Index(got, ": ")+2:]
+			}
+		}
+		if i == 0 {
+			first = got
+		} else if got != first {
+			t.Fatalf("load %d answered %q, load 0 answered %q", i, got, first)
+		}
+	}
+}
+
+// A later decode error never cites a line of text the person did not write.
+func TestLoad_ADecodeErrorBesideAnOldSpellingCitesNoWrongLine(t *testing.T) {
+	text := "# one\n# two\n# three\n[agents]\nresearcher_model = \"x\"\n# four\n# five\n[behavior]\nclassifier_threshold = \"high\"\n"
+	_, err := LoadFrom(writeTemp(t, text))
+	if err == nil {
+		t.Fatal("a string for a number loaded")
+	}
+	if strings.Contains(err.Error(), "line 7") {
+		t.Errorf("the error cites the rewritten text: %v", err)
+	}
+	if !strings.Contains(err.Error(), "classifier_threshold") {
+		t.Errorf("the error does not name the key: %v", err)
+	}
+}
+
+// The trust review reads a checkout's file under a relative name; that read
+// is not a load and registers no notice, so the real one is the only one.
+func TestLayerProjectData_AReviewReadRegistersNoNotice(t *testing.T) {
+	data := []byte("[agents]\nwriter_model = \"tiny\"\n")
+	if _, _, err := LayerProjectData(Config{}, ".shhh/config.toml", data); err != nil {
+		t.Fatal(err)
+	}
+	if n := noticesFor(".shhh/config.toml"); len(n) != 0 {
+		t.Errorf("a review read registered %+v", n)
+	}
+	path := writeProject(t, string(data))
+	if _, _, err := LayerProject(Config{}, path); err != nil {
+		t.Fatal(err)
+	}
+	if n := noticesFor(path); len(n) != 1 {
+		t.Errorf("a real load registered %d notices", len(n))
+	}
+}
+
+// A later load of the same file that differs updates what the notice says.
+func TestLoad_TheBothFlagFollowsTheFile(t *testing.T) {
+	path := writeTemp(t, "[agents]\nwriter_model = \"a\"\n")
+	if _, err := LoadFrom(path); err != nil {
+		t.Fatal(err)
+	}
+	if n := noticesFor(path); len(n) != 1 || n[0].Both {
+		t.Fatalf("first = %+v", n)
+	}
+	writeTempAt(t, path, "[agents]\nwriter_model = \"a\"\n[agents.profiles.writer]\nmodel = \"b\"\n")
+	if _, err := LoadFrom(path); err != nil {
+		t.Fatal(err)
+	}
+	if n := noticesFor(path); len(n) != 1 || !n[0].Both {
+		t.Errorf("second = %+v", n)
+	}
+}
+
+func writeTempAt(t *testing.T, path, text string) {
+	t.Helper()
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
 	}
 }

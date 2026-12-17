@@ -449,7 +449,10 @@ so every rule that rides on a key applies to it by its new name: a checkout
 that spells a deny-list key the old way still only adds to the person's list,
 and one that spells a key it may not decide the old way has it skipped and
 named, exactly as the new spelling would. A file that sets both spellings is
-read by the new one, and the old line is ignored.
+read by the new one, and the old line is ignored. A file that writes one
+table under two letter cases is read, or refused, exactly as it would be
+without the mapping, because which of the two wins must not depend on a
+spelling elsewhere in the file.
 
 The start says so once, on stderr, where a person is at a terminal: the
 file, both spellings, and the command that rewrites it — or, where both were
