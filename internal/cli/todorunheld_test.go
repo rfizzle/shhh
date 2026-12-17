@@ -2,7 +2,9 @@ package cli
 
 import (
 	"bytes"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -16,8 +18,14 @@ import (
 
 // writableAt reports whether argv grants write access to dir itself.
 func writableAt(argv []string, dir string) bool {
+	// The wrap binds the resolved spelling, which under a linked temp root
+	// (macOS's /var) is not the one the test holds; either names the directory.
+	spellings := []string{dir}
+	if real, err := filepath.EvalSymlinks(dir); err == nil && real != dir {
+		spellings = append(spellings, real)
+	}
 	for i := 0; i+2 < len(argv); i++ {
-		if argv[i] == "--bind" && argv[i+1] == dir && argv[i+2] == dir {
+		if argv[i] == "--bind" && slices.Contains(spellings, argv[i+1]) && argv[i+2] == argv[i+1] {
 			return true
 		}
 	}
@@ -28,6 +36,15 @@ func writableAt(argv []string, dir string) bool {
 // builds is contained like a session's gate: the driver's, each lane's in the
 // lane's own copy (never the checkout), and the checkpoint's.
 func TestTodoRun_EveryRunnersChecksAreContained(t *testing.T) {
+	// The proxy's socket lives under the data directory, and a unix socket's
+	// path is capped at 104 bytes on macOS: the package's directory under a
+	// long temp root is past it, so the data directory is a short one.
+	short, err := os.MkdirTemp("/tmp", "s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(short) })
+	t.Setenv("XDG_DATA_HOME", short)
 	root, _ := flakyCheckout(t)
 	withProjectTrust(t, trustedAsItStands(root))
 	d, err := newTodoDriver(&bytes.Buffer{}, root, config.Config{}, false)

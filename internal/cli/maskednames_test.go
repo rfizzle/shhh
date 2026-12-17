@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/rfizzle/llm"
@@ -118,6 +119,10 @@ func TestMaskedNames_ACommandNamingAProtectedPathIsRefusedAtEveryDoor(t *testing
 	f := newMaskedFixture(t)
 	doors := maskedDoors(t, f)
 	key, store := f.key, f.store
+	realBase, err := filepath.EvalSymlinks(f.base)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, c := range []struct {
 		name, command string
 		// named is the path the refusal names, put to the read tools' check.
@@ -173,6 +178,14 @@ func TestMaskedNames_ACommandNamingAProtectedPathIsRefusedAtEveryDoor(t *testing
 		{"a substitution reading a file", "X=$(< ~/.netrc) env", filepath.Join(f.home, ".netrc"), false},
 	} {
 		want := "error: " + tools.RefuseSecret(c.named).Error()
+		// A relative name is joined to the root a door holds: an unattended
+		// run holds the scope's resolved root, so under a temp root that is
+		// itself a link (macOS's /var) it names the same file by its
+		// resolved spelling. Either spelling of the file is the refusal.
+		wantResolved := want
+		if strings.HasPrefix(c.named, f.ws+string(filepath.Separator)) {
+			wantResolved = "error: " + tools.RefuseSecret(strings.Replace(c.named, f.base, realBase, 1)).Error()
+		}
 		call := execCall(c.command)
 		if c.process {
 			call = processStartCall("leak", c.command)
@@ -186,7 +199,7 @@ func TestMaskedNames_ACommandNamingAProtectedPathIsRefusedAtEveryDoor(t *testing
 				if !got.refused || got.code != observe.ReasonSafety {
 					t.Fatalf("%q was not refused by rule: refused=%v code=%q result %q", c.command, got.refused, got.code, got.result)
 				}
-				if got.result != want {
+				if got.result != want && got.result != wantResolved {
 					t.Fatalf("the model was told:\n%s\nwant:\n%s", got.result, want)
 				}
 			})
