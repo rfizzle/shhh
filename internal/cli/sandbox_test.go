@@ -608,3 +608,124 @@ func TestContainment_ReadOnlyModesRequireIt(t *testing.T) {
 		})
 	}
 }
+
+// A fake bubblewrap on PATH: it passes the availability probe and, for any
+// other call, records the argv it was handed one element per line. What the
+// supervisor spawned is then what is on disk, with nothing contained and no
+// namespace needed.
+const fakeBwrapScript = `#!/bin/sh
+if [ "$*" = "--unshare-user --ro-bind / / true" ]; then exit 0; fi
+for a in "$@"; do printf '%s\n' "$a"; done > RECORD
+`
+
+// fakeBwrapOnPath puts the fake bubblewrap first on PATH and returns the file
+// it records the argv of its last contained call in.
+func fakeBwrapOnPath(t *testing.T) string {
+	t.Helper()
+	bin := t.TempDir()
+	record := filepath.Join(t.TempDir(), "argv")
+	if err := os.WriteFile(filepath.Join(bin, "bwrap"), []byte(strings.Replace(fakeBwrapScript, "RECORD", record, 1)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("SHELL", "/bin/sh")
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	if avail := sandbox.Detect(); !avail.OK || avail.Mechanism != "bwrap" {
+		t.Fatalf("the fake mechanism should read as available: %+v", avail)
+	}
+	return record
+}
+
+// The rule "every way of starting a program takes the containment wrap" held
+// at the supervisor's assembly: a session whose mechanism is available hands
+// a start's argv to the wrap, so what is spawned is the mechanism's argv
+// with the start's directory as the policy's and its env in the policy. A
+// start that went through bare would spawn the command itself, which the
+// recorded argv would not show.
+func TestBuildContainment_AStartIsSpawnedThroughTheWrap(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("the available mechanism is faked as bubblewrap on PATH; Seatbelt lives at a fixed path")
+	}
+	record := fakeBwrapOnPath(t)
+	dir := t.TempDir()
+	sc, errs := scope.New(dir)
+	if len(errs) > 0 {
+		t.Fatalf("scope: %v", errs)
+	}
+	sup, err := process.New(dir, nil)
+	if err != nil {
+		t.Fatalf("process.New: %v", err)
+	}
+	t.Cleanup(sup.Close)
+	if _, err := buildContainment(config.Config{}, sc, sup); err != nil {
+		t.Fatalf("build containment: %v", err)
+	}
+	if sup.Contained() != "bwrap" {
+		t.Fatalf("the supervisor should be under bubblewrap, got %q", sup.Contained())
+	}
+	if _, err := sup.Execute(json.RawMessage(
+		`{"action":"start","name":"wrapped","command":"echo hi","env":{"PORT":"3001"}}`)); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+
+	var argv []string
+	eventually(func() bool {
+		b, err := os.ReadFile(record)
+		if err != nil || len(b) == 0 {
+			return false
+		}
+		argv = strings.Split(strings.TrimSuffix(string(b), "\n"), "\n")
+		return true
+	})
+	if len(argv) == 0 {
+		t.Fatal("the spawned program never reached the mechanism: the start ran without the wrap")
+	}
+	i := slices.Index(argv, "--chdir")
+	if i < 0 || i+1 >= len(argv) {
+		t.Fatalf("the wrapped argv carries no directory:\n%q", argv)
+	}
+	if want, _ := filepath.EvalSymlinks(dir); argv[i+1] != dir && argv[i+1] != want {
+		t.Fatalf("the policy's directory is %q, want the start's %q", argv[i+1], dir)
+	}
+	var sawEnv bool
+	for j := 0; j+2 < len(argv); j++ {
+		if argv[j] == "--setenv" && argv[j+1] == "PORT" && argv[j+2] == "3001" {
+			sawEnv = true
+		}
+	}
+	if !sawEnv {
+		t.Fatalf("the start's env is not in the policy:\n%q", argv)
+	}
+	if !slices.Contains(argv, "echo hi") {
+		t.Fatalf("the start's command is not what the wrap was given:\n%q", argv)
+	}
+}
+
+// A hook is the person's own command and runs through the wrap the session's
+// commands run under: the hook runner is handed the containment's wrap, so a
+// hook spawned bare would never reach the mechanism.
+func TestBuildContainment_AHooksCommandIsSpawnedThroughTheWrap(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("the available mechanism is faked as bubblewrap on PATH; Seatbelt lives at a fixed path")
+	}
+	record := fakeBwrapOnPath(t)
+	dir := t.TempDir()
+	sc, errs := scope.New(dir)
+	if len(errs) > 0 {
+		t.Fatalf("scope: %v", errs)
+	}
+	c, err := buildContainment(config.Config{}, sc, nil)
+	if err != nil {
+		t.Fatalf("build containment: %v", err)
+	}
+	if _, _, err := hookExec(c.Wrap)(context.Background(), "echo hook-ran", []byte("{}")); err != nil {
+		t.Fatalf("hook: %v", err)
+	}
+	b, err := os.ReadFile(record)
+	if err != nil {
+		t.Fatalf("the hook never reached the mechanism: it ran without the wrap: %v", err)
+	}
+	if !strings.Contains(string(b), "echo hook-ran") {
+		t.Fatalf("the mechanism was not handed the hook's command:\n%s", b)
+	}
+}
