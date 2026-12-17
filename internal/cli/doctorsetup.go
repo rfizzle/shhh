@@ -143,6 +143,9 @@ func withBehind(f doctor.Finding, b configBehind, plan initPlan) doctor.Finding 
 		f.Consequence = behindConsequence(b)
 		f.FixLabel = "bring it up to date"
 	}
+	for _, r := range b.Renamed {
+		f.Fix = append(f.Fix, r.From+" is now "+r.To)
+	}
 	f.Fix = append(f.Fix, command+"   keeps every value the file sets")
 	return f
 }
@@ -164,7 +167,7 @@ func keymapBehind(plan initPlan) bool {
 // every command once a session reads the file.
 func behindConsequence(b configBehind) string {
 	if len(b.Renamed) > 0 {
-		return "a moved key stops every command until it is written under its new name"
+		return "the old spelling of a moved key keeps working until the next major version, then stops every command"
 	}
 	return "what arrived since the file was written is not in it to find"
 }

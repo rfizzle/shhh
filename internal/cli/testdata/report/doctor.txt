@@ -27,7 +27,9 @@
         the scheme decides whether the record crosses the network in the clear,
         so it is never guessed
   ⚠ config    ~/.config/shhh/config.toml · behind by 4 keys · 1 renam…  [behind]
-      a moved key stops every command until it is written under its new name
+      the old spelling of a moved key keeps working until the next major
+      version, then stops every command
+        agents.researcher_model is now agents.profiles.researcher.model
         shhh config init --global --update   keeps every value the file sets
   ✗ sandbox   bwrap not found  [UNCONTAINED]
       commands run with your own permissions, in your own filesystem

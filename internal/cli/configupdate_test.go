@@ -40,9 +40,8 @@ func dropKey(t *testing.T, text, row string) string {
 
 // An older file — two keys it predates, a value set with a note beside it,
 // a key that has since moved, a wording file that only repeats its built-in
-// — is refused by every command but the update, and the update brings it
-// level: every value kept, the moved one under its new name, every key
-// present, the copy deleted and named.
+// — loads as it is, and the update brings it level: every value kept, the
+// moved one under its new name, every key present, the copy deleted and named.
 func TestConfigInitUpdate_BringsAnOlderPairUpToDate(t *testing.T) {
 	path := pointConfigAt(t, "")
 	runRoot(t, "config", "init")
@@ -59,11 +58,8 @@ func TestConfigInitUpdate_BringsAnOlderPairUpToDate(t *testing.T) {
 	mine := filepath.Join(dir, "summary.md")
 	must(t, os.WriteFile(mine, []byte("my own summary"), 0o600))
 
-	err := runRootErr(t, "config", "list")
-	if err == nil || !strings.Contains(err.Error(), "agents.profiles.writer.model") ||
-		!strings.Contains(err.Error(), config.UpdateUser) {
-		t.Fatalf("a moved key's refusal = %v", err)
-	}
+	// The old spelling loads rather than stopping the command.
+	runRoot(t, "config", "list")
 
 	out := runRoot(t, "config", "init", "--update")
 	for _, want := range []string{"updated", "added 2 keys · 1 renamed", "deleted", "1 wording, each the same as the built-in", "deleted steer.md: same as the built-in"} {
@@ -210,19 +206,15 @@ func TestConfigInitUpdate_TheCheckoutsPairLeavesTheRefusedKeysOut(t *testing.T) 
 	}
 }
 
-// A checkout's file holding a moved key stops every command with the
-// checkout's own spelling of the update, and that update is let past the
-// refusal to move it.
+// A checkout's file holding a moved key loads, and the checkout's own
+// spelling of the update moves it.
 func TestConfigInitUpdate_TheCheckoutsMovedKeyIsMovedFromInsideTheCheckout(t *testing.T) {
 	_, checkout := scopeFixture(t, scopeCases[0])
 	projPath := config.ProjectPath(checkout)
 	must(t, os.MkdirAll(filepath.Dir(projPath), 0o755))
 	must(t, os.WriteFile(projPath, []byte("[agents]\nwriter_model = \"tiny\"\n"), 0o644))
 
-	err := runRootErr(t, "config", "list")
-	if err == nil || !strings.Contains(err.Error(), "`"+config.UpdateProject+"`") {
-		t.Fatalf("the checkout's refusal = %v", err)
-	}
+	runRoot(t, "config", "list")
 	runRoot(t, "config", "init", "--update")
 	cfg, _, err := config.LayerProject(config.Config{}, projPath)
 	must(t, err)

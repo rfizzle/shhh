@@ -354,6 +354,7 @@ func settleConfig(cmd *cobra.Command) (config.Config, error) {
 	if err != nil && cmd.Annotations[ownsConfigError] == "" && !movesRenamedKeys(cmd, err) {
 		return cfg, err
 	}
+	sayRespelled(cmd, os.Stderr, stderrIsTerminal())
 
 	// The backlog's profile is resolved here for the same reason and
 	// on the same terms: a name that answers to no directory is a

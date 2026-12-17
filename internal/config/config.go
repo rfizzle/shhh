@@ -1578,11 +1578,15 @@ func Load() (Config, error) {
 func LoadFrom(paths ...string) (Config, error) {
 	var cfg Config
 	for _, p := range paths {
-		meta, err := toml.DecodeFile(p, &cfg)
+		data, err := os.ReadFile(p)
 		if err != nil {
 			if os.IsNotExist(err) {
 				continue
 			}
+			return Config{}, err
+		}
+		meta, err := toml.Decode(string(mapRenames(p, UpdateUser, data)), &cfg)
+		if err != nil {
 			return Config{}, err
 		}
 		if err := unknownKeys(p, UpdateUser, meta.Undecoded()); err != nil {

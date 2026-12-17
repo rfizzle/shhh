@@ -431,13 +431,37 @@ file already current is not written at all. Every file shhh writes into
 either pair, a wording included, is written that way, because a wording cut
 off part-way would be loaded as a wording. `--stdout --update` prints what would be written.
 
-A key that moved stops every command, like any key the table does not read,
-but the refusal names the new key and the command that moves it, and that
-command is the one let past it. `shhh doctor`'s `config` row warns when the
+A key that moved keeps working until the file is updated
+([below](#a-renamed-key-keeps-working)). `shhh doctor`'s `config` row warns when the
 file is behind — `behind by 4 keys · 1 renamed · 2 wordings` — and offers
 `[a]` to run the update, asking first as a migration does; the offer is the
 row's own, since the row names the file. The config screen's header says
 `outdated` beside the path, and nothing more.
+
+## A renamed key keeps working
+
+A setting that changes its spelling does not stop the file that holds the
+old one. From 1.0 the old spelling is read as the new key, in the person's
+file and in a checkout's alike, until the next major version removes it
+([`compatibility.md`](../compatibility.md#how-a-covered-thing-is-retired)).
+The mapping is made as the file is read, before anything checks or merges it,
+so every rule that rides on a key applies to it by its new name: a checkout
+that spells a deny-list key the old way still only adds to the person's list,
+and one that spells a key it may not decide the old way has it skipped and
+named, exactly as the new spelling would. A file that sets both spellings is
+read by the new one, and the old line is ignored.
+
+The start says so once, on stderr, where a person is at a terminal: the
+file, both spellings, and the command that rewrites it — or, where both were
+set, that the old line is to be deleted, since the update will not choose
+between two values. A headless run, the protocol server and the backlog
+runner say nothing there, and the doctor's `config` row lists each old
+spelling the file holds. The model is not told: nothing about the work
+changed, so the notice is never part of a conversation or a record.
+
+Every key renamed so far is a model name that kept its value's shape, and
+none is a safety setting. The keymap file has no renames: a key there that
+"moves" is a binding the person changed, not a spelling.
 
 ## A value is refused before it is written
 

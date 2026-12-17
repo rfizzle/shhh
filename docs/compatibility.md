@@ -59,7 +59,8 @@ announces the retirement in the changelog. The thing is removed only in a
 major version, and not before.
 
 A renamed setting is retired the same way: from 1.0 its old spelling keeps
-working, with a notice naming the new one, until the next major version.
+working, with a notice naming the new one, until the next major version
+([how](capabilities/configuration.md#a-renamed-key-keeps-working)).
 
 ## A fix for a bypass can change behaviour
 

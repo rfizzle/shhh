@@ -91,8 +91,10 @@ func TestUpdated_KeepsEveryValueAndMovesARenamedKey(t *testing.T) {
 	older += "\n# my servers\n[mcp.servers.docs]\ncommand = \"docs-mcp\"\n"
 	path := writeTemp(t, older)
 
-	if _, err := LoadFrom(path); err == nil {
-		t.Fatal("a file holding a renamed key loaded")
+	// The old spelling loads, its value read as the new key; it is the update
+	// that rewrites the file.
+	if held, err := LoadFrom(path); err != nil || held.Agents.Profiles["researcher"].Model != "tiny" {
+		t.Fatalf("a file holding a renamed key: %v, %+v", err, held.Agents.Profiles["researcher"])
 	}
 	b, err := Outdated(path, false)
 	if err != nil {
@@ -227,19 +229,17 @@ func TestUpdated_RefusesAKeyThatIsNeitherASettingNorARename(t *testing.T) {
 	}
 }
 
-// The load's refusal of a moved key says where it went and which command
-// moves it — the command for this file's scope, since the bare spelling in a
-// checkout would update the checkout's file instead.
-func TestLoad_ARenamedKeyIsRefusedWithItsNewName(t *testing.T) {
+// A moved key loads, its value read as the new key, and the notice names both
+// spellings and the command for this file's scope, since the bare spelling in
+// a checkout would update the checkout's file instead.
+func TestLoad_ARenamedKeyLoadsUnderItsNewName(t *testing.T) {
 	path := writeTemp(t, "[agents]\nwriter_model = \"tiny\"\n")
-	_, err := LoadFrom(path)
-	if err == nil {
-		t.Fatal("a renamed key loaded")
+	cfg, err := LoadFrom(path)
+	if err != nil {
+		t.Fatalf("a renamed key was refused: %v", err)
 	}
-	for _, want := range []string{`"agents.writer_model" (renamed "agents.profiles.writer.model")`, UpdateUser} {
-		if !strings.Contains(err.Error(), want) {
-			t.Errorf("the refusal %q does not say %q", err, want)
-		}
+	if cfg.Agents.Profiles["writer"].Model != "tiny" {
+		t.Errorf("the value did not land on the new key: %+v", cfg.Agents.Profiles)
 	}
 	proj := filepath.Join(t.TempDir(), ".shhh", "config.toml")
 	if err := os.MkdirAll(filepath.Dir(proj), 0o755); err != nil {
@@ -248,8 +248,20 @@ func TestLoad_ARenamedKeyIsRefusedWithItsNewName(t *testing.T) {
 	if err := os.WriteFile(proj, []byte("[agents]\nwriter_model = \"tiny\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := LayerProject(Config{}, proj); err == nil || !strings.Contains(err.Error(), "`"+UpdateProject+"`") {
-		t.Errorf("the checkout's refusal = %v", err)
+	over, _, err := LayerProject(Config{}, proj)
+	if err != nil || over.Agents.Profiles["writer"].Model != "tiny" {
+		t.Errorf("the checkout's renamed key: %v, %+v", err, over.Agents.Profiles)
+	}
+	for _, c := range []struct{ path, update string }{{path, UpdateUser}, {proj, UpdateProject}} {
+		n := noticesFor(c.path)
+		if len(n) != 1 {
+			t.Fatalf("%s: %d notices, want one", c.path, len(n))
+		}
+		for _, want := range []string{`"agents.writer_model"`, `"agents.profiles.writer.model"`, "`" + c.update + "`"} {
+			if !strings.Contains(n[0].Notice(), want) {
+				t.Errorf("the notice %q does not say %s", n[0].Notice(), want)
+			}
+		}
 	}
 }
 
