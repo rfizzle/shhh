@@ -937,7 +937,9 @@ func (p ModePolicy) Decide(a Action) (Decision, string) {
 		return Ask, ClaimAsksReason
 	}
 	if decision == Deny {
-		LogRefusal(a.Kind.String(), a.Command, reason, 0, 0)
+		// The allow-line and not the command: the log keeps the program a
+		// command names, and text typed into a program names none.
+		LogRefusal(a.Kind.String(), a.AllowLine(), reason, 0, 0)
 	}
 	return decision, reason
 }

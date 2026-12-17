@@ -1,6 +1,13 @@
 package permission
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/rfizzle/shhh/internal/logs"
+)
 
 // Text typed into a running program is read as a line by every rule that
 // refuses, and answers to no standing rule that allows: a rule written about a
@@ -38,6 +45,29 @@ func TestModePolicy_ATypedLineTakesNoStandingAllow(t *testing.T) {
 				t.Errorf("Decide = %v %q, want %v %q", got, reason, tt.want, tt.reason)
 			}
 		})
+	}
+}
+
+// The log is shared between sessions and outlives them, and what it keeps of a
+// refusal is the program a command names. Typed text names no program: it is
+// whatever the model wrote, a passphrase included, so none of it is written.
+func TestDecide_ARefusedTypedLineIsNotWrittenToTheLog(t *testing.T) {
+	for name, p := range map[string]ModePolicy{
+		"read-only mode": {Mode: ModeReadOnly},
+		"plan mode":      {Mode: ModePlan},
+		"the deny list":  {CommandDenylist: []string{"hunter2"}, AllowCommands: true},
+	} {
+		path := filepath.Join(t.TempDir(), "shhh.log")
+		logs.To(path)
+		d, _ := p.Decide(Action{Kind: ActionCommand, Command: "hunter2\n", Typed: true})
+		logs.To("")
+		written, err := os.ReadFile(path)
+		if d != Deny || err != nil {
+			t.Fatalf("%s: decision %v, log error %v", name, d, err)
+		}
+		if !strings.Contains(string(written), "call refused") || strings.Contains(string(written), "hunter2") {
+			t.Errorf("%s: the log line carries the typed text or is missing:\n%s", name, written)
+		}
 	}
 }
 

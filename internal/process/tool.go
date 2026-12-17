@@ -134,6 +134,10 @@ func (s *Supervisor) WrapExecutor(next func(ctx context.Context, name string, ar
 	}
 }
 
+// terminalLines reads text as a terminal does, where a carriage return and a
+// carriage return with a line feed each end a line.
+var terminalLines = strings.NewReplacer("\r\n", "\n", "\r", "\n")
+
 // InputSummary extracts the name and text of an input call for the approval
 // preview; an error means the arguments are invalid and the call is skipped.
 func InputSummary(args json.RawMessage) (name, text string, err error) {
@@ -166,7 +170,11 @@ func CommandOf(name string, args json.RawMessage) (c calltier.Contribution, gate
 	var a toolArgs
 	if json.Unmarshal(args, &a) == nil && a.Action == "input" {
 		_, text, err := InputSummary(args)
-		return calltier.Contribution{Line: text, Typed: true}, gated, true, err
+		// A terminal makes a line end of a carriage return, so the line the
+		// rules read has each one as a newline; the bytes written are the
+		// text verbatim. Over-reading on a pipe costs a prompt, never a gap.
+		// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+		return calltier.Contribution{Line: terminalLines.Replace(text), Typed: true}, gated, true, err
 	}
 	_, command, err := StartSummary(args)
 	return calltier.Contribution{Line: command}, gated, true, err

@@ -3,16 +3,50 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/shhh/internal/approval"
+	"github.com/rfizzle/shhh/internal/logs"
 )
 
 func processInputCall(name, text string) llm.ToolCall {
 	args, _ := json.Marshal(map[string]string{"action": "input", "name": name, "text": text})
 	return llm.ToolCall{ID: "c2", Name: "process", Arguments: string(args)}
+}
+
+// A refusal of typed text leaves nothing of the text in the shared log: not
+// when the run has no flag for it, not when the deny list names it, not when
+// the safety table does.
+func TestHeadlessApprover_ARefusedInputIsNotWrittenToTheLog(t *testing.T) {
+	sup := newTestProcessSupervisor(t)
+	started := headlessApprover(context.Background(), headlessApproval{opts: printOpts{yes: true}, run: fakeRun(&[]string{}), procSup: sup})
+	started(processStartCall("sh", "cat"))
+	for name, r := range map[string]headlessApproval{
+		"no flag":        {},
+		"the deny list":  {opts: printOpts{yes: true}, rules: approval.Router{Denylist: []string{"hunter2"}}},
+		"a flagged line": {opts: printOpts{yes: true}},
+	} {
+		text := "hunter2\n"
+		if name == "a flagged line" {
+			text = "hunter2; git push --force\n"
+		}
+		path := filepath.Join(t.TempDir(), "shhh.log")
+		logs.To(path)
+		r.run, r.procSup = fakeRun(&[]string{}), sup
+		got := headlessApprover(context.Background(), r)(processInputCall("sh", text))
+		logs.To("")
+		written, _ := os.ReadFile(path)
+		if !strings.HasPrefix(got, "error:") || !strings.Contains(string(written), "call refused") {
+			t.Fatalf("%s: not refused and logged: %q\n%s", name, got, written)
+		}
+		if strings.Contains(string(written), "hunter2") {
+			t.Errorf("%s: the log line carries the typed text:\n%s", name, written)
+		}
+	}
 }
 
 // An unattended run refuses what it cannot prove: text typed into a running
@@ -43,6 +77,11 @@ func TestHeadlessApprover_InputIsRefusedByDefaultAndByTheDenyList(t *testing.T) 
 	denied := headlessApproval{opts: printOpts{yes: true}, rules: approval.Router{Denylist: []string{"touch"}}}
 	if got := input(denied, "touch DENIED-1\n"); !strings.Contains(got, "on the deny list") {
 		t.Errorf("the deny list must refuse typed input under --yes: %q", got)
+	}
+	for _, text := range []string{"echo hi\rtouch DENIED-2\n", "echo hi\r\ntouch DENIED-2\n", "\rtouch DENIED-2\n"} {
+		if got := input(denied, text); !strings.Contains(got, "on the deny list") {
+			t.Errorf("a carriage return ends a line to a terminal, so the deny list reads %q: %q", text, got)
+		}
 	}
 	if got := input(headlessApproval{opts: printOpts{yes: true}}, "rm -rf /tmp/x\n"); !strings.HasPrefix(got, "error: process input denied (") {
 		t.Errorf("a flagged typed line is refused in the input admission's words: %q", got)

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/shhh/internal/permission"
 	"github.com/rfizzle/shhh/internal/process"
@@ -167,6 +168,30 @@ func TestProcessTool_InputTheDenyListNamesIsRefused(t *testing.T) {
 	}
 }
 
+// A terminal ends a line at a carriage return, so the rules and the card read
+// one: a deny-listed word after a bare CR is refused, and the card shows each
+// as its own line.
+func TestProcessTool_InputWithACarriageReturnIsReadAsLines(t *testing.T) {
+	for _, text := range []string{"echo hi\rtouch DENIED-2\n", "echo hi\r\ntouch DENIED-2\n", "\rtouch DENIED-2\n", "touch DENIED-2\r"} {
+		executed := 0
+		m := shellModel(t, func(context.Context, string, json.RawMessage) (string, error) { executed++; return "ok", nil })
+		m.policy.denylist = []string{"touch"}
+		m.policy.allCommands = true
+		updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", text)}})
+		m = updated.(Model)
+		last := m.Messages()[len(m.Messages())-1]
+		if !strings.Contains(last.Content, "on the deny list") || executed != 0 {
+			t.Errorf("%q: not refused by the deny list (ran %d): %+v", text, executed, last)
+		}
+	}
+	m := shellModel(t, nil)
+	updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", "echo hi\rls\r")}})
+	m = updated.(Model)
+	if view := m.View().Content; !strings.Contains(view, "2 lines") || !strings.Contains(view, `"echo hi\n"`) {
+		t.Errorf("the card should read the CR as a line end:\n%s", view)
+	}
+}
+
 // A standing allow written about a command line is not an answer about text in
 // whatever language the running program speaks: the card is drawn.
 func TestProcessTool_InputIsNotAnsweredByTheAllowlist(t *testing.T) {
@@ -183,14 +208,30 @@ func TestProcessTool_InputIsNotAnsweredByTheAllowlist(t *testing.T) {
 
 // The person who granted every command answered this too.
 func TestProcessTool_TheBlanketGrantAnswersInput(t *testing.T) {
-	m := shellModel(t, func(context.Context, string, json.RawMessage) (string, error) { return "ok", nil })
+	var typed []string
+	m := shellModel(t, func(_ context.Context, _ string, args json.RawMessage) (string, error) {
+		typed = append(typed, string(args))
+		return "ok", nil
+	})
 	m.policy.allCommands = true
 
-	updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", "ls\n")}})
+	updated, cmd := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", "ls\n")}})
 	m = updated.(Model)
 
 	if m.state == stateConfirmRun {
 		t.Fatal("the blanket command grant should answer typed input")
+	}
+	// The grant is what answered it, on a row that says so, and the text
+	// reached the process: a call that only skipped the card would pass the
+	// check above.
+	if m.approval.request == nil || m.approval.request.autoRule != "session policy" {
+		t.Fatalf("the row should say the session policy let it run, got %+v", m.approval.request)
+	}
+	for _, c := range unwrapBatch(cmd) {
+		c()
+	}
+	if len(typed) != 1 || !strings.Contains(typed[0], `"text":"ls\n"`) {
+		t.Fatalf("the executor should have been handed the typed text once, got %v", typed)
 	}
 }
 
@@ -211,6 +252,59 @@ func TestProcessTool_InputCardNamesTheProgramAndTheText(t *testing.T) {
 	}
 	if !strings.Contains(view, "typed input is answered each time") {
 		t.Errorf("the card should say why it offers no always key:\n%s", view)
+	}
+}
+
+// The card shows the first line and a count, so a key opens the rest: a person
+// answers for the text they were shown, and lines two to N are the part a
+// shell would run unread.
+func TestProcessTool_InputCardOpensTheWholeText(t *testing.T) {
+	m := shellModel(t, nil)
+	updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", "echo hi\nls -la\ntail -f log\n")}})
+	m = handover(t, updated.(Model))
+	if !strings.Contains(ansi.Strip(m.View().Content), "[enter] full text") {
+		t.Fatalf("the card should offer the whole text:\n%s", ansi.Strip(m.View().Content))
+	}
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	m = updated.(Model)
+	if m.state != stateOutputFull || m.fullOutput == nil {
+		t.Fatalf("enter should open the typed text full screen, got state %d", m.state)
+	}
+	whole := strings.Join(m.fullOutput.Lines, "\n")
+	for _, want := range []string{`"echo hi\n"`, `"ls -la\n"`, `"tail -f log\n"`} {
+		if !strings.Contains(whole, want) {
+			t.Errorf("the full view should hold %s:\n%s", want, whole)
+		}
+	}
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	m = updated.(Model)
+	if m.state != stateConfirmRun || m.approval.request == nil {
+		t.Fatalf("esc should return to the card with the decision pending, got state %d", m.state)
+	}
+}
+
+// A line built across two input calls is read by nobody: each call is judged
+// alone, so the deny list is asked about "tou" and then about "ch DENIED-1".
+// This is pinned so that the day the supervisor joins them the test fails on
+// purpose and is rewritten to expect a refusal, rather than the gap closing
+// unremarked or being believed closed before it is.
+func TestProcessTool_ALineBuiltAcrossCallsIsNotYetJoined(t *testing.T) {
+	executed := 0
+	m := shellModel(t, func(context.Context, string, json.RawMessage) (string, error) { executed++; return "ok", nil })
+	m.policy.denylist = []string{"touch"}
+	m.policy.allCommands = true
+	for i, part := range []string{"tou", "ch DENIED-1\n"} {
+		updated, cmd := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_"+string(rune('a'+i)), "sh", part)}})
+		m = updated.(Model)
+		for _, c := range unwrapBatch(cmd) {
+			if msg, ok := c().(approvedToolDoneMsg); ok {
+				updated, _ = m.Update(msg)
+				m = updated.(Model)
+			}
+		}
+	}
+	if executed != 2 {
+		t.Fatalf("each fragment is judged alone and allowed under the blanket grant; %d reached the process, want 2", executed)
 	}
 }
 

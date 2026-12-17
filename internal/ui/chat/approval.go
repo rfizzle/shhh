@@ -315,7 +315,7 @@ func (m Model) answers(name string) bool {
 // something that cannot happen.
 // See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
 func (m Model) buildInputRequest(tc llm.ToolCall, call permission.Classified) (*approvalRequest, error) {
-	name, text, err := process.InputSummary(json.RawMessage(tc.Arguments))
+	name, _, err := process.InputSummary(json.RawMessage(tc.Arguments))
 	if err != nil {
 		return nil, err
 	}
@@ -333,17 +333,20 @@ func (m Model) buildInputRequest(tc llm.ToolCall, call permission.Classified) (*
 			return nil, fmt.Errorf("process %q has exited; its stdin is closed", name)
 		}
 	}
+	// The line the rules judge, which the card shows and the policy reads
+	// beside them: one string for the screen's two readers.
+	line := call.Action.Command
 	title := "type into process " + name
-	first := text
-	if i := strings.IndexByte(text, '\n'); i >= 0 {
-		first = text[:i+1]
+	first := line
+	if i := strings.IndexByte(line, '\n'); i >= 0 {
+		first = line[:i+1]
 	}
 	return &approvalRequest{
 		call:    tc,
 		class:   call,
 		kind:    approvalGeneric,
 		title:   title,
-		command: text,
+		command: line,
 		summary: strconv.Quote(first),
 	}, nil
 }
@@ -1576,6 +1579,11 @@ func (m Model) buildApprovalCard() *components.ApprovalCard {
 	default:
 		card.Variant = components.ApprovalGeneric
 		card.Title, card.Answer = receipt.ApprovalWords(req.call.Name)
+		// The card shows the first line of typed text and a count, so enter
+		// opens all of it: the reader answers for what they were shown.
+		if req.class.Action.Typed {
+			card.FullDiff, card.FullLabel = true, "full text"
+		}
 		// The row the card would draw, against the row it already has: a
 		// summary of several lines is compared by the line the card would
 		// take from it, because the act above was taken from that same line
@@ -1782,6 +1790,17 @@ func (m Model) scrollCard(msg tea.KeyPressMsg, card *components.ApprovalCard) (t
 func (m Model) commandCardView() *components.OutputView {
 	card := m.buildApprovalCard()
 	lines := strings.Split(strings.TrimRight(m.pendingRun, "\n"), "\n")
+	if req := m.approval.request; req != nil && req.class.Action.Typed {
+		// Text typed into a program, a line to a row and each quoted as the
+		// card quotes the first, so a control byte and a trailing newline are
+		// seen. It is the string the rules judged.
+		lines = lines[:0]
+		for _, l := range strings.SplitAfter(req.command, "\n") {
+			if l != "" {
+				lines = append(lines, strconv.Quote(l))
+			}
+		}
+	}
 	if word := card.Severity.Word(); word != "" || len(card.Warnings) > 0 {
 		lines = append(lines, "")
 		if word != "" {

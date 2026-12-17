@@ -361,7 +361,7 @@ func (r headlessApproval) answer(tc llm.ToolCall, action permission.Action, byFl
 	if decision == permission.Allow {
 		return code, took, true
 	}
-	r.refuseTook(tc, action.Command, code, took)
+	r.refuseTook(tc, action.AllowLine(), code, took)
 	if r.un.judge == nil {
 		return "error: " + what + " not approved: headless mode denies " + without, 0, false
 	}
@@ -526,6 +526,9 @@ func (r headlessApproval) admitCommand(tc llm.ToolCall, call permission.Classifi
 		return how.parseErr(callErr)
 	}
 	command := call.Action.Command
+	// What the log is told of a refusal: the program a command names, and
+	// nothing of text typed into one, which names none.
+	logged := call.Action.AllowLine()
 	// Before --yes and before the allowlist: a deny list that a flag could
 	// out-rank would be a preference and not a rule. A destroying command
 	// pointed at something this run may not destroy is answered in the same
@@ -540,7 +543,7 @@ func (r headlessApproval) admitCommand(tc llm.ToolCall, call permission.Classifi
 		refusal, refused = r.rules.NamedProgram(ruled)
 	}
 	if refused {
-		r.refuse(tc, command, refusal.Code)
+		r.refuse(tc, logged, refusal.Code)
 		return refusal.Result
 	}
 	// A run that says its machine is disposable has the rows that stay on
@@ -549,12 +552,12 @@ func (r headlessApproval) admitCommand(tc llm.ToolCall, call permission.Classifi
 	// See docs/capabilities/headless.md#a-throwaway-machine-can-be-said-so.
 	safe := permission.UnattendedSafety(command, r.opts.disposable)
 	if len(safe.Risks) > 0 {
-		r.refuse(tc, command, observe.ReasonSafety)
+		r.refuse(tc, logged, observe.ReasonSafety)
 		return how.denied + strings.Join(safe.Risks, "; ") + "); " + safe.Refusal
 	}
 	if r.opts.disposable {
 		if why, refused := r.rules.Disposable(approval.CallOf(tc.Name, call)); refused {
-			r.refuse(tc, command, observe.ReasonSafety)
+			r.refuse(tc, logged, observe.ReasonSafety)
 			return how.denied + why
 		}
 	}
@@ -579,7 +582,7 @@ func (r headlessApproval) admitCommand(tc llm.ToolCall, call permission.Classifi
 	// directories this run was given, and a process start is a command as
 	// much as a foreground one.
 	if deny, ok := headlessScopeCheck(r.rules.Scope, r.opts.yes, radius.WritePaths(command)); !ok {
-		r.refuse(tc, command, observe.ReasonOutOfScope)
+		r.refuse(tc, logged, observe.ReasonOutOfScope)
 		return deny
 	}
 	r.noteTook(observe.DecisionAllow, reason, took)

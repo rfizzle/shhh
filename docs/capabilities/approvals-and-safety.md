@@ -201,15 +201,21 @@ So the text is its own act at the command tier, whose line is the text exactly
 as written, marked as typed rather than rebuilt as a command under the
 program's name — a prefix grant for `python3` would then cover every later
 line. The rules that refuse read it as a line: the deny list reads each line
-of it, and the safety table, what it destroys and the paths it writes read it
-as they read a command. The rules that allow do not answer it: the inspection
+of it, and the safety table, what it destroys and the absolute paths it writes
+read it as they read a process start, which has no directory of its own to
+resolve a relative path against. A carriage return is a line end to a
+terminal, so the rules read it as one; the bytes written stay as they were
+given. Each call's text is read as it is given: a line built across two calls
+(`tou`, then `ch x`) is read by nobody yet, because each call is judged alone.
+The rules that allow do not answer it: the inspection
 list, the allowlist, a prefix, exact or turn grant and `--allow` are each
 written about a program's own command line, which says nothing about text in
 whatever language the running program speaks. The two read-only modes
 therefore refuse typed text, since they run only what the inspection list
 names. What answers it is the blanket command grant (`/permissions allow`,
 `--yes`), which answers every command, the classifier in auto mode, and the
-person on the card, which offers no always key.
+person on the card, which offers no always key and shows the first line and a
+count, with a key that opens every line of it.
 
 The standing rules are one assembly, and every door a gated call comes
 through asks it. There are two doors. The session's screen puts what it

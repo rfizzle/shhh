@@ -1434,9 +1434,9 @@ exactly as it wraps any other, and where the platform has no terminal to give,
 the start says so in a sentence rather than pretending.
 
 What the assistant types into a running process is judged as its start was:
-the text is a line to the deny list and the safety table, no standing allow
-answers it, and a shell or interpreter the person approved is not a way
-around either
+each call's text is a line to the deny list and the safety table, no standing
+allow answers it, and a shell or interpreter the person approved is not a way
+around either, though a line built across two calls is not yet joined
 ([the rule](approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow)).
 
 A session whose commands go inside a disposable container

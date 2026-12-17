@@ -593,6 +593,21 @@ func TestCommandOf_ReadsAnInputAsATypedLine(t *testing.T) {
 	if err != nil || !ok || !gated || c.Line != "touch DENIED-1\n" || !c.Typed {
 		t.Errorf("an input: %+v gated=%v ok=%v err=%v", c, gated, ok, err)
 	}
+	// A terminal makes a line end of a carriage return, so the rules read one:
+	// the line is the text with each of them a newline, and the bytes written
+	// stay as the model wrote them.
+	for text, want := range map[string]string{
+		"echo hi\rtouch DENIED-2\n": "echo hi\ntouch DENIED-2\n",
+		"echo hi\r\ntouch x\r\n":    "echo hi\ntouch x\n",
+		"\rtouch x":                 "\ntouch x",
+		"touch x\r":                 "touch x\n",
+	} {
+		raw, _ := json.Marshal(map[string]string{"action": "input", "name": "sh", "text": text})
+		c, _, _, err := CommandOf(ToolName, raw)
+		if err != nil || c.Line != want || !c.Typed {
+			t.Errorf("text %q read as %q (typed %v, err %v), want %q", text, c.Line, c.Typed, err, want)
+		}
+	}
 	c, gated, ok, err = CommandOf(ToolName, json.RawMessage(`{"action":"start","name":"web","command":"npm run dev"}`))
 	if err != nil || !ok || !gated || c.Line != "npm run dev" || c.Typed {
 		t.Errorf("a start: %+v gated=%v ok=%v err=%v", c, gated, ok, err)
