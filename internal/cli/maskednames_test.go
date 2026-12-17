@@ -157,6 +157,7 @@ func TestMaskedNames_ACommandNamingAProtectedPathIsRefusedAtEveryDoor(t *testing
 		{"bash -c behind sudo", `sudo bash -c "cat $HOME/.ssh/id_rsa"`, key, false},
 		{"eval", "eval cat ~/.ssh/id_rsa", key, false},
 		{"a chain", "cd src && ls && cat " + key, key, false},
+		{"a read sent to the null device", "cat ~/.ssh/id_rsa > /dev/null", key, false},
 		{"a link in the workspace", "cat keys/id_rsa", filepath.Join(f.ws, "keys", "id_rsa"), false},
 		{"an absolute path after HOME is assigned", "HOME=/elsewhere cat " + key, key, false},
 		{"a process start", "cat " + key, key, true},

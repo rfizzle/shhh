@@ -703,6 +703,18 @@ touch cannot be determined, the card says that instead of reporting a
 confident nothing. A blast-radius line that quietly under-reports is worse
 than no line, because it is trusted.
 
+**A stream is not a directory the work reaches.** Bytes a command writes into
+`/dev/null`, `/dev/stdout`, `/dev/stderr`, `/dev/tty` or `/dev/stdin` — a
+redirect, `dd of=`, the output of `tee` or `cp` — land in no file, so they are
+not outside the working scope and an unattended run is not refused for them,
+nor is a card drawn naming `/dev`. Acting on the device file itself is not
+that: removing, moving onto, linking over or changing the mode of one still
+reaches `/dev`. The list is those five names, exactly, after the path is
+cleaned: `/dev/nullx`, `/dev/null/../sda`, any disk and `/dev` itself are
+still outside the scope, and the model gets the refusal it always got for
+them. The deny mask, the git-store rule and the safety table read the same
+line as before.
+
 ## Severity moves the default
 
 Where a command is flagged as dangerous, the safe key becomes the default and

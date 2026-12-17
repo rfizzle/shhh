@@ -62,6 +62,10 @@ type Target struct {
 	Files    int
 	Bytes    int64
 	Complete bool
+	// into is true when every write to the path puts bytes into it — a
+	// redirect target, dd's of=, the output of tee and cp — rather than
+	// removing, replacing, linking over or changing the file itself.
+	into bool
 }
 
 // walkBound is how many directory entries a describe walk visits before it
@@ -133,13 +137,30 @@ func Outline(command string) Command {
 
 // WritePaths is Outline for the working-scope check, which asks which
 // directories a command reaches and nothing about how big they are.
+//
+// Bytes written into a standard stream or the terminal land in no file, so
+// they reach no directory: `2>/dev/null` is not a reach into /dev. Removing,
+// moving onto, linking over or changing the mode of the device file itself is
+// still a reach. The names are exact, after the path is cleaned, and never a
+// prefix, so `/dev/null/../sda` and `/dev/nullx` are what they spell. The
+// destroy reading's list of devices is wider, because it asks what a write
+// destroys and this asks where it lands.
+// See docs/capabilities/approvals-and-safety.md#blast-radius.
 func WritePaths(command string) []string {
 	c := Outline(command)
 	paths := make([]string, 0, len(c.Writes))
 	for _, w := range c.Writes {
-		paths = append(paths, w.Path)
+		if !w.into || !streamDevices[path.Clean(w.Path)] {
+			paths = append(paths, w.Path)
+		}
 	}
 	return paths
+}
+
+// streamDevices are the device files a command may write without reaching
+// outside its working scope.
+var streamDevices = map[string]bool{
+	"/dev/null": true, "/dev/stdin": true, "/dev/stdout": true, "/dev/stderr": true, "/dev/tty": true,
 }
 
 func resolve(root, command string, describe bool) Command {
@@ -429,7 +450,7 @@ var interpreters = map[string]bool{
 func (c *Command) resolveSegment(seg segment) {
 	toks, redirects, built := takeRedirects(tokenize(seg.text), c.home)
 	for _, t := range redirects {
-		c.write(t)
+		c.write(t, true)
 	}
 	for _, w := range built {
 		c.unresolved("the shell builds the path " + w + " is written to")
@@ -502,11 +523,11 @@ func UnprovenWrites(command string) []string {
 // write records a write target, and notes it as unproven where an earlier
 // command moved the directory a relative path is read from. The target is
 // still recorded, so every reader that had it keeps it.
-func (c *Command) write(p string) {
+func (c *Command) write(p string, into bool) {
 	if c.moved && !filepath.IsAbs(p) {
 		c.unproven = append(c.unproven, p)
 	}
-	c.add(p)
+	c.add(p, into)
 }
 
 // resolveVerb applies one verb's operand rule.
@@ -539,7 +560,7 @@ func (c *Command) resolveVerb(verb string, rule operandRule, rest []token) {
 			c.unproven = append(c.unproven, t.text)
 			continue
 		}
-		c.write(t.text)
+		c.write(t.text, verb == "tee" || verb == "cp")
 	}
 }
 
@@ -554,7 +575,7 @@ func (c *Command) resolveDD(rest []token) {
 			c.unproven = append(c.unproven, t.text)
 			return
 		}
-		c.write(strings.TrimPrefix(t.text, "of="))
+		c.write(strings.TrimPrefix(t.text, "of="), true)
 		return
 	}
 	c.unresolved("dd names no of= target shhh can read from the command")
@@ -654,21 +675,24 @@ func (c *Command) unresolved(reason string) {
 
 // add records a write target, describing it from the filesystem. A path named
 // twice in one command is one target.
-func (c *Command) add(p string) {
+func (c *Command) add(p string, into bool) {
 	p = strings.TrimSpace(p)
 	if p == "" {
 		return
 	}
-	for _, t := range c.Writes {
+	for i, t := range c.Writes {
 		if t.Path == p {
+			c.Writes[i].into = t.into && into
 			return
 		}
 	}
 	if !c.describe {
-		c.Writes = append(c.Writes, Target{Path: p})
+		c.Writes = append(c.Writes, Target{Path: p, into: into})
 		return
 	}
-	c.Writes = append(c.Writes, Describe(c.root, p))
+	t := Describe(c.root, p)
+	t.into = into
+	c.Writes = append(c.Writes, t)
 }
 
 // Describe stats a path, walking a directory under a bound so a command
