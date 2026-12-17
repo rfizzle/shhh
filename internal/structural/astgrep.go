@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -65,14 +67,28 @@ type astGrepArgs struct {
 	// skip are masked directories under the search path, set by the tool and
 	// never the model.
 	skip []string
+
+	// config is the project file ast-grep is told to read, set by the tool.
+	config string
 }
+
+// astGrepConfigName and astGrepConfig are the project file ast-grep reads
+// instead of the checkout's: no rules and no custom languages.
+const (
+	astGrepConfigName = "sgconfig.yml"
+	astGrepConfig     = "ruleDirs: []\n"
+)
 
 // buildAstGrepArgv constructs ast-grep's argv. Invariants: pattern, rewrite,
 // lang and selector always ride attached as --flag=value so a leading "-" can never
 // inject an option; the search path follows a literal "--" delimiter; and
 // -U/--update-all is never passed, so rewrite only ever previews a diff.
 func buildAstGrepArgv(a astGrepArgs, searchPath string) []string {
-	argv := []string{"run", "--color=never", "--pattern=" + a.Pattern}
+	argv := []string{"run", "--color=never"}
+	if a.config != "" {
+		argv = append(argv, "--config="+a.config)
+	}
+	argv = append(argv, "--pattern="+a.Pattern)
 	if a.Rewrite != "" {
 		argv = append(argv, "--rewrite="+a.Rewrite)
 	}
@@ -104,7 +120,24 @@ func (t *Toolset) executeAstGrep(ctx context.Context, raw json.RawMessage) (stri
 		return "", err
 	}
 	args.skip = anyDepthGlobs(searchPath)
-	out, err := t.run(ctx, AstGrepToolName, buildAstGrepArgv(args, searchPath))
+
+	// ast-grep reads a project file and loads the custom-language library it
+	// names before it picks a language, so started in the checkout it would run
+	// the checkout's code on a read. It starts in a directory of ours holding
+	// our own file, and is told to read that one.
+	// See docs/capabilities/coding-agent.md#a-search-reads-no-project-file-from-the-checkout.
+	dir, err := os.MkdirTemp("", "shhh-astgrep-")
+	if err != nil {
+		return "", fmt.Errorf("ast_grep could not make its working directory: %w", err)
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	cfg := filepath.Join(dir, astGrepConfigName)
+	if err := os.WriteFile(cfg, []byte(astGrepConfig), 0o600); err != nil {
+		return "", fmt.Errorf("ast_grep could not write its configuration: %w", err)
+	}
+	args.config = cfg
+
+	out, err := t.runCappedIn(ctx, AstGrepToolName, dir, buildAstGrepArgv(args, searchPath), MaxOutputBytes)
 	if err != nil {
 		return "", err
 	}

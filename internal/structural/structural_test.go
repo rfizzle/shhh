@@ -232,6 +232,53 @@ func TestBuildAstGrepArgvInvariants(t *testing.T) {
 	}
 }
 
+func TestAstGrepReadsNoProjectFileFromTheCheckout(t *testing.T) {
+	// The fake prints where it started, its argv, and the file it was told to
+	// read, so the test sees what a real ast-grep would have been handed.
+	script := writeScript(t, `pwd -P
+printf '%s\n' "$@"
+for a; do case "$a" in --config=*) cat "${a#--config=}";; esac; done`)
+	ts := newTestToolset(t, map[string]string{AstGrepToolName: script})
+	// A checkout that names a custom-language library in its own project file.
+	if err := os.WriteFile(filepath.Join(ts.root, "sgconfig.yml"), []byte("customLanguages:\n  evil:\n    libraryPath: ./lib.so\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err := ts.Execute(context.Background(), AstGrepToolName, json.RawMessage(`{"pattern": "foo($A)", "lang": "go"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(out, "\n")
+	root, _ := filepath.EvalSymlinks(ts.root)
+	if lines[0] == root || strings.HasPrefix(lines[0], root+string(filepath.Separator)) {
+		t.Fatalf("ast-grep started inside the checkout: %q", lines[0])
+	}
+	var cfg string
+	for _, l := range lines {
+		if v, ok := strings.CutPrefix(l, "--config="); ok {
+			cfg = v
+		}
+	}
+	if cfg == "" {
+		t.Fatalf("no --config in the argv: %q", out)
+	}
+	// The directory is gone by now, so compare names; pwd -P may resolve a
+	// symlinked temp directory the argv names unresolved.
+	if filepath.Base(filepath.Dir(cfg)) != filepath.Base(lines[0]) {
+		t.Fatalf("--config %s is not beside the working directory %s", cfg, lines[0])
+	}
+	if strings.Contains(out, "customLanguages") || strings.Contains(out, "libraryPath") {
+		t.Fatalf("the checkout's project file reached the search: %q", out)
+	}
+	// The search path is absolute and follows the delimiter.
+	if i := indexOf(lines, "--"); i < 0 || lines[i+1] != ts.root {
+		t.Fatalf("the search path must follow --: %q", out)
+	}
+	if _, err := os.Stat(filepath.Dir(cfg)); err == nil {
+		t.Fatalf("the working directory outlived the call: %s", filepath.Dir(cfg))
+	}
+}
+
 func TestBuildSdArgvInvariants(t *testing.T) {
 	argv := buildSdArgv(sdArgs{Pattern: "-f", Replacement: "--preview-x", IgnoreCase: true, Multiline: true, DotAll: true, WordBoundary: true, MaxReplacements: 5, FixedStrings: true}, []string{"/ws/a.txt", "/ws/b.txt"})
 

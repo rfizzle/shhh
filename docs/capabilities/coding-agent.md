@@ -749,6 +749,30 @@ The shell is the other way to the same file, and a path check cannot close
 it, because a command can read anything. What closes it is the scrub: see
 [`chatgpt-plan.md`](chatgpt-plan.md#what-keeps-the-tokens-from-the-model).
 
+## A search reads no project file from the checkout
+
+The structural search is a read, and a read must not run anything the checkout
+brings. The external search program reads a project file from where it starts
+and loads the compiled library that file names, before it has chosen a
+language, so started in a checkout it would run that checkout's code as the
+person, with no card and no containment, and the checkout trust review comes
+too late because the search is offered before a checkout is trusted.
+
+So the search starts in a fresh private directory that holds shhh's own project
+file, with no rules and no languages, is told to read that file by name, and is
+given the search path as an absolute path. A project file in the checkout, or
+in any directory above it, is never opened. The directory is removed when the
+call ends.
+
+The other external readers load a file from the checkout too, but only
+patterns and settings, never code: the file lister reads ignore files, the
+line counter reads its settings file and ignore files, and the line search
+reads a configuration only from a variable in the session's own environment,
+which a checkout cannot set. The language servers are the exception by nature:
+a server for a language whose build runs code (build scripts, generators)
+runs it in the checkout, and that is the person's choice of server, on a
+surface of its own.
+
 ## What git will not look at, the agent does not offer
 
 The file walks skip what `.gitignore` names, for the reason the completion

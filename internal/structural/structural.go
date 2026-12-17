@@ -487,7 +487,12 @@ func (t *Toolset) run(ctx context.Context, name string, argv []string) (string, 
 // runCapped is run with the stdout cap stated by the caller, which is how a
 // git call the pipeline reduces is spawned under the store's cap.
 func (t *Toolset) runCapped(ctx context.Context, name string, argv []string, limit int) (string, error) {
-	out, overflowed, err := t.spawn(ctx, name, argv, limit)
+	return t.runCappedIn(ctx, name, t.root, argv, limit)
+}
+
+// runCappedIn is runCapped started in dir.
+func (t *Toolset) runCappedIn(ctx context.Context, name, dir string, argv []string, limit int) (string, error) {
+	out, overflowed, err := t.spawnIn(ctx, name, dir, argv, limit)
 	if overflowed {
 		// The process was killed for flooding; what we kept is the result.
 		return truncated(out, limit), nil
@@ -504,6 +509,12 @@ func truncated(out string, limit int) string {
 // spawn is runCapped without the notice: it reports whether stdout ran past
 // limit, for a caller that reads the output as data rather than showing it.
 func (t *Toolset) spawn(ctx context.Context, name string, argv []string, limit int) (string, bool, error) {
+	return t.spawnIn(ctx, name, t.root, argv, limit)
+}
+
+// spawnIn is spawn with the directory the binary starts in stated by the
+// caller, for a tool that must not start in the checkout.
+func (t *Toolset) spawnIn(ctx context.Context, name, dir string, argv []string, limit int) (string, bool, error) {
 	bin, ok := t.bins[name]
 	if !ok {
 		return "", false, fmt.Errorf("%s is not available: the %q binary was not found on PATH", name, binaryNames[name])
@@ -515,7 +526,7 @@ func (t *Toolset) spawn(ctx context.Context, name string, argv []string, limit i
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, bin, argv...)
-	cmd.Dir = t.root
+	cmd.Dir = dir
 	cmd.Env = spawnEnv(name)
 	stdout := &capWriter{limit: limit, cancel: cancel}
 	stderr := &capWriter{limit: MaxStderrBytes}
