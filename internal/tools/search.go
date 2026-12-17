@@ -500,12 +500,21 @@ func searchWithRipgrep(ctx context.Context, rg string, args searchArgs) (results
 	return results, matches, nil
 }
 
+// noRipgrepConfig makes ripgrep read no configuration file. It reads one
+// only from a variable in the session's environment, which a relative value
+// resolves inside the checkout, and a configuration can name a program to run
+// over every file. Every start of ripgrep carries it, so a search loads
+// nothing the checkout can place. See
+// docs/capabilities/coding-agent.md#a-search-reads-no-project-file-from-the-checkout.
+const noRipgrepConfig = "--no-config"
+
 // ripgrepArgv is the part of the ripgrep command line every mode shares:
 // which files are searched, how a line is written, and the questions the
 // arguments ask of the pattern. --multiline is ripgrep's -U, which lets a
 // match cross a line break and prints every line it spans as a match.
 func ripgrepArgv(args searchArgs) []string {
 	argv := []string{
+		noRipgrepConfig,
 		"--line-number", "--no-heading", "--with-filename", "--color=never",
 		"--no-messages", "--null", "--hidden",
 		"--max-columns", strconv.Itoa(MaxSearchLineBytes), "--max-columns-preview",
@@ -533,7 +542,7 @@ func ripgrepArgv(args searchArgs) []string {
 // as walkSearch asks them.
 func ripgrepGzipFiles(ctx context.Context, rg string, include *includeMatcher, args searchArgs) []string {
 	argv := []string{
-		"--files", "--no-messages", "--null", "--hidden",
+		"--files", noRipgrepConfig, "--no-messages", "--null", "--hidden",
 		"--glob", "!.git", "--glob", "!node_modules", "--glob", "!vendor",
 		"--iglob", "*.gz", "--", args.Path,
 	}

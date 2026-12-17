@@ -768,7 +768,10 @@ The other external readers load a file from the checkout too, but only
 patterns and settings, never code: the file lister reads ignore files, the
 line counter reads its settings file and ignore files, and the line search
 reads a configuration only from a variable in the session's own environment,
-which a checkout cannot set. The language servers are the exception by nature:
+which a checkout cannot set. The file search reads no configuration either:
+every start of it is told to ignore the variable, because a person's relative
+value would resolve inside the checkout, and a configuration can name a
+program to run over each file. The language servers are the exception by nature:
 a server for a language whose build runs code (build scripts, generators)
 runs it in the checkout, and that is the person's choice of server, on a
 surface of its own.
