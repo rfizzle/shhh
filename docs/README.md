@@ -11,6 +11,7 @@ given fact belongs, and how code refers back to it.
 | [`README.md`](../README.md) | How do I use shhh? | a release changes user-facing behaviour |
 | [`product.md`](product.md) | What is shhh, and who is it for? | the product's purpose changes |
 | [`architecture.md`](architecture.md) | What are the big shapes, and why those? | a structural decision is taken or reversed |
+| [`compatibility.md`](compatibility.md) | What does shhh promise not to break? | the promise widens, or a thing is marked experimental |
 | [`capabilities/`](capabilities/) | What can it do, and why does that exist? | a capability is added, or its rationale shifts |
 | [`interface/`](interface/) | What rules does every surface obey, and what is each surface for? | an invariant changes |
 | [`interface/departures.md`](interface/departures.md) | What did the binary decide to do differently from its design, and what is still open? | a divergence is recorded, or its closing condition is met |

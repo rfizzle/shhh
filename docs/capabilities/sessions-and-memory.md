@@ -1435,6 +1435,23 @@ every rate having appeared or vanished at once, and the JSON carries the same
 figures the screen draws, from the same list, so the two cannot come to
 disagree.
 
+## The commands that read and tidy the record
+
+Each listing is also a command a script can run. `shhh history` takes
+`--limit` for how many entries and `--search` for words a prompt or command
+carries; `history show <id>` prints one entry and `history clear` deletes them
+all. `shhh rate` takes `--limit` for how many entries to review.
+`shhh snippets` has `show`, `run`, `copy` and `delete`, each by name.
+`shhh chats` has `show <name>` (with `--json`), `rename <old> <new>` and
+`delete <name>`. `shhh memory` has `list` (with `--json`), `add <text>` and
+`forget <id>`; `add --kind` is preference, convention, correction or lesson,
+and `--global` saves outside this project. `shhh metrics --text` prints the
+report as text, and `--window` bounds it to a number of days, as it does every
+`shhh observe` report. `shhh observe compare --split` names the recorded value
+to split on, and `shhh observe export` writes every recorded session.
+`shhh logs` prints the tail of the diagnostic log: `--tail` says how many
+lines and `--follow` keeps printing as it grows.
+
 ## Where it all lives
 
 One local embedded database file, on your machine, in the platform's

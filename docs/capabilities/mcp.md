@@ -54,6 +54,15 @@ person's of the same name, the precedence every other harness applies and
 what a person means when they copy a shared definition into a checkout to
 change it.
 
+`shhh mcp add <name>` writes a definition to the config file and `shhh mcp
+remove <name>` takes it out. `--url` gives a remote server's endpoint, or a
+command follows `--` for a local one; `--type` says stdio, http or sse where
+it cannot be inferred. `--env Name=Value` adds to a stdio server's
+environment and `--header Name=Value` is sent on every request, a token
+referenced as `${VAR}`. `--disabled` writes the definition and starts
+nothing, and `--read-only` is the person's statement that nothing the server
+does needs an answer.
+
 A definition that cannot be read is a line in the listing, never a reason
 the session does not start. The rule is the skills catalog's, for the same
 reason: a project file arrived with a clone, and the person opening the

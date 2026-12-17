@@ -314,6 +314,9 @@ indefinitely. Detecting costs a stat in a command nobody runs in a loop, and
 the reader finds out at the moment they went looking for why something was not
 where they left it.
 
+`shhh doctor --migrate` carries out every migration the machine still owes and
+prints what changed, instead of running the checks.
+
 ## Editing it asks first
 
 The interactive editor is a surface that changes your machine, so it is one
@@ -789,6 +792,10 @@ group, then the act — and gives the keystrokes it should answer to, one as
 text or several as a list. Nothing else is in it. The words beside a key stay
 the program's, because a key that moved is still the same act, and which
 surface a key belongs to is not a thing a file gets to decide.
+
+`shhh keys check` reads a keymap file the way a session start does, the user's
+own or one named by path, and prints `ok` or the refusal; it exits non-zero on
+a refusal, and `--json` prints the answer as JSON.
 
 It is the user's file and a checkout does not layer one, unlike the settings
 above. A repository that could move a key would be a repository deciding what

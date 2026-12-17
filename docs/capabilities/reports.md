@@ -75,7 +75,7 @@ project ships, so it never appears in `git status` and never needs an ignore
 line.
 
 The listing command shows what a project has produced, in the shape every
-other listing has, and reopens one by id. The serving link itself is
+other listing has, and reopens one by id (`shhh reports open <id>`). The serving link itself is
 deliberately short-lived — an ephemeral loopback port that lasts as long as
 the process serving it — so the id, not the URL, is the durable name, and the
 tool's own result says how to reopen one.

@@ -135,7 +135,8 @@ the load with an error that names `sandbox.deny_extra` and the entry, because
 each reader would otherwise take it against whatever directory it ran in and
 mask something the person did not mean. A checkout's `.shhh/config.toml` cannot
 set the key. `shhh doctor` and `/sandbox doctor` list the entries in force, as
-expanded.
+expanded. `shhh code doctor` prints only the two containment checks: which
+mechanism wraps commands and which container engine can run sandboxes.
 
 A path the model names under it, as written or once every symlink and `..` is
 followed, is refused in every mode. Not asked about: a reader runs without a

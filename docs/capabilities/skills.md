@@ -98,7 +98,8 @@ They load whether or not the checkout is trusted, because they are the
 binary's and not the repository's, and they list after every skill found on
 disk. A skill of the same name in a project or in your own skills
 directories replaces the built-in, the way a wording file replaces its
-built-in text, and `shhh skills` notes the one it replaced.
+built-in text, and `shhh skills` notes the one it replaced. `shhh skills show
+<name>` prints a skill's frontmatter, its location and its bundled files.
 
 ## The user can activate one too
 

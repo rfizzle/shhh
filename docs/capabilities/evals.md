@@ -320,7 +320,9 @@ kept, the reader who wants to know whether a prompt edit helped has this run in
 front of them and the last one in their memory of a report they read a week
 ago, and memory is the wrong place for a median.
 
-So a run can be written to a file and a later one read against it. What is
+So a run can be written to a file and a later one read against it:
+`--baseline` names the file to write, and `--compare` names a file to read
+against instead of the suite's own. `--case` runs one case by name. What is
 written is what the report showed and nothing derived from it: the verdict, the
 medians beside it, and — for a case with no workspace — its outcomes. Those go
 in as figures of their own rather than folded into a pass count, because a

@@ -61,6 +61,12 @@ outside that list before a request leaves — including a later `/model` switch.
 It is opt-in because a profile using gateway discovery has deliberately left
 the catalog open.
 
+Profiles live in `providers.toml` and in `providers/*.toml` beside the config
+file. `shhh providers migrate` reads every profile there, in load order, and
+writes them as one `providers.toml` of `[[provider]]` blocks. `--dry-run`
+prints that file and changes nothing; `--prune` removes the files the new one
+replaces, and without it the originals stay.
+
 An explicitly declared model id beats a pattern match, always. Naming a model
 and an address in one breath is the user being specific, and nothing overrides
 being specific.

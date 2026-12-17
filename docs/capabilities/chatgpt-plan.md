@@ -54,7 +54,8 @@ permission page to be shown again.
 On a machine with no provider set up at all, the sign-in makes ChatGPT the
 default. Anywhere else it changes nothing and names the one setting that
 would: replacing a working setup is the person's call, not a side effect of
-signing in.
+signing in. `--save` is the person's say-so for the model: it writes the
+plan's default model to `provider.model`.
 
 ### What the sign-in checks
 

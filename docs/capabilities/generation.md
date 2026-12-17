@@ -104,6 +104,8 @@ composable, and this is a shell tool.
 One line of what the command does is shown; the full breakdown takes a key or
 a flag. Explaining at length by default trains the user to skip the region of
 the screen where the explanation lives — which is also where the warnings are.
+`shhh cmd --explain` asks for the long form from the start, and `--silent`
+suppresses the explanation.
 
 That line comes back with the command, in the same answer. Asked for on its
 own it was a second request that could not start until the first had

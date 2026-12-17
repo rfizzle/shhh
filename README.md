@@ -183,6 +183,8 @@ works the way it does.
 ## Read more
 
 - [What shhh is](docs/product.md), and what it will not add.
+- [Compatibility](docs/compatibility.md): what shhh promises not to break
+  within 1.x, and what it does not.
 - [Capabilities](docs/capabilities/README.md): one document per capability,
   and why each exists.
 - [AGENTS.md](AGENTS.md): where the code is, for contributors and coding

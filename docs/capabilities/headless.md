@@ -653,6 +653,10 @@ whether it has the room to draw an identifier.
 
 ## Something else can drive it
 
+`shhh serve` is experimental: its `--help` says so, and the protocol is not
+among the things a 1.x release keeps
+([`../compatibility.md`](../compatibility.md#what-is-not-kept)).
+
 A script starts a run, waits, and reads what it left behind. That is the whole
 of the arrangement above, and it rules out everything that has to happen while
 the run is going: a question put to somebody, a correction sent mid-turn, a
@@ -665,6 +669,9 @@ interrupts that turn, and answers the calls the turn may not make unasked. The
 events it receives while all that happens are the ones above, unchanged: the
 same lines, the same words, forwarded rather than rewritten, so a client that
 can read a run's output can read a session it is driving with the same code.
+
+`--socket` names the unix socket to listen on; without it the server speaks on
+stdin and stdout.
 
 The socket is created mode 0600, so only the user who started the server can
 connect. Another user can still see the path if its directory is readable, so

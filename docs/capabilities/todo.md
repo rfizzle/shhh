@@ -434,6 +434,15 @@ verb of their own. They are the session's verbs with a command wrapped round
 them rather than a second implementation: one refusal, one confirmation, and
 one answer to what archiving an item means.
 
+The verbs are `shhh todo` (the list), `ready`, `next`, `show <slug>`,
+`sprint`, `run [<slug>]`, `block <slug> [why]`, `open <slug>`, `done <slug>`
+and `drop <slug>`, with `groom [<slug>]` reading an item against the tree.
+`next` and `ready` take `--json`. `groom --all` reads every active item.
+`sprint plan --size S=n,M=n,L=n` gives the budget the proposed set has to fit.
+`run --next` works the next ready item; with `--all` it works the ready list,
+and `--max` caps how many items the sprint may start. `--no-commit` ends each
+run after the review and leaves the change in the working tree.
+
 Two things follow the destination rather than the verb. Showing an item lays
 its prose out for somebody reading it on a terminal, and hands back the file
 itself when the output is redirected — what a script asked for is the item,
