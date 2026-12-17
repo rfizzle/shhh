@@ -1353,3 +1353,157 @@ func TestServer_AnAgentCallRefusesInTheLoopsOwnWords(t *testing.T) {
 		t.Errorf("an agent call on a session nobody opened answered %v", rerr)
 	}
 }
+
+// An approval is answered by a client it was put to. A connection that only
+// learned the name — or guessed it — is told so, and the refusal leaves the
+// request open for the client that was shown it.
+func TestServer_AnAnswerFromAClientNotShownTheRequestIsRefused(t *testing.T) {
+	loop := &fakeLoop{askTool: "execute_command"}
+	srv := newServerWith(loop)
+	defer srv.Close()
+	c1 := dial(t, srv)
+	c2 := dial(t, srv)
+
+	var opened SessionResult
+	c1.mustCall(MethodSessionStart, StartParams{}, &opened)
+	var turn TurnResult
+	c1.mustCall(MethodTurnStart, TurnParams{Session: opened.Session, Prompt: "do it"}, &turn)
+	req := c1.waitApproval()
+
+	_, rerr := c2.call(MethodApprovalAnswer, AnswerParams{Session: opened.Session, ID: req.ID, Decision: DecisionAllow})
+	if rerr == nil || rerr.Code != codeNotShown {
+		t.Fatalf("an answer from a connection never shown the request was answered %v", rerr)
+	}
+
+	c1.mustCall(MethodApprovalAnswer, AnswerParams{Session: opened.Session, ID: req.ID, Decision: DecisionAllow}, nil)
+	c1.waitEvent("close")
+	loop.mu.Lock()
+	defer loop.mu.Unlock()
+	if len(loop.allowed) != 1 || !loop.allowed[0] {
+		t.Errorf("the client it was shown to allowed it and the loop was told %v", loop.allowed)
+	}
+}
+
+// A client that comes back while a request is waiting is put it again, and
+// may answer it.
+func TestServer_AClientThatResumesMidApprovalIsShownItAndMayAnswer(t *testing.T) {
+	loop := &fakeLoop{askTool: "execute_command"}
+	srv := newServerWith(loop)
+	defer srv.Close()
+	c1 := dial(t, srv)
+	c2 := dial(t, srv)
+
+	var opened SessionResult
+	c1.mustCall(MethodSessionStart, StartParams{}, &opened)
+	var turn TurnResult
+	c1.mustCall(MethodTurnStart, TurnParams{Session: opened.Session, Prompt: "do it"}, &turn)
+	req := c1.waitApproval()
+
+	var joined SessionResult
+	c2.mustCall(MethodSessionResume, SessionParams{Session: opened.Session}, &joined)
+	again := c2.waitApproval()
+	if again.ID != req.ID || again.Tool != req.Tool {
+		t.Fatalf("the client that came back was shown %+v, not the waiting %+v", again, req)
+	}
+	c2.mustCall(MethodApprovalAnswer, AnswerParams{Session: opened.Session, ID: req.ID, Decision: DecisionAllow}, nil)
+	c1.waitEvent("close")
+	loop.mu.Lock()
+	defer loop.mu.Unlock()
+	if len(loop.allowed) != 1 || !loop.allowed[0] {
+		t.Errorf("the loop was told %v", loop.allowed)
+	}
+}
+
+// A question is held to the same rule as an approval, in both halves.
+func TestServer_AQuestionIsAnsweredOnlyByAClientShownIt(t *testing.T) {
+	q := ask.Question{
+		Question: "How far should this reach?",
+		Shape:    ask.ShapeChoose,
+		Options:  []ask.Option{{Label: "one package"}, {Label: "both packages"}},
+	}
+	loop := &fakeLoop{question: &q}
+	srv := newServerWith(loop)
+	defer srv.Close()
+	c1 := dial(t, srv)
+	c2 := dial(t, srv)
+	c3 := dial(t, srv)
+
+	var opened SessionResult
+	c1.mustCall(MethodSessionStart, StartParams{}, &opened)
+	var turn TurnResult
+	c1.mustCall(MethodTurnStart, TurnParams{Session: opened.Session, Prompt: "do it"}, &turn)
+	put := c1.waitQuestion()
+
+	_, rerr := c2.call(MethodQuestionAnswer, QuestionAnswerParams{
+		Session: opened.Session, ID: put.ID, Answered: ask.AnsweredSkipped})
+	if rerr == nil || rerr.Code != codeNotShown {
+		t.Fatalf("an answer from a connection never shown the question was answered %v", rerr)
+	}
+
+	var joined SessionResult
+	c3.mustCall(MethodSessionResume, SessionParams{Session: opened.Session}, &joined)
+	if again := c3.waitQuestion(); again.ID != put.ID {
+		t.Fatalf("the client that came back was shown question %q, not %q", again.ID, put.ID)
+	}
+	c3.mustCall(MethodQuestionAnswer, QuestionAnswerParams{
+		Session: opened.Session, ID: put.ID, Answered: ask.AnsweredSkipped}, nil)
+	c1.waitEvent("close")
+	loop.mu.Lock()
+	defer loop.mu.Unlock()
+	if len(loop.answers) != 1 || loop.answers[0].Answered != ask.AnsweredSkipped {
+		t.Errorf("the loop was told %v", loop.answers)
+	}
+}
+
+// Names are the capability for what they name, so none is a counter: each is
+// a letter and 128 random bits, and two never agree.
+func TestServer_IdsAreNotCounters(t *testing.T) {
+	loop := &fakeLoop{askTool: "execute_command"}
+	srv := newServerWith(loop)
+	defer srv.Close()
+	c := dial(t, srv)
+
+	seen := map[string]bool{}
+	check := func(what, id, letter string) {
+		t.Helper()
+		if !strings.HasPrefix(id, letter) || len(id) < len(letter)+26 {
+			t.Errorf("%s %q is not %q and 26 or more random characters", what, id, letter)
+		}
+		if seen[id] {
+			t.Errorf("%s %q was handed out twice", what, id)
+		}
+		seen[id] = true
+	}
+	for i := 0; i < 2; i++ {
+		var opened SessionResult
+		c.mustCall(MethodSessionStart, StartParams{}, &opened)
+		check("session", opened.Session, "s")
+		var turn TurnResult
+		c.mustCall(MethodTurnStart, TurnParams{Session: opened.Session, Prompt: "do it"}, &turn)
+		req := c.waitApproval()
+		check("approval", req.ID, "a")
+		c.mustCall(MethodApprovalAnswer, AnswerParams{Session: opened.Session, ID: req.ID, Decision: DecisionDeny}, nil)
+		c.waitEvent("close")
+	}
+}
+
+// Two codes with one value would tell a client two different things in the
+// same words, so the server's own codes, the inbox's included, are distinct.
+func TestErrorCodesAreDistinct(t *testing.T) {
+	codes := map[string]int{
+		"parse": codeParse, "invalid request": codeInvalidRequest,
+		"method not found": codeMethodNotFound, "invalid params": codeInvalidParams,
+		"internal": codeInternal, "unknown session": codeUnknownSession,
+		"turn running": codeTurnRunning, "no turn": codeNoTurn,
+		"unknown approval": CodeUnknownApproval, "unknown question": codeUnknownQuestion,
+		"unknown agent": codeUnknownAgent, "not shown": codeNotShown,
+		"refused": CodeRefused,
+	}
+	seen := map[int]string{}
+	for name, code := range codes {
+		if other, dup := seen[code]; dup {
+			t.Errorf("%s and %s share error code %d", name, other, code)
+		}
+		seen[code] = name
+	}
+}

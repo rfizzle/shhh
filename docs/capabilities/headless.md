@@ -677,6 +677,17 @@ The socket is created mode 0600, so only the user who started the server can
 connect. Another user can still see the path if its directory is readable, so
 put it in a private directory; a directory `shhh` creates for it is 0700.
 
+A command the session runs under a wrap mechanism (bubblewrap or Seatbelt)
+cannot open the socket: the wrap masks it, as it masks the ssh agent's, for as
+long as the server is listening
+([`containment.md`](containment.md#a-contained-command-carries-almost-no-environment)).
+Under a container the workspace is mounted in whole and the masked sockets are
+not read, so a socket inside the workspace is connectable from there; what
+holds is that an answer is taken only from a connection the request was put to,
+under an id the command was never handed. Keep the socket outside the
+workspace. Without containment the command is the user, and could already do
+anything the user can.
+
 A terminal session listens too, on a socket of its own, and takes exactly one
 of these calls there: a line of text from another session, which it reads as
 a steer and which can do nothing else
@@ -778,6 +789,14 @@ put to everyone watching the session under an id the server minted, and an
 answer names that id. There is no name for a request that has not happened, so
 there is nothing for a client to approve a tier with in advance — no standing
 yes, no `--yes`, no mode. Every gated call is one question and one answer.
+
+The ids are random names, not counts, and they are handed only to the clients
+a request is put to: the name is the capability, so a session's id is what
+drives it and a request's id is what answers it. An answer is taken only from
+a connection the request was put to; one from any other is refused, and the
+refusal leaves the request open for the client that was shown it. A client that
+comes back to a session — resuming it, or starting a turn in it — is shown
+what is still waiting and may answer it then.
 
 The answer is a decision, and a decision does not outrank a rule. What a
 client allows still goes to the same approver a `--yes` run's calls go to, so

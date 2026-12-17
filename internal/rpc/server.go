@@ -3,9 +3,9 @@ package rpc
 import (
 	"bufio"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net"
 	"strings"
@@ -134,7 +134,6 @@ type Server struct {
 
 	mu       sync.Mutex
 	sessions map[string]*Session
-	next     int
 	closed   bool
 }
 
@@ -170,16 +169,14 @@ type Session struct {
 	loop    Loop
 	conns   map[*conn]struct{}
 	pending map[string]*waitingCall
-	asked   int
 	// questions are the questions waiting for a client, under ids of their
-	// own series. A separate map and a separate counter because the two are
+	// own series. A separate map and a separate letter because the two are
 	// separate vocabularies: an approval answers allow or deny and a
 	// question answers in labels, so an id that could name either would let
 	// one be answered in the other's words.
-	questions  map[string]*waitingQuestion
-	questioned int
-	turn       int64
-	running    bool
+	questions map[string]*waitingQuestion
+	turn      int64
+	running   bool
 	// reap is the timer running down the grace an unwatched session is given
 	// and reapGen which grace it belongs to; ended says this session is over
 	// — set before the teardown rather than after it, so a client attaching
@@ -206,8 +203,14 @@ type Session struct {
 // and the agent it was raised by. The agent is kept so an answer that names
 // one can be held to it — a client watching a fan-out has a card per agent
 // open at once, and the id is the only thing that says which is which.
+//
+// The params it was put with and the connections it was put to are kept: the
+// first so a client that attaches later is shown it, the second so an answer
+// is taken only from one that was.
 type waitingCall struct {
 	agent  string
+	params ApprovalParams
+	shown  map[*conn]struct{}
 	answer chan bool
 }
 
@@ -216,8 +219,12 @@ type waitingCall struct {
 // from somewhere other than shhh's own card is held to the rules the card
 // enforces as it collects one, and those rules are about this question — what
 // shape it wanted, and whether the model said a note is required.
+//
+// Like a waiting approval it keeps its params and the connections it was put to.
 type waitingQuestion struct {
 	q      ask.Question
+	params QuestionParams
+	shown  map[*conn]struct{}
 	answer chan ask.Answer
 }
 
@@ -391,16 +398,16 @@ func (s *Server) Close() {
 
 // newSession files a session under a name of the server's minting, before it
 // has a loop. The name is a counter and not a timestamp: two sessions opened
-// in the same instant are still two sessions.
+// in the same instant are still two sessions, and random so that the name is
+// not one to be guessed.
 func (s *Server) newSession() (*Session, *Error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed {
 		return nil, errorf(codeInternal, "this server is shutting down")
 	}
-	s.next++
 	sess := &Session{
-		id:        fmt.Sprintf("s%d", s.next),
+		id:        mint("s"),
 		srv:       s,
 		grace:     s.grace,
 		conns:     map[*conn]struct{}{},
@@ -433,11 +440,51 @@ func (s *Session) seams() Seams {
 // attach adds a connection to the ones watching this session, and calls off
 // the reap if one was running down: a client arriving inside the grace is the
 // gap between two connections the grace exists for.
+//
+// A client that attaches while requests are waiting is put each of them, and
+// may answer them: an answer is taken only from a connection the request was
+// put to, so a client that came back would otherwise hold a session it could
+// not unblock (docs/capabilities/headless.md#a-client-answers-one-call-at-a-time).
 func (s *Session) attach(c *conn) {
 	s.mu.Lock()
 	s.conns[c] = struct{}{}
 	s.stopReap()
+	var approvals []ApprovalParams
+	var questions []QuestionParams
+	for _, w := range s.pending {
+		w.shown[c] = struct{}{}
+		approvals = append(approvals, w.params)
+	}
+	for _, q := range s.questions {
+		q.shown[c] = struct{}{}
+		questions = append(questions, q.params)
+	}
 	s.mu.Unlock()
+	for _, p := range approvals {
+		c.notify(MethodApprovalRequest, p)
+	}
+	for _, p := range questions {
+		c.notify(MethodQuestionRequest, p)
+	}
+}
+
+// connSet is the connections a request is being put to, as the set it is
+// remembered by.
+func connSet(conns []*conn) map[*conn]struct{} {
+	set := make(map[*conn]struct{}, len(conns))
+	for _, c := range conns {
+		set[c] = struct{}{}
+	}
+	return set
+}
+
+// mint names a session, an approval request or a question: a letter that says
+// which vocabulary the name belongs to, and 128 random bits. The name is the
+// capability for what it names — a session's drives it, a request's answers
+// it — so it is not a counter a command running on the same machine could
+// guess (docs/capabilities/headless.md#a-client-answers-one-call-at-a-time).
+func mint(prefix string) string {
+	return prefix + rand.Text()
 }
 
 // armReap starts the grace where this session has nobody watching it and
@@ -565,19 +612,18 @@ func (s *Session) ask(call Call) bool {
 		s.mu.Unlock()
 		return false
 	}
-	s.asked++
-	id := fmt.Sprintf("a%d", s.asked)
+	id := mint("a")
 	answer := make(chan bool, 1)
-	s.pending[id] = &waitingCall{agent: call.Agent, answer: answer}
-	conns := s.watchers()
-	s.mu.Unlock()
-
 	params := ApprovalParams{
 		Session: s.id, ID: id, Agent: call.Agent,
 		Tool: call.Tool, Arguments: call.Arguments,
 		Title: call.Title, Warnings: call.Warnings,
 		Turn: call.Turn, Round: call.Round,
 	}
+	conns := s.watchers()
+	s.pending[id] = &waitingCall{agent: call.Agent, params: params, shown: connSet(conns), answer: answer}
+	s.mu.Unlock()
+
 	for _, c := range conns {
 		c.notify(MethodApprovalRequest, params)
 	}
@@ -592,7 +638,7 @@ func (s *Session) ask(call Call) bool {
 // answer resolves one waiting request. An id nothing is waiting under is
 // refused rather than ignored: a client that thinks it approved something is
 // worse off than one that was told it did not.
-func (s *Session) answer(id, agent, decision string) *Error {
+func (s *Session) answer(c *conn, id, agent, decision string) *Error {
 	switch decision {
 	case DecisionAllow, DecisionDeny:
 	default:
@@ -600,6 +646,16 @@ func (s *Session) answer(id, agent, decision string) *Error {
 	}
 	s.mu.Lock()
 	w, ok := s.pending[id]
+	// An answer from a connection the request was never put to does not spend
+	// the id either: the clients it was put to can still answer it.
+	if ok {
+		if _, shown := w.shown[c]; !shown {
+			s.mu.Unlock()
+			return errorf(codeNotShown,
+				"approval request %q on session %s was not put to this connection: a client answers a request it was shown",
+				id, s.id)
+		}
+	}
 	// An answer that names the wrong agent does not spend the id, for the
 	// reason a malformed question answer does not: the card it was meant for
 	// is still open, and a client told it answered the wrong one can answer
@@ -646,19 +702,18 @@ func (s *Session) askQuestion(q Question) ask.Answer {
 		s.mu.Unlock()
 		return ask.Nobody()
 	}
-	s.questioned++
-	id := fmt.Sprintf("q%d", s.questioned)
+	id := mint("q")
 	answer := make(chan ask.Answer, 1)
-	s.questions[id] = &waitingQuestion{q: q.Ask, answer: answer}
-	conns := s.watchers()
-	s.mu.Unlock()
-
 	params := QuestionParams{
 		Session: s.id, ID: id,
 		Question: q.Ask.Question, Shape: q.Ask.Shape, Note: q.Ask.Note,
 		Options: questionOptions(q.Ask.Options),
 		Turn:    q.Turn, Round: q.Round,
 	}
+	conns := s.watchers()
+	s.questions[id] = &waitingQuestion{q: q.Ask, params: params, shown: connSet(conns), answer: answer}
+	s.mu.Unlock()
+
 	for _, c := range conns {
 		c.notify(MethodQuestionRequest, params)
 	}
@@ -696,13 +751,18 @@ func questionOptions(opts []ask.Option) []questionOption {
 // The refusal does not spend the id. A client told its answer was malformed
 // can send another one, which is only true while the question is still there
 // to answer.
-func (s *Session) answerQuestion(id string, a ask.Answer) *Error {
+func (s *Session) answerQuestion(c *conn, id string, a ask.Answer) *Error {
 	s.mu.Lock()
 	q, ok := s.questions[id]
 	if !ok {
 		s.mu.Unlock()
 		return errorf(codeUnknownQuestion,
 			"no question %q is waiting on session %s: a client answers a question it was shown", id, s.id)
+	}
+	if _, shown := q.shown[c]; !shown {
+		s.mu.Unlock()
+		return errorf(codeNotShown,
+			"question %q on session %s was not put to this connection: a client answers a request it was shown", id, s.id)
 	}
 	if err := a.Validate(q.q); err != nil {
 		s.mu.Unlock()
@@ -1209,7 +1269,7 @@ func (c *conn) approvalAnswer(raw json.RawMessage) (any, *Error) {
 	if rerr != nil {
 		return nil, rerr
 	}
-	if rerr := sess.answer(p.ID, p.Agent, p.Decision); rerr != nil {
+	if rerr := sess.answer(c, p.ID, p.Agent, p.Decision); rerr != nil {
 		return nil, rerr
 	}
 	return struct{}{}, nil
@@ -1224,7 +1284,7 @@ func (c *conn) questionAnswer(raw json.RawMessage) (any, *Error) {
 	if rerr != nil {
 		return nil, rerr
 	}
-	if rerr := sess.answerQuestion(p.ID,
+	if rerr := sess.answerQuestion(c, p.ID,
 		ask.Answer{Answered: p.Answered, Picked: p.Picked, Note: p.Note}); rerr != nil {
 		return nil, rerr
 	}

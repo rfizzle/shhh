@@ -47,6 +47,7 @@ import (
 	"github.com/rfizzle/shhh/internal/prompt"
 	"github.com/rfizzle/shhh/internal/resolve"
 	"github.com/rfizzle/shhh/internal/rpc"
+	"github.com/rfizzle/shhh/internal/sandbox"
 	"github.com/rfizzle/shhh/internal/scope"
 	"github.com/rfizzle/shhh/internal/storage"
 	"github.com/rfizzle/shhh/internal/structural"
@@ -197,6 +198,12 @@ func serveOnSocket(ctx context.Context, srv *rpc.Server, path string) error {
 		_ = l.Close()
 		return err
 	}
+	// A command the session contains must not be able to open this socket and
+	// answer its own approvals, so the containment wrap masks it for as long
+	// as it is listening
+	// (docs/capabilities/headless.md#something-else-can-drive-it).
+	sandbox.SetMaskedSockets(path)
+	defer sandbox.SetMaskedSockets()
 	return srv.Serve(ctx, l)
 }
 

@@ -67,7 +67,7 @@ const (
 	MethodAgentKill = "agent/kill"
 
 	// MethodApprovalAnswer answers one approval request by the id it was
-	// shown under.
+	// shown under, from a connection it was put to.
 	MethodApprovalAnswer = "approval/answer"
 
 	// MethodQuestionAnswer answers one question the model asked, by the id it
@@ -119,7 +119,9 @@ const (
 	codeNoTurn = -32003
 	// CodeUnknownApproval: no approval request is waiting under that id.
 	// It is what an answer to a request nobody was shown gets, which
-	// includes every attempt to approve a call before it is asked for.
+	// includes every attempt to approve a call before it is asked for: the
+	// ids are random names handed only to the clients the request is put to,
+	// so one cannot be spelled in advance.
 	CodeUnknownApproval = -32004
 	// codeUnknownQuestion: no question is waiting under that id. Questions
 	// are named in a series of their own, so an approval's id cannot answer
@@ -131,6 +133,11 @@ const (
 	// message is the session's own refusal, so a client and shhh's screen are
 	// told the same thing about the same agent.
 	codeUnknownAgent = -32006
+	// codeNotShown: the request is waiting, but it was not put to this
+	// connection. A client answers a request it was shown; one that attaches
+	// to a session is shown what is still waiting on it, and may answer then
+	// (docs/capabilities/headless.md#a-client-answers-one-call-at-a-time).
+	codeNotShown = -32008
 )
 
 // The two answers an approval request takes. They are the record's own words

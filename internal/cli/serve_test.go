@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -23,6 +24,7 @@ import (
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/shhh/internal/observe"
 	"github.com/rfizzle/shhh/internal/rpc"
+	"github.com/rfizzle/shhh/internal/sandbox"
 	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/tools"
 )
@@ -492,5 +494,43 @@ func TestAServedSessionKeepsHowACommandEnded(t *testing.T) {
 				t.Fatalf("the client read %q (%s), want %q (%s)", ev.Result, ev.Class, c.lead, c.class)
 			}
 		})
+	}
+}
+
+// The socket a served session listens on is one a command the session
+// contains must not reach, so containment is told of it while it listens and
+// forgets it after.
+func TestServeOnSocket_RegistersItsSocketForTheMask(t *testing.T) {
+	// A short directory: a unix socket path is capped near a hundred bytes.
+	dir, err := os.MkdirTemp("", "shhh-serve-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	path := filepath.Join(dir, "serve.sock")
+	want, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want = filepath.Join(want, "serve.sock")
+	t.Cleanup(func() { sandbox.SetMaskedSockets() })
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- serveOnSocket(ctx, rpc.NewServer(nil), path) }()
+
+	deadline := time.Now().Add(5 * time.Second)
+	for !slices.Contains(sandbox.MaskedSockets(), want) {
+		if time.Now().After(deadline) {
+			t.Fatalf("the socket it listens on was never registered: %v", sandbox.MaskedSockets())
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatalf("serving: %v", err)
+	}
+	if got := sandbox.MaskedSockets(); len(got) != 0 {
+		t.Errorf("a server that has stopped still has %v masked", got)
 	}
 }

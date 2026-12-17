@@ -27,6 +27,7 @@ import (
 	"github.com/rfizzle/shhh/internal/cli/report"
 	"github.com/rfizzle/shhh/internal/project"
 	"github.com/rfizzle/shhh/internal/rpc"
+	"github.com/rfizzle/shhh/internal/sandbox"
 	"github.com/rfizzle/shhh/internal/storage"
 	"github.com/rfizzle/shhh/internal/ui/chat"
 )
@@ -79,6 +80,11 @@ func openInbox(ctx context.Context, policy string) (<-chan chat.InboundLine, fun
 		return nil, func() {}
 	}
 	_ = os.Chmod(path, 0o600)
+	// A command the session contains has no business handing the session a
+	// line as another session would, so the containment wrap masks this socket
+	// while it is listening
+	// (docs/capabilities/headless.md#something-else-can-drive-it).
+	sandbox.SetMaskedSockets(path)
 	lines := make(chan chat.InboundLine, 8)
 	ctx, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
@@ -92,6 +98,7 @@ func openInbox(ctx context.Context, policy string) (<-chan chat.InboundLine, fun
 	return lines, func() {
 		cancel()
 		<-done
+		sandbox.SetMaskedSockets()
 		_ = os.Remove(path)
 	}
 }
