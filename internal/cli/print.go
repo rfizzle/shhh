@@ -114,6 +114,12 @@ const (
 	// wrong: a retry spends the same money again, so it cannot share 4's
 	// instruction to come back later.
 	exitCostCapped = 9
+	// exitEmpty is the run whose model ended its turn with nothing twice
+	// running, once after being asked for an answer. 0 would say a turn
+	// finished with an answer when none arrived, and none of the others is
+	// true of it: the provider answered, nothing was refused and no cap was
+	// reached. 7 belongs to the backlog runner (todorun.go).
+	exitEmpty = 10
 )
 
 // errHeadlessRefused is the exit-6 run stated in words, for the stderr line
@@ -146,6 +152,8 @@ func headlessExitCode(outcome string, gateFailed, refused bool) int {
 		return exitRejected
 	case observe.TurnCostCapped:
 		return exitCostCapped
+	case observe.TurnEmpty:
+		return exitEmpty
 	}
 	switch {
 	case gateFailed:
@@ -996,6 +1004,11 @@ func runPrintSession(cmd *cobra.Command, args []string, session chatSession, opt
 			return shape.close(final)
 		}
 	}
+	// A turn the model ends with nothing is handed back once, ahead of the
+	// checks and the schema, which only ever read an answer that exists.
+	// See docs/capabilities/headless.md#a-turn-that-ends-with-nothing.
+	emptyEnd := &emptyTurnGuard{next: h.OnClose}
+	h.OnClose = emptyEnd.close
 	// Where the answer goes as it is written: stdout for a person or a
 	// `$(...)`, the stream for a consumer reading events, and nowhere at all
 	// for the transcript shape, which states the whole answer at the end.
@@ -1024,6 +1037,11 @@ func runPrintSession(cmd *cobra.Command, args []string, session chatSession, opt
 	mcpTurnBoundary(session.mcpTools)
 	final, err := h.Run(initialPrompt)
 	stopSignals()
+	// A call the policy refused as the turn's last word keeps its own
+	// ending, so a silent model after a refusal is still the refusal's.
+	if !verdict.refused() {
+		err = emptyEnd.ending(err)
+	}
 	// A turn that finished is held to the schema once more, after the
 	// hand-back has been spent: an answer that still misses is the run's
 	// ending, and it is a failed turn in the record like any other.
@@ -1538,6 +1556,8 @@ func headlessTurnOutcome(err error) string {
 		return observe.TurnCancelled
 	case isCostCap(err):
 		return observe.TurnCostCapped
+	case errors.Is(err, errEmptyAnswer):
+		return observe.TurnEmpty
 	case providerRefusedRequest(err):
 		return observe.TurnRejected
 	}

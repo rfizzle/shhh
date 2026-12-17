@@ -43,6 +43,7 @@ meaning it, and a script can branch on it without reading a word of output.
 | `7` | A backlog item blocked | `shhh todo run` only. The item was worked as far as it could go and stopped with the evidence written on it; the work so far is in the tree, uncommitted. Read the item, settle what it names, and reopen it |
 | `8` | The provider refused the request | Not a stall — the request itself was objected to: a key that was not taken, an account with nothing left on it, a model id the endpoint does not serve, a request past the window. Asking again unchanged gets the same answer. Fix what was named and re-run |
 | `9` | The spend cap was reached | `provider.cost_cap_cents` stopped the run, with `error_class` `cost cap`. Nothing failed at the provider and nothing about the request was wrong, so retrying spends the same money again. Raise the cap, or read what the run cost and decide ([below](#what-the-cap-does-not-bound)); the conversation is saved and can be continued, with a fresh cap |
+| `10` | The model ended its turn with nothing | Twice running: no text and no tool call, once more after being asked for an answer. The run did not finish and nothing was refused. Read the tree before trusting it, then re-run, or continue it with `-p --continue` ([below](#a-turn-that-ends-with-nothing)) |
 
 `4` and `8` are the same event to a person and opposite instructions to a
 script. Both are a run that ended on the provider, and the difference is
@@ -126,6 +127,39 @@ The second signal kills the run where it stands, as it always did. One grace
 is what an interrupt is worth here: the loop stops at checkpoints, and a run
 stuck somewhere between two of them has to answer to being told rather than
 asked.
+
+## A turn that ends with nothing
+
+A model can end its turn with no text and no tool call, whatever reasoning
+came with it: it stopped, and nothing was said. Shown a person, that is a
+blank they answer by typing. Here nobody is reading, and a run that exited
+`0` with an empty answer would be taken for one that finished, over a tree
+that may not build.
+
+So an unattended run says so to the model once. The turn is handed back as a
+user message that says it ended without an answer and asks for the work to
+continue or the answer to be given, and the loop goes one more round. If that
+turn is empty too, the run ends: the record files the turn as `empty`, the
+status is `10`, and the `error` field says the model ended its turn twice with
+no answer. A turn with only reasoning, or only whitespace, is empty; a model
+that answers after the nudge and later goes silent again is asked again, once
+for each silence, because the rule is about one silence and not the whole run.
+
+An empty turn is not asked of the checks the run closes on. A suite passed
+over work the model never summed up would read as a success it did not earn,
+and one run over it would be reporting on a turn nothing said. The transcript's
+check state stays whatever the last check left it. A refusal that was the turn's
+last word, an interrupt, a round cap and a provider failure keep their own
+endings; none of them is an empty turn. A failing suite from an earlier
+hand-back does not outrank this status: the turn did not finish, which is the
+more basic fact.
+
+This is the unattended rule, and it is for `-p`. The attended screen is not
+changed: a person sees the empty turn and decides. `shhh cmd` has no loop and
+no turn to end empty. A session driven over `shhh serve` and a backlog run's
+lanes end their turns at their own seams, and each reports the turn as the
+model left it, so a client or runner reads an empty answer there from the turn
+itself.
 
 ## A request that did not fit is not the end of the run
 

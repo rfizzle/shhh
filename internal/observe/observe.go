@@ -466,7 +466,7 @@ func SessionOutcome(turn string) string {
 		return SessionCompleted
 	case TurnCancelled:
 		return SessionInterrupted
-	case TurnFailed, TurnRejected, TurnCostCapped:
+	case TurnFailed, TurnRejected, TurnCostCapped, TurnEmpty:
 		return SessionError
 	}
 	return ""

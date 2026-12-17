@@ -380,7 +380,7 @@ func observeTurnState(outcome string) report.State {
 	// Both of the ways a turn breaks. They are two rows because what to do
 	// about them differs, and one state because neither is a turn that did
 	// the work.
-	case "failed", "rejected", "cost-capped":
+	case "failed", "rejected", "cost-capped", "empty":
 		return report.Fail
 	case "cancelled", "cap-paused":
 		return report.Skip

@@ -69,6 +69,7 @@ const (
 	TurnCapPaused               = record.TurnCapPaused
 	TurnRejected                = record.TurnRejected
 	TurnCostCapped              = record.TurnCostCapped
+	TurnEmpty                   = record.TurnEmpty
 	SignalRepeat                = record.SignalRepeat
 	SignalTrim                  = record.SignalTrim
 	SignalCompact               = record.SignalCompact

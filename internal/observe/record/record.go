@@ -179,6 +179,12 @@ const (
 	// spend the same money again.
 	// See docs/capabilities/headless.md#the-exit-code-is-the-contract.
 	TurnCostCapped = "cost-capped"
+	// TurnEmpty is the unattended turn the model ended with no text and no
+	// tool call, twice running: shhh asked once for the answer and got
+	// nothing again. Nothing failed at the provider and nothing was
+	// refused, and the turn is not a finished one, so it is its own word.
+	// See docs/capabilities/headless.md#a-turn-that-ends-with-nothing.
+	TurnEmpty = "empty"
 )
 
 // Signal codes for Observer.Signal. Each names the thing that fired; the
