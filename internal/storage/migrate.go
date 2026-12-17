@@ -853,6 +853,14 @@ func (db *DB) migrate() error {
 	}
 }
 
+// Versions reports the step count the store records and the most this build
+// holds, so a row can say the store is newer than the build. A newer store
+// still opens; see docs/capabilities/sessions-and-memory.md#an-older-build-opens-a-newer-store.
+func (db *DB) Versions() (recorded, known int, err error) {
+	err = db.sql.QueryRow(`SELECT COALESCE(MAX(version), 0) FROM schema_version`).Scan(&recorded)
+	return recorded, len(migrations), err
+}
+
 // migrationStatement repairs the two released faults in the list. Migration
 // 32 was once partially applied: it added the column but did not record the
 // migration, and trying the ALTER again leaves that store unable to open, so

@@ -36,7 +36,29 @@ func readStore(open func() (*storage.DB, error)) Finding {
 	if info, statErr := os.Stat(path); statErr == nil {
 		size = info.Size()
 	}
+	if recorded, known, err := db.Versions(); err == nil && recorded > known {
+		return StoreNewerOf(path, recorded, known)
+	}
 	return StoreOf(path, size, nil)
+}
+
+// StoreNewerOf is the row for a store a newer shhh migrated. It opens and
+// works for what this build knew, so it warns and offers nothing to delete:
+// the file holds the newer build's record.
+// See docs/capabilities/sessions-and-memory.md#an-older-build-opens-a-newer-store.
+func StoreNewerOf(path string, recorded, known int) Finding {
+	return Finding{
+		Subject:     report.ShortPath(path),
+		Detail:      fmt.Sprintf("opened · newer than this shhh (version %d, this build knows %d)", recorded, known),
+		Outcome:     "newer",
+		State:       components.DoctorWarned,
+		Consequence: "this build works for what it knew and ignores what the newer one added",
+		FixLabel:    "show what to do",
+		Fix: []string{
+			"upgrade shhh to the version that wrote the store",
+			"the file is the newer build's record; do not delete it",
+		},
+	}
 }
 
 // StorePath is where the local store lives, for the row to name. It asks

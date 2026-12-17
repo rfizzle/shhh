@@ -29,6 +29,23 @@ func TestDoctorStore(t *testing.T) {
 	}
 }
 
+// A store a newer shhh migrated opens, so the row warns and never offers to
+// delete it.
+func TestDoctorStore_ANewerStoreIsNamedAndNotDeleted(t *testing.T) {
+	f := StoreNewerOf("/home/u/.local/share/shhh/shhh.db", 9, 8)
+	if f.State != components.DoctorWarned || !strings.Contains(f.Detail, "newer") {
+		t.Fatalf("a newer store is not named: %+v", f)
+	}
+	if !strings.Contains(f.Detail, "version 9") || !strings.Contains(f.Detail, "knows 8") {
+		t.Fatalf("the detail names neither version: %q", f.Detail)
+	}
+	for _, line := range f.Fix {
+		if strings.Contains(line, "delete") && !strings.Contains(line, "do not delete") {
+			t.Fatalf("the fix offers to delete the store: %q", line)
+		}
+	}
+}
+
 // A store nobody has written to yet is stated as such: `0 B` there reads like
 // a fault where the truth is a fresh install.
 func TestDoctorBytes(t *testing.T) {
