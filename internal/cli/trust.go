@@ -655,8 +655,14 @@ func trustStartupNote(servers []string) string {
 		return "trust: " + joinAnd(names) + " not loaded — " + strings.Join(why, " · ")
 	}
 	if names := withServers(t.WithheldNames(), servers); len(names) > 0 {
+		// A checkout that declares nothing has nothing to review: the answer
+		// is recorded at once, as the start screen's row says.
+		does := "reviews them"
+		if len(t.WithheldNames()) == 0 {
+			does = "turns them on"
+		}
 		return "trust: this checkout is not trusted, so its " + joinAnd(names) +
-			" are not in this session — /trust here or `shhh trust` reviews them"
+			" are not in this session — /trust here or `shhh trust` " + does
 	}
 	return ""
 }
@@ -748,7 +754,10 @@ func trustPromptBlock(t trust.Trust, conversation bool, servers []string) string
 	}
 	b.WriteString("Where the project's instructions mention them, they describe things this session does not have: ")
 	if noun != "" {
-		b.WriteString("do not look for them, run them by command or ask for them")
+		// The negation is repeated: "do not look for them, run them by command"
+		// reads as an instruction to run the server, which is the program the
+		// withholding exists to keep unrun.
+		b.WriteString("do not look for them, do not start them with a command and do not ask for them")
 	} else {
 		b.WriteString("do not look for them or ask for them")
 	}

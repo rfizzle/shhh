@@ -1708,10 +1708,9 @@ containment wrap, as you, and what it runs on opening a workspace is what the
 checkout's build files name: a Rust server runs the workspace's build scripts
 and procedural macros, the TypeScript server runs the TypeScript the checkout
 carries in its own dependencies, the Go server runs the `go` command, which
-may fetch the toolchain the module names and runs the C compiler on a package
-that uses it, and the Python server runs the interpreter on the path. None of
-them runs nothing, so the rule is one rule for every server and not a table
-that goes stale with each release.
+may fetch the toolchain the module names, and the Python server runs the
+interpreter on the path. None of them runs nothing, so the rule is one rule
+for every server and not a table that goes stale with each release.
 
 It is the answer a commit's git hooks already ask: may a program the
 checkout carries be run by something shhh starts. Where the checkout is
@@ -1741,7 +1740,9 @@ servers: trusting mid-session starts the servers in the next session, and a
 checkout that becomes held mid-session does not stop one already running. An
 accept in the review at the door is the exception, because the session is
 built after it. A child agent uses its session's language server and so its
-session's answer. `--disposable` lifts approvals inside containment and does
+session's answer. A lane of a backlog run is not a child but a session of its
+own, standing in a worktree that no trust answer covers, so a lane runs without
+language servers. `--disposable` lifts approvals inside containment and does
 not touch trust, so it does not lift this either.
 
 ### The review before the session

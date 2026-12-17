@@ -296,16 +296,28 @@ func todoStageArgs(writes bool, mode run.Mode, model string) []string {
 // todoFirstProblem is the first of the places a failed stage says why, in the
 // order they are worth reading: the transcript's own error field, then what
 // the process wrote to stderr, then the exit itself.
+//
+// A stage standing in a lane's worktree, which no trust answer covers, opens
+// its stderr with the line every session prints about what trust withheld.
+// That line is a notice about the session, never the reason a stage died, so
+// it is read past.
 func todoFirstProblem(candidates ...string) string {
 	for _, c := range candidates {
-		if line := strings.TrimSpace(c); line != "" {
-			if i := strings.IndexByte(line, '\n'); i >= 0 {
-				line = strings.TrimSpace(line[:i])
+		for line := range strings.Lines(c) {
+			line = strings.TrimSpace(line)
+			if line != "" && !isTrustNotice(line) {
+				return line
 			}
-			return line
 		}
 	}
 	return "the process said nothing"
+}
+
+// isTrustNotice reports whether a line of a process's stderr is the trust
+// line a session prints before it starts (trustStartupNote), which a report
+// row may have given a leading mark.
+func isTrustNotice(line string) bool {
+	return strings.HasPrefix(strings.TrimLeft(line, "⚠✗✓ \t"), "trust: ")
 }
 
 func errString(err error) string {

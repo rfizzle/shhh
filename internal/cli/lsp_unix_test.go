@@ -109,3 +109,21 @@ func TestAnAcceptAtTheDoorStartsTheLanguageServer(t *testing.T) {
 		}
 	}
 }
+
+// Never lifted by --disposable: it lifts approvals inside containment and
+// never touches trust, and the language server runs on the host outside the
+// wrap. The gate reads trust alone, so a disposable run's session in an
+// untrusted checkout is built with no server whatever the run's flags and
+// settings say.
+func TestDisposable_NeverLifted_TheLanguageServerGate(t *testing.T) {
+	aServerOnPath(t, "gopls")
+	withProjectTrust(t, trust.Trust{Root: "/r"})
+	if !onOpts.disposable {
+		t.Fatal("the fixture's options are not disposable")
+	}
+	var cfg config.Config
+	cfg.Behavior.DefaultMode = "auto"
+	if ts, withheld := openLSP(cfg); ts != nil || !slices.Equal(withheld, []string{"gopls"}) {
+		t.Fatalf("a disposable run's checkout got a language server: %v, %v", ts, withheld)
+	}
+}

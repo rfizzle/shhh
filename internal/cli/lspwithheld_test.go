@@ -23,6 +23,16 @@ func TestWithheldLanguageServersAreNamedOnEverySurface(t *testing.T) {
 	if note := trustStartupNote(servers); !strings.Contains(note, "its "+noun+" are not in this session") {
 		t.Errorf("the line before a run in a checkout that declares nothing: %q", note)
 	}
+	// Nothing is declared, so there is nothing to review: the answer is
+	// recorded at once, and the line must not promise a review.
+	if note := trustStartupNote(servers); !strings.HasSuffix(note, "/trust here or `shhh trust` turns them on") || strings.Contains(note, "reviews") {
+		t.Errorf("the line for a checkout that declares nothing: %q", note)
+	}
+	withProjectTrust(t, trust.Trust{Root: "/repo", Present: []trust.Kind{trust.KindSkills}})
+	if note := trustStartupNote(servers); !strings.HasSuffix(note, "reviews them") {
+		t.Errorf("the line for a checkout that declares kinds: %q", note)
+	}
+	withProjectTrust(t, trust.Trust{Root: "/repo"})
 	if note := trustStartupNote(nil); note != "" {
 		t.Errorf("a checkout that declares nothing and has no server said %q", note)
 	}
@@ -69,7 +79,7 @@ func TestTheModelIsToldTheLanguageServersWereNotStarted(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			block := trustPromptBlock(c.t, false, servers)
 			for _, want := range append(c.want,
-				"do not look for them, run them by command or ask for them",
+				"do not look for them, do not start them with a command and do not ask for them",
 				"Whether to trust the checkout is the user's decision",
 				"do not ask them to trust it or suggest how") {
 				if !strings.Contains(block, want) {
@@ -103,5 +113,21 @@ func TestAnAnswerNamesTheLanguageServersItStartsNextSession(t *testing.T) {
 	}
 	if got := trustTakesEffect(untrusted, false, []string{"gopls"}); strings.Contains(got, "language") {
 		t.Errorf("a withdrawal named servers: %q", got)
+	}
+}
+
+// A stage's stderr begins with the trust line in a lane's worktree, which no
+// answer covers, and the picker of a failed stage's reason must read past it
+// to the error the stage actually died of.
+func TestAFailedStagesReasonIsNeverTheTrustLine(t *testing.T) {
+	line := "⚠ trust: this checkout is not trusted, so its language servers (gopls) are not in this session — /trust here or `shhh trust` turns them on"
+	if got := todoFirstProblem("", line+"\nerror: provider refused the key\n", "exit status 1"); got != "error: provider refused the key" {
+		t.Errorf("the reason was %q", got)
+	}
+	if got := todoFirstProblem("", line+"\n", "exit status 1"); got != "exit status 1" {
+		t.Errorf("a stderr of only the notice gave %q", got)
+	}
+	if got := todoFirstProblem("the transcript's error", line); got != "the transcript's error" {
+		t.Errorf("the transcript's own error lost to %q", got)
 	}
 }

@@ -950,6 +950,10 @@ why. The orchestrator can also answer that the plan does not divide; a
 plan whose steps all rest on one new foundation is that kind, and a wrong
 split costs more than no split.
 
+A lane's copy of the tree is a worktree that the checkout's trust does not
+cover, so a lane runs without language servers
+([approvals-and-safety.md](approvals-and-safety.md#a-language-server-starts-only-in-a-trusted-checkout)).
+
 Each lane goes to a writer with its own copy of the tree, seeded with what
 the run has changed so far, and the item and its lane in the task by content
 rather than by path, because a copy of an uncommitted backlog holds no
