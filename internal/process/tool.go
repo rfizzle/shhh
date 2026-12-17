@@ -27,14 +27,14 @@ func Definition() llm.Tool {
 			"Pass pty:true on start only for a command that needs to believe a terminal is attached — an interactive REPL, a prompt for a passphrase, a runner whose progress output goes quiet down a pipe; a terminal has one stream, so such a process captures everything as stdout and nothing as stderr. " +
 			"Recent output lives in a bounded buffer; the full log (bounded) is stored as evidence when the process ends. " +
 			"Every process is terminated when the session ends. It keeps running while you work: start a server, probe it, read its logs, stop it.",
-		Parameters: json.RawMessage(`{
+		Parameters: json.RawMessage(strings.Replace(`{
 			"type": "object",
 			"properties": {
 				"action": {"type": "string", "enum": ["start", "status", "read", "input", "stop"], "description": "What to do with the named process; each field below says which action reads it"},
 				"name": {"type": "string", "description": "Process name (letters, digits, . _ -); required except for status of all processes"},
 				"command": {"type": "string", "description": "start: the shell command to run"},
 				"cwd": {"type": "string", "description": "start: working directory, relative to the workspace root (default: the root)"},
-				"env": {"type": "object", "additionalProperties": {"type": "string"}, "description": "start: extra environment variables; PATH and HOME cannot be overridden"},
+				"env": {"type": "object", "additionalProperties": {"type": "string"}, "description": "start: extra environment variables, each shown to the user on the approval card; PATH and HOME cannot be overridden, and neither can a variable that loads code before the command runs: {{refused}}"},
 				"pty": {"type": "boolean", "description": "start: give the process a terminal instead of pipes, for commands that behave differently without one; its output all arrives as stdout"},
 				"stream": {"type": "string", "enum": ["stdout", "stderr"], "description": "read: which stream (default stdout)"},
 				"offset": {"type": "integer", "description": "read: absolute byte offset to read from (omit for the tail)"},
@@ -42,7 +42,7 @@ func Definition() llm.Tool {
 				"text": {"type": "string", "description": "input: text written to stdin verbatim"}
 			},
 			"required": ["action"]
-		}`),
+		}`, "{{refused}}", strings.Join(RefusedEnvNames(), ", "), 1)),
 	}
 }
 
@@ -81,18 +81,31 @@ func NeedsApproval(args json.RawMessage) bool {
 
 // StartSummary extracts the name and command of a start call for the approval
 // preview; an error means the arguments are invalid and the call is skipped.
+// A start that sets a variable the tool refuses is invalid here, so it is
+// refused ahead of any card, at every door that asks.
 func StartSummary(args json.RawMessage) (name, command string, err error) {
+	name, command, _, err = startParts(args)
+	return name, command, err
+}
+
+// startParts is StartSummary with the start's environment pairs, read from the
+// one parse the card, the rules and the spawn all take their pairs from.
+func startParts(args json.RawMessage) (name, command string, env []string, err error) {
 	var a toolArgs
 	if err := json.Unmarshal(args, &a); err != nil {
-		return "", "", fmt.Errorf("invalid arguments: %w", err)
+		return "", "", nil, fmt.Errorf("invalid arguments: %w", err)
 	}
 	if a.Action != "start" {
-		return "", "", fmt.Errorf("not a start action")
+		return "", "", nil, fmt.Errorf("not a start action")
 	}
 	if a.Name == "" || strings.TrimSpace(a.Command) == "" {
-		return "", "", fmt.Errorf("start needs both name and command")
+		return "", "", nil, fmt.Errorf("start needs both name and command")
 	}
-	return a.Name, a.Command, nil
+	env, err = extraPairs(a.Env)
+	if err != nil {
+		return "", "", nil, err
+	}
+	return a.Name, a.Command, env, nil
 }
 
 // Execute dispatches one process tool call.
@@ -223,6 +236,6 @@ func CommandOf(name string, args json.RawMessage) (c calltier.Contribution, gate
 		// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
 		return calltier.Contribution{Line: JudgedLines(text), Typed: true}, gated, true, err
 	}
-	_, command, err := StartSummary(args)
-	return calltier.Contribution{Line: command}, gated, true, err
+	_, command, env, err := startParts(args)
+	return calltier.Contribution{Line: command, Env: env}, gated, true, err
 }

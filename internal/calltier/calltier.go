@@ -61,6 +61,11 @@ type Contribution struct {
 	// answers it.
 	// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
 	Typed bool
+	// Env is the NAME=value pairs a run carries beyond its line, sorted: the
+	// environment a started process is handed. The card shows each, and a
+	// standing rule that allows the line answers it only where it spells them.
+	// See docs/capabilities/approvals-and-safety.md#a-starts-environment-is-part-of-what-is-approved.
+	Env []string
 	// Reading is the tool's reading of the call's host, for a fetch. It is
 	// the owning package's type; the classifier that asks for it knows which.
 	Reading any

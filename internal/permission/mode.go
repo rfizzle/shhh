@@ -260,6 +260,11 @@ type Action struct {
 	// the standing rules that allow read AllowLine, which is empty for it.
 	// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
 	Typed bool
+	// Env is the NAME=value pairs a process start carries beyond its command,
+	// sorted. Command stays the bare command for every rule that refuses;
+	// AllowLine puts the pairs in front of it for every rule that allows.
+	// See docs/capabilities/approvals-and-safety.md#a-starts-environment-is-part-of-what-is-approved.
+	Env []string
 	// Path is the file for ActionEdit, which is what a directory-scoped edit
 	// grant is matched against (GrantPrefix's counterpart).
 	Path string
@@ -335,13 +340,48 @@ type Action struct {
 // grant are each written about a program's own command line, which is not a
 // statement about text typed into whatever the program is running; only the
 // blanket grant, a classifier and a person answer that. Every rule that allows
-// reads it, and every rule that refuses reads Command.
-// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+// reads it, and every rule that refuses reads Command. See
+// docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+//
+// A start that sets an environment is allowed as the shell would be asked it,
+// `NAME=value … command`, so an entry answers it only where it spells the
+// pairs: a rule written for the command was not written for the command with a
+// variable the person was never shown when they wrote it. The line carries
+// values, which may be secrets, so it is for matching only and never for the
+// log (LogLine).
+// See docs/capabilities/approvals-and-safety.md#a-starts-environment-is-part-of-what-is-approved.
 func (a Action) AllowLine() string {
 	if a.Typed {
 		return ""
 	}
+	if len(a.Env) == 0 {
+		return a.Command
+	}
+	words := make([]string, 0, len(a.Env)+1)
+	for _, pair := range a.Env {
+		name, value, _ := strings.Cut(pair, "=")
+		words = append(words, name+"="+shellQuote(value))
+	}
+	return strings.Join(append(words, a.Command), " ")
+}
+
+// LogLine is the command the log is told of a refusal: the line without its
+// environment, whose values may be secrets and which the log, shared between
+// sessions, outlives, and empty for typed text, which names no program.
+func (a Action) LogLine() string {
+	if a.Typed {
+		return ""
+	}
 	return a.Command
+}
+
+// shellQuote is value as one shell word: bare where every character is safe
+// there, otherwise in single quotes with each quote written as '\”.
+func shellQuote(value string) string {
+	if value != "" && strings.Trim(value, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_./:=@%+-") == "" {
+		return value
+	}
+	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
 }
 
 // Decision is a mode policy verdict for one gated tool call.
@@ -946,7 +986,7 @@ func (p ModePolicy) Decide(a Action) (Decision, string) {
 			rule, _, _ = strings.Cut(rule, ":")
 			rule, _, _ = strings.Cut(rule, " — ")
 		}
-		LogRefusal(a.Kind.String(), a.AllowLine(), rule, 0, 0)
+		LogRefusal(a.Kind.String(), a.LogLine(), rule, 0, 0)
 	}
 	return decision, reason
 }

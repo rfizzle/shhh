@@ -511,8 +511,8 @@ func extraPairs(extra map[string]string) ([]string, error) {
 		if !envRe.MatchString(k) {
 			return nil, fmt.Errorf("invalid environment variable name %q", k)
 		}
-		if k == "PATH" || k == "HOME" {
-			return nil, fmt.Errorf("environment variable %s cannot be overridden", k)
+		if err := refuseEnvName(k); err != nil {
+			return nil, err
 		}
 		pairs = append(pairs, k+"="+extra[k])
 	}

@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/rfizzle/shhh/internal/changeset"
@@ -354,9 +355,18 @@ func (m Model) genericRadius(req *approvalRequest, batched bool) blastRadius {
 		return m.typedRadius(req)
 	}
 	if req.command != "" && !req.write {
-		return m.commandRadius(req.command, cardContainment{
+		b := m.commandRadius(req.command, cardContainment{
 			assistant: true, mechanism: m.processContainment(),
 		})
+		// A start's own environment is part of what the person approves, so
+		// each pair is a row, as the model wrote it. Severity is the
+		// command's: the loaders that would raise it are refused before a
+		// card is built.
+		// See docs/capabilities/approvals-and-safety.md#a-starts-environment-is-part-of-what-is-approved.
+		for _, pair := range req.class.Action.Env {
+			b.fields = append(b.fields, components.CardField{Label: "env", Value: envRowValue(pair), Tone: components.ToneNeutral})
+		}
+		return b
 	}
 	b := blastRadius{severity: components.SeverityLow}
 	var open []string
@@ -458,6 +468,21 @@ func (m Model) processProgram(req *approvalRequest) string {
 		}
 	}
 	return ""
+}
+
+// envRowValue is a NAME=value pair as the card draws it: as written, unless the
+// value holds a character that is not printable — a newline, an escape, a
+// bidirectional override — and then the value is quoted with each of those
+// escaped, so a value cannot add a row, move the cursor or reorder the text
+// the person reads.
+func envRowValue(pair string) string {
+	name, value, _ := strings.Cut(pair, "=")
+	for _, r := range value {
+		if !strconv.IsPrint(r) {
+			return name + "=" + strconv.Quote(value)
+		}
+	}
+	return pair
 }
 
 // typedLines is how many lines a typed text holds: a trailing newline submits

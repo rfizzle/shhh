@@ -132,7 +132,7 @@ func (m Model) updateConfirmRun(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		// command, the warnings and the blast radius, unclipped, and what
 		// the command does where a model is configured to say — with the
 		// decision still pending behind it.
-		if req := m.approval.request; req == nil || req.kind == approvalExec || req.class.Action.Typed {
+		if req := m.approval.request; req == nil || req.kind == approvalExec || req.class.Action.Typed || len(req.class.Action.Env) > 0 {
 			return m.openCommandFull()
 		}
 	case components.ApprovalAlways:

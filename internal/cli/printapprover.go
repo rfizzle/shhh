@@ -361,7 +361,7 @@ func (r headlessApproval) answer(tc llm.ToolCall, action permission.Action, byFl
 	if decision == permission.Allow {
 		return code, took, true
 	}
-	r.refuseTook(tc, action.AllowLine(), code, took)
+	r.refuseTook(tc, action.LogLine(), code, took)
 	if r.un.judge == nil {
 		return "error: " + what + " not approved: headless mode denies " + without, 0, false
 	}
@@ -527,8 +527,9 @@ func (r headlessApproval) admitCommand(tc llm.ToolCall, call permission.Classifi
 	}
 	command := call.Action.Command
 	// What the log is told of a refusal: the program a command names, and
-	// nothing of text typed into one, which names none.
-	logged := call.Action.AllowLine()
+	// nothing of text typed into one, which names none, nor of the
+	// environment a start sets, whose values may be secrets.
+	logged := call.Action.LogLine()
 	// Before --yes and before the allowlist: a deny list that a flag could
 	// out-rank would be a preference and not a rule. A destroying command
 	// pointed at something this run may not destroy is answered in the same

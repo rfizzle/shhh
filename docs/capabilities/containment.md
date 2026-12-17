@@ -1422,7 +1422,10 @@ spawn, because the mechanism clears whatever the spawn was given and rebuilds
 the environment from the policy alone. Left on the spawn they are dropped
 without a word, and the failure that follows points nowhere near its cause: a
 server told to listen on 3001 comes up on 3000, the probe finds nothing, and
-what is being debugged is a process that is running fine.
+what is being debugged is a process that is running fine. Each variable is
+shown on the approval card, and one that names code loaded before the command
+runs is refused
+([`approvals-and-safety.md#a-starts-environment-is-part-of-what-is-approved`](approvals-and-safety.md#a-starts-environment-is-part-of-what-is-approved)).
 
 A process can also be given a terminal instead of pipes, for the commands
 that behave differently when nobody appears to be watching: a REPL that only

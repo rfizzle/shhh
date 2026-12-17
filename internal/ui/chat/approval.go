@@ -1590,6 +1590,10 @@ func (m Model) buildApprovalCard() *components.ApprovalCard {
 		// opens all of it: the reader answers for what they were shown.
 		if req.class.Action.Typed {
 			card.FullDiff, card.FullLabel = true, "full text"
+		} else if len(req.class.Action.Env) > 0 {
+			// A row clips a long value, and a pair the reader could not read
+			// to its end is a pair they did not approve.
+			card.FullDiff, card.FullLabel = true, "full environment"
 		}
 		// The row the card would draw, against the row it already has: a
 		// summary of several lines is compared by the line the card would
@@ -1807,6 +1811,10 @@ func (m Model) commandCardView() *components.OutputView {
 				lines = append(lines, strconv.Quote(l))
 			}
 		}
+	}
+	if req := m.approval.request; req != nil && !req.class.Action.Typed && len(req.class.Action.Env) > 0 {
+		// A start: the command, then the pairs whole in the rows below.
+		lines = []string{req.command}
 	}
 	if word := card.Severity.Word(); word != "" || len(card.Warnings) > 0 {
 		lines = append(lines, "")

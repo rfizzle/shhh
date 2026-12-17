@@ -164,6 +164,7 @@ func classify(name string, args json.RawMessage, has bool,
 		}
 		c.Action.Command = got.Line
 		c.Action.Typed = got.Typed
+		c.Action.Env = got.Env
 		// Typed text is read for the bytes a terminal acts on as well, and the
 		// flag is what puts it to a person under every grant and refuses it
 		// unattended: one place, so both doors get it.
