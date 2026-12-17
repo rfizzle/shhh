@@ -1210,17 +1210,19 @@ const socketProbeEnv = "SHHH_IT_SOCKET_PROBE"
 // containment: it dials the socket it was told of and prints whether it got
 // through. A test that is not being used as the probe skips.
 func TestSocketProbe(t *testing.T) {
-	path := os.Getenv(socketProbeEnv)
-	if path == "" {
+	paths := os.Getenv(socketProbeEnv)
+	if paths == "" {
 		t.Skip("only the contained half of the masked-socket tests runs this")
 	}
-	conn, err := net.Dial("unix", path)
-	if err != nil {
-		fmt.Println("REFUSED", err)
-		return
+	for _, path := range strings.Split(paths, "|") {
+		conn, err := net.Dial("unix", path)
+		if err != nil {
+			fmt.Println("REFUSED", path, err)
+			continue
+		}
+		_ = conn.Close()
+		fmt.Println("CONNECTED", path)
 	}
-	_ = conn.Close()
-	fmt.Println("CONNECTED")
 }
 
 // The claim that a socket shhh listens on is out of a contained command's
@@ -1255,19 +1257,24 @@ func TestSeatbeltRefusesAMaskedSocket(t *testing.T) {
 func refuseTheMaskedSocket(t *testing.T, avail Availability) {
 	t.Helper()
 	testHome(t)
-	policy, ws := workspacePolicy(t)
-	policy.Cwd = ws
+	// A short workspace the test makes itself: a unix socket path is capped
+	// near a hundred bytes and the test's own temporary directory is past it on
+	// macOS. It is under /tmp, which is a link there, so the socket has two
+	// spellings and the mask has to hold against both.
+	ws, err := os.MkdirTemp("/tmp", "s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(ws) })
+	policy := Policy{Workspace: ws, Profile: ProfileWorkspace, Cwd: ws}
 
-	// In the workspace, which is writable, so under bubblewrap the mask is
-	// what hides it and not the private temporary directory; a short name
-	// because a unix socket path is capped near a hundred bytes.
 	path := filepath.Join(ws, "s.sock")
 	if len(path) > 90 {
-		t.Skipf("the workspace path is too long for a unix socket: %s", path)
+		t.Fatalf("the socket path is too long to listen on, which would make this test prove nothing: %s", path)
 	}
 	l, err := net.Listen("unix", path)
 	if err != nil {
-		t.Skipf("no unix socket here: %v", err)
+		t.Fatalf("listen on %s: %v", path, err)
 	}
 	t.Cleanup(func() { _ = l.Close() })
 	go func() {
@@ -1282,26 +1289,31 @@ func refuseTheMaskedSocket(t *testing.T, avail Availability) {
 	SetMaskedSockets(path)
 	t.Cleanup(func() { SetMaskedSockets() })
 
-	policy.Env = append(os.Environ(), socketProbeEnv+"="+path)
+	spellings := []string{path}
+	if resolved, err := resolvePath(path); err == nil && resolved != path {
+		spellings = append(spellings, resolved)
+	}
+	policy.Env = append(os.Environ(), socketProbeEnv+"="+strings.Join(spellings, "|"))
 	policy.SecretNames = []string{socketProbeEnv}
 	binary := copyTestBinary(t, ws)
 	probe := []string{binary, "-test.run", "^TestSocketProbe$", "-test.v"}
 
 	control := exec.Command(probe[0], probe[1:]...)
 	control.Env = policy.Env
-	if out, err := control.CombinedOutput(); err != nil || !strings.Contains(string(out), "CONNECTED") {
-		t.Fatalf("the uncontained control must connect, or this proves nothing: %v:\n%s", err, out)
+	out, err := control.CombinedOutput()
+	if err != nil || strings.Count(string(out), "CONNECTED") != len(spellings) {
+		t.Fatalf("the uncontained control must connect by every spelling, or this proves nothing: %v:\n%s", err, out)
 	}
 
 	argv, err := WrapArgv(avail, policy, probe)
 	if err != nil {
 		t.Fatalf("WrapArgv under %s: %v", avail.Mechanism, err)
 	}
-	out, _ := capture(t, argv[0], argv[1:]...)
-	if strings.Contains(out, "CONNECTED") {
-		t.Errorf("a contained command connected to a masked socket under %s:\n%s", avail.Mechanism, out)
+	got, _ := capture(t, argv[0], argv[1:]...)
+	if strings.Contains(got, "CONNECTED") {
+		t.Errorf("a contained command connected to a masked socket under %s:\n%s", avail.Mechanism, got)
 	}
-	if !strings.Contains(out, "REFUSED") {
-		t.Errorf("the contained probe never reported, so the refusal is not proved under %s:\n%s", avail.Mechanism, out)
+	if strings.Count(got, "REFUSED") != len(spellings) {
+		t.Errorf("the contained probe did not report a refusal for every spelling under %s:\n%s", avail.Mechanism, got)
 	}
 }
