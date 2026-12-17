@@ -138,6 +138,34 @@ func (s *Supervisor) WrapExecutor(next func(ctx context.Context, name string, ar
 // carriage return with a line feed each end a line.
 var terminalLines = strings.NewReplacer("\r\n", "\n", "\r", "\n")
 
+// joinContinued reads text as a shell does where a backslash ends a line: the
+// backslash and the newline are gone and the two lines are one. A backslash
+// that is itself escaped (an even run before the newline) joins nothing.
+func joinContinued(s string) string {
+	if !strings.Contains(s, "\\\n") {
+		return s
+	}
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		if s[i] != '\\' {
+			b.WriteByte(s[i])
+			continue
+		}
+		j := i
+		for j < len(s) && s[j] == '\\' {
+			j++
+		}
+		if n := j - i; j < len(s) && s[j] == '\n' && n%2 == 1 {
+			b.WriteString(strings.Repeat("\\", n-1))
+			i = j // the newline is dropped with the backslash before it
+			continue
+		}
+		b.WriteString(s[i:j])
+		i = j - 1
+	}
+	return b.String()
+}
+
 // InputSummary extracts the name and text of an input call for the approval
 // preview; an error means the arguments are invalid and the call is skipped.
 func InputSummary(args json.RawMessage) (name, text string, err error) {
@@ -174,7 +202,7 @@ func CommandOf(name string, args json.RawMessage) (c calltier.Contribution, gate
 		// rules read has each one as a newline; the bytes written are the
 		// text verbatim. Over-reading on a pipe costs a prompt, never a gap.
 		// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
-		return calltier.Contribution{Line: terminalLines.Replace(text), Typed: true}, gated, true, err
+		return calltier.Contribution{Line: joinContinued(terminalLines.Replace(text)), Typed: true}, gated, true, err
 	}
 	_, command, err := StartSummary(args)
 	return calltier.Contribution{Line: command}, gated, true, err

@@ -391,10 +391,14 @@ func baseAction(req *approvalRequest) permission.Action {
 	// A generic approval carrying a command — a process start — is
 	// judged as a command: allowlist entries apply and safety flags stick.
 	if req.command != "" {
+		warnings := safety.Check(req.command)
+		if req.class.Action.Typed {
+			warnings = safety.CheckTyped(req.command)
+		}
 		return permission.Action{
 			Kind:          permission.ActionCommand,
 			Command:       req.command,
-			SafetyFlagged: len(safety.Check(req.command)) > 0,
+			SafetyFlagged: len(warnings) > 0,
 		}
 	}
 	return permission.Action{Kind: permission.ActionOther}

@@ -551,6 +551,9 @@ func (r headlessApproval) admitCommand(tc llm.ToolCall, call permission.Classifi
 	// a person wrote down never covered a flagged command.
 	// See docs/capabilities/headless.md#a-throwaway-machine-can-be-said-so.
 	safe := permission.UnattendedSafety(command, r.opts.disposable)
+	if call.Action.Typed {
+		safe = permission.UnattendedTypedSafety(command, r.opts.disposable)
+	}
 	if len(safe.Risks) > 0 {
 		r.refuse(tc, logged, observe.ReasonSafety)
 		return how.denied + strings.Join(safe.Risks, "; ") + "); " + safe.Refusal

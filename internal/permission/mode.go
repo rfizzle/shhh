@@ -939,7 +939,14 @@ func (p ModePolicy) Decide(a Action) (Decision, string) {
 	if decision == Deny {
 		// The allow-line and not the command: the log keeps the program a
 		// command names, and text typed into a program names none.
-		LogRefusal(a.Kind.String(), a.AllowLine(), reason, 0, 0)
+		rule := reason
+		if a.Typed {
+			// A rule's reason can end in a path the text named, and the log
+			// keeps no part of typed text: the rule's own name is what stays.
+			rule, _, _ = strings.Cut(rule, ":")
+			rule, _, _ = strings.Cut(rule, " — ")
+		}
+		LogRefusal(a.Kind.String(), a.AllowLine(), rule, 0, 0)
 	}
 	return decision, reason
 }

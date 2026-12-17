@@ -275,6 +275,28 @@ func Check(command string) []Warning {
 	return warnings
 }
 
+// ControlRisk is the warning text typed into a running program carries when
+// it holds a byte the terminal or the shell acts on, in the words a person
+// reads on the card.
+const ControlRisk = "control characters — the terminal may rewrite this line before the program reads it"
+
+// CheckTyped is Check for text typed into a program already running: every
+// row Check reads, and one more that is not a shape in the text but a way the
+// text cannot be read. A terminal's line editing erases, kills and escapes
+// bytes (DEL, backspace, kill-line, literal-next) and drops NUL before the
+// program sees the line, so no reading of the text says what the program
+// will run; it is flagged, and a flag is what puts a call to a person. A tab,
+// a newline and a carriage return are the line's own bytes and are not.
+func CheckTyped(text string) []Warning {
+	warnings := Check(text)
+	for _, r := range text {
+		if r < 0x20 && r != '\n' && r != '\r' && r != '\t' || r == 0x7f {
+			return append([]Warning{{Pattern: "control characters", Risk: ControlRisk}}, warnings...)
+		}
+	}
+	return warnings
+}
+
 // Findings reports every dangerous shape in a command rather than the first
 // of each line: every command's row, every text pattern and the download run
 // in a second step. Check keeps a line to one warning because a card leads

@@ -86,7 +86,22 @@ type SafetyAnswer struct {
 // read across every command on every line so a local row first on a line
 // cannot hide one behind it.
 func UnattendedSafety(command string, disposable bool) SafetyAnswer {
-	warnings := safety.Check(command)
+	return unattendedSafety(command, disposable, safety.Check)
+}
+
+// UnattendedTypedSafety is UnattendedSafety for text typed into a running
+// program, which is also refused for bytes the terminal acts on. That is not
+// a danger that stays on this machine or leaves it, so a disposable machine
+// does not lift it: nobody can say what the program will read.
+func UnattendedTypedSafety(text string, disposable bool) SafetyAnswer {
+	if risks := safety.CheckTyped(text); len(risks) > 0 && risks[0].Risk == safety.ControlRisk {
+		return unattendedSafety(text, false, safety.CheckTyped)
+	}
+	return unattendedSafety(text, disposable, safety.Check)
+}
+
+func unattendedSafety(command string, disposable bool, check func(string) []safety.Warning) SafetyAnswer {
+	warnings := check(command)
 	if len(warnings) == 0 {
 		return SafetyAnswer{}
 	}

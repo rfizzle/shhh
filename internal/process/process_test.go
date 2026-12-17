@@ -601,6 +601,12 @@ func TestCommandOf_ReadsAnInputAsATypedLine(t *testing.T) {
 		"echo hi\r\ntouch x\r\n":    "echo hi\ntouch x\n",
 		"\rtouch x":                 "\ntouch x",
 		"touch x\r":                 "touch x\n",
+		// A shell joins a backslash and a newline, so the rules read the
+		// joined line; an escaped backslash before a newline joins nothing.
+		"tou\\\nch X\n":      "touch X\n",
+		"tou\\\r\nch X\n":    "touch X\n",
+		"echo \\\\\ntouch X": "echo \\\\\ntouch X",
+		"a\\\\\\\nb":         "a\\\\b",
 	} {
 		raw, _ := json.Marshal(map[string]string{"action": "input", "name": "sh", "text": text})
 		c, _, _, err := CommandOf(ToolName, raw)

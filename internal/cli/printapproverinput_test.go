@@ -83,6 +83,19 @@ func TestHeadlessApprover_InputIsRefusedByDefaultAndByTheDenyList(t *testing.T) 
 			t.Errorf("a carriage return ends a line to a terminal, so the deny list reads %q: %q", text, got)
 		}
 	}
+	for _, text := range []string{"toux\x7fch X\n", "toux\x08ch X\n", "zzz\x15touch X\n", "\x16touch X\n", "to\x00uch X\n", "\x00touch X\n", "\x03"} {
+		for _, r := range []headlessApproval{{opts: printOpts{yes: true}}, {opts: printOpts{yes: true, disposable: true}}} {
+			if got := input(r, text); !strings.HasPrefix(got, "error: process input denied (") || !strings.Contains(got, "control characters") {
+				t.Errorf("%q under --yes (disposable %v): %q", text, r.opts.disposable, got)
+			}
+		}
+	}
+	if got := input(denied, "tou\\\nch X\n"); !strings.Contains(got, "on the deny list") {
+		t.Errorf("a backslash and a newline join, so the deny list reads touch: %q", got)
+	}
+	if got := input(headlessApproval{opts: printOpts{yes: true}}, "ls\tfoo\n"); !strings.Contains(got, "wrote") {
+		t.Errorf("a tab is not a control character here: %q", got)
+	}
 	if got := input(headlessApproval{opts: printOpts{yes: true}}, "rm -rf /tmp/x\n"); !strings.HasPrefix(got, "error: process input denied (") {
 		t.Errorf("a flagged typed line is refused in the input admission's words: %q", got)
 	}

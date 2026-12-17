@@ -204,8 +204,14 @@ line. The rules that refuse read it as a line: the deny list reads each line
 of it, and the safety table, what it destroys and the absolute paths it writes
 read it as they read a process start, which has no directory of its own to
 resolve a relative path against. A carriage return is a line end to a
-terminal, so the rules read it as one; the bytes written stay as they were
-given. Each call's text is read as it is given: a line built across two calls
+terminal, so the rules read it as one, and a backslash before a newline is
+joined as a shell joins it; the bytes written stay as they were given. Text
+carrying a control character other than a newline, carriage return or tab —
+a delete, a backspace, a kill-line, a literal-next, a NUL, an interrupt — is
+one nobody can read reliably, since the terminal rewrites the line before the
+program sees it. It is flagged like a dangerous command: it is put to the
+person under every grant, and an unattended run refuses it even with
+`--yes`. Each call's text is read as it is given: a line built across two calls
 (`tou`, then `ch x`) is read by nobody yet, because each call is judged alone.
 The rules that allow do not answer it: the inspection
 list, the allowlist, a prefix, exact or turn grant and `--allow` are each

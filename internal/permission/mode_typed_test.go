@@ -71,6 +71,28 @@ func TestDecide_ARefusedTypedLineIsNotWrittenToTheLog(t *testing.T) {
 	}
 }
 
+// The rule a refusal is filed under can carry a path the text named: the
+// destroy rule's reason is its name and then the target, and the scope rule's
+// ends with why. For typed text the log keeps the rule's name alone.
+func TestDecide_ARefusedTypedLineLogsNoPathInItsRule(t *testing.T) {
+	for name, a := range map[string]Action{
+		"the destroy rule": {Kind: ActionCommand, Typed: true, Command: "x\n", Irreplaceable: "/home/u/secret-dir — your files"},
+		"the scope rule":   {Kind: ActionCommand, Typed: true, Command: "x\n", ScopeRefused: true, ScopeReason: "/home/u/secret-dir is a credential store"},
+	} {
+		path := filepath.Join(t.TempDir(), "shhh.log")
+		logs.To(path)
+		d, _ := ModePolicy{AllowCommands: true}.Decide(a)
+		logs.To("")
+		written, _ := os.ReadFile(path)
+		if d != Deny || !strings.Contains(string(written), "call refused") {
+			t.Fatalf("%s: decision %v, log %s", name, d, written)
+		}
+		if strings.Contains(string(written), "secret-dir") {
+			t.Errorf("%s: the log carries a path taken from the typed text:\n%s", name, written)
+		}
+	}
+}
+
 func TestAction_AllowLineIsEmptyForATypedLine(t *testing.T) {
 	if got := (Action{Kind: ActionCommand, Command: "ls"}).AllowLine(); got != "ls" {
 		t.Errorf("a command's allow line = %q", got)

@@ -401,7 +401,7 @@ func (m Model) genericRadius(req *approvalRequest, batched bool) blastRadius {
 func (m Model) typedRadius(req *approvalRequest) blastRadius {
 	text := req.class.Action.Command
 	b := blastRadius{severity: components.SeverityLow, reason: "text typed into a running program"}
-	for _, w := range safety.Check(text) {
+	for _, w := range safety.CheckTyped(text) {
 		b.risks = append(b.risks, w.Risk)
 	}
 	if len(b.risks) > 0 {

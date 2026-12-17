@@ -192,6 +192,72 @@ func TestProcessTool_InputWithACarriageReturnIsReadAsLines(t *testing.T) {
 	}
 }
 
+// Bytes the terminal's line editing or the shell acts on are not read: DEL,
+// backspace, kill-line, literal-next and NUL each rewrite the line before the
+// program sees it. Such text is never answered without a person, whatever
+// grant the session holds.
+var controlTexts = []string{
+	"toux\x7fch X\n", "toux\x08ch X\n", "zzz\x15touch X\n", "\x16touch X\n",
+	"to\x00uch X\n", "\x00touch X\n", "\x03",
+}
+
+func TestProcessTool_InputWithControlBytesIsAlwaysAsked(t *testing.T) {
+	for _, text := range controlTexts {
+		for name, grant := range map[string]func(*Model){
+			"the blanket grant": func(m *Model) { m.policy.allCommands = true },
+			"the turn grant":    func(m *Model) { m.policy.turn.AllCommands = true },
+		} {
+			m := shellModel(t, nil)
+			grant(&m)
+			updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", text)}})
+			m = updated.(Model)
+			if m.state != stateConfirmRun {
+				t.Errorf("%q under %s: not asked, state %d", text, name, m.state)
+			}
+		}
+	}
+	for _, text := range []string{"ls\tfoo\n", "plain text\n"} {
+		m := shellModel(t, func(context.Context, string, json.RawMessage) (string, error) { return "ok", nil })
+		m.policy.allCommands = true
+		updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", text)}})
+		if updated.(Model).state == stateConfirmRun {
+			t.Errorf("%q: asked under the blanket grant", text)
+		}
+	}
+}
+
+// A backslash and a newline are one line to the shell, so a deny-listed word
+// split by one is refused.
+func TestProcessTool_InputJoinedByABackslashIsReadAsOneLine(t *testing.T) {
+	executed := 0
+	m := shellModel(t, func(context.Context, string, json.RawMessage) (string, error) { executed++; return "ok", nil })
+	m.policy.denylist = []string{"touch"}
+	m.policy.allCommands = true
+	updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", "tou\\\nch X\n")}})
+	m = updated.(Model)
+	last := m.Messages()[len(m.Messages())-1]
+	if !strings.Contains(last.Content, "on the deny list") || executed != 0 {
+		t.Fatalf("not refused (ran %d): %+v", executed, last)
+	}
+}
+
+// The full view shows an escape sequence as the bytes it is, not as the
+// terminal command it would be.
+func TestProcessTool_FullViewEscapesControlSequences(t *testing.T) {
+	m := shellModel(t, nil)
+	updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", "echo \x1b[2J\n")}})
+	m = handover(t, updated.(Model))
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	m = updated.(Model)
+	if m.fullOutput == nil {
+		t.Fatal("enter should open the full text")
+	}
+	whole := strings.Join(m.fullOutput.Lines, "\n")
+	if !strings.Contains(whole, `\x1b[2J`) || strings.ContainsRune(whole, 0x1b) {
+		t.Errorf("the escape sequence should read as \\x1b[2J, with no raw escape:\n%q", whole)
+	}
+}
+
 // A standing allow written about a command line is not an answer about text in
 // whatever language the running program speaks: the card is drawn.
 func TestProcessTool_InputIsNotAnsweredByTheAllowlist(t *testing.T) {
