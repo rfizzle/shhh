@@ -307,10 +307,51 @@ func (m Model) answers(name string) bool {
 	return ok
 }
 
+// buildInputRequest is the card for text typed into a running process: the
+// act names the process, the summary is the first line as written, quoted so
+// a control byte and a trailing newline are seen, and the command is the whole
+// text, which the rules and the classifier read as a line. A process this
+// session does not hold is the supervisor's own refusal, not a card about
+// something that cannot happen.
+// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+func (m Model) buildInputRequest(tc llm.ToolCall, call permission.Classified) (*approvalRequest, error) {
+	name, text, err := process.InputSummary(json.RawMessage(tc.Arguments))
+	if err != nil {
+		return nil, err
+	}
+	if snapshot := m.wiring.Processes.Snapshot; snapshot != nil {
+		held, running := false, false
+		for _, p := range snapshot() {
+			if p.Name == name {
+				held, running = true, p.Running
+			}
+		}
+		switch {
+		case !held:
+			return nil, fmt.Errorf("no process named %q this session", name)
+		case !running:
+			return nil, fmt.Errorf("process %q has exited; its stdin is closed", name)
+		}
+	}
+	title := "type into process " + name
+	first := text
+	if i := strings.IndexByte(text, '\n'); i >= 0 {
+		first = text[:i+1]
+	}
+	return &approvalRequest{
+		call:    tc,
+		class:   call,
+		kind:    approvalGeneric,
+		title:   title,
+		command: text,
+		summary: strconv.Quote(first),
+	}, nil
+}
+
 // holds is what this session holds, as the classifier is handed it. The
-// process tool gates on its arguments — start launches a command and needs
-// approval; status, read, input and stop auto-run — so its reading goes with
-// it where the session manages processes.
+// process tool gates on its arguments — a start launches a command and an
+// input types into one, and both need approval; status, read and stop
+// auto-run — so its reading goes with it where the session manages processes.
 func (m Model) holds() permission.Answers {
 	h := permission.Answers{Has: m.answers, Redirects: m.approval.redirects}
 	if m.wiring.Processes.Manage != nil {
@@ -379,6 +420,9 @@ func (m Model) buildRequest(tc llm.ToolCall) (*approvalRequest, error) {
 	if m.wiring.Processes.Manage != nil && tc.Name == process.ToolName {
 		if callErr != nil {
 			return nil, callErr
+		}
+		if call.Action.Typed {
+			return m.buildInputRequest(tc, call)
 		}
 		name, _, _ := process.StartSummary(json.RawMessage(tc.Arguments))
 		title := "start process " + name

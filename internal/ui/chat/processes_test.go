@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/shhh/internal/permission"
+	"github.com/rfizzle/shhh/internal/process"
 )
 
 // processModel is gatedModel with the process supervisor wired.
@@ -24,12 +25,30 @@ func startCall(id, name, command string) llm.ToolCall {
 	return llm.ToolCall{ID: id, Name: "process", Arguments: string(args)}
 }
 
-func TestProcessTool_OnlyStartRequiresApproval(t *testing.T) {
+func inputCall(id, name, text string) llm.ToolCall {
+	args, _ := json.Marshal(map[string]string{"action": "input", "name": name, "text": text})
+	return llm.ToolCall{ID: id, Name: "process", Arguments: string(args)}
+}
+
+// shellModel is processModel with a running shell the model may type into.
+func shellModel(t *testing.T, executor ToolExecutor) Model {
+	t.Helper()
+	m := processModel(t, executor)
+	m.wiring.Processes.Snapshot = func() []process.Info {
+		return []process.Info{{Name: "sh", Command: "sh -i", Running: true}}
+	}
+	return m
+}
+
+func TestProcessTool_StartAndInputRequireApproval(t *testing.T) {
 	m := processModel(t, nil)
 	if !m.requiresApproval(startCall("c1", "web", "npm run dev")) {
 		t.Fatal("a process start must be approval-gated")
 	}
-	for _, action := range []string{"status", "read", "input", "stop"} {
+	if !m.requiresApproval(inputCall("c2", "web", "ls\n")) {
+		t.Fatal("text typed into a process must be approval-gated")
+	}
+	for _, action := range []string{"status", "read", "stop"} {
 		tc := llm.ToolCall{Name: "process", Arguments: `{"action":"` + action + `","name":"web"}`}
 		if m.requiresApproval(tc) {
 			t.Errorf("process %s must auto-run without approval", action)
@@ -125,6 +144,90 @@ func TestProcessTool_SafetyFlaggedStartAlwaysAsks(t *testing.T) {
 	}
 	if !strings.Contains(m.View().Content, "⚠") {
 		t.Fatal("confirm prompt should show the safety warning")
+	}
+}
+
+// The deny list refuses what the model types into an approved shell, as it
+// refuses the command, and the executor never sees the text.
+func TestProcessTool_InputTheDenyListNamesIsRefused(t *testing.T) {
+	executed := 0
+	m := shellModel(t, func(context.Context, string, json.RawMessage) (string, error) { executed++; return "ok", nil })
+	m.policy.denylist = []string{"touch"}
+	m.policy.allCommands = true
+
+	updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", "touch DENIED-1\n")}})
+	m = updated.(Model)
+
+	last := m.Messages()[len(m.Messages())-1]
+	if last.Role != llm.RoleTool || !strings.Contains(last.Content, "on the deny list") {
+		t.Fatalf("the deny list should refuse the typed line, got %+v", last)
+	}
+	if executed != 0 {
+		t.Fatal("a refused input reached the process")
+	}
+}
+
+// A standing allow written about a command line is not an answer about text in
+// whatever language the running program speaks: the card is drawn.
+func TestProcessTool_InputIsNotAnsweredByTheAllowlist(t *testing.T) {
+	m := shellModel(t, nil)
+	m.policy.allowlist = []string{"ls"}
+
+	updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", "ls")}})
+	m = updated.(Model)
+
+	if m.state != stateConfirmRun {
+		t.Fatalf("a typed line must ask though the allowlist names ls, got state %d", m.state)
+	}
+}
+
+// The person who granted every command answered this too.
+func TestProcessTool_TheBlanketGrantAnswersInput(t *testing.T) {
+	m := shellModel(t, func(context.Context, string, json.RawMessage) (string, error) { return "ok", nil })
+	m.policy.allCommands = true
+
+	updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", "ls\n")}})
+	m = updated.(Model)
+
+	if m.state == stateConfirmRun {
+		t.Fatal("the blanket command grant should answer typed input")
+	}
+}
+
+func TestProcessTool_InputCardNamesTheProgramAndTheText(t *testing.T) {
+	m := shellModel(t, nil)
+
+	updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", "echo hi\nls\n")}})
+	m = updated.(Model)
+
+	if m.state != stateConfirmRun {
+		t.Fatalf("typed input should enter confirm state, got %d", m.state)
+	}
+	view := m.View().Content
+	for _, want := range []string{"type into process sh", `"echo hi\n"`, "sh -i", "2 lines"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("the card should show %q, got:\n%s", want, view)
+		}
+	}
+	if !strings.Contains(view, "typed input is answered each time") {
+		t.Errorf("the card should say why it offers no always key:\n%s", view)
+	}
+}
+
+// Typing into a process nobody started is the supervisor's own refusal, not a
+// card for something that cannot happen.
+func TestProcessTool_InputToNoProcessIsSkipped(t *testing.T) {
+	m := shellModel(t, nil)
+
+	updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "ghost", "ls\n")}})
+	m = updated.(Model)
+
+	if m.state == stateConfirmRun {
+		t.Fatal("no card for a process that does not exist")
+	}
+	last := m.Messages()[len(m.Messages())-1]
+	if last.Role != llm.RoleTool || !strings.Contains(last.Content, `no process named "ghost" this session`) {
+		t.Fatalf("expected the supervisor's own sentence, got %+v", last)
 	}
 }
 

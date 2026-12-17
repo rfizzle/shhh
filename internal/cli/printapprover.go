@@ -234,6 +234,17 @@ func headlessApprover(ctx context.Context, r headlessApproval) func(llm.ToolCall
 			return r.red.Process(tc.Name, agent.ExecuteWith(ctx, exec, tc))
 		},
 	}
+	// Text typed into a running process is judged as a command is, and the
+	// flags that answer a command's shape answer nothing about it: --yes does,
+	// as it answers every command, and nothing narrower does.
+	// See docs/capabilities/headless.md#auto-mode-fails-closed.
+	input := commandAdmission{
+		noun:     "process input",
+		denied:   "error: process input denied (",
+		without:  "input to a running process by default (run with --yes)",
+		parseErr: func(err error) string { return "error: " + err.Error() },
+		exec:     start.exec,
+	}
 	foreground := commandAdmission{
 		noun:     "command",
 		denied:   "error: command denied (",
@@ -268,6 +279,8 @@ func headlessApprover(ctx context.Context, r headlessApproval) func(llm.ToolCall
 		// A process start is approved like a command: safety-flagged
 		// commands are always denied headless; --yes or an allowlist match
 		// opts in.
+		case call.Action.Kind == permission.ActionCommand && receipt.IsProcess(tc.Name) && call.Action.Typed:
+			return r.admitCommand(tc, call, callErr, input)
 		case call.Action.Kind == permission.ActionCommand && receipt.IsProcess(tc.Name):
 			return r.admitCommand(tc, call, callErr, start)
 		case call.Action.Kind == permission.ActionCommand:
@@ -483,8 +496,11 @@ func (r headlessApproval) approveFetch(ctx context.Context, tc llm.ToolCall, cal
 // runs once it is admitted. Whether a destroying command is read against the
 // directory the call names is the classification's (approval.CallOf).
 type commandAdmission struct {
-	noun     string
-	denied   string
+	noun   string
+	denied string
+	// without finishes the refusal a run with no judge gives: what it denies
+	// by default, and the flag that opts in.
+	without  string
 	parseErr func(error) string
 	exec     func(tc llm.ToolCall, command string) string
 }
@@ -542,14 +558,19 @@ func (r headlessApproval) admitCommand(tc llm.ToolCall, call permission.Classifi
 			return how.denied + why
 		}
 	}
-	byFlag, flagReason := headlessCommandFlags(r.opts, r.allowlist, command)
+	// What the allowlist and --allow answer is the command line; typed text
+	// has none (Action.AllowLine), so only --yes answers it.
+	byFlag, flagReason := headlessCommandFlags(r.opts, r.allowlist, call.Action.AllowLine())
 	action := call.Action
 	if safe.Lifted {
 		byFlag, flagReason = r.opts.yes, observe.ReasonHeadlessDisposable
 		action.SafetyFlagged = false
 	}
-	reason, took, ok := r.answer(tc, action,
-		byFlag, flagReason, how.noun, "commands by default (run with --yes or --allow)")
+	without := how.without
+	if without == "" {
+		without = "commands by default (run with --yes or --allow)"
+	}
+	reason, took, ok := r.answer(tc, action, byFlag, flagReason, how.noun, without)
 	if !ok {
 		return reason
 	}

@@ -254,6 +254,12 @@ type Action struct {
 	// who put that line on the deny list meant the act, not the spelling, so
 	// the tool cannot be the way around it.
 	Command string
+	// Typed marks a Command that is text typed into a program already
+	// running, in whatever language that program speaks, and not a command the
+	// shell will run. The rules that refuse read it as a line like any other;
+	// the standing rules that allow read AllowLine, which is empty for it.
+	// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+	Typed bool
 	// Path is the file for ActionEdit, which is what a directory-scoped edit
 	// grant is matched against (GrantPrefix's counterpart).
 	Path string
@@ -322,6 +328,20 @@ type Action struct {
 	// yet that.
 	// See docs/capabilities/approvals-and-safety.md#the-writing-half-of-git-is-a-tool-too.
 	Claims []string
+}
+
+// AllowLine is the line a standing allow may answer: the command, and nothing
+// for a typed line. An inspection entry, an allowlist prefix, an exact or turn
+// grant are each written about a program's own command line, which is not a
+// statement about text typed into whatever the program is running; only the
+// blanket grant, a classifier and a person answer that. Every rule that allows
+// reads it, and every rule that refuses reads Command.
+// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+func (a Action) AllowLine() string {
+	if a.Typed {
+		return ""
+	}
+	return a.Command
 }
 
 // Decision is a mode policy verdict for one gated tool call.
@@ -631,7 +651,7 @@ func (p ModePolicy) readOnly(a Action) bool {
 	if p.ReadOnlyDisabled || a.Kind != ActionCommand || a.SafetyFlagged {
 		return false
 	}
-	return ReadOnlyAllowed(a.Command, p.ReadOnlyExtra)
+	return ReadOnlyAllowed(a.AllowLine(), p.ReadOnlyExtra)
 }
 
 // ReadOnlyCommands is the built-in allowlist of inspection commands that run
@@ -1005,7 +1025,7 @@ func (p ModePolicy) decide(a Action) (Decision, string) {
 		// allowlist disabled: reading is the whole of what they are for. The
 		// reason carries the mode's own name, so the refusal the model reads
 		// and the code the record keeps are each true of the mode it was in.
-		if a.Kind == ActionCommand && !a.SafetyFlagged && ReadOnlyAllowed(a.Command, p.ReadOnlyExtra) {
+		if a.Kind == ActionCommand && !a.SafetyFlagged && ReadOnlyAllowed(a.AllowLine(), p.ReadOnlyExtra) {
 			return Allow, p.Mode.String() + " mode inspection"
 		}
 		return Deny, p.Mode.String() + " mode"
@@ -1052,11 +1072,11 @@ func (p ModePolicy) decide(a Action) (Decision, string) {
 		switch {
 		case p.AllowCommands:
 			return Allow, "session policy"
-		case p.TurnGrants.CoversCommand(a.Command):
+		case p.TurnGrants.CoversCommand(a.AllowLine()):
 			return Allow, TurnGrantReason
-		case ExactMatches(p.ExactCommands, a.Command):
+		case ExactMatches(p.ExactCommands, a.AllowLine()):
 			return Allow, "session grant"
-		case AllowlistMatches(p.CommandAllowlist, a.Command):
+		case AllowlistMatches(p.CommandAllowlist, a.AllowLine()):
 			return Allow, "allowlist"
 		}
 	case ActionFetch:

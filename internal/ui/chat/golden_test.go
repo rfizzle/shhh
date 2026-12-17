@@ -4044,6 +4044,38 @@ func TestGolden_GitWriteCards(t *testing.T) {
 	})
 }
 
+// TestGolden_ProcessInputCard pins the card for text the model types into a
+// running process: the act names the process, the summary is the first line
+// quoted, and the rows are the program, the line count and the sandbox, with
+// no key that grants the next line before it is read.
+func TestGolden_ProcessInputCard(t *testing.T) {
+	captureGolden(t, "process-input-card", "the card for text typed into a running process", goldenWidths, func(width int) []golden.Panel {
+		arm := func(name, command, text string) string {
+			m := New([]llm.Message{
+				{Role: llm.RoleSystem, Content: "sys"},
+				{Role: llm.RoleUser, Content: "drive the shell"},
+			}, mockStream, Wiring{Processes: Processes{
+				Manage:   func([]string) string { return "" },
+				Snapshot: func() []process.Info { return []process.Info{{Name: name, Command: command, Running: true}} },
+			}})
+			updated, _ := m.Update(tea.WindowSizeMsg{Width: width, Height: 48})
+			m = updated.(Model)
+			m.state = stateStreaming
+			updated, _ = m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", name, text)}})
+			m = updated.(Model)
+			if m.approval.request == nil {
+				t.Fatalf("%q: the input should arm a decision", text)
+			}
+			return strings.Join(m.confirmLines(), "\n")
+		}
+		return []golden.Panel{
+			{Label: "one line to a shell", View: arm("sh", "sh -i", "ls -la\n")},
+			{Label: "three lines to an interpreter", View: arm("py", "python3 -i", "import os\nprint(os.getcwd())\nx = 1\n")},
+			{Label: "a flagged line", View: arm("sh", "sh -i", "git push --force\n")},
+		}
+	})
+}
+
 // TestGolden_SearchSweep pins what a run of searches leaves on the feed. A
 // search's row is the one row read to tell a session asking many questions
 // from a session asking one question many times, and it can only do that if

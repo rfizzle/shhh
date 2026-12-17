@@ -38,8 +38,8 @@ import (
 // one the session's card draws; what the run holds is its own. A fetch is held
 // where a fetcher is, a child where a supervisor is, a server's tool unless its
 // server was declared read-only, and the process tool where processes are
-// managed — whose reading goes with it, since only a start needs an answer and
-// status, read, input and stop do not. The command, the two file tools and
+// managed — whose reading goes with it, since only a start and an input need
+// an answer and status, read and stop do not. The command, the two file tools and
 // git's writing half are held always.
 // See docs/capabilities/approvals-and-safety.md#one-classifier-names-a-calls-tier.
 func unattendedGate(webTools *web.Toolset, procSup *process.Supervisor, mcpTools *mcp.Toolset, sup *subagent.Supervisor) agent.ApprovalGate {

@@ -54,6 +54,13 @@ type Contribution struct {
 	Paths []string
 	// Line is the command line the call stands for.
 	Line string
+	// Typed says the line is text typed into a program already running, in
+	// whatever language that program speaks, and not a command the shell will
+	// run. The deny list, the safety table and the destroy rule read it as a
+	// line, and no standing rule written about a program's own command line
+	// answers it.
+	// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+	Typed bool
 	// Reading is the tool's reading of the call's host, for a fetch. It is
 	// the owning package's type; the classifier that asks for it knows which.
 	Reading any

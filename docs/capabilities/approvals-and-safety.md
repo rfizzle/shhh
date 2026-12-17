@@ -36,7 +36,7 @@ action the policy is asked about, and whether the call is put to a decision.
   command line it stands for, so the deny list reads the act whatever tool
   spells it.
 - **Command** runs a program or reaches past the tree: a command, a process
-  start, a fetch, and anything else a surface registered as needing an answer
+  start, a line typed into a running process, a fetch, and anything else a surface registered as needing an answer
   — a server's tool, a child, a memory, a question. Each is answered by its
   own kind: a command by the allowlist and the safety table, a fetch by its
   host, the rest by being asked. An edit grant answers none of them.
@@ -193,6 +193,23 @@ with editing instructions would be handing over the way around it. Neither
 list is reachable by any tool. A checkout can add to either through its own
 settings file, and only add — a repository may refuse one more command here
 and may never take away a refusal the person holds everywhere.
+
+**What the model types into a running process is a command too.** An approved
+shell or interpreter would otherwise be a way to run anything with no card,
+no deny list and no safety check, since a line typed into it runs like one.
+So the text is its own act at the command tier, whose line is the text exactly
+as written, marked as typed rather than rebuilt as a command under the
+program's name — a prefix grant for `python3` would then cover every later
+line. The rules that refuse read it as a line: the deny list reads each line
+of it, and the safety table, what it destroys and the paths it writes read it
+as they read a command. The rules that allow do not answer it: the inspection
+list, the allowlist, a prefix, exact or turn grant and `--allow` are each
+written about a program's own command line, which says nothing about text in
+whatever language the running program speaks. The two read-only modes
+therefore refuse typed text, since they run only what the inspection list
+names. What answers it is the blanket command grant (`/permissions allow`,
+`--yes`), which answers every command, the classifier in auto mode, and the
+person on the card, which offers no always key.
 
 The standing rules are one assembly, and every door a gated call comes
 through asks it. There are two doors. The session's screen puts what it

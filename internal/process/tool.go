@@ -7,12 +7,13 @@ import (
 	"strings"
 
 	"github.com/rfizzle/llm"
+	"github.com/rfizzle/shhh/internal/calltier"
 	"github.com/rfizzle/shhh/internal/receipt/describe"
 )
 
-// ToolName is the model-facing process tool. Only its start action is
-// approval-gated (NeedsApproval); status, read, input, and stop auto-run
-// against processes the user already approved starting.
+// ToolName is the model-facing process tool. Its start and input actions are
+// approval-gated (NeedsApproval); status, read and stop auto-run against
+// processes the user already approved starting.
 const ToolName = "process"
 
 // Definition is the process tool registered for agent sessions.
@@ -22,7 +23,7 @@ func Definition() llm.Tool {
 		Description: "Start a named process and read it later: use this for a server, a watcher, a log tail, a long build you will check on, anything you will read more than once or that does not end on its own; a command that ends belongs in execute_command, which refuses a server or a watcher with a redirect here. " +
 			"Action \"start\" launches a command under a name — the user must approve it like any command — with cwd contained to the workspace and an environment of PATH and HOME plus any env vars you pass. " +
 			"\"status\" reports one process (or all, when name is omitted); \"read\" pages a stream's captured output (byte-clamped; use offset from a previous read to continue, omit it for the tail); " +
-			"\"input\" writes text to the process's stdin verbatim (include a trailing newline to submit a line); \"stop\" terminates the whole process tree. " +
+			"\"input\" writes text to the process's stdin verbatim (include a trailing newline to submit a line); each input is judged as a command is — the deny list, the safety table and the user's approval — because a line typed into a shell or an interpreter runs like one; \"stop\" terminates the whole process tree. " +
 			"Pass pty:true on start only for a command that needs to believe a terminal is attached — an interactive REPL, a prompt for a passphrase, a runner whose progress output goes quiet down a pipe; a terminal has one stream, so such a process captures everything as stdout and nothing as stderr. " +
 			"Recent output lives in a bounded buffer; the full log (bounded) is stored as evidence when the process ends. " +
 			"Every process is terminated when the session ends. It keeps running while you work: start a server, probe it, read its logs, stop it.",
@@ -64,15 +65,18 @@ type toolArgs struct {
 }
 
 // NeedsApproval reports whether one process tool call must go through the
-// approval queue: only the start action launches anything, so only it gates —
-// and unparsable arguments gate too (fail closed; the preview builder then
-// rejects them with a clean error result).
+// approval queue: a start launches something, and an input types into a
+// program that may be a shell or an interpreter, so each is judged as a
+// command is; status, read and stop only look at or end what the user
+// approved. Unparsable arguments gate too (fail closed; the preview builder
+// then rejects them with a clean error result).
+// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
 func NeedsApproval(args json.RawMessage) bool {
 	var a toolArgs
 	if err := json.Unmarshal(args, &a); err != nil {
 		return true
 	}
-	return a.Action == "start"
+	return a.Action == "start" || a.Action == "input"
 }
 
 // StartSummary extracts the name and command of a start call for the approval
@@ -130,15 +134,40 @@ func (s *Supervisor) WrapExecutor(next func(ctx context.Context, name string, ar
 	}
 }
 
-// CommandOf is a call to this tool as the approval classifier reads it: ok is
-// false for any other tool, starts is whether the call runs something — only
-// a start does, and arguments that do not parse count as one, failing closed
-// as NeedsApproval does — and command and err are StartSummary's. A surface
-// that holds this tool hands it to the classifier, which cannot import it.
-func CommandOf(name string, args json.RawMessage) (command string, starts, ok bool, err error) {
-	if name != ToolName {
-		return "", false, false, nil
+// InputSummary extracts the name and text of an input call for the approval
+// preview; an error means the arguments are invalid and the call is skipped.
+func InputSummary(args json.RawMessage) (name, text string, err error) {
+	var a toolArgs
+	if err := json.Unmarshal(args, &a); err != nil {
+		return "", "", fmt.Errorf("invalid arguments: %w", err)
 	}
-	_, command, err = StartSummary(args)
-	return command, NeedsApproval(args), true, err
+	if a.Action != "input" {
+		return "", "", fmt.Errorf("not an input action")
+	}
+	if a.Name == "" || a.Text == "" {
+		return "", "", fmt.Errorf("input needs both name and text")
+	}
+	return a.Name, a.Text, nil
+}
+
+// CommandOf is a call to this tool as the approval classifier reads it: ok is
+// false for any other tool, gated is whether the call is put to a decision —
+// a start, which runs something, and an input, which types into something
+// already running; arguments that do not parse count as one, failing closed
+// as NeedsApproval does — and c and err are the call's own reading: a start's
+// line is its command, an input's is the text as written, marked typed. A
+// surface that holds this tool hands it to the classifier, which cannot
+// import it.
+func CommandOf(name string, args json.RawMessage) (c calltier.Contribution, gated, ok bool, err error) {
+	if name != ToolName {
+		return calltier.Contribution{}, false, false, nil
+	}
+	gated = NeedsApproval(args)
+	var a toolArgs
+	if json.Unmarshal(args, &a) == nil && a.Action == "input" {
+		_, text, err := InputSummary(args)
+		return calltier.Contribution{Line: text, Typed: true}, gated, true, err
+	}
+	_, command, err := StartSummary(args)
+	return calltier.Contribution{Line: command}, gated, true, err
 }

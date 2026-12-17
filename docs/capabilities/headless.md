@@ -530,6 +530,14 @@ classifier answers, and no card is put to a client. That is the shape for a
 server started beside something that is not watching it; left off, a client
 answers every gated call one at a time, which is the ordinary way to drive one.
 
+Text the model types into a running process is a third thing a run admits,
+beside a command and a process start, and it is the one `--allow` and the
+allowlist never answer: they are written about a command line, and typed text
+has none. `--yes` answers it, as it answers every command; the classifier
+judges it in auto mode; and a run given neither refuses it, with a result that
+says input to a running process is denied by default
+([the rule](approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow)).
+
 ## A throwaway machine can be said so
 
 Some refusals exist only because nobody is there to answer for the machine a

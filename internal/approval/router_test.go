@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/rfizzle/shhh/internal/calltier"
 	_ "github.com/rfizzle/shhh/internal/hostgit/hostgittest"
 	"github.com/rfizzle/shhh/internal/permission"
 	_ "github.com/rfizzle/shhh/internal/storage/datadir/datadirtest"
@@ -27,15 +28,15 @@ import (
 // The one literal left is the one-shot's: a command shhh proposed to a
 // person, which is not a tool call and has no classification to build from.
 func TestApprovalCall_IsBuiltOnce(t *testing.T) {
-	startOf := func(name string, args json.RawMessage) (string, bool, bool, error) {
+	startOf := func(name string, args json.RawMessage) (calltier.Contribution, bool, bool, error) {
 		if name != "process" {
-			return "", false, false, nil
+			return calltier.Contribution{}, false, false, nil
 		}
 		var a struct {
 			Command string `json:"command"`
 		}
 		_ = json.Unmarshal(args, &a)
-		return a.Command, a.Command != "", true, nil
+		return calltier.Contribution{Line: a.Command}, a.Command != "", true, nil
 	}
 	holds := permission.Answers{Has: func(string) bool { return true }, Command: startOf}
 	for _, c := range []struct {

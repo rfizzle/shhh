@@ -69,13 +69,14 @@ type Answers struct {
 	// Nil has none.
 	Has func(name string) bool
 	// Command reads a call to a tool the surface holds that starts a program
-	// of its own, the way the process tool's start does: ok is false for any
-	// other name, starts is whether this call runs something, and err is a
-	// start that names nothing to run. Nil is a surface that holds no such
-	// tool. It is the tool's own reading, handed in by the surface that
-	// registered it, because the package that owns it cannot be imported
-	// from here.
-	Command func(name string, args json.RawMessage) (command string, starts, ok bool, err error)
+	// of its own, or types into one, the way the process tool does: ok is
+	// false for any other name, gated is whether this call is put to a
+	// decision, the contribution is the line the call stands for — a start's
+	// command, or the text typed, marked as typed — and err is a call that
+	// names nothing to run or type. Nil is a surface that holds no such tool.
+	// It is the tool's own reading, handed in by the surface that registered
+	// it, because the package that owns it cannot be imported from here.
+	Command func(name string, args json.RawMessage) (c calltier.Contribution, gated, ok bool, err error)
 	// Redirects is the surface's memory of the commands it has answered with
 	// the editor. Nil is a surface that answers none.
 	Redirects *Redirects
@@ -112,7 +113,7 @@ func ClassifyCall(name string, args json.RawMessage, answers Answers) (Classifie
 // classify is the table itself. The order is the order of precedence, and
 // the names it knows are the ones whose tier does not depend on the surface.
 func classify(name string, args json.RawMessage, has bool,
-	starts func(string, json.RawMessage) (string, bool, bool, error), redirects *Redirects) (Classified, error) {
+	starts func(string, json.RawMessage) (calltier.Contribution, bool, bool, error), redirects *Redirects) (Classified, error) {
 	switch {
 	case name == tools.ExecCommandName:
 		c := Classified{Tier: TierCommand, Action: Action{Kind: ActionCommand}}
@@ -144,21 +145,26 @@ func classify(name string, args json.RawMessage, has bool,
 		c.AfterRedirect = after
 		return c, nil
 	case starts != nil && claims(starts, name, args):
-		// A background start's tier is its verb's: a start launches a
-		// command and is answered as one, and the verbs that read what is
-		// already running are reads. Its kind is a command whichever verb it
-		// is, so a surface asked to answer a call that is not a start says so
-		// in the tool's own words.
-		command, start, _, err := starts(name, args)
+		// A background call's tier is its verb's: a start launches a command
+		// and is answered as one, text typed into what is running is answered
+		// as one too, and the verbs that only read what is already running
+		// are reads. Its kind is a command whichever verb it is, so a surface
+		// asked to answer a call that is not one says so in the tool's own
+		// words. Typed text is the line the model wrote, marked, so the
+		// refusing rules read it as a line and the standing allows
+		// (Action.AllowLine) do not.
+		// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+		got, gated, _, err := starts(name, args)
 		c := Classified{Tier: TierRead, Action: Action{Kind: ActionCommand}}
-		if start {
+		if gated {
 			c.Tier = TierCommand
 		}
 		if err != nil {
 			return c, err
 		}
-		c.Action.Command = command
-		c.Action.SafetyFlagged = len(safety.Check(command)) > 0
+		c.Action.Command = got.Line
+		c.Action.Typed = got.Typed
+		c.Action.SafetyFlagged = len(safety.Check(got.Line)) > 0
 		return c, nil
 	case declared(name):
 		// A tool whose package declared its tier beside its definition
@@ -219,7 +225,7 @@ func fromDeclaration(d calltier.Declaration, name string, args json.RawMessage) 
 }
 
 // claims reports whether a surface's start reader reads name as its own.
-func claims(starts func(string, json.RawMessage) (string, bool, bool, error), name string, args json.RawMessage) bool {
+func claims(starts func(string, json.RawMessage) (calltier.Contribution, bool, bool, error), name string, args json.RawMessage) bool {
 	_, _, ok, _ := starts(name, args)
 	return ok
 }

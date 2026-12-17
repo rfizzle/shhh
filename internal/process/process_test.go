@@ -538,7 +538,7 @@ func TestExecute_UnknownActionAndProcess(t *testing.T) {
 	}
 }
 
-func TestNeedsApproval_OnlyStartGates(t *testing.T) {
+func TestNeedsApproval_StartAndInputGate(t *testing.T) {
 	cases := []struct {
 		args string
 		want bool
@@ -546,7 +546,7 @@ func TestNeedsApproval_OnlyStartGates(t *testing.T) {
 		{`{"action":"start","name":"x","command":"true"}`, true},
 		{`{"action":"status"}`, false},
 		{`{"action":"read","name":"x"}`, false},
-		{`{"action":"input","name":"x","text":"y"}`, false},
+		{`{"action":"input","name":"x","text":"y"}`, true},
 		{`{"action":"stop","name":"x"}`, false},
 		{`not json`, true}, // fail closed
 	}
@@ -567,6 +567,48 @@ func TestStartSummary(t *testing.T) {
 	}
 	if _, _, err := StartSummary(json.RawMessage(`{"action":"stop","name":"web"}`)); err == nil {
 		t.Fatal("non-start action must error")
+	}
+}
+
+func TestInputSummary(t *testing.T) {
+	name, text, err := InputSummary(json.RawMessage(`{"action":"input","name":"sh","text":"ls\n"}`))
+	if err != nil || name != "sh" || text != "ls\n" {
+		t.Fatalf("unexpected summary %q %q %v", name, text, err)
+	}
+	for _, args := range []string{`{"action":"input","name":"sh"}`, `{"action":"input","text":"x"}`} {
+		if _, _, err := InputSummary(json.RawMessage(args)); err == nil || err.Error() != "input needs both name and text" {
+			t.Errorf("InputSummary(%s) error = %v", args, err)
+		}
+	}
+	if _, _, err := InputSummary(json.RawMessage(`{"action":"stop","name":"sh"}`)); err == nil || err.Error() != "not an input action" {
+		t.Errorf("a non-input action error = %v", err)
+	}
+}
+
+// What the model types into a process is a line of its own, marked typed: the
+// text as written, so the deny list reads each line, and never a command line
+// under the program's name.
+func TestCommandOf_ReadsAnInputAsATypedLine(t *testing.T) {
+	c, gated, ok, err := CommandOf(ToolName, json.RawMessage(`{"action":"input","name":"sh","text":"touch DENIED-1\n"}`))
+	if err != nil || !ok || !gated || c.Line != "touch DENIED-1\n" || !c.Typed {
+		t.Errorf("an input: %+v gated=%v ok=%v err=%v", c, gated, ok, err)
+	}
+	c, gated, ok, err = CommandOf(ToolName, json.RawMessage(`{"action":"start","name":"web","command":"npm run dev"}`))
+	if err != nil || !ok || !gated || c.Line != "npm run dev" || c.Typed {
+		t.Errorf("a start: %+v gated=%v ok=%v err=%v", c, gated, ok, err)
+	}
+	_, gated, ok, err = CommandOf(ToolName, json.RawMessage(`{"action":"input","name":"sh","text":""}`))
+	if err == nil || !ok || !gated {
+		t.Errorf("an input with no text: gated=%v ok=%v err=%v", gated, ok, err)
+	}
+	for _, verb := range []string{"status", "read", "stop"} {
+		_, gated, ok, _ = CommandOf(ToolName, json.RawMessage(`{"action":"`+verb+`","name":"sh"}`))
+		if gated || !ok {
+			t.Errorf("%s: gated=%v ok=%v", verb, gated, ok)
+		}
+	}
+	if _, _, ok, _ := CommandOf("execute_command", json.RawMessage(`{}`)); ok {
+		t.Error("another tool's call is not this tool's")
 	}
 }
 

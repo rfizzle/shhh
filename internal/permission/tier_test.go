@@ -27,6 +27,7 @@ func TestClassifyCall_ReadsEachKindOfCall(t *testing.T) {
 		command string
 		flagged bool
 		gated   bool
+		typed   bool
 		err     string
 	}{
 		{name: "a command", tool: tools.ExecCommandName, args: `{"command":"go test ./..."}`, answers: answersEvery,
@@ -44,6 +45,12 @@ func TestClassifyCall_ReadsEachKindOfCall(t *testing.T) {
 			err: "this looks long-running: start it with the process tool (action start) and read it with action read"},
 		{name: "a process start", tool: process.ToolName, args: `{"action":"start","name":"web","command":"npm run dev"}`, answers: answersEvery,
 			tier: TierCommand, kind: ActionCommand, command: "npm run dev", gated: true},
+		{name: "a process input is a typed line", tool: process.ToolName, args: `{"action":"input","name":"sh","text":"touch x\n"}`, answers: answersEvery,
+			tier: TierCommand, kind: ActionCommand, command: "touch x\n", gated: true, typed: true},
+		{name: "a flagged process input", tool: process.ToolName, args: `{"action":"input","name":"sh","text":"rm -rf /\n"}`, answers: answersEvery,
+			tier: TierCommand, kind: ActionCommand, command: "rm -rf /\n", flagged: true, gated: true, typed: true},
+		{name: "a process input with no text", tool: process.ToolName, args: `{"action":"input","name":"sh"}`, answers: answersEvery,
+			tier: TierCommand, kind: ActionCommand, gated: true, err: "input needs both name and text"},
 		{name: "a process status reads", tool: process.ToolName, args: `{"action":"status"}`, answers: answersEvery,
 			tier: TierRead, kind: ActionCommand, err: "not a start action"},
 		{name: "a process start with no name", tool: process.ToolName, args: `{"action":"start","command":"npm run dev"}`, answers: answersEvery,
@@ -74,8 +81,8 @@ func TestClassifyCall_ReadsEachKindOfCall(t *testing.T) {
 			if got.Tier != tt.tier || got.Action.Kind != tt.kind || got.Gated != tt.gated {
 				t.Errorf("tier %s kind %s gated %v, want %s %s %v", got.Tier, got.Action.Kind, got.Gated, tt.tier, tt.kind, tt.gated)
 			}
-			if got.Action.Command != tt.command || got.Action.SafetyFlagged != tt.flagged {
-				t.Errorf("command %q flagged %v, want %q %v", got.Action.Command, got.Action.SafetyFlagged, tt.command, tt.flagged)
+			if got.Action.Command != tt.command || got.Action.SafetyFlagged != tt.flagged || got.Action.Typed != tt.typed {
+				t.Errorf("command %q flagged %v typed %v, want %q %v %v", got.Action.Command, got.Action.SafetyFlagged, got.Action.Typed, tt.command, tt.flagged, tt.typed)
 			}
 		})
 	}

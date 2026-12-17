@@ -14,13 +14,16 @@ package chat
 // shhh is willing to claim about reversibility.
 
 import (
+	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"strings"
 
 	"github.com/rfizzle/shhh/internal/changeset"
 	"github.com/rfizzle/shhh/internal/permission"
+	"github.com/rfizzle/shhh/internal/process"
 	"github.com/rfizzle/shhh/internal/radius"
+	"github.com/rfizzle/shhh/internal/safety"
 	"github.com/rfizzle/shhh/internal/scope"
 	"github.com/rfizzle/shhh/internal/subagent"
 	"github.com/rfizzle/shhh/internal/ui/components"
@@ -346,6 +349,9 @@ func (m Model) editRadius(req *approvalRequest) blastRadius {
 // block for those rows (applySpawnCard), so the reason names it as theirs
 // rather than as a row of the block the card no longer draws.
 func (m Model) genericRadius(req *approvalRequest, batched bool) blastRadius {
+	if req.class.Action.Typed {
+		return m.typedRadius(req)
+	}
 	if req.command != "" && !req.write {
 		return m.commandRadius(req.command, cardContainment{
 			assistant: true, mechanism: m.processContainment(),
@@ -383,6 +389,75 @@ func (m Model) genericRadius(req *approvalRequest, batched bool) blastRadius {
 		b.reason = "nothing it reports is open"
 	}
 	return b
+}
+
+// typedRadius is the block for text typed into a running process: which
+// program it goes to, how many lines it is, the sandbox that program runs in,
+// and the safety table's warnings on the text. It reads nothing else: what a
+// shell would make of text in Python or SQL is noise, so there is no touches
+// or undo row, and the text is not offered a standing grant — a line typed
+// into a program is answered each time.
+// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+func (m Model) typedRadius(req *approvalRequest) blastRadius {
+	text := req.class.Action.Command
+	b := blastRadius{severity: components.SeverityLow, reason: "text typed into a running program"}
+	for _, w := range safety.Check(text) {
+		b.risks = append(b.risks, w.Risk)
+	}
+	if len(b.risks) > 0 {
+		b.severity, b.reason = components.SeverityHigh, ""
+	}
+	if program := m.processProgram(req); program != "" {
+		b.fields = append(b.fields, components.CardField{Label: "program", Value: program, Tone: components.ToneChrome})
+	}
+	if n := typedLines(text); n > 1 {
+		b.fields = append(b.fields, components.CardField{Label: "lines", Value: fmt.Sprintf("%d lines", n), Tone: components.ToneNeutral})
+	}
+	field, uncontained := m.containmentField(m.processContainment())
+	b.uncontained = uncontained
+	if field.Label != "" {
+		b.fields = append(b.fields, field)
+	}
+	switch {
+	case uncontained:
+		b.fields = append(b.fields, components.CardField{
+			Label: "sandbox", Value: "no sandbox", Detail: uncontainedDetail(m.containment.Detail),
+			Tone: components.ToneRisk,
+		})
+		b.footnote = "no sandbox this session · /sandbox doctor says why"
+	case len(b.risks) > 0:
+		b.footnote = keys.Bracket(keys.Decision.Always) + " always — not offered: shhh flagged this text"
+	default:
+		b.footnote = keys.Bracket(keys.Decision.Always) + " always — not offered: typed input is answered each time"
+	}
+	if b.severity == components.SeverityHigh || b.uncontained {
+		b.safe = components.EscWaits
+	}
+	return b
+}
+
+// processProgram is the first line of the command the process the call names
+// was started with, or "" where the session cannot say.
+func (m Model) processProgram(req *approvalRequest) string {
+	if m.wiring.Processes.Snapshot == nil {
+		return ""
+	}
+	name, _, err := process.InputSummary(json.RawMessage(req.call.Arguments))
+	if err != nil {
+		return ""
+	}
+	for _, p := range m.wiring.Processes.Snapshot() {
+		if p.Name == name {
+			return firstLine(p.Command)
+		}
+	}
+	return ""
+}
+
+// typedLines is how many lines a typed text holds: a trailing newline submits
+// the last one and does not begin another.
+func typedLines(text string) int {
+	return strings.Count(strings.TrimSuffix(text, "\n"), "\n") + 1
 }
 
 // commandReason says what makes a command the level it is, in the terms the

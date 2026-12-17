@@ -339,6 +339,9 @@ func (m Model) approvalAction(req *approvalRequest) permission.Action {
 	a.ScopeRefused = reach.class == scope.Refused
 	a.ScopeReason = reach.reason
 	if a.Kind == permission.ActionCommand {
+		// Text typed into a running process is read as a line by every rule
+		// that refuses and answers to no standing rule that allows.
+		a.Typed = req.class.Action.Typed
 		a.Irreplaceable = m.rules().Irreplaceable(ruleCall(req))
 		a.Scratch = req.scratch
 	}
