@@ -285,12 +285,13 @@ const ControlRisk = "control characters — the terminal may rewrite this line b
 // text cannot be read. A terminal's line editing erases, kills and escapes
 // bytes (DEL, backspace, kill-line, literal-next) and drops NUL before the
 // program sees the line, so no reading of the text says what the program
-// will run; it is flagged, and a flag is what puts a call to a person. A tab,
-// a newline and a carriage return are the line's own bytes and are not.
+// will run; it is flagged, and a flag is what puts a call to a person. A tab
+// is one too, since a program reading a line with completion makes a word of
+// it; a newline and a carriage return are the line's own ends and are not.
 func CheckTyped(text string) []Warning {
 	warnings := Check(text)
 	for _, r := range text {
-		if r < 0x20 && r != '\n' && r != '\r' && r != '\t' || r == 0x7f {
+		if r < 0x20 && r != '\n' && r != '\r' || r == 0x7f {
 			return append([]Warning{{Pattern: "control characters", Risk: ControlRisk}}, warnings...)
 		}
 	}

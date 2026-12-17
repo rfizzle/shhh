@@ -138,6 +138,25 @@ func (s *Supervisor) WrapExecutor(next func(ctx context.Context, name string, ar
 // carriage return with a line feed each end a line.
 var terminalLines = strings.NewReplacer("\r\n", "\n", "\r", "\n")
 
+// TypedLines is typed text as a person reads it: each line end a newline and
+// nothing else changed. It is what a card shows, and the first of the two
+// strings formed from one text; JudgedLines is the second.
+func TypedLines(text string) string { return terminalLines.Replace(text) }
+
+// JudgedLines is what the rules read of typed text: the lines as typed, and,
+// where a backslash before a newline would make a shell join two of them,
+// the joined lines after them. A shell does not continue a comment, so which
+// reading is the shell's depends on quoting and comments this does not parse;
+// reading both means a word either shows is judged, and the cost is a
+// prompt, never a gap. Where nothing joins, it is TypedLines.
+func JudgedLines(text string) string {
+	typed := TypedLines(text)
+	if joined := joinContinued(typed); joined != typed {
+		return typed + "\n" + joined
+	}
+	return typed
+}
+
 // joinContinued reads text as a shell does where a backslash ends a line: the
 // backslash and the newline are gone and the two lines are one. A backslash
 // that is itself escaped (an even run before the newline) joins nothing.
@@ -202,7 +221,7 @@ func CommandOf(name string, args json.RawMessage) (c calltier.Contribution, gate
 		// rules read has each one as a newline; the bytes written are the
 		// text verbatim. Over-reading on a pipe costs a prompt, never a gap.
 		// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
-		return calltier.Contribution{Line: joinContinued(terminalLines.Replace(text)), Typed: true}, gated, true, err
+		return calltier.Contribution{Line: JudgedLines(text), Typed: true}, gated, true, err
 	}
 	_, command, err := StartSummary(args)
 	return calltier.Contribution{Line: command}, gated, true, err

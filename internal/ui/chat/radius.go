@@ -17,6 +17,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/rfizzle/shhh/internal/changeset"
@@ -399,10 +400,15 @@ func (m Model) genericRadius(req *approvalRequest, batched bool) blastRadius {
 // into a program is answered each time.
 // See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
 func (m Model) typedRadius(req *approvalRequest) blastRadius {
-	text := req.class.Action.Command
+	// The warnings are the judged reading's, which may hold a joined copy of
+	// the typed lines, so one said twice is said once; the count is of the
+	// lines the card shows.
+	text := req.typed
 	b := blastRadius{severity: components.SeverityLow, reason: "text typed into a running program"}
-	for _, w := range safety.CheckTyped(text) {
-		b.risks = append(b.risks, w.Risk)
+	for _, w := range safety.CheckTyped(req.class.Action.Command) {
+		if !slices.Contains(b.risks, w.Risk) {
+			b.risks = append(b.risks, w.Risk)
+		}
 	}
 	if len(b.risks) > 0 {
 		b.severity, b.reason = components.SeverityHigh, ""

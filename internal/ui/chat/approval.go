@@ -191,6 +191,9 @@ type approvalRequest struct {
 	// accept a change to a file the checkout's trust covers (trust.go).
 	shown    string
 	shownSet bool
+	// typed is what a card for text typed into a process draws: the lines as
+	// typed, where command is the lines the rules judge.
+	typed string
 	// mustAsk is a hook in front of this call having asked for it, or having
 	// failed on a call there is somebody to ask about. It out-ranks the batch
 	// approval, the mode and the classifier, all of which answer the question
@@ -315,7 +318,7 @@ func (m Model) answers(name string) bool {
 // something that cannot happen.
 // See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
 func (m Model) buildInputRequest(tc llm.ToolCall, call permission.Classified) (*approvalRequest, error) {
-	name, _, err := process.InputSummary(json.RawMessage(tc.Arguments))
+	name, text, err := process.InputSummary(json.RawMessage(tc.Arguments))
 	if err != nil {
 		return nil, err
 	}
@@ -333,13 +336,16 @@ func (m Model) buildInputRequest(tc llm.ToolCall, call permission.Classified) (*
 			return nil, fmt.Errorf("process %q has exited; its stdin is closed", name)
 		}
 	}
-	// The line the rules judge, which the card shows and the policy reads
-	// beside them: one string for the screen's two readers.
+	// Two strings from one text, both formed by the process package: the
+	// lines the rules judge (command, which the policy and the standing rules
+	// read, and which may hold a joined reading after the typed one) and the
+	// lines as typed (typed, which the card and its full view draw once).
 	line := call.Action.Command
+	typed := process.TypedLines(text)
 	title := "type into process " + name
-	first := line
-	if i := strings.IndexByte(line, '\n'); i >= 0 {
-		first = line[:i+1]
+	first := typed
+	if i := strings.IndexByte(typed, '\n'); i >= 0 {
+		first = typed[:i+1]
 	}
 	return &approvalRequest{
 		call:    tc,
@@ -347,6 +353,7 @@ func (m Model) buildInputRequest(tc llm.ToolCall, call permission.Classified) (*
 		kind:    approvalGeneric,
 		title:   title,
 		command: line,
+		typed:   typed,
 		summary: strconv.Quote(first),
 	}, nil
 }
@@ -1795,7 +1802,7 @@ func (m Model) commandCardView() *components.OutputView {
 		// card quotes the first, so a control byte and a trailing newline are
 		// seen. It is the string the rules judged.
 		lines = lines[:0]
-		for _, l := range strings.SplitAfter(req.command, "\n") {
+		for _, l := range strings.SplitAfter(req.typed, "\n") {
 			if l != "" {
 				lines = append(lines, strconv.Quote(l))
 			}

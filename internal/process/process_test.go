@@ -570,6 +570,19 @@ func TestStartSummary(t *testing.T) {
 	}
 }
 
+// What a card shows is the text as typed with each line end a newline: never
+// the joined reading, which only the rules take.
+func TestTypedLines(t *testing.T) {
+	for text, want := range map[string]string{
+		"echo a \\\r\nb\r": "echo a \\\nb\n",
+		"plain":            "plain",
+	} {
+		if got := TypedLines(text); got != want {
+			t.Errorf("TypedLines(%q) = %q, want %q", text, got, want)
+		}
+	}
+}
+
 func TestInputSummary(t *testing.T) {
 	name, text, err := InputSummary(json.RawMessage(`{"action":"input","name":"sh","text":"ls\n"}`))
 	if err != nil || name != "sh" || text != "ls\n" {
@@ -603,10 +616,14 @@ func TestCommandOf_ReadsAnInputAsATypedLine(t *testing.T) {
 		"touch x\r":                 "touch x\n",
 		// A shell joins a backslash and a newline, so the rules read the
 		// joined line; an escaped backslash before a newline joins nothing.
-		"tou\\\nch X\n":      "touch X\n",
-		"tou\\\r\nch X\n":    "touch X\n",
+		// Where joining changes the text the rules read both: the lines as
+		// typed, then the lines joined, since a shell does not continue a
+		// comment and a word either reading shows is judged.
+		"tou\\\nch X\n":      "tou\\\nch X\n\ntouch X\n",
+		"tou\\\r\nch X\n":    "tou\\\nch X\n\ntouch X\n",
 		"echo \\\\\ntouch X": "echo \\\\\ntouch X",
-		"a\\\\\\\nb":         "a\\\\b",
+		"a\\\\\\\nb":         "a\\\\\\\nb\na\\\\b",
+		"# c\\\ntouch X\n":   "# c\\\ntouch X\n\n# ctouch X\n",
 	} {
 		raw, _ := json.Marshal(map[string]string{"action": "input", "name": "sh", "text": text})
 		c, _, _, err := CommandOf(ToolName, raw)

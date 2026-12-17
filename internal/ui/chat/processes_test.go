@@ -198,7 +198,7 @@ func TestProcessTool_InputWithACarriageReturnIsReadAsLines(t *testing.T) {
 // grant the session holds.
 var controlTexts = []string{
 	"toux\x7fch X\n", "toux\x08ch X\n", "zzz\x15touch X\n", "\x16touch X\n",
-	"to\x00uch X\n", "\x00touch X\n", "\x03",
+	"to\x00uch X\n", "\x00touch X\n", "\x03", "tou\tX\n", "ls\tfoo\n",
 }
 
 func TestProcessTool_InputWithControlBytesIsAlwaysAsked(t *testing.T) {
@@ -216,7 +216,7 @@ func TestProcessTool_InputWithControlBytesIsAlwaysAsked(t *testing.T) {
 			}
 		}
 	}
-	for _, text := range []string{"ls\tfoo\n", "plain text\n"} {
+	for _, text := range []string{"plain text\n", "echo a \\\nb\n"} {
 		m := shellModel(t, func(context.Context, string, json.RawMessage) (string, error) { return "ok", nil })
 		m.policy.allCommands = true
 		updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", text)}})
@@ -238,6 +238,37 @@ func TestProcessTool_InputJoinedByABackslashIsReadAsOneLine(t *testing.T) {
 	last := m.Messages()[len(m.Messages())-1]
 	if !strings.Contains(last.Content, "on the deny list") || executed != 0 {
 		t.Fatalf("not refused (ran %d): %+v", executed, last)
+	}
+}
+
+// Joining a backslash and a newline is right for a shell command and wrong
+// inside a comment, which a shell does not continue, so the rules read the
+// lines as typed and joined both: a word either reading shows is judged.
+func TestProcessTool_InputReadsBothTheJoinedAndTheUnjoinedLines(t *testing.T) {
+	for _, text := range []string{"# c\\\ntouch X\n", "tou\\\nch X\n", "echo 'a\\\n' ; touch X\n"} {
+		executed := 0
+		m := shellModel(t, func(context.Context, string, json.RawMessage) (string, error) { executed++; return "ok", nil })
+		m.policy.denylist = []string{"touch"}
+		m.policy.allCommands = true
+		updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", text)}})
+		m = updated.(Model)
+		last := m.Messages()[len(m.Messages())-1]
+		if !strings.Contains(last.Content, "on the deny list") || executed != 0 {
+			t.Errorf("%q: not refused (ran %d): %+v", text, executed, last)
+		}
+	}
+	// The card shows the text as typed, once.
+	m := shellModel(t, nil)
+	updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_i", "sh", "echo a \\\nb\n")}})
+	m = handover(t, updated.(Model))
+	view := ansi.Strip(m.View().Content)
+	if !strings.Contains(view, `"echo a \\\n"`) || !strings.Contains(view, "2 lines") || strings.Contains(view, "echo a b") {
+		t.Errorf("the card should show the typed lines once:\n%s", view)
+	}
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	m = updated.(Model)
+	if whole := strings.Join(m.fullOutput.Lines, "\n"); strings.Count(whole, `"echo a \\\n"`) != 1 || strings.Contains(whole, "echo a b") {
+		t.Errorf("the full view should show the typed lines once:\n%s", whole)
 	}
 }
 
