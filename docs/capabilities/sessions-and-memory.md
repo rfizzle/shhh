@@ -1456,6 +1456,22 @@ the files it happened to until a step appended at the end added the columns
 wherever they were missing. The list is now held to its released order, so
 inserting a step fails before it can ship.
 
+### An older build opens a newer store
+
+A person who rolls back after a bad release points the older shhh at a file a
+newer one has already brought up to date, and it opens. Nothing refuses it:
+the way out of a broken release is not blocked by the file. Within a major
+version every step only adds, a new table or a new column that is empty or
+has a default, and none drops, renames or retypes what an earlier release
+reads or writes. So the older build works for everything it knew and ignores
+what it does not, and it never rewrites the newer record. The promise holds
+for the steps after the one that retired the per-server trust table; a test
+walks the whole list, including a step added later, and fails with this rule
+when one breaks it. A change that cannot be additive goes in a new table
+beside the old one, or it waits for a major version. `shhh doctor` names a
+store newer than the build as a warning, says to upgrade, and never offers to
+delete it.
+
 ## Related
 
 - [`generation.md`](generation.md) — what produces history entries
