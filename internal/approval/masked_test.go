@@ -60,7 +60,9 @@ func TestRouterMasked_IsTheReadToolsCheck(t *testing.T) {
 		{"a masked key", Call{Command: "cat ~/.ssh/id_rsa", InDir: true, Runs: true}, key},
 		{"shhh's own store", Call{Command: "sqlite3 " + store + " .dump", InDir: true, Runs: true}, store},
 		{"the person's addition to the mask", Call{Command: "base64 " + filepath.Join(extra, "token"), InDir: true, Runs: true}, filepath.Join(extra, "token")},
-		{"a link in the workspace into the mask", Call{Command: "cat keys/id_rsa", InDir: true, Runs: true}, ws + "/keys/id_rsa"},
+		// A relative name is read from the scope's root, which is the workspace
+		// with its links resolved: where the temp root is a link the two differ.
+		{"a link in the workspace into the mask", Call{Command: "cat keys/id_rsa", InDir: true, Runs: true}, sc.Root() + "/keys/id_rsa"},
 		{"a process start's absolute path", Call{Command: "cat " + key, Runs: true}, key},
 		{"a process start's relative path", Call{Command: "cat keys/id_rsa", Runs: true}, ""},
 		{"a name containing a masked directory's", Call{Command: "cat ~/.sshfoo/x my.ssh/config", InDir: true, Runs: true}, ""},
