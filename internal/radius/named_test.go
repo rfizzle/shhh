@@ -238,7 +238,15 @@ func TestNamesMasked_ACdItCanResolveIsFollowed(t *testing.T) {
 		{"cd sub || cat ../../../h/.ssh/k", false},
 		{"cat x || cat ../h/.ssh/k", true},
 		{"cd $D || cat .ssh/k", false},
-		{"true || cd ~ || cat .ssh/k", false},
+		// Every later command of the list is read so too, and a cd behind ||
+		// that could have held adds its target; the next list starts afresh.
+		{"true || cd ~ && cat .ssh/k", true},
+		{"true || cd ~ || cat .ssh/k", true},
+		{"true || true && cat ../h/.ssh/k", true},
+		{"true || cd $D && cat .ssh/k", false},
+		{"true || true; cd sub; cat ../h/.ssh/k", false},
+		{"true || true\ncd sub; cat ../h/.ssh/k", false},
+		{"true || cd ~; cat .ssh/k", false},
 		{"cd ~; false || cat .ssh/k", true},
 		{"(cd ~) || cat .ssh/k", false},
 		{"true |& cd ~; cat .ssh/k", false},

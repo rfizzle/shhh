@@ -83,6 +83,8 @@ func (r *nameReader) names(text string, depth int) {
 	// one it started in and each a followed `cd` moved to: a command behind
 	// `||` runs in one of them, according to which command before it failed.
 	var listDirs []string
+	// afterOr is whether a `||` has been seen in the list being read.
+	afterOr := false
 	note := func() {
 		if r.known && !slices.Contains(listDirs, r.where.Dir) {
 			listDirs = append(listDirs, r.where.Dir)
@@ -91,25 +93,28 @@ func (r *nameReader) names(text string, depth int) {
 	for k, seg := range segs {
 		parts := parens(seg.text)
 		if prev != "&&" && prev != "||" && prev != "|" {
-			listDirs = listDirs[:0]
+			listDirs, afterOr = listDirs[:0], false
 			note()
 		}
+		afterOr = afterOr || prev == "||"
 		// A cd moves the commands after it only where it runs in this shell
 		// and surely: not in a pipe (`|&` included), not in an and-or list
 		// that is piped or put in the background, not in a subshell or a
-		// group, and not behind `||`.
-		r.follow = !seg.piped && prev != "|" && seg.op != "|" && prev != "||" && len(parts) == 1 &&
+		// group. Behind `||` it may not have run, so it is followed only to
+		// learn where it could have gone (below), never to move the line.
+		r.follow = !seg.piped && prev != "|" && seg.op != "|" && len(parts) == 1 &&
 			!strings.ContainsAny(seg.text, "{}") && !listForks(segs[k:])
 		saved := r.destroyReader
-		// A command behind `||` ran where a failed one left it, so it is read
-		// once from every directory the list has been in, and leaves the line
-		// as it found it unless it changes directory. Where the list was
+		// A command behind `||`, and every later one of the same list, ran
+		// where a failed one left it, so it is read once from every directory
+		// the list has been in (a `cd` behind `||` that could have held adds
+		// its target), and leaves the line as it found it. Where the list was
 		// never in a directory the reading proves, its relative paths stay
 		// un-proved. A path is read from a directory it may not have run in
 		// before it is left unread: the refusals over-read, never under-read.
 		// See docs/capabilities/approvals-and-safety.md#a-command-that-writes-where-git-runs-it-is-refused.
 		runs := []destroyReader{saved}
-		if prev == "||" {
+		if afterOr {
 			runs = runs[:0]
 			for _, d := range listDirs {
 				run := saved
@@ -140,10 +145,14 @@ func (r *nameReader) names(text string, depth int) {
 					}
 				}
 			}
+			if afterOr {
+				note()
+			}
 		}
-		if prev == "||" {
-			if toks := tokenize(seg.text); verbAt(toks) < 0 || !changesDir[path.Base(toks[verbAt(toks)].text)] {
-				r.destroyReader = saved
+		if afterOr {
+			r.destroyReader = saved
+			if toks := tokenize(seg.text); verbAt(toks) >= 0 && changesDir[path.Base(toks[verbAt(toks)].text)] {
+				r.known = false
 			}
 		}
 		note()

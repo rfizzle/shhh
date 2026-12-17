@@ -974,9 +974,12 @@ home directory, glued to a path or standing for one (`~/.ssh/id_rsa${X}`),
 (`~root`, which is not behind the mask), a relative path after a `cd` to
 anywhere but one existing directory the line names, or after a `cd` in a
 pipe, in the background or in a subshell (`cd ~ && cat .ssh/id_rsa` is
-followed; a relative path behind `||` is read from every directory the list
-has been in, so `false || cat .ssh/id_rsa` and `cd sub || cp x p` are read
-from where the list started and, for the latter, from `sub` too),
+followed; a relative path behind `||`, or later in the same `&&`/`||` list,
+is read from every directory the list has been in, so `false || cat
+.ssh/id_rsa` is read from where the list started, `cd sub || cp x p` from
+there and from `sub`, and `a || cd sub && cp x p` the same; a `cd` behind `||`
+followed by `;` or a new line is not followed, so `a || cd sub; cat
+.ssh/id_rsa` is read by nothing),
 a relative path in a
 process started somewhere of its own, a word no program could open (a name
 under a regular file), and one the system will not look up for you, which is
