@@ -3,9 +3,17 @@
 package process
 
 import (
+	"errors"
 	"os/exec"
 	"strconv"
 )
+
+// sendSignal is a plain refusal here: a console program can be sent Ctrl+C
+// only through a console it shares, which a supervised process does not have,
+// and the one tool left is the hard end that stop already is.
+func sendSignal(pid int, sig userSignal) error {
+	return errors.New("signals are not available on Windows; stop ends the process")
+}
 
 // signalGroup ends a process and everything below it.
 //

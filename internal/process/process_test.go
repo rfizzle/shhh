@@ -548,6 +548,7 @@ func TestNeedsApproval_StartAndInputGate(t *testing.T) {
 		{`{"action":"read","name":"x"}`, false},
 		{`{"action":"input","name":"x","text":"y"}`, true},
 		{`{"action":"stop","name":"x"}`, false},
+		{`{"action":"signal","name":"x","signal":"interrupt"}`, false},
 		{`not json`, true}, // fail closed
 	}
 	for _, c := range cases {
@@ -641,7 +642,7 @@ func TestCommandOf_ReadsAnInputAsATypedLine(t *testing.T) {
 	if err == nil || !ok || !gated {
 		t.Errorf("an input with no text: gated=%v ok=%v err=%v", gated, ok, err)
 	}
-	for _, verb := range []string{"status", "read", "stop"} {
+	for _, verb := range []string{"status", "read", "stop", "signal"} {
 		_, gated, ok, _ = s.CommandOf(ToolName, json.RawMessage(`{"action":"`+verb+`","name":"sh"}`))
 		if gated || !ok {
 			t.Errorf("%s: gated=%v ok=%v", verb, gated, ok)

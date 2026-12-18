@@ -1451,6 +1451,25 @@ around either. Text with control characters is always put to the person, and
 a line built across several calls is read whole
 ([the rule](approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow)).
 
+The way to interrupt a process and keep it is not to type the interrupt but to
+signal it: the process tool's signal action takes `interrupt` or `terminate`
+and nothing else, and goes to the process the session started under that name
+and to no other. It is decided as stopping is, in every mode and at every door,
+with no card, because a signal to the session's own process loses at most what
+stopping it loses. A process on pipes is signalled through the group it was
+started in, the group a stop addresses. One with a terminal is interrupted as
+a person interrupts it, by the interrupt character written to the terminal,
+which the terminal turns into the signal for whatever is in its foreground: a
+shell is returned to its prompt and the program it was running is the one
+interrupted, and a program that has taken the terminal's own keys receives the
+character as it would from a person. A terminate on a terminal goes to the
+group. The call answers at once with one line; what the program does about it is
+read afterwards. A signal is not typed text, so it leaves what was typed before
+it as it was. A process in a container is not signalled: the signal would reach
+the exec's client and not the program, and the call says it is not available
+under the container mechanism, leaving stop to end it. Windows has no signal to
+send and the call says so.
+
 A session whose commands go inside a disposable container
 ([above](#a-session-can-run-in-the-sandbox)) starts its processes there too:
 a start is one more exec through the helper, with the stream as the process's

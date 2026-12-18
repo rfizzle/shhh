@@ -64,6 +64,10 @@ func TestClassifyCall_ReadsEachKindOfCall(t *testing.T) {
 			tier: TierCommand, kind: ActionCommand, gated: true, err: "input needs both name and text"},
 		{name: "a process status reads", tool: process.ToolName, args: `{"action":"status"}`, answers: answersEvery,
 			tier: TierRead, kind: ActionCommand, err: "not a start action"},
+		{name: "a process stop reads", tool: process.ToolName, args: `{"action":"stop","name":"web"}`, answers: answersEvery,
+			tier: TierRead, kind: ActionCommand, err: "not a start action"},
+		{name: "a process signal is decided as a stop is", tool: process.ToolName, args: `{"action":"signal","name":"web","signal":"interrupt"}`, answers: answersEvery,
+			tier: TierRead, kind: ActionCommand, err: "not a start action"},
 		{name: "a process start with no name", tool: process.ToolName, args: `{"action":"start","command":"npm run dev"}`, answers: answersEvery,
 			tier: TierCommand, kind: ActionCommand, gated: true, err: "start needs both name and command"},
 		{name: "a fetch", tool: web.FetchToolName, args: `{"url":"https://example.com/"}`, answers: answersEvery,
@@ -96,6 +100,51 @@ func TestClassifyCall_ReadsEachKindOfCall(t *testing.T) {
 				t.Errorf("command %q flagged %v typed %v, want %q %v %v", got.Action.Command, got.Action.SafetyFlagged, got.Action.Typed, tt.command, tt.flagged, tt.typed)
 			}
 		})
+	}
+}
+
+// A signal is classified as a stop is, whatever the surface holds, so every
+// mode and every door that asks the classifier answers the two alike: neither
+// is gated, neither reaches the policy.
+func TestClassifyCall_ASignalIsDecidedAsAStopIs(t *testing.T) {
+	for _, answers := range []Answers{answersEvery, {Has: func(string) bool { return false }}} {
+		stop, stopErr := ClassifyCall(process.ToolName, json.RawMessage(`{"action":"stop","name":"web"}`), answers)
+		for _, sig := range []string{"interrupt", "terminate", "hangup"} {
+			got, err := ClassifyCall(process.ToolName, json.RawMessage(`{"action":"signal","name":"web","signal":"`+sig+`"}`), answers)
+			if got.Tier != stop.Tier || got.Gated != stop.Gated || got.Action.Kind != stop.Action.Kind ||
+				got.Action.Typed != stop.Action.Typed || got.Action.Command != stop.Action.Command ||
+				(err == nil) != (stopErr == nil) {
+				t.Errorf("signal %s: %+v (%v), stop: %+v (%v)", sig, got, err, stop, stopErr)
+			}
+		}
+	}
+}
+
+// After text is typed and an interrupt sent, the line is still the one typed
+// before: a program may not have discarded it, and reading less than it reads
+// would let a refused word through. The deny list still refuses the call.
+func TestClassifyCall_ASignalLeavesTheTypedLineToBeRead(t *testing.T) {
+	s, err := process.New(t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(s.Close)
+	for _, args := range []string{
+		`{"action":"start","name":"sh","command":"trap '' INT; cat","pty":true}`,
+		`{"action":"input","name":"sh","text":"tou"}`,
+		`{"action":"signal","name":"sh","signal":"interrupt"}`,
+	} {
+		if _, err := s.Execute(json.RawMessage(args)); err != nil {
+			t.Skipf("%s: %v", args, err)
+		}
+	}
+	got, err := ClassifyCall(process.ToolName, json.RawMessage(`{"action":"input","name":"sh","text":"ch X\n"}`),
+		Answers{Has: func(string) bool { return true }, Command: s.CommandOf})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, reason := (ModePolicy{CommandDenylist: []string{"touch"}, AllowCommands: true}).Decide(got.Action); d != Deny || reason != DenyReasonDenylist {
+		t.Fatalf("Decide = %v %q, want the deny list's refusal of touch", d, reason)
 	}
 }
 

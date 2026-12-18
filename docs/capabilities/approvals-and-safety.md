@@ -214,7 +214,10 @@ a newline or carriage return — a tab, a delete, a backspace, a kill-line, a
 literal-next, a NUL, an interrupt — is one nobody can read reliably, since
 the terminal rewrites or completes the line before the program sees it. It is
 flagged like a dangerous command: it is put to the person under every grant,
-and an unattended run refuses it even with `--yes`. A line built across calls
+and an unattended run refuses it even with `--yes`. The way to interrupt a
+process is the process tool's signal action, which is no typed text and is
+decided as stopping is
+([a started process](containment.md#a-started-process-is-contained-too)). A line built across calls
 (`tou`, then `ch x`) is read whole: shhh keeps, for each process and in memory
 only, what was typed into it since its last line end, so the line a call is
 judged on is that text joined to the call's own. The card shows the joined line

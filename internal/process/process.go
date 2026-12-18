@@ -767,6 +767,50 @@ func (s *Supervisor) stop(name string) (string, error) {
 	return s.statusOf(p), nil
 }
 
+// signal sends an interrupt or a terminate to a process this session started,
+// and nothing else: the target is the group the supervisor recorded at the
+// start, the one a stop addresses, never a pid read from anywhere else. It
+// waits for nothing; the program's reaction is read with read.
+//
+// A process with a terminal is interrupted as a person interrupts it, by the
+// character a terminal turns into the signal for whatever is in its
+// foreground, so a shell on it is returned to its prompt and the program it
+// was running is the one that is interrupted; a program that has taken the
+// terminal's own keys receives the character as it would from a person. It
+// is written to the terminal directly and not through input, which judges
+// typed text and remembers the line: a signal is not typed text, so what was
+// typed before it stays as it was, since a program may not have discarded it.
+// A process in a container is not reached by a signal to its client, and the
+// second exec that stop uses does not carry one, so it is refused.
+// See docs/capabilities/containment.md#a-started-process-is-contained-too.
+func (s *Supervisor) signal(name, sig string) (string, error) {
+	which, err := parseSignal(sig)
+	if err != nil {
+		return "", err
+	}
+	p, err := s.get(name)
+	if err != nil {
+		return "", err
+	}
+	if p.isDone() {
+		return "", fmt.Errorf("process %q has exited; there is nothing to signal", name)
+	}
+	if p.stopExec != nil {
+		return "", fmt.Errorf("signal is not available under the container mechanism (process %q runs there); stop it instead", name)
+	}
+	if which == sigInterrupt && p.tty && p.stdin != nil {
+		if _, err := io.WriteString(p.stdin, interruptChar); err != nil {
+			return "", fmt.Errorf("cannot interrupt %q: %w", name, err)
+		}
+	} else if err := sendSignal(p.pid, which); err != nil {
+		return "", fmt.Errorf("cannot signal %q: %w", name, err)
+	}
+	if which == sigTerminate {
+		p.markStopped()
+	}
+	return fmt.Sprintf("sent %s to %s", sig, name), nil
+}
+
 // terminate runs the TERM → grace → KILL sequence and waits for the reaper,
 // or the attached stop for a container engine's client.
 func (s *Supervisor) terminate(p *proc) {

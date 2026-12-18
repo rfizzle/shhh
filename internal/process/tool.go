@@ -24,14 +24,14 @@ func Definition() llm.Tool {
 		Description: "Start a named process and read it later: use this for a server, a watcher, a log tail, a long build you will check on, anything you will read more than once or that does not end on its own; a command that ends belongs in execute_command, which refuses a server or a watcher with a redirect here. " +
 			"Action \"start\" launches a command under a name — the user must approve it like any command — with cwd contained to the workspace and an environment of PATH and HOME plus any env vars you pass. " +
 			"\"status\" reports one process (or all, when name is omitted); \"read\" pages a stream's captured output (byte-clamped; use offset from a previous read to continue, omit it for the tail); " +
-			"\"input\" writes text to the process's stdin verbatim (include a trailing newline to submit a line); each input is judged as a command is — the deny list, the safety table and the user's approval — because a line typed into a shell or an interpreter runs like one; \"stop\" terminates the whole process tree. " +
+			"\"input\" writes text to the process's stdin verbatim (include a trailing newline to submit a line); each input is judged as a command is — the deny list, the safety table and the user's approval — because a line typed into a shell or an interpreter runs like one, and a control character in it is always put to the user; \"signal\" sends signal \"interrupt\" or \"terminate\" to the process you started, the way to interrupt it and keep it, and its reaction is read with read; \"stop\" terminates the whole process tree. " +
 			"Pass pty:true on start only for a command that needs to believe a terminal is attached — an interactive REPL, a prompt for a passphrase, a runner whose progress output goes quiet down a pipe; a terminal has one stream, so such a process captures everything as stdout and nothing as stderr. " +
 			"Recent output lives in a bounded buffer; the full log (bounded) is stored as evidence when the process ends. " +
 			"Every process is terminated when the session ends. It keeps running while you work: start a server, probe it, read its logs, stop it.",
 		Parameters: json.RawMessage(strings.Replace(`{
 			"type": "object",
 			"properties": {
-				"action": {"type": "string", "enum": ["start", "status", "read", "input", "stop"], "description": "What to do with the named process; each field below says which action reads it"},
+				"action": {"type": "string", "enum": ["start", "status", "read", "input", "signal", "stop"], "description": "What to do with the named process; each field below says which action reads it"},
 				"name": {"type": "string", "description": "Process name (letters, digits, . _ -); required except for status of all processes"},
 				"command": {"type": "string", "description": "start: the shell command to run"},
 				"cwd": {"type": "string", "description": "start: working directory, relative to the workspace root (default: the root)"},
@@ -40,7 +40,8 @@ func Definition() llm.Tool {
 				"stream": {"type": "string", "enum": ["stdout", "stderr"], "description": "read: which stream (default stdout)"},
 				"offset": {"type": "integer", "description": "read: absolute byte offset to read from (omit for the tail)"},
 				"limit": {"type": "integer", "description": "read: max bytes to return (default 4096, max 16384)"},
-				"text": {"type": "string", "description": "input: text written to stdin verbatim"}
+				"text": {"type": "string", "description": "input: text written to stdin verbatim"},
+				"signal": {"type": "string", "enum": ["interrupt", "terminate"], "description": "signal: which to send to the process"}
 			},
 			"required": ["action"]
 		}`, "{{refused}}", strings.Join(RefusedEnvNames(), ", "), 1)),
@@ -63,13 +64,15 @@ type toolArgs struct {
 	Offset  *int64            `json:"offset"`
 	Limit   int               `json:"limit"`
 	Text    string            `json:"text"`
+	Signal  string            `json:"signal"`
 }
 
 // NeedsApproval reports whether one process tool call must go through the
 // approval queue: a start launches something, and an input types into a
 // program that may be a shell or an interpreter, so each is judged as a
 // command is; status, read and stop only look at or end what the user
-// approved. Unparsable arguments gate too (fail closed; the preview builder
+// approved, and a signal is decided as a stop is, since a signal to the
+// session's own process can lose at most what ending it loses. Unparsable arguments gate too (fail closed; the preview builder
 // then rejects them with a clean error result).
 // See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
 func NeedsApproval(args json.RawMessage) bool {
@@ -133,8 +136,10 @@ func (s *Supervisor) Execute(args json.RawMessage) (string, error) {
 		return s.input(a.Name, a.Text)
 	case "stop":
 		return s.stop(a.Name)
+	case "signal":
+		return s.signal(a.Name, a.Signal)
 	}
-	return "", fmt.Errorf("unknown action %q (valid: start, status, read, input, stop)", a.Action)
+	return "", fmt.Errorf("unknown action %q (valid: start, status, read, input, signal, stop)", a.Action)
 }
 
 // WrapExecutor returns an executor that dispatches process calls and hands

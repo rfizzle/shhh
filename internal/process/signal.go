@@ -1,5 +1,7 @@
 package process
 
+import "fmt"
+
 // termSignal is the two ways the supervisor asks a process tree to end: the
 // one that lets it clean up, and the one that does not.
 //
@@ -13,6 +15,37 @@ const (
 	signalTerm termSignal = iota
 	signalKill
 )
+
+// userSignal is one of the two signals the process tool's signal action sends.
+// It is not a termSignal: those are how the supervisor ends a tree, and an
+// interrupt that went through the same switch would fall to its default and
+// be sent as a terminate.
+type userSignal int
+
+const (
+	sigInterrupt userSignal = iota + 1
+	sigTerminate
+)
+
+// signalNames is the closed list the model may name, in the order a refusal
+// says them. No hang-up, no kill (stop ends the tree), no number.
+const signalNames = "interrupt, terminate"
+
+// parseSignal reads the model's name for a signal.
+func parseSignal(name string) (userSignal, error) {
+	switch name {
+	case "interrupt":
+		return sigInterrupt, nil
+	case "terminate":
+		return sigTerminate, nil
+	case "":
+		return 0, fmt.Errorf("signal is required (valid: %s)", signalNames)
+	}
+	return 0, fmt.Errorf("unknown signal %q (valid: %s)", name, signalNames)
+}
+
+// interruptChar is what a person's Ctrl-C types on a terminal.
+const interruptChar = "\x03"
 
 // signalable reports whether pid names a process tree this supervisor may
 // signal.

@@ -2,7 +2,11 @@
 
 package process
 
-import "syscall"
+import (
+	"errors"
+	"fmt"
+	"syscall"
+)
 
 // signalGroup signals a process's whole group (never just the leader). The
 // negative pid is the group; the supervisor puts every child in one of its
@@ -31,6 +35,23 @@ func signalGroup(pid int, sig termSignal) {
 		// clean up after.
 		_ = syscall.Kill(-pid, syscall.SIGTERM)
 	}
+}
+
+// sendSignal delivers one of the signal action's two signals to a started
+// process's group, the same target a stop addresses. The pid is the
+// supervisor's own record, and signalable is the same floor.
+func sendSignal(pid int, sig userSignal) error {
+	if !signalable(pid) {
+		return fmt.Errorf("no process group to signal")
+	}
+	real := syscall.SIGINT
+	if sig == sigTerminate {
+		real = syscall.SIGTERM
+	}
+	if err := syscall.Kill(-pid, real); err != nil && !errors.Is(err, syscall.ESRCH) {
+		return err
+	}
+	return nil
 }
 
 // killSequence is how a group is killed: frozen first, then killed. It

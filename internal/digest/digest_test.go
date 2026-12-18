@@ -60,6 +60,8 @@ func TestArg_PicksTheOneWorthShowing(t *testing.T) {
 		{"a process start is about the command", "process",
 			`{"action":"start","name":"web","command":"npm run dev"}`, "npm run dev"},
 		{"a process read is about the process", "process", `{"action":"read","name":"web"}`, "web"},
+		{"a process signal is about the process", "process",
+			`{"action":"signal","name":"web","signal":"interrupt"}`, "web"},
 		{"a status that named nothing is about all of them", "process", `{"action":"status"}`,
 			"all processes"},
 		// A steer's row is who was redirected and what they were told: the
