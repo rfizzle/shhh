@@ -255,18 +255,24 @@ row for each pair, as the model wrote it, sorted by name. A value that holds a
 newline, an escape or any other character a terminal acts on is shown quoted
 with each escaped, so it cannot add a row or move the cursor, and a start that
 sets variables offers a key that opens every pair whole, because a row clips a
-long value. The values are the model's own text and can be a secret, so they
-are on the card and in the classifier's evidence, which is the call as the
-model wrote it, and nowhere else: the log keeps the program a refusal names
-and no variable, and the session record, whose decision row holds no content
-by construction, keeps neither names nor values.
+long value. The values are the model's own text and can be a secret. They
+are on the card, and the classifier is shown the call as the model wrote it.
+Like every tool call's arguments they are also in the conversation and
+wherever the conversation goes: the saved session and its export, the
+transcript, the served approval request and the unattended stream's tool-call
+event. What never carries a name or a value is the shared log, which keeps the
+program a refusal names, and the session record's decision row, which holds no
+content by construction.
 
 A start that sets variables is a different act from the same command without
 them, so a standing rule written for the command does not answer it. The line
-the rules that allow read is the shell's own spelling of it, `NAME=value … command`, with a value quoted
-where the shell would need it: an allowlist entry, a prefix, an exact or turn
-grant and `--allow` match it only where they spell the pairs, as the person
-would type them at a shell, and the inspection list never matches it, so it is
+the rules that allow read is the shell's own spelling of it,
+`NAME=value … command`, with a value quoted where the shell would need it: an
+allowlist entry, a prefix, an exact or turn grant and `--allow` match it only
+where they spell the pairs, as the person would type them at a shell. A value
+holding whitespace other than a plain space, or a control character, matches
+no entry, because the matcher reads any whitespace as a space and the program
+is handed the value as it is. The inspection list never matches it, so it is
 not read-only. The rules that refuse read the command alone, so the deny list
 and the destroy rule answer a start the same with or without its variables.
 The blanket command grant and `--yes` answer it as they answer every command.
@@ -276,10 +282,13 @@ the entry.
 
 Some variables are refused outright, with the name, before any card is built
 and again at the spawn: those that name code loaded, or a program run, before
-the command's own line is read. They fall in five groups. The dynamic loader's
-(`LD_*`, `DYLD_*`) tell it what to load. An interpreter's startup and module
-paths (Node, Python, Perl, Ruby, Java, `GOFLAGS`, `RUSTC_WRAPPER`) name code
-the interpreter runs first. A shell's startup (`BASH_ENV`, `ENV`, `ZDOTDIR`,
+the command's own line is read. They fall in six groups. The dynamic loader's
+(`LD_*`, `DYLD_*`, `GCONV_PATH`) tell it what to load. An interpreter's startup
+and module paths (Node, Python, Perl, Ruby, Java, `GOFLAGS`, `GOENV`, and the
+Rust compiler and its wrappers) name code the interpreter runs first. The
+directories a tool reads its configuration from (`XDG_CONFIG_HOME`,
+`CARGO_HOME`) are refused because that configuration can name a program to run:
+an alias, a hooks path or a compiler wrapper. A shell's startup (`BASH_ENV`, `ENV`, `ZDOTDIR`,
 `PROMPT_COMMAND`, `SHELLOPTS`, `BASHOPTS`) names a file the shell runs. Git's
 programs and configuration (`GIT_CONFIG_*`, the ssh, editor, pager, askpass,
 proxy and external-diff programs, and the directories git reads from) name a
@@ -289,6 +298,13 @@ load code on its own, such as a port, a timezone or `NODE_ENV`, is allowed,
 and names are compared whatever their letter case. The process tool's
 description lists every refused name, so the model learns the list from its
 definition and not by trying.
+
+Under containment the pairs go to the program inside by the mechanism's own
+means, and the host program that does the wrapping is not given them: a
+container engine's client reads its own environment for where it connects and
+what it runs, and a pair meant for the program inside must not steer it. The
+session's declared secrets are still handed to it, as the engine takes them by
+name.
 
 This is the start's own `env` argument. A line written into the command
 itself (`LD_PRELOAD=x cmd`, `env LD_PRELOAD=x cmd`) is the shell's to read,

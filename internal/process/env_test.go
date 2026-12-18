@@ -136,3 +136,24 @@ func TestEnv_AnInlineAssignmentInTheCommandIsNotRead(t *testing.T) {
 		}
 	}
 }
+
+// Variables that name where a tool reads its configuration from, or a
+// compiler's wrapper by another name, run code before the command exactly as
+// the ones already refused do.
+func TestEnv_ConfigurationAndWrapperNamesAreRefused(t *testing.T) {
+	for _, name := range []string{
+		"XDG_CONFIG_HOME", "GOENV", "GCONV_PATH", "RUSTC", "RUSTC_WORKSPACE_WRAPPER",
+		"CARGO_BUILD_RUSTC_WRAPPER", "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER", "CARGO_HOME", "xdg_config_home",
+	} {
+		args := `{"action":"start","name":"x","command":"true","env":{"` + name + `":"v"}}`
+		if _, _, err := StartSummary(json.RawMessage(args)); err == nil || !strings.Contains(err.Error(), name) {
+			t.Errorf("StartSummary with %s: error %v, want a refusal naming it", name, err)
+		}
+	}
+	for _, ok := range []string{"XDG_DATA_HOME", "XDG_CACHE_HOME", "CARGO_TARGET_DIR", "RUSTFLAGS_X"} {
+		args := `{"action":"start","name":"x","command":"true","env":{"` + ok + `":"v"}}`
+		if _, _, err := StartSummary(json.RawMessage(args)); err != nil {
+			t.Errorf("StartSummary with %s: %v, want it accepted", ok, err)
+		}
+	}
+}

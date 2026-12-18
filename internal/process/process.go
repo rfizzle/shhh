@@ -564,6 +564,15 @@ func (s *Supervisor) start(name, command, cwd string, extraEnv map[string]string
 				name, contain.Mechanism, err)
 		}
 		argv, stopExec = wrapped, stop
+		// What is spawned is now the wrapper, a host program outside the
+		// containment, and the wrap already carries the pairs to the program
+		// inside by the mechanism's own means. A container engine's client
+		// reads its own environment for where it connects and what it runs,
+		// so a pair left on it would steer a host program the model chose.
+		// The session's declared secrets stay: the engine takes those by name
+		// from the client's environment.
+		// See docs/capabilities/approvals-and-safety.md#a-starts-environment-is-part-of-what-is-approved.
+		env = buildEnv(s.pathValue(), nil)
 	}
 
 	s.mu.Lock()

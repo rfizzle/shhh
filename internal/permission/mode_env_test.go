@@ -37,6 +37,11 @@ func TestModePolicy_AStartWithAnEnvironmentIsNotAnsweredByARuleWrittenWithoutIt(
 		{"the blanket grant answers it", ModePolicy{AllowCommands: true}, start("npm run dev", "PORT=3001"), Allow, "session policy"},
 		{"the deny list reads the bare command", ModePolicy{CommandDenylist: []string{"npm"}, AllowCommands: true}, start("npm run dev", "PORT=3001"), Deny, DenyReasonDenylist},
 		{"a value that needs quotes is spelled quoted", ModePolicy{CommandAllowlist: []string{"MSG='a b' echo"}}, start("echo", "MSG=a b"), Allow, "allowlist"},
+		{"a value with a plain space still matches its entry", ModePolicy{CommandAllowlist: []string{"MSG='a b' echo"}}, start("echo", "MSG=a b"), Allow, "allowlist"},
+		{"a tab is not the space the entry spelled", ModePolicy{CommandAllowlist: []string{"MSG='a b' echo"}}, start("echo", "MSG=a\tb"), Ask, ""},
+		{"a carriage return is not the space the entry spelled", ModePolicy{CommandAllowlist: []string{"MSG='a b' echo"}}, start("echo", "MSG=a\rb"), Ask, ""},
+		{"a no-break space is not the space the entry spelled", ModePolicy{CommandAllowlist: []string{"MSG='a b' echo"}}, start("echo", "MSG=a\u00a0b"), Ask, ""},
+		{"a control character is never an allowlist match", ModePolicy{CommandAllowlist: []string{"MSG='a b' echo"}}, start("echo", "MSG=a\x1bb"), Ask, ""},
 		{"a value with a newline is never an allowlist match", ModePolicy{CommandAllowlist: []string{"MSG='a\nb' echo"}}, start("echo", "MSG=a\nb"), Ask, ""},
 	}
 	for _, tt := range tests {

@@ -26,6 +26,7 @@ const (
 	clauseShell       = "names a file the shell runs before the command"
 	clauseGit         = "names a program git runs or a configuration it reads"
 	clauseSSH         = "names a program ssh runs, or the agent the sandbox hides"
+	clauseConfig      = "names a directory a tool reads its configuration from, and that configuration can name a program to run"
 )
 
 // refusedEnvPrefixes are the families refused whole.
@@ -44,7 +45,13 @@ var refusedEnvNames = map[string]string{
 	"RUBYOPT": clauseInterpreter, "RUBYLIB": clauseInterpreter,
 	"JAVA_TOOL_OPTIONS": clauseInterpreter, "_JAVA_OPTIONS": clauseInterpreter,
 	"JDK_JAVA_OPTIONS": clauseInterpreter, "GOFLAGS": clauseInterpreter,
-	"RUSTC_WRAPPER": clauseInterpreter,
+	"RUSTC_WRAPPER": clauseInterpreter, "RUSTC": clauseInterpreter,
+	"RUSTC_WORKSPACE_WRAPPER": clauseInterpreter, "CARGO_BUILD_RUSTC_WRAPPER": clauseInterpreter,
+	"CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER": clauseInterpreter, "GOENV": clauseInterpreter,
+
+	"GCONV_PATH": clauseLoader,
+
+	"XDG_CONFIG_HOME": clauseConfig, "CARGO_HOME": clauseConfig,
 
 	"BASH_ENV": clauseShell, "ENV": clauseShell, "ZDOTDIR": clauseShell,
 	"PROMPT_COMMAND": clauseShell, "SHELLOPTS": clauseShell, "BASHOPTS": clauseShell,

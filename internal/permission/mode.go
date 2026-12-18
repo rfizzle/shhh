@@ -8,7 +8,9 @@ package permission
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/rfizzle/shhh/internal/logs"
 	"github.com/rfizzle/shhh/internal/prompt"
@@ -360,7 +362,7 @@ func (a Action) AllowLine() string {
 	words := make([]string, 0, len(a.Env)+1)
 	for _, pair := range a.Env {
 		name, value, _ := strings.Cut(pair, "=")
-		words = append(words, name+"="+shellQuote(value))
+		words = append(words, name+"="+allowWord(value))
 	}
 	return strings.Join(append(words, a.Command), " ")
 }
@@ -375,8 +377,24 @@ func (a Action) LogLine() string {
 	return a.Command
 }
 
+// allowWord is a value as the allow line spells it. A matcher splits a line on
+// any whitespace, but an environment value reaches the program verbatim, so a
+// tab, a carriage return or a no-break space would match an entry that spelled
+// a plain space. A value holding one of those, or a control character, is
+// spelled with an unquoted `$`, which the matcher refuses: the start is asked,
+// as a value with a newline is.
+func allowWord(value string) string {
+	for _, r := range value {
+		if r != ' ' && unicode.IsSpace(r) || unicode.IsControl(r) {
+			return "$" + strconv.Quote(value)
+		}
+	}
+	return shellQuote(value)
+}
+
 // shellQuote is value as one shell word: bare where every character is safe
-// there, otherwise in single quotes with each quote written as '\”.
+// there, otherwise in single quotes with each embedded quote closed, escaped
+// and reopened.
 func shellQuote(value string) string {
 	if value != "" && strings.Trim(value, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_./:=@%+-") == "" {
 		return value
