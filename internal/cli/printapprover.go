@@ -553,7 +553,7 @@ func (r headlessApproval) admitCommand(tc llm.ToolCall, call permission.Classifi
 	// See docs/capabilities/headless.md#a-throwaway-machine-can-be-said-so.
 	safe := permission.UnattendedSafety(command, r.opts.disposable)
 	if call.Action.Typed {
-		safe = permission.UnattendedTypedSafety(command, r.opts.disposable)
+		safe = permission.UnattendedReadingsSafety(call.Action.Readings(), r.opts.disposable)
 	}
 	if len(safe.Risks) > 0 {
 		r.refuse(tc, logged, observe.ReasonSafety)
@@ -585,7 +585,12 @@ func (r headlessApproval) admitCommand(tc llm.ToolCall, call permission.Classifi
 	// allowlisted command shape is not a licence to write outside the
 	// directories this run was given, and a process start is a command as
 	// much as a foreground one.
-	if deny, ok := headlessScopeCheck(r.rules.Scope, r.opts.yes, radius.WritePaths(command)); !ok {
+	// Every reading of typed text names its own paths, each read on its own.
+	writes := radius.WritePaths(command)
+	for _, also := range call.Action.Also {
+		writes = append(writes, radius.WritePaths(also)...)
+	}
+	if deny, ok := headlessScopeCheck(r.rules.Scope, r.opts.yes, writes); !ok {
 		r.refuse(tc, logged, observe.ReasonOutOfScope)
 		return deny
 	}

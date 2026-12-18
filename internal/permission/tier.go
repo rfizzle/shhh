@@ -165,12 +165,17 @@ func classify(name string, args json.RawMessage, has bool,
 		c.Action.Command = got.Line
 		c.Action.Typed = got.Typed
 		c.Action.Earlier = got.Earlier
+		c.Action.Also = got.Also
 		c.Action.Env = got.Env
 		// Typed text is read for the bytes a terminal acts on as well, and the
 		// flag is what puts it to a person under every grant and refuses it
 		// unattended: one place, so both doors get it.
 		if got.Typed {
-			c.Action.SafetyFlagged = len(safety.CheckTyped(got.Line)) > 0
+			for _, reading := range c.Action.Readings() {
+				if len(safety.CheckTyped(reading)) > 0 {
+					c.Action.SafetyFlagged = true
+				}
+			}
 		} else {
 			c.Action.SafetyFlagged = len(safety.Check(got.Line)) > 0
 		}

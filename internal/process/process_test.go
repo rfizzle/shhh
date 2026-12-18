@@ -618,18 +618,19 @@ func TestCommandOf_ReadsAnInputAsATypedLine(t *testing.T) {
 		// A shell joins a backslash and a newline, so the rules read the
 		// joined line; an escaped backslash before a newline joins nothing.
 		// Where joining changes the text the rules read both: the lines as
-		// typed, then the lines joined, since a shell does not continue a
-		// comment and a word either reading shows is judged.
-		"tou\\\nch X\n":      "tou\\\nch X\n\ntouch X\n",
-		"tou\\\r\nch X\n":    "tou\\\nch X\n\ntouch X\n",
+		// typed, then the lines joined, each a text of its own, since a shell
+		// does not continue a comment and a word either reading shows is
+		// judged.
+		"tou\\\nch X\n":      "tou\\\nch X\n|touch X\n",
+		"tou\\\r\nch X\n":    "tou\\\nch X\n|touch X\n",
 		"echo \\\\\ntouch X": "echo \\\\\ntouch X",
-		"a\\\\\\\nb":         "a\\\\\\\nb\na\\\\b",
-		"# c\\\ntouch X\n":   "# c\\\ntouch X\n\n# ctouch X\n",
+		"a\\\\\\\nb":         "a\\\\\\\nb|a\\\\b",
+		"# c\\\ntouch X\n":   "# c\\\ntouch X\n|# ctouch X\n",
 	} {
 		raw, _ := json.Marshal(map[string]string{"action": "input", "name": "sh", "text": text})
 		c, _, _, err := s.CommandOf(ToolName, raw)
-		if err != nil || c.Line != want || !c.Typed {
-			t.Errorf("text %q read as %q (typed %v, err %v), want %q", text, c.Line, c.Typed, err, want)
+		if got := strings.Join(append([]string{c.Line}, c.Also...), "|"); err != nil || got != want || !c.Typed {
+			t.Errorf("text %q read as %q (typed %v, err %v), want %q", text, got, c.Typed, err, want)
 		}
 	}
 	c, gated, ok, err = s.CommandOf(ToolName, json.RawMessage(`{"action":"start","name":"web","command":"npm run dev"}`))

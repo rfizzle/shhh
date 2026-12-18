@@ -69,7 +69,12 @@ func (m Model) scopeReachFor(req *approvalRequest) scopeReach {
 		// what the card has to say, wherever it falls in the list.
 		paths = req.editPaths()
 	case req.command != "":
+		// Every reading of typed text, each on its own: a path one hides
+		// behind an open quote is still the call's.
 		paths = radius.WritePaths(req.command)
+		for _, also := range req.class.Action.Also {
+			paths = append(paths, radius.WritePaths(also)...)
+		}
 	}
 	if len(paths) == 0 {
 		return scopeReach{}

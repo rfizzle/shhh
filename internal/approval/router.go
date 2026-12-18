@@ -63,6 +63,12 @@ type Call struct {
 	// command runs, a process start's, and the line a tool with a closed
 	// verb set stands for (a git write's `git commit`).
 	Command string
+	// Also is every further reading of typed text, each a text of its own and
+	// never joined to Command or to one another, since a quote one leaves open
+	// would swallow the next. Every rule below that reads a line reads each of
+	// them, and the first refusal stands.
+	// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+	Also []string
 	// Host is the host a fetch leaves for, matched against the host deny
 	// list. A call with a host is a fetch, and the command lists do not
 	// answer it.
@@ -101,6 +107,7 @@ func CallOf(name string, c permission.Classified) Call {
 	runs := c.Tier == permission.TierCommand && c.Action.Kind == permission.ActionCommand
 	return Call{
 		Command: c.Action.Command,
+		Also:    c.Action.Also,
 		Host:    c.Action.Host,
 		Write:   c.Tier == permission.TierWrite,
 		Path:    c.Action.Path,
@@ -108,6 +115,34 @@ func CallOf(name string, c permission.Classified) Call {
 		InDir:   runs && name == tools.ExecCommandName,
 		Runs:    runs,
 	}
+}
+
+// readings is each reading of the call as a call of its own, so a rule that
+// answers for one line answers for every one and a quote left open in a
+// reading hides nothing from the next.
+func (c Call) readings() []Call {
+	if len(c.Also) == 0 {
+		return []Call{c}
+	}
+	first := c
+	first.Also = nil
+	out := []Call{first}
+	for _, line := range c.Also {
+		next := first
+		next.Command = line
+		out = append(out, next)
+	}
+	return out
+}
+
+// firstRefusal is the first refusal a rule gives to any reading of the call.
+func firstRefusal(c Call, rule func(Call) (Refusal, bool)) (Refusal, bool) {
+	for _, one := range c.readings() {
+		if refusal, ok := rule(one); ok {
+			return refusal, true
+		}
+	}
+	return Refusal{}, false
 }
 
 // Refusal is a rule's answer: what the model is told, the rule name the row
@@ -153,6 +188,11 @@ func (r Router) Rule(c Call) (Refusal, bool) {
 			return Refusal{Result: tools.GitProgramPathResult, Reason: permission.DenyReasonGitPath, Code: observe.ReasonSafety}, true
 		}
 	}
+	return firstRefusal(c, r.ruleLine)
+}
+
+// ruleLine is Rule's reading of one line: the deny list, then what it destroys.
+func (r Router) ruleLine(c Call) (Refusal, bool) {
 	if c.Command == "" {
 		return Refusal{}, false
 	}
@@ -170,12 +210,20 @@ func (r Router) Rule(c Call) (Refusal, bool) {
 }
 
 // Irreplaceable is what a call's command destroys that this session may not,
-// in the words the refusal names it with, or "".
+// in the words the refusal names it with, or "": the first any reading names.
 func (r Router) Irreplaceable(c Call) string {
-	if c.Command == "" || c.Write || c.Host != "" {
+	if c.Write || c.Host != "" {
 		return ""
 	}
-	return radius.Destroys(c.Command, r.where(c.InDir)).Refusal()
+	for _, one := range c.readings() {
+		if one.Command == "" {
+			continue
+		}
+		if what := radius.Destroys(one.Command, r.where(one.InDir)).Refusal(); what != "" {
+			return what
+		}
+	}
+	return ""
 }
 
 // MaskedReason is the rule name a command refused by Masked carries.
@@ -193,6 +241,11 @@ const MaskedReason = "protected path"
 // body, which is text and not a path the line names.
 // See docs/capabilities/approvals-and-safety.md#a-command-that-names-a-protected-path-is-refused.
 func (r Router) Masked(c Call) (Refusal, bool) {
+	return firstRefusal(c, r.maskedLine)
+}
+
+// maskedLine is Masked's reading of one line.
+func (r Router) maskedLine(c Call) (Refusal, bool) {
 	if c.Command == "" || c.Write || c.Host != "" {
 		return Refusal{}, false
 	}
@@ -241,6 +294,11 @@ const namedProgramWait = 5 * time.Second
 // checkout runs the line as typed, as its commits run its hooks.
 // See docs/capabilities/approvals-and-safety.md#the-inspection-list-is-read-only-invocations.
 func (r Router) NamedProgram(c Call) (Refusal, bool) {
+	return firstRefusal(c, r.namedProgramLine)
+}
+
+// namedProgramLine is NamedProgram's reading of one line.
+func (r Router) namedProgramLine(c Call) (Refusal, bool) {
 	if c.Command == "" || c.Write || c.Host != "" || r.OwnPrograms {
 		return Refusal{}, false
 	}
@@ -296,6 +354,16 @@ func (r Router) NamedProgram(c Call) (Refusal, bool) {
 //
 // See docs/capabilities/headless.md#a-throwaway-machine-can-be-said-so.
 func (r Router) Disposable(c Call) (string, bool) {
+	for _, one := range c.readings() {
+		if why, ok := r.disposableLine(one); ok {
+			return why, true
+		}
+	}
+	return "", false
+}
+
+// disposableLine is Disposable's reading of one line.
+func (r Router) disposableLine(c Call) (string, bool) {
 	if c.Command == "" || c.Write || c.Host != "" {
 		return "", false
 	}
@@ -318,11 +386,17 @@ func (r Router) Disposable(c Call) (string, bool) {
 // Scratch reports whether a call's command is a delete of untracked scratch
 // inside the workspace, read against the same place Irreplaceable reads it.
 // See docs/capabilities/approvals-and-safety.md#severity-moves-the-default.
+//
+// Scratch lifts a flag, so it is the one answer that must hold for every
+// reading: a call with a reading that is not a scratch delete is not one.
 func (r Router) Scratch(c Call) bool {
-	if c.Command == "" || c.Write || c.Host != "" {
-		return false
+	for _, one := range c.readings() {
+		if one.Command == "" || one.Write || one.Host != "" ||
+			!radius.ScratchDelete(one.Command, r.where(one.InDir)) {
+			return false
+		}
 	}
-	return radius.ScratchDelete(c.Command, r.where(c.InDir))
+	return true
 }
 
 // where is where a command is read for what it destroys: the working scope,

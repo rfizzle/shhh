@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/rfizzle/llm"
@@ -254,19 +255,37 @@ func settle(name, prev, text string) (string, error) {
 	return after, nil
 }
 
-// judgedWith is what the rules read of text typed after pending: the line
-// joined, and with anything remembered, the call's own lines after it. What is
+// readingsOf is what the rules read of text typed after pending, as a list of
+// texts each judged on its own: the line as typed and, where a backslash
+// before a newline would make a shell join two lines, the joined lines; and
+// with anything remembered, the same two of the call's own text. What is
 // remembered may be stale, since a program can take typed text without a line
-// end (a pager's q, a read of one byte), and a remainder glued to the front
-// of a call hides its first word from every rule that anchors on a line's
-// leading word. Reading it both ways judges a word either shows, and costs a
-// prompt, never a gap. With nothing remembered it is JudgedLines of the text.
+// end (a pager's q, a read of one byte), and a remainder glued to the front of
+// a call hides its first word from every rule that anchors on a line's leading
+// word, or leaves a quote open over the rest. A shell does not continue a
+// comment either, so which reading is the shell's depends on quoting and
+// comments this does not parse. The readings are never joined into one string,
+// because a quote one leaves open would swallow the next, and a word any of
+// them shows is judged: a prompt, never a gap. With nothing remembered the
+// first two are all there is.
 // See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
-func judgedWith(pending, text string) string {
-	if pending == "" {
-		return JudgedLines(text)
+func readingsOf(pending, text string) []string {
+	var out []string
+	add := func(s string) {
+		if s != "" && !slices.Contains(out, s) {
+			out = append(out, s)
+		}
 	}
-	return JudgedLines(pending+text) + "\n" + JudgedLines(text)
+	wholes := []string{text}
+	if pending != "" {
+		wholes = []string{pending + text, text}
+	}
+	for _, whole := range wholes {
+		typed := TypedLines(whole)
+		add(typed)
+		add(joinContinued(typed))
+	}
+	return out
 }
 
 // CommandOf is a call to this tool as the approval classifier reads it: ok is
@@ -298,7 +317,12 @@ func (s *Supervisor) CommandOf(name string, args json.RawMessage) (c calltier.Co
 		// rules read has each one as a newline; the bytes written are the
 		// text verbatim. Over-reading on a pipe costs a prompt, never a gap.
 		// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
-		return calltier.Contribution{Line: judgedWith(pending, text), Typed: true, Earlier: pending}, gated, true, err
+		readings := readingsOf(pending, text)
+		c = calltier.Contribution{Typed: true, Earlier: pending}
+		if len(readings) > 0 {
+			c.Line, c.Also = readings[0], readings[1:]
+		}
+		return c, gated, true, err
 	}
 	_, command, env, err := startParts(args)
 	return calltier.Contribution{Line: command, Env: env}, gated, true, err

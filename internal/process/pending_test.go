@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -67,6 +68,17 @@ func lineOf(t *testing.T, s *Supervisor, name, text string) (line, earlier strin
 	return c.Line, c.Earlier, err
 }
 
+// readingsAfter is every text the rules read of a call: the first reading and
+// then each of the others, each a text of its own.
+func readingsAfter(t *testing.T, s *Supervisor, name, text string) []string {
+	t.Helper()
+	c, _, _, err := s.CommandOf(ToolName, inputCall(name, text))
+	if err != nil {
+		t.Fatalf("CommandOf(%q): %v", text, err)
+	}
+	return append([]string{c.Line}, c.Also...)
+}
+
 func TestSupervisor_CommandOfJoinsTheLineTypedSoFar(t *testing.T) {
 	s := newTestSupervisor(t, nil)
 	execute(t, s, `{"action":"start","name":"sh","command":"cat"}`)
@@ -77,8 +89,11 @@ func TestSupervisor_CommandOfJoinsTheLineTypedSoFar(t *testing.T) {
 	typeInto(t, s, "sh", "tou")
 
 	line, earlier, err := lineOf(t, s, "sh", "ch X\n")
-	if err != nil || line != "touch X\n\nch X\n" || earlier != "tou" {
+	if err != nil || line != "touch X\n" || earlier != "tou" {
 		t.Fatalf("second piece: line %q earlier %q err %v", line, earlier, err)
+	}
+	if got := readingsAfter(t, s, "sh", "ch X\n"); !slices.Equal(got, []string{"touch X\n", "ch X\n"}) {
+		t.Fatalf("second piece read as %q", got)
 	}
 	// Judging commits nothing: the same call reads the same again.
 	if line2, earlier2, _ := lineOf(t, s, "sh", "ch X\n"); line2 != line || earlier2 != earlier {
@@ -93,11 +108,9 @@ func TestSupervisor_CommandOfJoinsTheLineTypedSoFar(t *testing.T) {
 	// A continued line stays open: both readings of the whole.
 	typeInto(t, s, "sh", "tou\\\n")
 	line, earlier, _ = lineOf(t, s, "sh", "ch Y\n")
-	if want := JudgedLines("tou\\\nch Y\n") + "\n" + "ch Y\n"; line != want || earlier != "tou\\\n" {
-		t.Errorf("a continued line: line %q earlier %q, want %q", line, earlier, want)
-	}
-	if !strings.Contains(line, "touch Y") {
-		t.Errorf("the joined reading is missing from %q", line)
+	want := []string{"tou\\\nch Y\n", "touch Y\n", "ch Y\n"}
+	if got := readingsAfter(t, s, "sh", "ch Y\n"); !slices.Equal(got, want) || line != want[0] || earlier != "tou\\\n" {
+		t.Errorf("a continued line: readings %q earlier %q, want %q", got, earlier, want)
 	}
 
 	// A name with no process and an exited process read as nothing pending.
@@ -113,16 +126,22 @@ func TestSupervisor_CommandOfJoinsTheLineTypedSoFar(t *testing.T) {
 // What is remembered may be stale: a program can consume typed text without a
 // line end (a pager's q, a read of one byte), and a remainder glued to the
 // front of the next call hides its first word from every rule that anchors on
-// a line's leading word. So with something remembered the rules read the line
-// both ways, joined and as the call alone; with nothing, only the call.
+// a line's leading word, or leaves a quote open over the rest of the text. So
+// with something remembered the rules read the line joined and the call's own
+// text, as texts of their own and never one string; with nothing, only the call.
 func TestSupervisor_CommandOfReadsTheLineBothWays(t *testing.T) {
-	for _, tc := range []struct{ name, before, text, want string }{
-		{"nothing remembered", "", "touch X\n", "touch X\n"},
-		{"a stale remainder", "y", "touch X\n", "ytouch X\n\ntouch X\n"},
-		{"a stale remainder before a force push", "q", "git push --force\n", "qgit push --force\n\ngit push --force\n"},
-		{"a split word", "tou", "ch X\n", "touch X\n\nch X\n"},
-		{"a continued line", "tou\\\n", "ch X\n", JudgedLines("tou\\\nch X\n") + "\n" + "ch X\n"},
-		{"a line end clears it", "tou\n", "ls\n", "ls\n"},
+	for _, tc := range []struct {
+		name, before, text string
+		want               []string
+	}{
+		{"nothing remembered", "", "touch X\n", []string{"touch X\n"}},
+		{"a stale remainder", "y", "touch X\n", []string{"ytouch X\n", "touch X\n"}},
+		{"a stale remainder before a force push", "q", "git push --force\n", []string{"qgit push --force\n", "git push --force\n"}},
+		{"an open quote", "echo '", "cat X\n", []string{"echo 'cat X\n", "cat X\n"}},
+		{"a split word", "tou", "ch X\n", []string{"touch X\n", "ch X\n"}},
+		{"a continued line", "tou\\\n", "ch X\n", []string{"tou\\\nch X\n", "touch X\n", "ch X\n"}},
+		{"a continued line in the call alone", "", "tou\\\nch X\n", []string{"tou\\\nch X\n", "touch X\n"}},
+		{"a line end clears it", "tou\n", "ls\n", []string{"ls\n"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newTestSupervisor(t, nil)
@@ -130,9 +149,8 @@ func TestSupervisor_CommandOfReadsTheLineBothWays(t *testing.T) {
 			if tc.before != "" {
 				typeInto(t, s, "sh", tc.before)
 			}
-			line, _, err := lineOf(t, s, "sh", tc.text)
-			if err != nil || line != tc.want {
-				t.Errorf("read %q after %q as %q (%v), want %q", tc.text, tc.before, line, err, tc.want)
+			if got := readingsAfter(t, s, "sh", tc.text); !slices.Equal(got, tc.want) {
+				t.Errorf("read %q after %q as %q, want %q", tc.text, tc.before, got, tc.want)
 			}
 		})
 	}
@@ -143,7 +161,7 @@ func TestSupervisor_ThreePiecesAndAnEmptyOne(t *testing.T) {
 	execute(t, s, `{"action":"start","name":"sh","command":"cat"}`)
 	typeInto(t, s, "sh", "to")
 	typeInto(t, s, "sh", "u")
-	if line, earlier, _ := lineOf(t, s, "sh", "ch\n"); line != "touch\n\nch\n" || earlier != "tou" {
+	if line, earlier, _ := lineOf(t, s, "sh", "ch\n"); line != "touch\n" || earlier != "tou" {
 		t.Errorf("three pieces: %q %q", line, earlier)
 	}
 	// An empty piece is no call: it is an error, and writes nothing.
@@ -386,7 +404,7 @@ func TestSupervisor_PiecesTypedIntoATerminalAreOneLine(t *testing.T) {
 	}
 	typeInto(t, s, "tty", "tou")
 	line, earlier, err := lineOf(t, s, "tty", "ch X\n")
-	if err != nil || line != "touch X\n\nch X\n" || earlier != "tou" {
+	if err != nil || line != "touch X\n" || earlier != "tou" {
 		t.Fatalf("second piece: %q %q %v", line, earlier, err)
 	}
 	typeInto(t, s, "tty", "ch X\n")

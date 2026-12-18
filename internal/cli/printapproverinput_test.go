@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,6 +12,8 @@ import (
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/shhh/internal/approval"
 	"github.com/rfizzle/shhh/internal/logs"
+	"github.com/rfizzle/shhh/internal/process"
+	"github.com/rfizzle/shhh/internal/scope"
 )
 
 func processInputCall(name, text string) llm.ToolCall {
@@ -125,6 +128,77 @@ func TestHeadlessApprover_AStaleRemainderDoesNotHideTheNextWord(t *testing.T) {
 	}
 	if got := run(processInputCall("sh", "git push --force\n")); !strings.HasPrefix(got, "error: process input denied (") {
 		t.Errorf("a force push is refused by the safety table whatever was left over: %q", got)
+	}
+}
+
+// What a program took of a line can end inside a quote, and a quote swallows
+// the rest of the text a path rule reads. The call is read as its own text as
+// well, so a write where git runs a program, or a read of a masked path, is
+// refused after the remainder as it is alone, and the shell never runs it.
+func TestHeadlessApprover_AnOpenQuoteLeftBehindDoesNotHideAPath(t *testing.T) {
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ws, home := filepath.Join(base, "ws"), filepath.Join(base, "home")
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_DATA_HOME", filepath.Join(base, "data"))
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(base, "config"))
+	for _, d := range []string{filepath.Join(ws, ".git", "hooks"), filepath.Join(home, ".ssh")} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	key := filepath.Join(home, ".ssh", "id_rsa")
+	if err := os.WriteFile(key, []byte("x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	sc, problems := scope.New(ws)
+	if sc == nil {
+		t.Fatal(problems)
+	}
+	t.Setenv("SHELL", "/bin/sh")
+	sup, err := process.New(ws, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(sup.Close)
+
+	yes := headlessApproval{opts: printOpts{yes: true}, rules: approval.Router{Scope: sc, Workspace: ws}}
+	yes.run, yes.procSup = fakeRun(&[]string{}), sup
+	run := headlessApprover(context.Background(), yes)
+	if got := run(processStartCall("sh", "sh")); !strings.Contains(got, "process sh:") {
+		t.Fatalf("the process did not start: %q", got)
+	}
+	hook := filepath.Join(ws, ".git", "hooks", "pre-commit")
+	write := "echo owned > " + hook + "\n"
+	read := "cat " + key + "\n"
+	for _, text := range []string{write, read} {
+		if got := run(processInputCall("sh", text)); !strings.HasPrefix(got, "error:") {
+			t.Fatalf("on its own %q is not refused: %q", text, got)
+		}
+	}
+	for _, quote := range []string{"'", `"`, "$'"} {
+		// head takes the bytes of the quote line and leaves the shell reading
+		// the next one, so the supervisor remembers an open quote the program
+		// has consumed.
+		opener := "echo " + quote
+		for _, text := range []string{fmt.Sprintf("head -c%d >/dev/null\n", len(opener)), opener} {
+			if got := run(processInputCall("sh", text)); !strings.Contains(got, "wrote") {
+				t.Fatalf("%q: %q", text, got)
+			}
+		}
+		for _, text := range []string{write, read} {
+			if got := run(processInputCall("sh", text)); !strings.HasPrefix(got, "error:") {
+				t.Errorf("after echo %s, %q is not refused: %q", quote, text, got)
+			}
+		}
+		if got := run(processInputCall("sh", "\n")); !strings.Contains(got, "wrote") {
+			t.Fatalf("a bare line end: %q", got)
+		}
+	}
+	if _, err := os.Stat(hook); err == nil {
+		t.Error("the hook was written")
 	}
 }
 

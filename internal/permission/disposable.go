@@ -100,6 +100,21 @@ func UnattendedTypedSafety(text string, disposable bool) SafetyAnswer {
 	return unattendedSafety(text, disposable, safety.Check)
 }
 
+// UnattendedReadingsSafety is UnattendedTypedSafety for every reading of
+// typed text, each read as a text of its own: the first reading that refuses
+// is the answer, and a row is lifted only where no reading refuses.
+func UnattendedReadingsSafety(readings []string, disposable bool) SafetyAnswer {
+	var answer SafetyAnswer
+	for _, reading := range readings {
+		got := UnattendedTypedSafety(reading, disposable)
+		if len(got.Risks) > 0 {
+			return got
+		}
+		answer.Lifted = answer.Lifted || got.Lifted
+	}
+	return answer
+}
+
 func unattendedSafety(command string, disposable bool, check func(string) []safety.Warning) SafetyAnswer {
 	warnings := check(command)
 	if len(warnings) == 0 {

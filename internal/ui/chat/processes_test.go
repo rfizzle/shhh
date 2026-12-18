@@ -15,6 +15,7 @@ import (
 	"github.com/rfizzle/shhh/internal/calltier"
 	"github.com/rfizzle/shhh/internal/permission"
 	"github.com/rfizzle/shhh/internal/process"
+	"github.com/rfizzle/shhh/internal/tools"
 )
 
 // idleCommand is the supervisor's reading of a call with no process started:
@@ -563,6 +564,42 @@ func TestProcessTool_AStaleRemainderDoesNotHideTheNextWord(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "X")); err == nil {
 		t.Error("the denied command ran")
+	}
+}
+
+// A remainder that ends inside a quote swallows the rest of a string read as
+// shell text, so the path rules read the call's own text as well: a write
+// where git runs a program is refused after it as it is alone.
+func TestProcessTool_AnOpenQuoteLeftBehindDoesNotHideAGitPathWrite(t *testing.T) {
+	ws, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	hook := filepath.Join(ws, ".git", "hooks", "pre-commit")
+	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	m, _ := realShellModel(t, ws)
+	m.wiring.Workspace = ws
+	m.policy.allCommands = true
+	write := "echo owned > " + hook + "\n"
+
+	m = driveCall(t, m, inputCall("call_a", "sh", write), "")
+	if got := lastResult(m); !strings.Contains(got, tools.GitProgramPathResult) {
+		t.Fatalf("on its own the write is refused, got %q", got)
+	}
+	for _, text := range []string{"head -c6 >/dev/null\n", "echo '"} {
+		m = driveCall(t, m, inputCall("call_b", "sh", text), "")
+		if got := lastResult(m); !strings.Contains(got, "wrote") {
+			t.Fatalf("%q should run under the grant, got %q", text, got)
+		}
+	}
+	m = driveCall(t, m, inputCall("call_c", "sh", write), "")
+	if got := lastResult(m); !strings.Contains(got, tools.GitProgramPathResult) {
+		t.Fatalf("after an open quote the write is refused as it is alone, got %q", got)
+	}
+	if _, err := os.Stat(hook); err == nil {
+		t.Error("the hook was written")
 	}
 }
 

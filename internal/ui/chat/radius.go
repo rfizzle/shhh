@@ -410,14 +410,15 @@ func (m Model) genericRadius(req *approvalRequest, batched bool) blastRadius {
 // into a program is answered each time.
 // See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
 func (m Model) typedRadius(req *approvalRequest) blastRadius {
-	// The warnings are the judged reading's, which may hold a joined copy of
-	// the typed lines, so one said twice is said once; the count is of the
-	// lines the card shows.
+	// The warnings are those of every reading the rules took, each on its own,
+	// so one said twice is said once; the count is of the lines the card shows.
 	text := req.typed
 	b := blastRadius{severity: components.SeverityLow, reason: "text typed into a running program"}
-	for _, w := range safety.CheckTyped(req.class.Action.Command) {
-		if !slices.Contains(b.risks, w.Risk) {
-			b.risks = append(b.risks, w.Risk)
+	for _, reading := range req.class.Action.Readings() {
+		for _, w := range safety.CheckTyped(reading) {
+			if !slices.Contains(b.risks, w.Risk) {
+				b.risks = append(b.risks, w.Risk)
+			}
 		}
 	}
 	if len(b.risks) > 0 {

@@ -9,6 +9,39 @@ import (
 	"github.com/rfizzle/shhh/internal/logs"
 )
 
+// Every reading of typed text is read on its own, so a word only a later
+// reading shows is refused, and a risk only a later reading holds flags the
+// call; a call no reading of which says anything is let through.
+func TestAction_EveryReadingOfTypedTextIsRead(t *testing.T) {
+	typed := func(first string, also ...string) Action {
+		return Action{Kind: ActionCommand, Command: first, Also: also, Typed: true}
+	}
+	if got := typed("echo '", "touch X\n").Readings(); len(got) != 2 || got[1] != "touch X\n" {
+		t.Fatalf("readings: %q", got)
+	}
+	if got := (Action{Kind: ActionCommand}).Readings(); got != nil {
+		t.Fatalf("an action with no command has readings: %q", got)
+	}
+	if _, ok := RuleRefusal([]string{"touch"}, typed("echo '", "touch X\n")); !ok {
+		t.Error("the deny list did not read the later reading")
+	}
+	if _, ok := RuleRefusal([]string{"touch"}, typed("echo '", "echo hi\n")); ok {
+		t.Error("the deny list refused a call no reading of which names it")
+	}
+	for _, c := range []struct {
+		name string
+		text []string
+		want bool
+	}{
+		{"nothing risky", []string{"echo '", "echo hi\n"}, false},
+		{"a risk in the later reading", []string{"echo '", "git push --force\n"}, true},
+	} {
+		if got := UnattendedReadingsSafety(c.text, false); (len(got.Risks) > 0) != c.want {
+			t.Errorf("%s: unattended safety %+v, want refused %v", c.name, got, c.want)
+		}
+	}
+}
+
 // Text typed into a running program is read as a line by every rule that
 // refuses, and answers to no standing rule that allows: a rule written about a
 // program's own command line says nothing about text in whatever language the

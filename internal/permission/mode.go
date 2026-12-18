@@ -262,6 +262,12 @@ type Action struct {
 	// the standing rules that allow read AllowLine, which is empty for it.
 	// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
 	Typed bool
+	// Also, for typed text, is every reading of it after Command, each a text
+	// of its own and never joined to another: a quote one leaves open would
+	// swallow the next. A rule that refuses reads Readings, and the strictest
+	// answer stands.
+	// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+	Also []string
 	// Earlier, for typed text, is what was typed into the same program since
 	// its last line end, which Command begins with; empty where this call
 	// began the line. The card marks it and the rules read Command. It is
@@ -341,6 +347,15 @@ type Action struct {
 	// yet that.
 	// See docs/capabilities/approvals-and-safety.md#the-writing-half-of-git-is-a-tool-too.
 	Claims []string
+}
+
+// Readings is every text a rule that refuses reads of the command: Command,
+// and for typed text each reading after it. Nothing when there is no command.
+func (a Action) Readings() []string {
+	if a.Command == "" {
+		return nil
+	}
+	return append([]string{a.Command}, a.Also...)
 }
 
 // AllowLine is the line a standing allow may answer: the command, and nothing
@@ -478,8 +493,10 @@ const DenyReasonGitPath = "git program path"
 // to destroy one of those targets runs the command themselves.
 // See docs/capabilities/approvals-and-safety.md#some-targets-are-never-destroyed.
 func RuleRefusal(denylist []string, a Action) (string, bool) {
-	if a.Command != "" && DenylistMatches(denylist, a.Command) {
-		return DenyReasonDenylist, true
+	for _, reading := range a.Readings() {
+		if DenylistMatches(denylist, reading) {
+			return DenyReasonDenylist, true
+		}
 	}
 	if a.Irreplaceable != "" {
 		return DenyReasonIrreplaceable + ": " + a.Irreplaceable, true

@@ -346,6 +346,7 @@ func (m Model) approvalAction(req *approvalRequest) permission.Action {
 		// allows.
 		a.Typed = req.class.Action.Typed
 		a.Earlier = req.class.Action.Earlier
+		a.Also = req.class.Action.Also
 		// A start's environment is part of what a standing rule answers.
 		a.Env = req.class.Action.Env
 		a.Irreplaceable = m.rules().Irreplaceable(ruleCall(req))
@@ -396,7 +397,12 @@ func baseAction(req *approvalRequest) permission.Action {
 	if req.command != "" {
 		warnings := safety.Check(req.command)
 		if req.class.Action.Typed {
-			warnings = safety.CheckTyped(req.command)
+			// Each reading of the text on its own, as the classification read
+			// them: a quote one leaves open must not hide the next.
+			warnings = nil
+			for _, reading := range req.class.Action.Readings() {
+				warnings = append(warnings, safety.CheckTyped(reading)...)
+			}
 		}
 		return permission.Action{
 			Kind:          permission.ActionCommand,
