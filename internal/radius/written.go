@@ -30,8 +30,9 @@ var ErrGitConfigProgram = errors.New("sets a git configuration key that names a 
 //
 // A write is a redirection's target (`>`, `>>`, `2>`, `&>`, glued or not), a
 // `dd` `of=`, and the operands of tee, touch, cp, mv, ln, install, rsync,
-// chmod, chown and `sed -i`. A word the shell builds, and a relative path
-// after a `cd` the reading cannot follow, are named by nothing here.
+// chmod, chown and `sed -i`. A word the shell builds is named by nothing
+// here, and a relative path after a `cd` that may not have run is read from
+// every directory the line could be in.
 func NamesWritten(command string, where Where, refused func(path string) error) error {
 	r := nameReader{destroyReader: destroyReader{where: where, known: where.Dir != "", spelled: where.Home}, refused: refused, writes: true}
 	r.names(safety.ExpandIFS(command), 0)

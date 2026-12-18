@@ -2,6 +2,7 @@ package radius
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -335,6 +336,21 @@ func TestNamesMasked_AFollowingPathIsReadFromEveryDirectoryItCouldBeIn(t *testin
 		// A later cd resolves from each.
 		{"a later cd after an uncertain one", "true || cd sub; cd ..; cat zz", []string{base, start}},
 		{"a later cd after two", "true || cd sub; cd .; cat zz", []string{start, sub}},
+		// A construct opened on one line and a cd on another.
+		{"a subshell over lines", "(\ncd sub\n)\ncat zz", []string{start, sub}},
+		{"the commands inside it", "(\ncd sub\ncat zz\n)", []string{start, sub}},
+		{"an if over lines", "if a; then\n  cd sub\nfi\ncat zz", []string{start, sub}},
+		{"an if with then on its own line", "if a\nthen\ncd sub\nfi\ncat zz", []string{start, sub}},
+		{"an if with an elif", "if a; then b\nelif c; then\ncd sub\nfi\ncat zz", []string{start, sub}},
+		{"a while over lines", "while a; do\ncd sub\ndone\ncat zz", []string{start, sub}},
+		{"a function over lines", "f() {\n cd sub\n}\nf\ncat zz", []string{start, sub}},
+		{"a brace group over lines", "{\ncd sub\n}\ncat zz", []string{start, sub}},
+		{"a case over lines", "case x in\n x)\n cd sub\n ;;\nesac\ncat zz", []string{start, sub}},
+		{"a cd after the construct is followed", "(\ntrue\n)\ncd sub\ncat zz", []string{sub}},
+		{"an if after a followed cd", "cd sub\nif a; then\ncd ..\nfi\ncat zz", []string{start, sub}},
+		{"text that closes what was not opened", "fi\ncd sub\ncat zz", []string{start, sub}},
+		{"a parenthesis closed early", ")\ncd sub\ncat zz", []string{start, sub}},
+		{"a construct never closed", "(\ncd sub\n\ncat zz", []string{start, sub}},
 		// Each list starts from where the last one left the line.
 		{"a later list", "true || cd sub\ncd .\ncat zz", []string{start, sub}},
 	} {
@@ -352,6 +368,30 @@ func TestNamesMasked_AFollowingPathIsReadFromEveryDirectoryItCouldBeIn(t *testin
 		if !slices.Equal(handed, want) {
 			t.Errorf("%s: %q read zz from %q, want %q", c.name, c.line, handed, want)
 		}
+	}
+}
+
+// A line that could be in more directories than a line is read from is refused
+// whole, not read from some of them: the directory dropped could be where the
+// shell is.
+func TestNamesMasked_ALineInTooManyDirectoriesIsRefused(t *testing.T) {
+	base := t.TempDir()
+	var line strings.Builder
+	for i := 0; i < 40; i++ {
+		d := filepath.Join(base, fmt.Sprintf("d%02d", i))
+		if err := os.Mkdir(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		fmt.Fprintf(&line, "a && cd %s; ", d)
+	}
+	line.WriteString("cat zz")
+	err := NamesMasked(line.String(), Where{Dir: base, Root: base, Home: base}, func(string) error { return nil })
+	if !errors.Is(err, ErrTooManyDirectories) {
+		t.Errorf("got %v, want the line refused for its directories", err)
+	}
+	few := strings.Join(strings.Split(line.String(), "; ")[:10], "; ") + "; cat zz"
+	if err := NamesMasked(few, Where{Dir: base, Root: base, Home: base}, func(string) error { return nil }); err != nil {
+		t.Errorf("ten uncertain cds were refused: %v", err)
 	}
 }
 

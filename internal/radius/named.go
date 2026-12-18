@@ -107,6 +107,7 @@ func (r *nameReader) names(text string, depth int) {
 	// afterOr is whether a `||` has been seen in the list being read, and sure
 	// whether every command of it so far was a `cd` that surely ran.
 	afterOr, sure := false, true
+	var nest nesting
 	note := func() {
 		for _, c := range cands {
 			if c.known {
@@ -127,8 +128,12 @@ func (r *nameReader) names(text string, depth int) {
 		// that is piped or put in the background, not in a subshell, a group
 		// or a body that may not run, and not behind `||` or behind a command
 		// that can fail.
+		// A construct opened on an earlier line (a subshell, a group, a body, a
+		// case) is the same: nesting is carried across segments, and text
+		// whose nesting does not balance is never the certain side.
 		r.follow = sure && !afterOr && !seg.piped && prev != "|" && seg.op != "|" && len(parts) == 1 &&
-			!strings.ContainsAny(seg.text, "{}") && !listForks(segs[k:]) && !opensBody(seg.text)
+			!strings.ContainsAny(seg.text, "{}") && !listForks(segs[k:]) && !opensBody(seg.text) &&
+			nest.depth == 0 && nest.cases == 0 && !nest.broken
 		// A command behind `||`, and every later one of the same list, ran
 		// where a failed one left it, so it is read from every directory the
 		// list has been in as well.
@@ -146,7 +151,12 @@ func (r *nameReader) names(text string, depth int) {
 			segSure = segSure && (i >= len(cands) || r.follow && len(r.cds) == 1 && r.cds[0].sure)
 			next = append(next, r.advance(i < len(cands), seen)...)
 		}
-		cands = mergeStates(next)
+		var over bool
+		if cands, over = mergeStates(next); over {
+			r.err = ErrTooManyDirectories
+			return
+		}
+		nest.advance(seg.text)
 		sure = sure && segSure
 		note()
 		prev = seg.op
@@ -154,9 +164,89 @@ func (r *nameReader) names(text string, depth int) {
 	r.destroyReader = cands[0]
 }
 
-// maxCands bounds how many directories a line is read from at once; the
-// first ones, the line's own among them, are kept.
+// maxCands bounds how many directories a line is read from at once. A line
+// that could be in more is refused with ErrTooManyDirectories rather than read
+// from some of them, since no directory may be dropped unread.
+// See docs/capabilities/approvals-and-safety.md#a-command-that-names-a-protected-path-is-refused.
 const maxCands = 32
+
+// ErrTooManyDirectories is what NamesMasked and NamesWritten return for a line
+// whose relative paths could point from more than thirty-two directories.
+var ErrTooManyDirectories = errors.New("this line could be in more than thirty-two directories, so shhh cannot tell where its relative paths point; name them as absolute paths")
+
+// nesting is how deep in an unclosed construct the walk is, carried across the
+// segments of a line, which are cut at newlines: a `cd` inside a subshell, a
+// group, a body or a case is not one that surely ran in this shell, whichever
+// line the opener is on. Text that closes more than it opened is broken, and
+// stays on the uncertain side for the rest of the line, as does a construct
+// never closed.
+type nesting struct {
+	depth, cases int
+	broken       bool
+}
+
+// advance takes one segment into account.
+func (n *nesting) advance(text string) {
+	f := strings.Fields(text)
+	if len(f) == 0 {
+		return
+	}
+	switch f[0] {
+	case "then", "do":
+		n.depth++
+	case "fi", "done", "elif":
+		n.depth--
+	case "case":
+		n.cases++
+	case "esac":
+		n.cases--
+	}
+	for _, w := range f {
+		switch w {
+		case "{":
+			n.depth++
+		case "}":
+			n.depth--
+		}
+	}
+	// A case arm's pattern closes a parenthesis nothing opened.
+	if n.cases == 0 && f[0] != "esac" {
+		n.depth += parenDelta(text)
+	}
+	if n.depth < 0 || n.cases < 0 {
+		n.broken, n.depth, n.cases = true, max(n.depth, 0), max(n.cases, 0)
+	}
+}
+
+// parenDelta is the parentheses text opens less those it closes, outside
+// quotes and a `$(…)` substitution.
+func parenDelta(text string) int {
+	var quote rune
+	d, subst := 0, 0
+	runes := []rune(text)
+	for i := 0; i < len(runes); i++ {
+		r := runes[i]
+		switch {
+		case quote != 0:
+			if r == quote {
+				quote = 0
+			}
+		case r == '\'' || r == '"':
+			quote = r
+		case r == '\\':
+			i++
+		case r == '(' && (subst > 0 || i > 0 && runes[i-1] == '$'):
+			subst++
+		case r == ')' && subst > 0:
+			subst--
+		case r == '(':
+			d++
+		case r == ')':
+			d--
+		}
+	}
+	return d
+}
 
 // advance is the directories the line could be in after the segment just read
 // from the state the reader began in, own being whether that state is one the
@@ -188,17 +278,21 @@ func (r *nameReader) advance(own bool, seen []string) []destroyReader {
 
 // mergeStates is states without repeats, the ones that prove a directory
 // first; a line that is in none keeps its first.
-func mergeStates(states []destroyReader) []destroyReader {
-	var out []destroyReader
+// over is whether there were more directories than a line is read from, which
+// the caller refuses: dropping one could drop where the shell is.
+func mergeStates(states []destroyReader) (out []destroyReader, over bool) {
 	for _, s := range states {
-		if s.known && len(out) < maxCands && !slices.ContainsFunc(out, func(o destroyReader) bool { return o.where.Dir == s.where.Dir }) {
+		if s.known && !slices.ContainsFunc(out, func(o destroyReader) bool { return o.where.Dir == s.where.Dir }) {
+			if len(out) == maxCands {
+				return out, true
+			}
 			out = append(out, s)
 		}
 	}
 	if len(out) == 0 {
-		return states[:1]
+		return states[:1], false
 	}
-	return out
+	return out, false
 }
 
 // withDirs is cands and, for each directory of dirs that is not one of them, a

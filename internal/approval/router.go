@@ -261,8 +261,8 @@ func (r Router) maskedLine(c Call) (Refusal, bool) {
 // reads as configuration, or sets a git configuration key that names a
 // program or an include: the file tools' rule and their sentence, put to the
 // paths a command line writes. Reading such a path is not refused. A path
-// the line builds, and one relative to a directory the reading cannot
-// follow, is refused by nothing here, and containment is what answers it.
+// the line builds is refused by nothing here, and containment is what answers
+// it; one relative to a directory the line may be in is read from each.
 // See docs/capabilities/approvals-and-safety.md#a-command-that-writes-where-git-runs-it-is-refused.
 func (r Router) writesGitPath(body string, c Call) (Refusal, bool) {
 	root := r.where(true).Dir

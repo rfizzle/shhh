@@ -22,8 +22,29 @@ import (
 //
 // A path that is harmless in every directory (the ordinary row) is refused in
 // none of them, so a line like `(cd sub && make); cat README.md` is decided as
-// it was.
+// it was. A construct opened on one line and a cd on the next is the same.
 func TestRouterMasked_APathAfterAnUncertainCdIsNeverReadLessThanItWas(t *testing.T) {
+	testUncertainCd(t)
+}
+
+// A line that could be in more directories than a line is read from is
+// refused, not read from some of them.
+func TestRouterMasked_ALineInTooManyDirectoriesIsRefused(t *testing.T) {
+	base := realDir(t)
+	var line strings.Builder
+	for i := 0; i < 40; i++ {
+		d := filepath.Join(base, "d"+strings.Repeat("x", i))
+		mkdirs(t, d)
+		line.WriteString("a && cd " + d + "; ")
+	}
+	line.WriteString("cat README.md")
+	got, refused := Router{Workspace: base}.Masked(Call{Command: line.String(), InDir: true, Runs: true})
+	if !refused || !strings.Contains(got.Result, "more than thirty-two directories") {
+		t.Errorf("got %+v refused=%v, want the line refused for its directories", got, refused)
+	}
+}
+
+func testUncertainCd(t *testing.T) {
 	base := realDir(t)
 	home, ws, out := filepath.Join(base, "home"), filepath.Join(base, "ws"), filepath.Join(base, "out")
 	t.Setenv("HOME", home)
@@ -85,6 +106,14 @@ func TestRouterMasked_APathAfterAnUncertainCdIsNeverReadLessThanItWas(t *testing
 		{"a function", "f() { CD; }; f; X", "", "HMS"},
 		{"a brace group", "{ CD; }; X", "", "HMS"},
 		{"inside a brace group", "{ CD; X; }", "", "HMS"},
+		// Opened on one line, the cd on another.
+		{"a subshell over lines", "(\nCD\n)\nX", "HM", "HMS"},
+		{"an if over lines", "if a; then\nCD\nfi\nX", "HM", "HMS"},
+		{"a while over lines", "while a; do\nCD\ndone\nX", "HM", "HMS"},
+		{"a function over lines", "f() {\nCD\n}\nf\nX", "HM", "HMS"},
+		{"a brace group over lines", "{\nCD\n}\nX", "HM", "HMS"},
+		{"a case over lines", "case x in\n x)\n CD\n ;;\nesac\nX", "HM", "HMS"},
+		{"text that closes what was not opened", "fi\nCD\nX", "HM", "HMS"},
 		// A target the line does not name, and a way back.
 		{"a variable", "cd $V; X", "", "HMS"},
 		{"a substitution", "cd $(echo CD_DIR); X", "", "HMS"},

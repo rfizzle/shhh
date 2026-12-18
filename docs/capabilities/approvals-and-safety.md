@@ -1100,8 +1100,11 @@ where the list started and `cd sub || cp x p` from there and from `sub`. The
 paths are over-read, never under-read: a line whose later path is harmless in
 each of those directories is decided as it was, and one that is protected in
 only one of them is refused though the shell may never have been there. A
-line is read from at most thirty-two directories at once, the first ones;
-a relative path in a
+construct opened on one line and a `cd` on the next is the same, and text
+whose nesting does not balance is read on the uncertain side. A line that
+could be in more than thirty-two directories at once is refused whole, with
+a request to name the paths absolutely, since dropping one could drop the one
+the shell is in; a relative path in a
 process started somewhere of its own, a word no program could open (a name
 under a regular file), and one the system will not look up for you, which is
 left to the run's own answer. Short options' glued values (`-o/path`),
