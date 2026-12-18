@@ -364,11 +364,10 @@ func TestTheContainerCoversEveryRegisteredSocketInTheWorkspace(t *testing.T) {
 	}
 
 	eng := Engine{Name: "docker", Path: "/usr/bin/docker", OK: true}
-	s, err := ContainerSpec{Image: "wolfi-base" + testDigest, Workspace: ws}.withDefaults()
+	s, err := containerSpec(ContainerSpec{Image: "wolfi-base" + testDigest, Workspace: ws})
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.sockets = containerSockets(ws, nil)
 	argv := createArgv(eng, "shhh-sbx-test", s)
 
 	for _, rel := range []string{"a.sock", "sub/b.sock"} {
@@ -389,12 +388,13 @@ func TestTheContainerHidesTheInboxDirectoryWhereTheWorkspaceHoldsIt(t *testing.T
 	home := testHome(t)
 	t.Setenv("SSH_AUTH_SOCK", "")
 	eng := Engine{Name: "docker", Path: "/usr/bin/docker", OK: true}
+	// Through the spec the create path builds, so a create that stopped
+	// feeding the masks in would fail here.
 	build := func(ws string) []string {
-		s, err := ContainerSpec{Image: "wolfi-base" + testDigest, Workspace: ws}.withDefaults()
+		s, err := containerSpec(ContainerSpec{Image: "wolfi-base" + testDigest, Workspace: ws})
 		if err != nil {
 			t.Fatal(err)
 		}
-		s.masks = containerMasks(ws)
 		return createArgv(eng, "shhh-sbx-test", s)
 	}
 
@@ -409,6 +409,37 @@ func TestTheContainerHidesTheInboxDirectoryWhereTheWorkspaceHoldsIt(t *testing.T
 	elsewhere := build(shortWorkspace(t))
 	if strings.Contains(strings.Join(elsewhere, " "), "--tmpfs") {
 		t.Errorf("a workspace that does not hold the inbox directory got a tmpfs:\n%v", elsewhere)
+	}
+}
+
+// A workspace that is the inbox directory itself has no path under the mount
+// to cover with a tmpfs, so the sockets in it are covered one by one.
+func TestTheContainerCoversSocketsByNameWhereTheWorkspaceIsTheInboxDirectory(t *testing.T) {
+	testHome(t)
+	t.Setenv("SSH_AUTH_SOCK", "")
+	// A short data directory: the socket path is capped near a hundred bytes.
+	t.Setenv("XDG_DATA_HOME", shortWorkspace(t))
+	inbox, err := InboxDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(inbox, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	ws := resolvedPath(t, inbox)
+	sock := listenAt(t, filepath.Join(ws, "1.sock"))
+	t.Cleanup(MaskSocket(sock))
+
+	s, err := containerSpec(ContainerSpec{Image: "wolfi-base" + testDigest, Workspace: ws})
+	if err != nil {
+		t.Fatal(err)
+	}
+	argv := createArgv(Engine{Name: "docker", Path: "/usr/bin/docker", OK: true}, "shhh-sbx-test", s)
+	if argvIndex(argv, "--volume", "/dev/null:"+workspaceMount+"/1.sock:ro") < 0 {
+		t.Errorf("the socket in the workspace is not covered:\n%v", argv)
+	}
+	if strings.Contains(strings.Join(argv, " "), "--tmpfs") {
+		t.Errorf("a tmpfs over the workspace root was asked for:\n%v", argv)
 	}
 }
 

@@ -461,6 +461,57 @@ func TestTheInboxDirectoryIsMaskedWhereverTheDataDirectoryIsGranted(t *testing.T
 	}
 }
 
+// A report resolves the policy and wraps nothing, so it leaves the data
+// directory as it found it; a wrap makes the inbox directory, so the mask has
+// somewhere to land.
+func TestOnlyAWrapMakesTheInboxDirectory(t *testing.T) {
+	testHome(t)
+	t.Setenv("SSH_AUTH_SOCK", "")
+	policy, _ := workspacePolicy(t)
+	inbox, err := InboxDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, mechanism := range []string{"", "bwrap", "sandbox-exec"} {
+		if _, err := resolvePolicy(policy, mechanism); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(inbox); err == nil {
+			t.Fatalf("a report under %q made %s", mechanism, inbox)
+		}
+	}
+	if _, err := Wrap(Availability{Mechanism: "bwrap", OK: true}, policy, "true"); err != nil {
+		t.Fatal(err)
+	}
+	if info, err := os.Stat(inbox); err != nil || !info.IsDir() {
+		t.Errorf("a wrap should have made %s: %v", inbox, err)
+	}
+}
+
+// A mask that cannot be put somewhere to land is a wrap that does not start,
+// not a command that runs with the directory open.
+func TestAWrapRefusesWhereTheInboxDirectoryCannotBeMade(t *testing.T) {
+	testHome(t)
+	t.Setenv("SSH_AUTH_SOCK", "")
+	policy, _ := workspacePolicy(t)
+	// A file where the data directory's parent should be: nothing can be made
+	// below it, whoever is asking.
+	blocker := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(blocker, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("XDG_DATA_HOME", blocker)
+	for _, mechanism := range []string{"bwrap", "sandbox-exec"} {
+		argv, err := Wrap(Availability{Mechanism: mechanism, OK: true}, policy, "true")
+		if err == nil || !strings.Contains(err.Error(), "wrap unsupported") {
+			t.Errorf("%s: want a refusal, got argv %v, err %v", mechanism, argv, err)
+		}
+		if _, err := WrapArgv(Availability{Mechanism: mechanism, OK: true}, policy, []string{"true"}); err == nil {
+			t.Errorf("%s: WrapArgv should refuse too", mechanism)
+		}
+	}
+}
+
 // A registered path nothing listens on masks nothing, for the reason a stale
 // agent address does: bubblewrap fails the whole wrap at a mount it cannot
 // make.

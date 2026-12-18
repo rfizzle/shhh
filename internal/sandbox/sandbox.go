@@ -187,7 +187,7 @@ func Wrap(avail Availability, p Policy, command string) ([]string, error) {
 	if !avail.OK {
 		return nil, fmt.Errorf("wrap unsupported: %s", avail.Detail)
 	}
-	s, err := resolvePolicy(p, avail.Mechanism)
+	s, err := resolvePolicyFor(p, avail.Mechanism, true)
 	if err != nil {
 		return nil, err
 	}
@@ -213,7 +213,7 @@ func WrapArgv(avail Availability, p Policy, argv []string) ([]string, error) {
 	if !avail.OK {
 		return nil, fmt.Errorf("wrap unsupported: %s", avail.Detail)
 	}
-	s, err := resolvePolicy(p, avail.Mechanism)
+	s, err := resolvePolicyFor(p, avail.Mechanism, true)
 	if err != nil {
 		return nil, err
 	}
@@ -711,24 +711,28 @@ func InboxDir() (string, error) {
 // It is made first where a mechanism is about to wrap a command, because a
 // mask needs somewhere to land and a sibling can create the directory after
 // this command has started. The session's own listener is outside containment
-// and is not affected. A report, which wraps nothing, names it only where it
-// exists. "" when there is no such directory.
+// and is not affected. A report, which wraps nothing, makes nothing and names
+// it only where it exists ("" otherwise). A wrap that cannot make it fails
+// rather than run with the directory open.
 // See docs/capabilities/containment.md#a-contained-command-carries-almost-no-environment.
-func inboxDirToMask(mechanism string) string {
+func inboxDirToMask(wrapping bool) (string, error) {
 	dir, err := InboxDir()
 	if err != nil {
-		return ""
+		if wrapping {
+			return "", fmt.Errorf("cannot name the directory other sessions' sockets live in: %w", err)
+		}
+		return "", nil
 	}
-	if mechanism == "bwrap" || mechanism == "sandbox-exec" {
+	if wrapping {
 		if err := os.MkdirAll(dir, 0o700); err != nil {
-			return ""
+			return "", fmt.Errorf("cannot make %s, which a contained command must not reach: %w", dir, err)
 		}
 	}
 	resolved, err := resolvePath(dir)
 	if err != nil {
-		return ""
+		return "", nil
 	}
-	return resolved
+	return resolved, nil
 }
 
 // MaskedSockets is the registered sockets that resolve, which drops one nothing
@@ -801,8 +805,18 @@ func agentSocketPath() string {
 // and a report that named a private tmpdir there would be describing a
 // containment that is not happening.
 func resolvePolicy(p Policy, mechanism string) (spec, error) {
+	return resolvePolicyFor(p, mechanism, false)
+}
+
+// resolvePolicyFor is resolvePolicy for a caller that is about to wrap a
+// command (wrapping), which makes what a mask has to land on, or for one that
+// only reports, which leaves the data directory as it found it.
+func resolvePolicyFor(p Policy, mechanism string, wrapping bool) (spec, error) {
 	s := spec{shell: shellPath(), env: containedEnv(p.Env, p.SecretNames), sockets: socketsToMask(), privateGoCache: p.PrivateGoCache}
-	inbox := inboxDirToMask(mechanism)
+	inbox, err := inboxDirToMask(wrapping)
+	if err != nil {
+		return spec{}, fmt.Errorf("wrap unsupported: %w", err)
+	}
 	if mechanism == "sandbox-exec" && inbox != "" {
 		s.socketDirs = []string{inbox}
 	}

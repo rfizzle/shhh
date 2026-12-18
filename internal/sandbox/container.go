@@ -246,7 +246,9 @@ func containerMasks(ws string) []string {
 	if err != nil {
 		return nil
 	}
-	if !within(resolveLoosely(dir), ws) {
+	// Not the workspace itself: there is no path under the mount to cover, and
+	// the sockets in it are covered one by one.
+	if where := resolveLoosely(dir); where == ws || !within(where, ws) {
 		return nil
 	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -510,6 +512,30 @@ func (c Container) ProbeHelper(ctx context.Context) error {
 	return nil
 }
 
+// containerSpec is the spec CreateContainer runs: the defaults filled, the
+// workspace resolved, and what the host contributes read once — the
+// repository's program paths, the directory inbox sockets live in and the
+// registered sockets. It is one function so the create path and its tests
+// build the same thing.
+func containerSpec(s ContainerSpec) (ContainerSpec, error) {
+	s, err := s.withDefaults()
+	if err != nil {
+		return s, err
+	}
+	if s.Workspace == "" {
+		return s, errors.New("no workspace path for sandbox")
+	}
+	ws, err := resolvePath(s.Workspace)
+	if err != nil {
+		return s, fmt.Errorf("cannot resolve workspace %s: %w", s.Workspace, err)
+	}
+	s.Workspace = ws
+	s.git = containerGit(ws)
+	s.masks = containerMasks(ws)
+	s.sockets = containerSockets(ws, s.masks)
+	return s, nil
+}
+
 // CreateContainer validates the spec, starts the container, and records
 // ownership durably before returning. A record that cannot be written
 // destroys the container again — shhh never leaves a sandbox it does not
@@ -524,21 +550,10 @@ func CreateContainer(ctx context.Context, eng Engine, s ContainerSpec, allowlist
 	if s.Prepared != "" && !preparedIDRE.MatchString(s.Prepared) {
 		return Container{}, fmt.Errorf("prepared image %q is not an image ID", s.Prepared)
 	}
-	s, err := s.withDefaults()
+	s, err := containerSpec(s)
 	if err != nil {
 		return Container{}, err
 	}
-	if s.Workspace == "" {
-		return Container{}, errors.New("no workspace path for sandbox")
-	}
-	ws, err := resolvePath(s.Workspace)
-	if err != nil {
-		return Container{}, fmt.Errorf("cannot resolve workspace %s: %w", s.Workspace, err)
-	}
-	s.Workspace = ws
-	s.git = containerGit(ws)
-	s.masks = containerMasks(ws)
-	s.sockets = containerSockets(ws, s.masks)
 
 	id, err := newSandboxID()
 	if err != nil {
