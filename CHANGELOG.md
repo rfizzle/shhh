@@ -6,6 +6,75 @@ Releases before v0.23.6 are in the GitHub release notes.
 
 ## Unreleased
 
+## v0.28.0 - 2026-12-18
+
+### Security
+
+- Text typed into a program you started is judged as a command. A line typed
+  into a shell or an interpreter used to pass every rule; it now meets the
+  deny list, the path refusals and the safety table, a control character in
+  it is always put to you, and a line typed across several calls is read
+  whole. A run nobody is watching refuses what it cannot read.
+- A started program is judged together with the environment it is given.
+  Variables that make a tool load or run something else, such as
+  `LD_PRELOAD`, `GIT_CONFIG_*`, `EDITOR` and `PAGER`, are refused on a start,
+  and the card shows the rest.
+- A command continued with a backslash at a line end is read as a shell
+  joins it. `tou\` followed by `ch X` on the next line passed a deny list
+  for `touch`; it is now read both as written and joined, in a session, in a
+  one-shot `shhh cmd` and for a sub-agent, and its card carries the warnings
+  of the joined line.
+- A path named after a `cd` that may not have run is read from every
+  directory the shell could be in: behind `||` or `&&`, in a subshell, a
+  pipe, a background job, an `if` or `while` body, a function, after `cd -`
+  or `popd`, or with a target shhh cannot know. A line that could be in more
+  than thirty-two directories is refused and asks for absolute paths.
+- A command that writes a git hook, the repository's configuration or a path
+  git runs a program from is refused in every mode, as the file tools
+  already refused it.
+- A command shhh contains can no longer connect to a socket shhh itself
+  listens on, under every containment mechanism.
+- **Breaking:** over `shhh serve`, an approval or a question is answered only
+  by a client it was put to; an answer from another connection fails with
+  code `-32008`. Session, approval and question ids are now random tokens:
+  treat them as opaque strings. A client that reconnects calls
+  `session/resume`, `session/fork` or `turn/start` and is re-sent what is
+  waiting.
+- A search in a checkout you have not trusted no longer runs the checkout's
+  code: the structural search starts outside the checkout with its own
+  project file, and the file search reads no configuration file.
+- A language server starts only in a checkout you trust.
+
+### Added
+
+- The process tool has a `signal` action: `interrupt` or `terminate` to a
+  program the session started, without ending it as `stop` does. An
+  interrupt is refused under bubblewrap and the container mechanism, where
+  it would end the sandbox's wrapper and the program with it, and on Windows.
+- `shhh doctor` warns when the store was written by a newer shhh.
+- The documentation states what 1.x keeps stable (flags, config keys, the
+  store and exit codes) and what it does not; `shhh serve` is marked
+  experimental in its help.
+- A config key that was renamed is still read under its old spelling, with a
+  notice naming the new one.
+
+### Changed
+
+- **Breaking:** an unattended run (`-p`) whose model ends with no text and
+  no tool call is asked once to continue, and a second empty turn ends the
+  run with outcome `empty` and exit code 10. A script that read exit 0 as
+  "finished with an answer" now sees 10 for an empty run.
+
+### Fixed
+
+- A redirect to `/dev/null` or another standard stream no longer counts as
+  writing outside the working scope, so an unattended run stops refusing
+  ordinary commands for it.
+- A remote MCP server that asks for sign-in fails with a sentence saying
+  what to do, in place of a bare `Unauthorized`.
+- A pipe after an escaped `>` is read as a pipe, so the command after it is
+  judged.
+
 ## v0.27.0 - 2026-12-11
 
 ### Security
