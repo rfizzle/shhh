@@ -69,6 +69,7 @@ func TestRouterMasked_IsTheReadToolsCheck(t *testing.T) {
 		{"a link behind || after a cd that failed", Call{Command: "cd my.ssh || cat keys/id_rsa", InDir: true, Runs: true}, sc.Root() + "/keys/id_rsa"},
 		{"a name behind || read from where a cd held", Call{Command: "cd my.ssh && a || cat ../keys/id_rsa", InDir: true, Runs: true}, sc.Root() + "/my.ssh/../keys/id_rsa"},
 		{"a link after a cd behind ||", Call{Command: "false || cd my.ssh && cat keys/id_rsa", InDir: true, Runs: true}, sc.Root() + "/keys/id_rsa"},
+		{"a name after a list with a cd joined by &&", Call{Command: "a || b && cd my.ssh; cat ../keys/id_rsa", InDir: true, Runs: true}, sc.Root() + "/my.ssh/../keys/id_rsa"},
 		{"a name behind || that no directory guards", Call{Command: "false || cat my.ssh/config", InDir: true, Runs: true}, ""},
 		{"a process start's absolute path", Call{Command: "cat " + key, Runs: true}, key},
 		{"a process start's relative path", Call{Command: "cat keys/id_rsa", Runs: true}, ""},

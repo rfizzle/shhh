@@ -115,48 +115,81 @@ func (r *nameReader) names(text string, depth int) {
 		// See docs/capabilities/approvals-and-safety.md#a-command-that-writes-where-git-runs-it-is-refused.
 		runs := []destroyReader{saved}
 		if afterOr {
-			runs = runs[:0]
-			for _, d := range listDirs {
-				run := saved
-				run.where.Dir, run.known = d, true
-				runs = append(runs, run)
-			}
-			if len(runs) == 0 {
-				run := saved
-				run.known = false
-				runs = append(runs, run)
-			}
+			runs = orRuns(saved, listDirs)
 		}
+		// moved is where the run that began where the line was ended up.
+		var moved destroyReader
+		hasMoved := false
 		for _, run := range runs {
 			r.destroyReader = run
-			for _, part := range parts {
-				if r.err != nil {
-					return
-				}
-				toks := tokenize(part)
-				r.namedIn(toks, depth)
-				// After a command that sets HOME, a home spelling names that
-				// home too, and still names the shell's own, since the setting
-				// may be a subshell's. A prefix assignment is not one: it is the
-				// next command's environment, expanded after its words were.
-				if home, ok := setsHome(toks); ok {
-					if v, ok := r.homeValue(home); ok {
-						r.alt = v
-					}
-				}
+			if r.readParts(parts, depth); r.err != nil {
+				return
 			}
 			if afterOr {
 				note()
 			}
+			if run.known == saved.known && run.where.Dir == saved.where.Dir {
+				moved, hasMoved = r.destroyReader, true
+			}
 		}
 		if afterOr {
-			r.destroyReader = saved
+			// A `cd` joined by `&&` is followed as it is with no `||` in the
+			// list, from the directory the line was in, so what comes after
+			// the list is read from where it leaves the line. One directly
+			// behind `||` may not have run, and leaves the directory unproven.
+			cd := false
 			if toks := tokenize(seg.text); verbAt(toks) >= 0 && changesDir[path.Base(toks[verbAt(toks)].text)] {
+				cd = true
+			}
+			switch {
+			case cd && prev == "&&" && r.follow && hasMoved:
+				r.destroyReader = moved
+			case cd:
+				r.destroyReader = saved
 				r.known = false
+			default:
+				r.destroyReader = saved
 			}
 		}
 		note()
 		prev = seg.op
+	}
+}
+
+// orRuns are the states a command behind `||` is read from: one per directory
+// the list has been in, or one with the directory unproven where there is none.
+func orRuns(saved destroyReader, dirs []string) []destroyReader {
+	var runs []destroyReader
+	for _, d := range dirs {
+		run := saved
+		run.where.Dir, run.known = d, true
+		runs = append(runs, run)
+	}
+	if len(runs) == 0 {
+		run := saved
+		run.known = false
+		runs = append(runs, run)
+	}
+	return runs
+}
+
+// readParts reads each part of one segment, stopping at the first refusal.
+func (r *nameReader) readParts(parts []string, depth int) {
+	for _, part := range parts {
+		if r.err != nil {
+			return
+		}
+		toks := tokenize(part)
+		r.namedIn(toks, depth)
+		// After a command that sets HOME, a home spelling names that home
+		// too, and still names the shell's own, since the setting may be a
+		// subshell's. A prefix assignment is not one: it is the next
+		// command's environment, expanded after its words were.
+		if home, ok := setsHome(toks); ok {
+			if v, ok := r.homeValue(home); ok {
+				r.alt = v
+			}
+		}
 	}
 }
 
