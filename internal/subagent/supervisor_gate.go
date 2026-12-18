@@ -712,8 +712,16 @@ func askFor(c *child, name string, rooted json.RawMessage, action permission.Act
 	case permission.ActionCommand:
 		ask := NewAsk(c.name, AskCommand, "run "+firstLine(action.Command))
 		ask.Command = action.Command
-		for _, w := range safety.Check(action.Command) {
-			ask.Warnings = append(ask.Warnings, w.Risk)
+		// Every reading of the command, each risk once, in the order the plain
+		// form gives them: the client is told what the gate that asked read.
+		var seen []string
+		for i, reading := range action.Readings() {
+			for _, w := range safety.Check(reading) {
+				if i == 0 || !slices.Contains(seen, w.Risk) {
+					ask.Warnings = append(ask.Warnings, w.Risk)
+				}
+			}
+			seen = slices.Clone(ask.Warnings)
 		}
 		return ask, nil
 	case permission.ActionEdit:
