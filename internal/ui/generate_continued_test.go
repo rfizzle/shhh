@@ -14,7 +14,7 @@ func TestGenerate_AContinuedCommandIsRatedAsTheShellReadsIt(t *testing.T) {
 	}
 	for _, c := range []struct{ written, joined string }{
 		{"git push --for\\\nce", "git push --force"},
-		{"r\\\nm -rf /tmp/s1339-x", "rm -rf /tmp/s1339-x"},
+		{"r\\\nm -rf /tmp/scratch-dir", "rm -rf /tmp/scratch-dir"},
 	} {
 		got, want := reach(c.written), reach(c.joined)
 		if got.Reach().Level != want.Reach().Level || !slices.Equal(got.Reach().Risks, want.Reach().Risks) {
