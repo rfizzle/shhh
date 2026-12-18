@@ -157,3 +157,21 @@ func TestEnv_ConfigurationAndWrapperNamesAreRefused(t *testing.T) {
 		}
 	}
 }
+
+// A tool that opens an editor or a pager runs whatever these name, so a start
+// may not set them, in the general spelling as in git's own.
+func TestEnv_EditorAndPagerNamesAreRefused(t *testing.T) {
+	for _, name := range []string{"EDITOR", "VISUAL", "PAGER", "LESSOPEN", "editor"} {
+		args := `{"action":"start","name":"x","command":"true","env":{"` + name + `":"v"}}`
+		_, _, err := StartSummary(json.RawMessage(args))
+		if err == nil || !strings.Contains(err.Error(), name) || !strings.Contains(err.Error(), "editor or a pager") {
+			t.Errorf("StartSummary with %s: error %v, want a refusal naming it", name, err)
+		}
+	}
+	for _, ok := range []string{"LESS", "EDITOR_THEME", "TERM"} {
+		args := `{"action":"start","name":"x","command":"true","env":{"` + ok + `":"v"}}`
+		if _, _, err := StartSummary(json.RawMessage(args)); err != nil {
+			t.Errorf("StartSummary with %s: %v, want it accepted", ok, err)
+		}
+	}
+}

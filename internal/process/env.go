@@ -27,6 +27,7 @@ const (
 	clauseGit         = "names a program git runs or a configuration it reads"
 	clauseSSH         = "names a program ssh runs, or the agent the sandbox hides"
 	clauseConfig      = "names a directory a tool reads its configuration from, and that configuration can name a program to run"
+	clauseOpener      = "names a program a tool runs when it opens an editor or a pager"
 )
 
 // refusedEnvPrefixes are the families refused whole.
@@ -52,6 +53,10 @@ var refusedEnvNames = map[string]string{
 	"GCONV_PATH": clauseLoader,
 
 	"XDG_CONFIG_HOME": clauseConfig, "CARGO_HOME": clauseConfig,
+
+	// Git's own spellings of these are refused below; the general ones are
+	// what git, and every other tool, falls back to.
+	"EDITOR": clauseOpener, "VISUAL": clauseOpener, "PAGER": clauseOpener, "LESSOPEN": clauseOpener,
 
 	"BASH_ENV": clauseShell, "ENV": clauseShell, "ZDOTDIR": clauseShell,
 	"PROMPT_COMMAND": clauseShell, "SHELLOPTS": clauseShell, "BASHOPTS": clauseShell,

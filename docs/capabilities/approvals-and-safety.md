@@ -282,7 +282,7 @@ the entry.
 
 Some variables are refused outright, with the name, before any card is built
 and again at the spawn: those that name code loaded, or a program run, before
-the command's own line is read. They fall in six groups. The dynamic loader's
+the command's own line is read. They fall in seven groups. The dynamic loader's
 (`LD_*`, `DYLD_*`, `GCONV_PATH`) tell it what to load. An interpreter's startup
 and module paths (Node, Python, Perl, Ruby, Java, `GOFLAGS`, `GOENV`, and the
 Rust compiler and its wrappers) name code the interpreter runs first. The
@@ -292,8 +292,10 @@ an alias, a hooks path or a compiler wrapper. A shell's startup (`BASH_ENV`, `EN
 `PROMPT_COMMAND`, `SHELLOPTS`, `BASHOPTS`) names a file the shell runs. Git's
 programs and configuration (`GIT_CONFIG_*`, the ssh, editor, pager, askpass,
 proxy and external-diff programs, and the directories git reads from) name a
-program git runs or a configuration it reads. And ssh's askpass program and
-agent socket. `PATH` and `HOME` stay the session's. A variable that does not
+program git runs or a configuration it reads. The editor and the pager a tool
+opens (`EDITOR`, `VISUAL`, `PAGER`, `LESSOPEN`) name a program run later and
+not first, and are refused all the same: git's own spellings of them are, and
+these are what it falls back to. And ssh's askpass program and agent socket. `PATH` and `HOME` stay the session's. A variable that does not
 load code on its own, such as a port, a timezone or `NODE_ENV`, is allowed,
 and names are compared whatever their letter case. The process tool's
 description lists every refused name, so the model learns the list from its
