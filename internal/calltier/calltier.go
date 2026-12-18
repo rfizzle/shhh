@@ -61,8 +61,9 @@ type Contribution struct {
 	// answers it.
 	// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
 	Typed bool
-	// Also, for typed text, is every further reading of what the program will
-	// read, each a text of its own: Line is the first. A reading is never
+	// Also is every further reading of the line (for typed text, of what the
+	// program will read; for a command, the line a shell makes of its
+	// continuations), each a text of its own: Line is the first. A reading is never
 	// joined to another, because a quote a reading leaves open would swallow
 	// the one after it, so every rule that refuses reads each of them and the
 	// strictest answer stands.

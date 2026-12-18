@@ -262,10 +262,11 @@ type Action struct {
 	// the standing rules that allow read AllowLine, which is empty for it.
 	// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
 	Typed bool
-	// Also, for typed text, is every reading of it after Command, each a text
-	// of its own and never joined to another: a quote one leaves open would
-	// swallow the next. A rule that refuses reads Readings, and the strictest
-	// answer stands.
+	// Also, for typed text and for a command a backslash continues, is every
+	// reading of it after Command, each a text of its own and never joined to
+	// another: a quote one leaves open would swallow the next. A rule that
+	// refuses reads Readings, and the strictest answer stands; a rule that
+	// allows reads AllowLine, which is the command as written.
 	// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
 	Also []string
 	// Earlier, for typed text, is what was typed into the same program since

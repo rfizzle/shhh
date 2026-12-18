@@ -104,9 +104,20 @@ func UnattendedTypedSafety(text string, disposable bool) SafetyAnswer {
 // typed text, each read as a text of its own: the first reading that refuses
 // is the answer, and a row is lifted only where no reading refuses.
 func UnattendedReadingsSafety(readings []string, disposable bool) SafetyAnswer {
+	return unattendedEach(readings, disposable, UnattendedTypedSafety)
+}
+
+// UnattendedCommandSafety is UnattendedSafety for every reading of a command a
+// backslash continues, by the same rule: the first reading that refuses is the
+// answer, and a row is lifted only where no reading refuses.
+func UnattendedCommandSafety(readings []string, disposable bool) SafetyAnswer {
+	return unattendedEach(readings, disposable, UnattendedSafety)
+}
+
+func unattendedEach(readings []string, disposable bool, read func(string, bool) SafetyAnswer) SafetyAnswer {
 	var answer SafetyAnswer
 	for _, reading := range readings {
-		got := UnattendedTypedSafety(reading, disposable)
+		got := read(reading, disposable)
 		if len(got.Risks) > 0 {
 			return got
 		}

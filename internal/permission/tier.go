@@ -127,7 +127,11 @@ func classify(name string, args json.RawMessage, has bool,
 		// trims it itself, and the safety table reads each line trimmed
 		// either way.
 		c.Action.Command = a.Command
-		c.Action.SafetyFlagged = len(safety.Check(a.Command)) > 0
+		// A line a backslash continues is read as written and as a shell joins
+		// it, each on its own: a word either shows is judged.
+		// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+		c.Action.Also = safety.OtherReadings(a.Command)
+		c.Action.SafetyFlagged = Flagged(c.Action.Readings())
 		// A shape that cannot finish is answered, not run: the same line
 		// started as a process is the call that works. The person's own /run
 		// and ! never come here.
@@ -177,7 +181,7 @@ func classify(name string, args json.RawMessage, has bool,
 				}
 			}
 		} else {
-			c.Action.SafetyFlagged = len(safety.Check(got.Line)) > 0
+			c.Action.SafetyFlagged = Flagged(c.Action.Readings())
 		}
 		return c, nil
 	case declared(name):
@@ -201,6 +205,18 @@ func classify(name string, args json.RawMessage, has bool,
 	// to the policy, and one that somehow was would be asked about rather
 	// than answered as an edit.
 	return Classified{Tier: TierRead, Action: Action{Kind: ActionOther}}, nil
+}
+
+// Flagged reports whether the safety table flags any reading of a command, each
+// read as a text of its own so a quote one leaves open hides nothing from the
+// next. A start with no command reads as nothing, as it did.
+func Flagged(readings []string) bool {
+	for _, reading := range readings {
+		if len(safety.Check(reading)) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // registry is every tool's declared tier, built from what each package that

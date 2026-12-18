@@ -564,7 +564,11 @@ func (s *Supervisor) scopedAction(c *child, a permission.Action) permission.Acti
 	if sc == nil {
 		return a
 	}
-	dirs := sc.Outside(childWritePaths(c.root, a.Command)...)
+	var writes []string
+	for _, reading := range a.Readings() {
+		writes = append(writes, childWritePaths(c.root, reading)...)
+	}
+	dirs := sc.Outside(writes...)
 	if len(dirs) == 0 {
 		return a
 	}
@@ -605,7 +609,13 @@ func ruledAction(c *child, a permission.Action, added func() []string) permissio
 	}
 	where := radius.Where{Dir: c.root, Root: c.root, Scope: childScope(c, added)}
 	where.Home, _ = os.UserHomeDir()
-	a.Irreplaceable = radius.Destroys(a.Command, where).Refusal()
+	// Each reading of a continued command, on its own: the first that destroys
+	// something this child may not is the answer.
+	for _, reading := range a.Readings() {
+		if a.Irreplaceable = radius.Destroys(reading, where).Refusal(); a.Irreplaceable != "" {
+			break
+		}
+	}
 	return a
 }
 

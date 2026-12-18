@@ -554,6 +554,8 @@ func (r headlessApproval) admitCommand(tc llm.ToolCall, call permission.Classifi
 	safe := permission.UnattendedSafety(command, r.opts.disposable)
 	if call.Action.Typed {
 		safe = permission.UnattendedReadingsSafety(call.Action.Readings(), r.opts.disposable)
+	} else if len(call.Action.Also) > 0 {
+		safe = permission.UnattendedCommandSafety(call.Action.Readings(), r.opts.disposable)
 	}
 	if len(safe.Risks) > 0 {
 		r.refuse(tc, logged, observe.ReasonSafety)

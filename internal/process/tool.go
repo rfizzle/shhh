@@ -10,6 +10,7 @@ import (
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/shhh/internal/calltier"
 	"github.com/rfizzle/shhh/internal/receipt/describe"
+	"github.com/rfizzle/shhh/internal/safety"
 )
 
 // ToolName is the model-facing process tool. Its start and input actions are
@@ -171,38 +172,10 @@ func TypedLines(text string) string { return terminalLines.Replace(text) }
 // prompt, never a gap. Where nothing joins, it is TypedLines.
 func JudgedLines(text string) string {
 	typed := TypedLines(text)
-	if joined := joinContinued(typed); joined != typed {
+	if joined := safety.JoinContinued(typed); joined != typed {
 		return typed + "\n" + joined
 	}
 	return typed
-}
-
-// joinContinued reads text as a shell does where a backslash ends a line: the
-// backslash and the newline are gone and the two lines are one. A backslash
-// that is itself escaped (an even run before the newline) joins nothing.
-func joinContinued(s string) string {
-	if !strings.Contains(s, "\\\n") {
-		return s
-	}
-	var b strings.Builder
-	for i := 0; i < len(s); i++ {
-		if s[i] != '\\' {
-			b.WriteByte(s[i])
-			continue
-		}
-		j := i
-		for j < len(s) && s[j] == '\\' {
-			j++
-		}
-		if n := j - i; j < len(s) && s[j] == '\n' && n%2 == 1 {
-			b.WriteString(strings.Repeat("\\", n-1))
-			i = j // the newline is dropped with the backslash before it
-			continue
-		}
-		b.WriteString(s[i:j])
-		i = j - 1
-	}
-	return b.String()
 }
 
 // InputSummary extracts the name and text of an input call for the approval
@@ -324,7 +297,7 @@ func readingsOf(pieces []string, text string) []string {
 	for _, whole := range wholes {
 		typed := TypedLines(whole)
 		add(typed)
-		add(joinContinued(typed))
+		add(safety.JoinContinued(typed))
 	}
 	return out
 }
@@ -366,5 +339,8 @@ func (s *Supervisor) CommandOf(name string, args json.RawMessage) (c calltier.Co
 		return c, gated, true, err
 	}
 	_, command, env, err := startParts(args)
-	return calltier.Contribution{Line: command, Env: env}, gated, true, err
+	// A command a backslash continues is read as written and as a shell joins
+	// it, each on its own, so a word either shows is judged.
+	// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+	return calltier.Contribution{Line: command, Also: safety.OtherReadings(command), Env: env}, gated, true, err
 }

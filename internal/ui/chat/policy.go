@@ -364,7 +364,7 @@ func baseAction(req *approvalRequest) permission.Action {
 		return permission.Action{
 			Kind:          permission.ActionCommand,
 			Command:       req.command,
-			SafetyFlagged: len(safety.Check(req.command)) > 0,
+			SafetyFlagged: permission.Flagged(append([]string{req.command}, req.class.Action.Also...)),
 		}
 	case approvalDiff:
 		a := permission.Action{Kind: permission.ActionEdit, Path: req.path}
@@ -396,6 +396,9 @@ func baseAction(req *approvalRequest) permission.Action {
 	// judged as a command: allowlist entries apply and safety flags stick.
 	if req.command != "" {
 		warnings := safety.Check(req.command)
+		for _, also := range req.class.Action.Also {
+			warnings = append(warnings, safety.Check(also)...)
+		}
 		if req.class.Action.Typed {
 			// Each reading of the text on its own, as the classification read
 			// them: a quote one leaves open must not hide the next.

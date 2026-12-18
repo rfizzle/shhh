@@ -185,6 +185,18 @@ the deny list and the list of dangerous shapes are asked the same question
 about the same text, and they read it with the same code, so a spelling one
 of them learns is a spelling both of them know.
 
+A command written across lines is read the way the typed text below is: where
+a backslash before a newline would make a shell join two lines, every rule that
+refuses reads the command as written and then joined, each on its own, and the
+strictest answer stands, so `tou` and `ch x` across a continuation is a `touch`
+to the deny list, the safety table, what a command destroys and the path
+refusals. A word either reading shows is judged, which over-reads a continuation
+a shell would not make, inside single quotes or a comment. A shell run by the
+command tool and a process start are read alike, and the card and the record
+show the command as written, once. The rules that allow read only the command as
+written, and the allowlist and the inspection list refuse any line that holds a
+line end, so a continuation is never what lets a command through.
+
 A refused command draws the rule denial, not yours, and the reason names the
 list so the reader knows which file to open. What the model is told is that
 the command will not run in this session however it is spelled, and nothing
