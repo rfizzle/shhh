@@ -667,8 +667,10 @@ func (r *oneShotRun) confirmed(result ui.GenerateResult) bool {
 	if !r.cfg.SafetyWarningsEnabled() || result.Confirmed || !runAction(result.Action) {
 		return true
 	}
-	var warnings []safety.Warning
-	for _, reading := range append([]string{result.Command}, safety.OtherReadings(result.Command)...) {
+	// The command as written is listed as it always was; a joined reading adds
+	// only what is not already listed.
+	warnings := safety.Check(result.Command)
+	for _, reading := range safety.OtherReadings(result.Command) {
 		for _, w := range safety.Check(reading) {
 			if !slices.ContainsFunc(warnings, func(seen safety.Warning) bool { return seen.Risk == w.Risk }) {
 				warnings = append(warnings, w)

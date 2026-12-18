@@ -1,8 +1,10 @@
 package cli
 
 import (
+	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/rfizzle/shhh/internal/config"
@@ -69,5 +71,24 @@ func TestOneShot_AContinuedCommandIsJudgedAsTheShellReadsIt(t *testing.T) {
 			!r.confirmed(ui.GenerateResult{Action: ui.ActionRun, Command: command}) {
 			t.Errorf("%q was refused or asked about", command)
 		}
+	}
+}
+
+// A command with no continuation is warned of line for line as it always was:
+// one line per warning, a risk the plain form repeats included.
+func TestOneShot_ThePlainWarningsAreListedAsBefore(t *testing.T) {
+	stdinOf(t, "n\n")
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	was := os.Stderr
+	os.Stderr = w
+	(&oneShotRun{outcome: observe.TurnDone}).confirmed(ui.GenerateResult{Action: ui.ActionRun, Command: "rm -rf a\nrm -rf b"})
+	os.Stderr = was
+	w.Close()
+	out, _ := io.ReadAll(r)
+	if n := strings.Count(string(out), "  ⚠ "); n != 2 {
+		t.Errorf("want one line for each of the two deletes, got %d:\n%s", n, out)
 	}
 }
