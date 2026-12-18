@@ -494,7 +494,7 @@ func queueLabel(req *approvalRequest) (label, detail string) {
 func queueSeverity(req *approvalRequest) components.Severity {
 	switch req.kind {
 	case approvalExec:
-		return severityOf(radius.Outline(req.command).Level)
+		return outlineSeverity(commandReadings(req))
 	case approvalDiff:
 		return components.SeverityMedium
 	case approvalMemory:
@@ -503,7 +503,7 @@ func queueSeverity(req *approvalRequest) components.Severity {
 	// A write-tier call is rated by its own fields, as its card is
 	// (genericRadius): its command is a deny line, not a shell line.
 	if req.command != "" && !req.write {
-		return severityOf(radius.Outline(req.command).Level)
+		return outlineSeverity(commandReadings(req))
 	}
 	for _, f := range req.fields {
 		if f.Open {
@@ -511,6 +511,15 @@ func queueSeverity(req *approvalRequest) components.Severity {
 		}
 	}
 	return components.SeverityLow
+}
+
+// outlineSeverity is the strictest level any reading of a command gets.
+func outlineSeverity(readings []string) components.Severity {
+	worst := components.SeverityNone
+	for _, reading := range readings {
+		worst = max(worst, severityOf(radius.Outline(reading).Level))
+	}
+	return worst
 }
 
 // queuePosition is the card title's "(2 of 5)": where this decision sits in

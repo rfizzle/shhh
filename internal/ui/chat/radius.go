@@ -85,7 +85,7 @@ func (m Model) resolveRadius(req *approvalRequest) blastRadius {
 	}
 	switch req.kind {
 	case approvalExec:
-		return m.commandRadius(req.command, cardContainment{assistant: true, mechanism: m.containment.Mechanism})
+		return m.commandRadiusOf(commandReadings(req), cardContainment{assistant: true, mechanism: m.containment.Mechanism})
 	case approvalDiff:
 		return m.editRadius(req)
 	case approvalMemory:
@@ -109,7 +109,13 @@ type radiusIn struct {
 // The containment it is handed distinguishes the agent's commands, which run
 // contained, from /run, which is the user's own and never is.
 func (m Model) commandRadius(command string, contain cardContainment) blastRadius {
-	return m.commandRadiusIn(radiusIn{m.wiring.Workspace, m.wiring.Tracker}, command, m.approval.scope, contain)
+	return m.commandRadiusOf([]string{command}, contain)
+}
+
+// commandRadiusOf is commandRadius over every reading of the command (see
+// commandRadiusIn).
+func (m Model) commandRadiusOf(readings []string, contain cardContainment) blastRadius {
+	return m.commandRadiusIn(radiusIn{m.wiring.Workspace, m.wiring.Tracker}, readings, m.approval.scope, contain)
 }
 
 // commandRadiusIn is commandRadius over a tree and a scope reading it is
@@ -119,8 +125,17 @@ func (m Model) commandRadius(command string, contain cardContainment) blastRadiu
 // can ask, because answering it grants the child nothing (grantScope,
 // scope.go). So both travel as arguments, and a card with no scope to speak
 // of says so by passing the zero reach.
-func (m Model) commandRadiusIn(in radiusIn, command string, reach scopeReach, contain cardContainment) blastRadius {
+//
+// readings is the command as written and then each other reading the rules
+// took of it (a backslash continuation joined, as a shell would). The card
+// states the worst of them: the strictest level, every risk once, every path
+// either writes. The command the card shows is the first, as written.
+func (m Model) commandRadiusIn(in radiusIn, readings []string, reach scopeReach, contain cardContainment) blastRadius {
+	command := readings[0]
 	res := radius.Resolve(in.workspace, command)
+	for _, other := range readings[1:] {
+		res = res.Merge(radius.Resolve(in.workspace, other))
+	}
 	b := blastRadius{severity: severityOf(res.Level), reason: commandReason(res), risks: res.Risks}
 
 	value, detail := res.Touches()
@@ -166,6 +181,12 @@ func (m Model) commandRadiusIn(in radiusIn, command string, reach scopeReach, co
 		b.footnote = "no sandbox this session · /sandbox doctor says why"
 	}
 	return b
+}
+
+// commandReadings is the command as written and each other reading the rules
+// took of it, which the card and the strip rate together.
+func commandReadings(req *approvalRequest) []string {
+	return append([]string{req.command}, req.class.Action.Also...)
 }
 
 // undoField is the reversibility line for a command. /undo cannot put back a
@@ -355,7 +376,7 @@ func (m Model) genericRadius(req *approvalRequest, batched bool) blastRadius {
 		return m.typedRadius(req)
 	}
 	if req.command != "" && !req.write {
-		b := m.commandRadius(req.command, cardContainment{
+		b := m.commandRadiusOf(commandReadings(req), cardContainment{
 			assistant: true, mechanism: m.processContainment(),
 		})
 		// A start's own environment is part of what the person approves, so
@@ -659,7 +680,7 @@ func (m Model) childRadius(ask *subagent.Ask) blastRadius {
 // none is refused there rather than run bare.
 // See docs/capabilities/containment.md#containment-can-be-required.
 func (m Model) childCommandRadius(ask *subagent.Ask) blastRadius {
-	b := m.commandRadiusIn(radiusIn{ask.Root, m.childTracker(ask)}, ask.Command, scopeReach{},
+	b := m.commandRadiusIn(radiusIn{ask.Root, m.childTracker(ask)}, append([]string{ask.Command}, safety.OtherReadings(ask.Command)...), scopeReach{},
 		cardContainment{assistant: true, mechanism: m.containment.Mechanism})
 	// Both footnotes stand here, for the reason they stand on the session's
 	// own card: a routed command card offers [a] too, and the grant it makes

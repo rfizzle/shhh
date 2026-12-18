@@ -2,8 +2,10 @@ package chat
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -171,3 +173,55 @@ func TestContinuedCommand_HarmlessOnesAreDecidedAsBefore(t *testing.T) {
 // parentDecisions is the decision of every row above, in order, as the parent
 // commit made them.
 const parentDecisions = "?,?,?,?,?,?,A,A,A,A,A,A,A,A,A,A,A,A,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,D,?,?,?,?,?,?,?,?,?,?,?,?,?,A,A,?,?,?,?,?,?,A,A,A,A,A,A,A,A,A,A,A,A,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,D,?,?,?,?,?,?,?,?,?,?,?,?,?,A,A,D,D,D,D,D,D,A,A,A,A,A,A,A,A,A,A,A,A,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,A,A,?,?,?,?,A,A,A,A,A,A,A,A,A,A,A,A,A,A,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,D,?,?,?,?,?,?,?,?,?,?,?,A,A,A,A,A,A,A,A,A,A,A,A,A,A,A,A,A,A,A,A,A,A,A,A,?,?,A,A,A,A,A,A,?,?,?,?,?,?,?,?,?,?,?,?,D,?,A,A,A,A,A,A,A,A,A,A,A,A,A,A"
+
+// cardOf is what the card and the strip say of a call: its severity, its
+// warnings and each row it draws.
+func cardOf(t *testing.T, m Model, call llm.ToolCall) []string {
+	t.Helper()
+	req, err := m.buildApprovalRequest(call)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := m.resolveRadius(req)
+	rows := []string{fmt.Sprintf("severity %d", b.severity), fmt.Sprintf("strip %d", queueSeverity(req)), "reason " + b.reason, "risks " + strings.Join(b.risks, "|")}
+	for _, f := range b.fields {
+		rows = append(rows, f.Label+" = "+f.Value+" / "+f.Detail)
+	}
+	return rows
+}
+
+// The card and the strip say of a continued command what they say of the line
+// a shell makes of it: the same severity, the same warning once, the same rows.
+// A harmless continued command is drawn as it was.
+func TestContinuedCommand_TheCardSaysWhatTheRulesRead(t *testing.T) {
+	m, _, home := continuedWorld(t, processModel(t, nil))
+	for _, c := range []struct{ name, written, joined string }{
+		{"a force push", "git push --for\\\nce", "git push --force"},
+		{"the home directory", "r\\\nm -rf " + home, "rm -rf " + home},
+	} {
+		for way := range both(c.written) {
+			t.Run(c.name+" by "+way, func(t *testing.T) {
+				got, want := cardOf(t, m, both(c.written)[way]), cardOf(t, m, both(c.joined)[way])
+				// Severity, strip, reason and warnings are the joined line's. The
+				// rows beneath may say more, since what either reading cannot
+				// resolve is part of what the card admits.
+				if !slices.Equal(got[:4], want[:4]) || len(got) != len(want) {
+					t.Errorf("the card for %q reads\n%s\nwant, as for the joined line\n%s", c.written, strings.Join(got, "\n"), strings.Join(want, "\n"))
+				}
+				if !strings.Contains(strings.Join(got, "\n"), "severity 3") {
+					t.Errorf("not rated high:\n%s", strings.Join(got, "\n"))
+				}
+			})
+		}
+	}
+	for _, command := range []string{"echo a \\\nb", "ls \\\n-la"} {
+		for way, call := range both(command) {
+			got := cardOf(t, m, call)
+			req, _ := m.buildApprovalRequest(call)
+			was := m.commandRadius(req.command, cardContainment{assistant: true, mechanism: m.containment.Mechanism})
+			if !strings.Contains(strings.Join(got, "\n"), fmt.Sprintf("severity %d", was.severity)) {
+				t.Errorf("%s %q: severity moved from %d:\n%s", way, command, was.severity, strings.Join(got, "\n"))
+			}
+		}
+	}
+}
