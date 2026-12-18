@@ -192,8 +192,9 @@ strictest answer stands, so `tou` and `ch x` across a continuation is a `touch`
 to the deny list, the safety table, what a command destroys and the path
 refusals. A word either reading shows is judged, which over-reads a continuation
 a shell would not make, inside single quotes or a comment. A shell run by the
-command tool and a process start are read alike, and the card and the record
-show the command as written, once. The rules that allow read only the command as
+command tool, a process start, a child agent's command and the one-shot command
+that is run from the result screen are read alike, and the card, the prompt and
+the record show the command as written, once. The rules that allow read only the command as
 written, and the allowlist and the inspection list refuse any line that holds a
 line end, so a continuation is never what lets a command through.
 

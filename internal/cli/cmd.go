@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/mattn/go-isatty"
@@ -623,7 +624,14 @@ func (r *oneShotRun) refused(result ui.GenerateResult) bool {
 	// so the deny list answers for it here as it does at a card:
 	// the point of the list is that this command never becomes a
 	// decision, and a key pressed on it is not the answer to one.
-	if runAction(result.Action) && permission.DenylistMatches(r.cfg.Behavior.CommandDenylist, result.Command) {
+	//
+	// A shell joins a line a backslash ends, so the command is read as written
+	// and as joined, each on its own, and a word either shows is judged.
+	// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+	readings := append([]string{result.Command}, safety.OtherReadings(result.Command)...)
+	if runAction(result.Action) && slices.ContainsFunc(readings, func(line string) bool {
+		return permission.DenylistMatches(r.cfg.Behavior.CommandDenylist, line)
+	}) {
 		fmt.Fprintln(os.Stderr, "\n⊘ Refused — this command is on the deny list in your configuration; it was not run.")
 		// The request was answered and the answer was refused,
 		// which is the bucket a cancel lands in: an outcome mix
@@ -638,7 +646,7 @@ func (r *oneShotRun) refused(result ui.GenerateResult) bool {
 	// themselves.
 	// See docs/capabilities/approvals-and-safety.md#some-targets-are-never-destroyed.
 	if runAction(result.Action) {
-		if what := (approval.Router{}).Irreplaceable(approval.Call{Command: result.Command, InDir: true}); what != "" {
+		if what := (approval.Router{}).Irreplaceable(approval.Call{Command: result.Command, Also: readings[1:], InDir: true}); what != "" {
 			fmt.Fprintln(os.Stderr, "\n⊘ Refused — this command destroys "+what+
 				", which no command shhh proposes may destroy; it was not run. Type it yourself if you mean it.")
 			r.outcome = observe.TurnCancelled
@@ -659,7 +667,14 @@ func (r *oneShotRun) confirmed(result ui.GenerateResult) bool {
 	if !r.cfg.SafetyWarningsEnabled() || result.Confirmed || !runAction(result.Action) {
 		return true
 	}
-	warnings := safety.Check(result.Command)
+	var warnings []safety.Warning
+	for _, reading := range append([]string{result.Command}, safety.OtherReadings(result.Command)...) {
+		for _, w := range safety.Check(reading) {
+			if !slices.ContainsFunc(warnings, func(seen safety.Warning) bool { return seen.Risk == w.Risk }) {
+				warnings = append(warnings, w)
+			}
+		}
+	}
 	if len(warnings) == 0 {
 		return true
 	}

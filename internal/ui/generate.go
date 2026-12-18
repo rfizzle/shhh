@@ -486,7 +486,7 @@ func (m GenerateModel) arm(output, explanation string) (GenerateModel, tea.Cmd) 
 	m.gen++
 	// The one-shot measures from where it stands: the command it is about to
 	// hand back runs in the directory the user typed it in.
-	m.reach = radius.Resolve("", output)
+	m.reach = radius.ResolveReadings("", output)
 	m.danger = m.reach.Level == radius.High
 	m.dryCommand, m.dryAvailable = dryrun.Derive(output)
 	m.affected = false
@@ -700,7 +700,7 @@ func (m GenerateModel) stepBack() (GenerateModel, tea.Cmd) {
 	}
 	m.choices, m.chosen = last.choices, last.chosen
 	m.stream = m.stream.WithOutput(last.command)
-	m.reach = radius.Resolve("", last.command)
+	m.reach = radius.ResolveReadings("", last.command)
 	m.danger = m.reach.Level == radius.High
 	m.dryCommand, m.dryAvailable = dryrun.Derive(last.command)
 	m.affected = false

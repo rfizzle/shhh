@@ -1,6 +1,20 @@
 package radius
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/rfizzle/shhh/internal/safety"
+)
+
+// ResolveReadings is Resolve over the command as written and as a shell joins
+// its backslash continuations, merged: the worst case of the two.
+func ResolveReadings(root, command string) Command {
+	out := Resolve(root, command)
+	for _, other := range safety.OtherReadings(command) {
+		out = out.Merge(Resolve(root, other))
+	}
+	return out
+}
 
 // Merge is the worst case of two readings of one command: the risks and
 // unresolved parts of both, each said once, every path either writes, the
