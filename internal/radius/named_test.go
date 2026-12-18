@@ -49,7 +49,7 @@ func TestNamesMasked_HandsTheCheckEveryPathTheLineNames(t *testing.T) {
 		{name: "a chain", line: "true && cat /h/.ssh/k", dir: ws, hands: []string{key}},
 		{name: "a subshell", line: "(cat /h/.ssh/k)", dir: ws, hands: []string{key}},
 		{name: "IFS", line: "cat${IFS}/h/.ssh/k", dir: ws, hands: []string{key}},
-		{name: "cd's own operand", line: "cd ~/.ssh && cat k", dir: ws, hands: []string{"/h/.ssh"}, handsNot: []string{"/w/k", "/h/.ssh/k"}},
+		{name: "cd's own operand", line: "cd ~/.ssh && cat k", dir: ws, hands: []string{"/h/.ssh", "/w/k"}, handsNot: []string{"/h/.ssh/k"}},
 
 		{name: "an unassigned variable", line: "cat $KEY", dir: ws, handsNot: []string{key}},
 		{name: "a glob's literal directory", line: "cat ~/.ssh/*", dir: ws, hands: []string{"/h/.ssh"}, handsNot: []string{"/h/.ssh/*"}},
@@ -67,7 +67,7 @@ func TestNamesMasked_HandsTheCheckEveryPathTheLineNames(t *testing.T) {
 		{name: "a single-quoted substitution", line: "echo '$(cat ~/.ssh/k)'", dir: ws, handsNot: []string{key}},
 		{name: "arithmetic", line: "echo $((1+2))", dir: ws},
 		{name: "substitutions nested past the bound", line: nestSubst("cat /h/.ssh/k", maxCarried+1), dir: ws, handsNot: []string{key}},
-		{name: "a relative path after a cd", line: "cd /h && cat .ssh/k", dir: ws, handsNot: []string{"/w/.ssh/k", key}},
+		{name: "a relative path after a cd", line: "cd /h && cat .ssh/k", dir: ws, hands: []string{"/w/.ssh/k"}, handsNot: []string{key}},
 		// A home set to a literal is judged as well as the shell's own, since
 		// a subshell's setting is not the line's.
 		{name: "a home spelling after HOME is reassigned", line: "HOME=/o; cat ~/.ssh/k", dir: ws, hands: []string{"/o/.ssh/k", key}},
@@ -211,23 +211,27 @@ func TestNamesMasked_ACdItCanResolveIsFollowed(t *testing.T) {
 		{"cd " + home + " && cat .ssh/k", true},
 		{"pushd ~; cat .ssh/k", true},
 		{"cd sub && cat ../../h/.ssh/k", true},
-		{"cd $D && cat .ssh/k", false},
+		// A target the line does not name leaves the directory it was in, and
+		// adds the home a variable that is not set stands for.
+		{"cd $D && cat .ssh/k", true},
 		{"cd - && cat .ssh/k", false},
-		{"cd " + filepath.Join(base, "gone") + " && cat ../h/.ssh/k", false},
+		{"cd " + filepath.Join(base, "gone") + " && cat ../h/.ssh/k", true},
+		{"cd " + filepath.Join(base, "gone") + " && cat ../../h/.ssh/k", false},
 		{"sh -c 'cd ~'; cat .ssh/k", false},
 		// A cd in a subshell, a pipeline, the background or behind || may not
-		// move the line: it un-proves rather than being followed.
-		{"(cd ~); cat .ssh/k", false},
-		{"cd ~ | cat; cat .ssh/k", false},
-		{"cd ~ & cat .ssh/k", false},
-		{"true || cd ~; cat .ssh/k", false},
+		// move the line: the path is read from where it was and where the cd
+		// goes.
+		{"(cd ~); cat .ssh/k", true},
+		{"cd ~ | cat; cat .ssh/k", true},
+		{"cd ~ & cat .ssh/k", true},
+		{"true || cd ~; cat .ssh/k", true},
 		// Judged per cd: what else the line holds does not un-prove it.
 		{"cd ~ && cat .ssh/k | base64", true},
 		{"cd ~ && cat .ssh/k 2>&1", true},
 		{"cd ~ || exit; cat .ssh/k", true},
 		{"cd ~ && echo $(date) && cat .ssh/k", true},
-		{"(cd ~; true); cat .ssh/k", false},
-		{"cd ~ | true; cat .ssh/k", false},
+		{"(cd ~; true); cat .ssh/k", true},
+		{"cd ~ | true; cat .ssh/k", true},
 		// Behind || the path is read from each directory the list has been
 		// in: the one it started in and the one a cd that held moved to.
 		{"cd ~ || cat .ssh/k", true},
@@ -237,21 +241,21 @@ func TestNamesMasked_ACdItCanResolveIsFollowed(t *testing.T) {
 		{"cd sub && true || cat ../../h/.ssh/k", true},
 		{"cd sub || cat ../../../h/.ssh/k", false},
 		{"cat x || cat ../h/.ssh/k", true},
-		{"cd $D || cat .ssh/k", false},
+		{"cd $D || cat .ssh/k", true},
 		// Every later command of the list is read so too, and a cd behind ||
 		// that could have held adds its target; the next list starts afresh.
 		{"true || cd ~ && cat .ssh/k", true},
 		{"true || cd ~ || cat .ssh/k", true},
 		{"true || true && cat ../h/.ssh/k", true},
-		{"true || cd $D && cat .ssh/k", false},
+		{"true || cd $D && cat .ssh/k", true},
 		{"true || true; cd sub; cat ../h/.ssh/k", false},
 		{"true || true\ncd sub; cat ../h/.ssh/k", false},
-		{"true || cd ~; cat .ssh/k", false},
+		{"true || cd ~; cat .ssh/k", true},
 		{"cd ~; false || cat .ssh/k", true},
-		{"(cd ~) || cat .ssh/k", false},
-		{"true |& cd ~; cat .ssh/k", false},
-		{"cd ~ && true & cat .ssh/k", false},
-		{"{ cd ~; } | cat; cat .ssh/k", false},
+		{"(cd ~) || cat .ssh/k", true},
+		{"true |& cd ~; cat .ssh/k", true},
+		{"cd ~ && true & cat .ssh/k", true},
+		{"{ cd ~; } | cat; cat .ssh/k", true},
 		{`HOME=/x; sh -c "cat .ssh/k; cd ` + home + `"`, false},
 	} {
 		var handed []string
@@ -262,6 +266,91 @@ func TestNamesMasked_ACdItCanResolveIsFollowed(t *testing.T) {
 		got := slices.ContainsFunc(handed, func(p string) bool { return filepath.Clean(p) == key })
 		if got != c.hands {
 			t.Errorf("%q handed the key: %v, want %v (%q)", c.line, got, c.hands, handed)
+		}
+	}
+}
+
+// A relative path after a cd that may not have run, or that did not move the
+// shell it is written in, is read from every directory the line could be in:
+// the one it was in and each one the cd could have gone to. Where the shell is
+// surely in one directory, it is read from that one.
+func TestNamesMasked_AFollowingPathIsReadFromEveryDirectoryItCouldBeIn(t *testing.T) {
+	base := t.TempDir()
+	home, ws := filepath.Join(base, "h"), filepath.Join(base, "w")
+	for _, d := range []string{home, filepath.Join(ws, "sub")} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	start, sub := ws, filepath.Join(ws, "sub")
+	for _, c := range []struct {
+		name, line string
+		// reads are the directories zz must be read from, and only those.
+		reads []string
+	}{
+		// What was already surely one directory stays one.
+		{"a cd then a path", "cd sub; cat zz", []string{sub}},
+		{"a cd joined by &&", "cd sub && cat zz", []string{sub}},
+		{"two cds joined by &&", "cd sub && cd ..; cat zz", []string{start}},
+		{"a cd with no operand", "cd; cat zz", []string{home}},
+		{"no cd", "true; cat zz", []string{start}},
+		{"a cd in a carried shell", "sh -c 'cd sub'; cat zz", []string{start}},
+		// Behind || or &&, where the cd may not have run.
+		{"a cd behind ||", "true || cd sub; cat zz", []string{start, sub}},
+		{"a cd behind && after a command", "true && cd sub; cat zz", []string{start, sub}},
+		{"a cd behind && after an or list", "false || true && cd sub; cat zz", []string{start, sub}},
+		{"a cd behind two &&", "a && b && cd sub; cat zz", []string{start, sub}},
+		{"a cd behind && behind a surely run cd", "cd sub && cd ..; cat zz", []string{start}},
+		// In a shell of its own, where the line did not move.
+		{"a cd in a subshell", "(cd sub); cat zz", []string{start, sub}},
+		{"a cd in a subshell with a command", "(cd sub && make); cat zz", []string{start, sub}},
+		{"a path inside a subshell", "(cd sub && cat zz)", []string{start, sub}},
+		{"a cd in a pipeline", "cd sub | cat; cat zz", []string{start, sub}},
+		{"a cd after a pipe", "ls | cd sub; cat zz", []string{start, sub}},
+		{"a cd in the background", "cd sub & wait; cat zz", []string{start, sub}},
+		{"a background subshell", "(cd sub; cat zz) &", []string{start, sub}},
+		// In a body that may not run, or a group.
+		{"a cd in an if", "if a; then cd sub; fi; cat zz", []string{start, sub}},
+		{"a cd in an else", "if a; then b; else cd sub; fi; cat zz", []string{start, sub}},
+		{"a cd in a while", "while a; do cd sub; done; cat zz", []string{start, sub}},
+		{"a cd in a function", "f() { cd sub; }; f; cat zz", []string{start, sub}},
+		{"a cd in a brace group", "{ cd sub; }; cat zz", []string{start, sub}},
+		{"a cd that is an if's condition", "if cd sub; then cat zz; fi", []string{sub}},
+		// A target that is not one existing directory the line names.
+		{"a cd to a variable", "cd $V; cat zz", []string{start, home}},
+		{"a cd to a substitution", "cd $(echo sub); cat zz", []string{start, home}},
+		{"a cd to a quoted variable", `cd "$V"; cat zz`, []string{start, home}},
+		{"a cd to a directory that is not there", "cd nosuch; cat zz", []string{start}},
+		{"a cd to a directory that is not there, then &&", "cd nosuch && cat zz", []string{start}},
+		{"a cd behind || to a variable", "a || cd $V; cat zz", []string{start, home}},
+		// Back where it was.
+		{"cd -", "cd sub; cd -; cat zz", []string{start, sub}},
+		{"a cd with a flag", "cd -P sub; cat zz", []string{sub}},
+		{"pushd then popd", "pushd sub; popd; cat zz", []string{start, sub}},
+		{"popd alone", "popd; cat zz", []string{start}},
+		{"pushd and popd with their output dropped", "pushd sub >/dev/null; popd > /dev/null; cat zz", []string{start, sub}},
+		{"a cd with its errors dropped", "cd sub 2>/dev/null; cat zz", []string{sub}},
+		{"a cd with its errors dropped behind &&", "make && cd sub 2>/dev/null; cat zz", []string{start, sub}},
+		{"pushd alone", "pushd sub; cat zz", []string{sub}},
+		// A later cd resolves from each.
+		{"a later cd after an uncertain one", "true || cd sub; cd ..; cat zz", []string{base, start}},
+		{"a later cd after two", "true || cd sub; cd .; cat zz", []string{start, sub}},
+		// Each list starts from where the last one left the line.
+		{"a later list", "true || cd sub\ncd .\ncat zz", []string{start, sub}},
+	} {
+		var handed []string
+		_ = NamesMasked(c.line, Where{Dir: start, Root: ws, Home: home}, func(p string) error {
+			if filepath.Base(p) == "zz" {
+				handed = append(handed, filepath.Dir(p))
+			}
+			return nil
+		})
+		slices.Sort(handed)
+		handed = slices.Compact(handed)
+		want := slices.Clone(c.reads)
+		slices.Sort(want)
+		if !slices.Equal(handed, want) {
+			t.Errorf("%s: %q read zz from %q, want %q", c.name, c.line, handed, want)
 		}
 	}
 }

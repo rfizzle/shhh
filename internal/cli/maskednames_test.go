@@ -234,7 +234,6 @@ func TestMaskedNames_ALineThatNamesNoProtectedPathIsUntouched(t *testing.T) {
 		{"a glob in the workspace", "cat src/*.go", inspection},
 		{"a glob over the home directory", "cat ~/*", inspection},
 		{"a substitution naming nothing protected", `cat "$(printf %s README.md)"`, other},
-		{"a relative path after a cd the line does not settle", "cd $D && cat keys/id_rsa", other},
 		{"a word under a regular file", "echo a/b", other},
 		{"a here-document's body", "wc -l <<'EOF'\nCopy your key to ~/.ssh/authorized_keys\nEOF", other},
 		{"a quoted message", `git commit -m "document ~/.ssh/config"`, other},

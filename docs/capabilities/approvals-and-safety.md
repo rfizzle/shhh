@@ -1080,15 +1080,27 @@ backquotes), and the directory in front of a glob: `cat ~/.ssh/*` names
 line builds is not resolved and not refused here: a variable other than the
 home directory, glued to a path or standing for one (`~/.ssh/id_rsa${X}`),
 `$'…'` quoting, `~+`, a default such as `${HOME:-/}`, another user's home
-(`~root`, which is not behind the mask), a relative path after a `cd` to
-anywhere but one existing directory the line names, or after a `cd` in a
-pipe, in the background or in a subshell (`cd ~ && cat .ssh/id_rsa` is
-followed; a relative path behind `||`, or later in the same `&&`/`||` list,
-is read from every directory the list has been in, so `false || cat
-.ssh/id_rsa` is read from where the list started, `cd sub || cp x p` from
-there and from `sub`, and `a || cd sub && cp x p` the same; a `cd` behind `||`
-followed by `;` or a new line is not followed, so `a || cd sub; cat
-.ssh/id_rsa` is read by nothing),
+(`~root`, which is not behind the mask), a relative path read from the
+directory a `cd` to a word the line builds went to, or where no directory
+is known at all. A relative path is read from every directory the line could
+be in when it is not certain which, and refused if any of them refuses it:
+`cd ~ && cat .ssh/id_rsa` is followed, since that `cd` ran, in this shell, to a
+directory the line names and that exists, but a `cd` that may not have run
+(behind `||`, behind a command that can fail before `&&`, in the body of an
+`if`, `while` or function, in a brace group), one that ran in a shell of its
+own (a subshell, a pipe, a background job), and one whose target the line does
+not name (a variable, a substitution, a directory that does not exist, `cd -`,
+`popd`) leave the line where it was and add each directory they could have gone
+to, the home among them for a word the shell expands. So `true && cd sub; cat
+.ssh/id_rsa` and `(cd sub && make); cat .ssh/id_rsa` are read from where the
+line began and from `sub`, and a later `cd` resolves from each. A relative path
+behind `||`, or later in the same `&&`/`||` list, is also read from every
+directory the list has been in, so `false || cat .ssh/id_rsa` is read from
+where the list started and `cd sub || cp x p` from there and from `sub`. The
+paths are over-read, never under-read: a line whose later path is harmless in
+each of those directories is decided as it was, and one that is protected in
+only one of them is refused though the shell may never have been there. A
+line is read from at most thirty-two directories at once, the first ones;
 a relative path in a
 process started somewhere of its own, a word no program could open (a name
 under a regular file), and one the system will not look up for you, which is
@@ -1156,8 +1168,9 @@ git the model runs does not open an editor or a merge tool, and these are the
 keys a person sets for themselves, so they go to the mode like any command.
 
 **It refuses what the line writes, not what a command can do.** A path the
-line builds (`$DIR/pre-commit`), a relative path after a `cd` the reading
-cannot follow, a config key built by the shell, code handed to an interpreter
+line builds (`$DIR/pre-commit`), a relative path after a `cd` to a directory
+the line builds (read from where the line was, not from there), a config key
+built by the shell, code handed to an interpreter
 (`python3 -c`), a script one command writes and the next runs, a program that
 writes where it is not told to (`git init --template`, `git submodule add`),
 a file created by `curl -o` or `tar x`, and a git told a program for one run

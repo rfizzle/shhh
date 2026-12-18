@@ -18,6 +18,9 @@ func TestRouterMasked_RefusesACommandThatWritesWhereGitRunsIt(t *testing.T) {
 	mkdirs(t, filepath.Join(dotgit, "hooks"), filepath.Join(dotgit, "info"), filepath.Join(ws, "ci-hooks"), filepath.Join(ws, "sub"))
 	writeFiles(t, map[string]string{filepath.Join(dotgit, "config"): "[core]\n\thooksPath = ci-hooks\n"})
 	r := Router{Workspace: ws}
+	// out is a directory that holds no store, where a relative hook path is
+	// nobody's.
+	out := realDir(t)
 
 	for _, c := range []struct {
 		name, command string
@@ -109,6 +112,26 @@ func TestRouterMasked_RefusesACommandThatWritesWhereGitRunsIt(t *testing.T) {
 		{"a path after two cds joined by &&", "a || b && cd sub && cd ..; cp x .git/hooks/pre-commit", true},
 		{"a neighbour behind ||", "false || cp x sub/file", false},
 		{"a relative path behind || after a cd it cannot follow", "cd $SOMEWHERE || cp x .git/hooks/pre-commit", true},
+		// A cd that may not have run, or that moved a shell of its own, leaves
+		// the later path read from where the line was too.
+		{"a path after a cd in a subshell", "(cd " + out + "); cp x .git/hooks/pre-commit", true},
+		{"a path after a subshell that runs a command", "(cd " + out + " && make); cp x .git/hooks/pre-commit", true},
+		{"a path after a cd in a pipeline", "cd " + out + " | cat; cp x .git/hooks/pre-commit", true},
+		{"a path after a cd in the background", "cd " + out + " & wait; cp x .git/hooks/pre-commit", true},
+		{"a path after a cd behind a command that may fail", "make && cd " + out + "; cp x .git/hooks/pre-commit", true},
+		{"a path after a cd behind two commands that may fail", "a && b && cd " + out + "; cp x .git/hooks/pre-commit", true},
+		{"a path after a cd in an if", "if a; then cd " + out + "; fi; cp x .git/hooks/pre-commit", true},
+		{"a path after a cd in a while", "while a; do cd " + out + "; done; cp x .git/hooks/pre-commit", true},
+		{"a path after a cd in a function", "f() { cd " + out + "; }; f; cp x .git/hooks/pre-commit", true},
+		{"a path after a cd in a brace group", "{ cd " + out + "; }; cp x .git/hooks/pre-commit", true},
+		{"a path after cd -", "cd " + out + "; cd -; cp x .git/hooks/pre-commit", true},
+		{"a path after popd", "pushd " + out + "; popd; cp x .git/hooks/pre-commit", true},
+		{"a path after a cd to a variable", "cd $V; echo x > .git/hooks/pre-commit", true},
+		{"a path after a cd to a command substitution", "cd $(pwd); echo x > .git/hooks/pre-commit", true},
+		{"a path after a cd to a directory that is not there", "cd nosuch; cp x .git/hooks/pre-commit", true},
+		{"a redirect after a cd in a subshell", "(cd " + out + "); echo x > .git/hooks/pre-commit", true},
+		{"a path after a cd that surely ran is read from its directory", "cd " + out + " && cp x .git/hooks/pre-commit", true},
+		{"a neighbour after a subshell", "(cd " + out + " && make); cp x sub/file", false},
 		{"perl -pi", "perl -pi -e 's/a/b/' .git/config", false},
 		{"an option after the destination", "install evil.sh .git/hooks/pre-commit -m 755", false},
 		{"cat of a hook", "cat .git/hooks/pre-commit", false},
@@ -129,7 +152,7 @@ func TestRouterMasked_RefusesACommandThatWritesWhereGitRunsIt(t *testing.T) {
 		{"git config a plain alias", "git config alias.st status", false},
 		{"git status", "git status", false},
 		{"a line the reading cannot resolve", "echo x > $DIR/pre-commit", false},
-		{"a relative path after a cd it cannot follow", "cd $SOMEWHERE && echo x > .git/hooks/pre-commit", false},
+		{"a relative path after a cd it cannot follow", "cd $SOMEWHERE && echo x > .git/hooks/pre-commit", true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			got, refused := r.Masked(Call{Command: c.command, InDir: true, Runs: true})

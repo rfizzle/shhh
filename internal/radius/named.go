@@ -8,8 +8,10 @@ package radius
 //
 // Like the destruction reading it refuses only what it can prove: a word it
 // cannot resolve — a variable other than the home directory, a relative path
-// after a `cd` — is refused by nothing here. A glob is read for the directory
-// it names literally, and a command substitution for the line inside it.
+// where no directory is known — is refused by nothing here. A relative path
+// after a `cd` that may not have run is read from each directory the line
+// could be in. A glob is read for the directory it names literally, and a
+// command substitution for the line inside it.
 
 import (
 	"errors"
@@ -57,6 +59,8 @@ type nameReader struct {
 	// follow is whether a `cd` in the command being read moves the commands
 	// after it (names says when).
 	follow bool
+	// cds are the commands that change directory in the segment being read.
+	cds []cdMove
 	// writes is whether the reading is of the paths a command writes and
 	// the git configuration it sets (NamesWritten), not of every word.
 	writes bool
@@ -77,100 +81,152 @@ func (r *nameReader) names(text string, depth int) {
 			r.destroyReader = saved
 		}
 	}
+	// The line is read from every directory it could be in at each command,
+	// kept as cands: a relative path is judged against each, so one that is
+	// protected in any of them is refused. A `cd` that surely ran, in this
+	// shell, to a directory the line names and that exists moves the line;
+	// any other leaves the directory it was in and adds the ones it could
+	// have gone to, so a reading is never dropped for want of a proof. A
+	// subshell's, a pipe's, a background job's, a body's that may not run, and
+	// a `cd` that may not have run (behind `||`, or `&&` after a command that
+	// can fail) are the latter, and a target the line does not name is no
+	// move at all.
+	// See docs/capabilities/approvals-and-safety.md#a-command-that-writes-where-git-runs-it-is-refused.
+	outer := r.cds
+	defer func() { r.cds = outer }()
 	prev := ""
 	segs := splitSegments(text)
+	cands := []destroyReader{r.destroyReader}
+	// seen is every directory the line has been in, where `cd -` and `popd`
+	// can have gone back to.
+	var seen []string
 	// listDirs are the directories the and-or list being read has been in, the
-	// one it started in and each a followed `cd` moved to: a command behind
-	// `||` runs in one of them, according to which command before it failed.
+	// one it started in and each one a `cd` moved to: a command behind `||`
+	// runs in one of them, according to which command before it failed.
 	var listDirs []string
-	// afterOr is whether a `||` has been seen in the list being read.
-	afterOr := false
+	// afterOr is whether a `||` has been seen in the list being read, and sure
+	// whether every command of it so far was a `cd` that surely ran.
+	afterOr, sure := false, true
 	note := func() {
-		if r.known && !slices.Contains(listDirs, r.where.Dir) {
-			listDirs = append(listDirs, r.where.Dir)
+		for _, c := range cands {
+			if c.known {
+				listDirs, seen = addDir(listDirs, c.where.Dir), addDir(seen, c.where.Dir)
+			}
 		}
 	}
+	note()
 	for k, seg := range segs {
 		parts := parens(seg.text)
 		if prev != "&&" && prev != "||" && prev != "|" {
-			listDirs, afterOr = listDirs[:0], false
+			listDirs, afterOr, sure = listDirs[:0], false, true
 			note()
 		}
 		afterOr = afterOr || prev == "||"
 		// A cd moves the commands after it only where it runs in this shell
 		// and surely: not in a pipe (`|&` included), not in an and-or list
-		// that is piped or put in the background, not in a subshell or a
-		// group. Behind `||` it may not have run, so it is followed only to
-		// learn where it could have gone (below), never to move the line.
-		r.follow = !seg.piped && prev != "|" && seg.op != "|" && len(parts) == 1 &&
-			!strings.ContainsAny(seg.text, "{}") && !listForks(segs[k:])
-		saved := r.destroyReader
+		// that is piped or put in the background, not in a subshell, a group
+		// or a body that may not run, and not behind `||` or behind a command
+		// that can fail.
+		r.follow = sure && !afterOr && !seg.piped && prev != "|" && seg.op != "|" && len(parts) == 1 &&
+			!strings.ContainsAny(seg.text, "{}") && !listForks(segs[k:]) && !opensBody(seg.text)
 		// A command behind `||`, and every later one of the same list, ran
-		// where a failed one left it, so it is read once from every directory
-		// the list has been in (a `cd` behind `||` that could have held adds
-		// its target), and leaves the line as it found it. Where the list was
-		// never in a directory the reading proves, its relative paths stay
-		// un-proved. A path is read from a directory it may not have run in
-		// before it is left unread: the refusals over-read, never under-read.
-		// See docs/capabilities/approvals-and-safety.md#a-command-that-writes-where-git-runs-it-is-refused.
-		runs := []destroyReader{saved}
+		// where a failed one left it, so it is read from every directory the
+		// list has been in as well.
+		reads := cands
 		if afterOr {
-			runs = orRuns(saved, listDirs)
+			reads = withDirs(cands, listDirs)
 		}
-		// moved is where the run that began where the line was ended up.
-		var moved destroyReader
-		hasMoved := false
-		for _, run := range runs {
-			r.destroyReader = run
+		var next []destroyReader
+		segSure := true
+		for i, run := range reads {
+			r.destroyReader, r.cds = run, nil
 			if r.readParts(parts, depth); r.err != nil {
 				return
 			}
-			if afterOr {
-				note()
-			}
-			if run.known == saved.known && run.where.Dir == saved.where.Dir {
-				moved, hasMoved = r.destroyReader, true
-			}
+			segSure = segSure && (i >= len(cands) || r.follow && len(r.cds) == 1 && r.cds[0].sure)
+			next = append(next, r.advance(i < len(cands), seen)...)
 		}
-		if afterOr {
-			// A `cd` joined by `&&` is followed as it is with no `||` in the
-			// list, from the directory the line was in, so what comes after
-			// the list is read from where it leaves the line. One directly
-			// behind `||` may not have run, and leaves the directory unproven.
-			cd := false
-			if toks := tokenize(seg.text); verbAt(toks) >= 0 && changesDir[path.Base(toks[verbAt(toks)].text)] {
-				cd = true
-			}
-			switch {
-			case cd && prev == "&&" && r.follow && hasMoved:
-				r.destroyReader = moved
-			case cd:
-				r.destroyReader = saved
-				r.known = false
-			default:
-				r.destroyReader = saved
-			}
-		}
+		cands = mergeStates(next)
+		sure = sure && segSure
 		note()
 		prev = seg.op
 	}
+	r.destroyReader = cands[0]
 }
 
-// orRuns are the states a command behind `||` is read from: one per directory
-// the list has been in, or one with the directory unproven where there is none.
-func orRuns(saved destroyReader, dirs []string) []destroyReader {
-	var runs []destroyReader
+// maxCands bounds how many directories a line is read from at once; the
+// first ones, the line's own among them, are kept.
+const maxCands = 32
+
+// advance is the directories the line could be in after the segment just read
+// from the state the reader began in, own being whether that state is one the
+// line could be in (a state a `||` reads from only for its commands is not).
+// A `cd` that surely ran in this shell is the one it moved to; any other
+// keeps the state and adds each directory it could have gone to.
+func (r *nameReader) advance(own bool, seen []string) []destroyReader {
+	after := r.destroyReader
+	var moved []destroyReader
+	for _, mv := range r.cds {
+		dirs := mv.dirs
+		if mv.back {
+			dirs = append(slices.Clone(dirs), seen...)
+		}
+		for _, d := range dirs {
+			m := after
+			m.where.Dir, m.known = d, true
+			moved = append(moved, m)
+		}
+	}
+	switch {
+	case len(r.cds) == 1 && r.follow && r.cds[0].sure:
+		return moved
+	case own:
+		return append([]destroyReader{after}, moved...)
+	}
+	return moved
+}
+
+// mergeStates is states without repeats, the ones that prove a directory
+// first; a line that is in none keeps its first.
+func mergeStates(states []destroyReader) []destroyReader {
+	var out []destroyReader
+	for _, s := range states {
+		if s.known && len(out) < maxCands && !slices.ContainsFunc(out, func(o destroyReader) bool { return o.where.Dir == s.where.Dir }) {
+			out = append(out, s)
+		}
+	}
+	if len(out) == 0 {
+		return states[:1]
+	}
+	return out
+}
+
+// withDirs is cands and, for each directory of dirs that is not one of them, a
+// copy of the first with that directory.
+func withDirs(cands []destroyReader, dirs []string) []destroyReader {
+	out := slices.Clone(cands)
 	for _, d := range dirs {
-		run := saved
-		run.where.Dir, run.known = d, true
-		runs = append(runs, run)
+		if !slices.ContainsFunc(cands, func(c destroyReader) bool { return c.known && c.where.Dir == d }) {
+			run := cands[0]
+			run.where.Dir, run.known = d, true
+			out = append(out, run)
+		}
 	}
-	if len(runs) == 0 {
-		run := saved
-		run.known = false
-		runs = append(runs, run)
+	return out
+}
+
+func addDir(dirs []string, d string) []string {
+	if slices.Contains(dirs, d) {
+		return dirs
 	}
-	return runs
+	return append(dirs, d)
+}
+
+// opensBody reports whether a command is the first of a body that may not run
+// or may run again: after `then`, `else`, `elif` or `do`.
+func opensBody(text string) bool {
+	f := strings.Fields(text)
+	return len(f) > 0 && (f[0] == "then" || f[0] == "else" || f[0] == "elif" || f[0] == "do")
 }
 
 // readParts reads each part of one segment, stopping at the first refusal.
@@ -365,35 +421,149 @@ func identChar(s string, i int) bool {
 	return i < len(s) && (s[i] == '_' || s[i] >= 'a' && s[i] <= 'z' || s[i] >= 'A' && s[i] <= 'Z' || s[i] >= '0' && s[i] <= '9')
 }
 
-// changeDir follows a command that changes directory: `cd` or `pushd` to the
-// one directory the reading resolves, which exists (a bare `cd` is the home),
-// keeps relative paths proven from there. Any other change un-proves them.
+// changeDir records a command that changes directory, for names to apply to
+// the directories the line could be in.
 func (r *nameReader) changeDir(toks []token) {
 	i := verbAt(toks)
 	if i < 0 || !changesDir[path.Base(toks[i].text)] {
 		return
 	}
-	verb, ops, known := path.Base(toks[i].text), toks[i+1:], r.known
-	r.known = false
-	if !r.follow || verb != "cd" && verb != "pushd" || len(ops) > 1 || len(ops) == 1 && strings.HasPrefix(ops[0].text, "-") {
-		return
+	verb, ops := path.Base(toks[i].text), toks[i+1:]
+	mv := cdMove{}
+	if verb == "cd" || verb == "pushd" || verb == "popd" {
+		mv = r.cdMoveOf(verb, ops)
 	}
-	dir := r.spelled
-	if len(ops) == 1 {
-		var ok bool
-		if dir, ok = r.expand(ops[0]); !ok {
-			dir, _ = r.homeSpelled(ops[0].raw)
+	r.cds = append(r.cds, mv)
+}
+
+// cdMove is what one command that changes directory can do to the line: the
+// existing directories it names or can stand for, whether it can go back to
+// one the line has been in, and whether it surely goes to the one it names.
+type cdMove struct {
+	dirs []string
+	back bool
+	sure bool
+}
+
+// cdMoveOf reads the operands of a `cd`, `pushd` or `popd`. A directory is
+// named by one operand the reading resolves and that exists (a bare `cd` is
+// the home, whichever of its spellings the line has set); a word the shell
+// expands stands for the home too, since an empty expansion is a bare `cd`;
+// `cd -`, `popd` and a `pushd` that swaps go back to a directory the line has
+// been in.
+func (r *nameReader) cdMoveOf(verb string, ops []token) cdMove {
+	var mv cdMove
+	ops, odd := cdOperands(verb, withoutRedirects(ops))
+	mv.back = verb == "popd" || odd || verb == "pushd" && len(ops) == 0 || len(ops) == 1 && ops[0].text == "-"
+	switch {
+	case verb == "popd":
+	case len(ops) == 0 && verb == "cd":
+		mv.dirs = r.homeDirs()
+		mv.sure = len(mv.dirs) > 0
+	case len(ops) == 1 && ops[0].text != "-":
+		mv.dirs = r.named(ops[0])
+		mv.sure = len(mv.dirs) > 0 && !mv.back
+		if len(mv.dirs) == 0 && !ops[0].literal {
+			mv.dirs = r.homeDirs()
 		}
-		if dir != "" && !filepath.IsAbs(dir) {
-			if !known {
-				return
-			}
-			dir = filepath.Join(r.where.Dir, dir)
+	case len(ops) > 1:
+		if slices.ContainsFunc(ops, func(t token) bool { return !t.literal }) {
+			mv.dirs = r.homeDirs()
 		}
 	}
-	if info, err := os.Stat(dir); dir != "" && err == nil && info.IsDir() {
-		r.where.Dir, r.known = dir, true
+	return mv
+}
+
+// cdOperands is the operands of a `cd` or `pushd` without its options: `cd`
+// takes `-L`, `-P`, `-e`, `-@` and `--`, which change nothing here; any option
+// of `pushd` (`-n`, `+1`) is odd, and the line may not have moved.
+func cdOperands(verb string, ops []token) ([]token, bool) {
+	odd := false
+	for len(ops) > 0 {
+		t := ops[0].text
+		switch {
+		case t == "--":
+		case t == "-" || len(t) < 2 || t[0] != '-' && t[0] != '+':
+			return ops, odd
+		case verb == "pushd":
+			odd = true
+		case t[0] == '-' && strings.Trim(t[1:], "LPe@") == "":
+		default:
+			return ops, odd
+		}
+		ops = ops[1:]
 	}
+	return ops, odd
+}
+
+// withoutRedirects is ops without the redirections among them
+// (`cd sub 2>/dev/null`, `pushd sub > /dev/null`), which are no operands.
+func withoutRedirects(ops []token) []token {
+	var out []token
+	for i := 0; i < len(ops); i++ {
+		op := strings.TrimLeft(ops[i].raw, "0123456789&")
+		if !strings.HasPrefix(op, "<") && !strings.HasPrefix(op, ">") {
+			out = append(out, ops[i])
+		} else if strings.Trim(op, "<>&|") == "" {
+			i++
+		}
+	}
+	return out
+}
+
+// homes are the directories a home spelling can stand for: the shell's own,
+// and a home the line set.
+func (r *nameReader) homes() []string {
+	if r.alt != "" && r.alt != r.spelled {
+		return []string{r.spelled, r.alt}
+	}
+	return []string{r.spelled}
+}
+
+// homeDirs are the homes that exist.
+func (r *nameReader) homeDirs() []string {
+	var out []string
+	for _, h := range r.homes() {
+		if d, ok := r.dirNamed(h); ok && !slices.Contains(out, d) {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// named is the existing directories one `cd` operand names, once for each
+// home it could spell with.
+func (r *nameReader) named(op token) []string {
+	var out []string
+	spelled := r.spelled
+	defer func() { r.spelled = spelled }()
+	for _, h := range r.homes() {
+		r.spelled = h
+		dir, ok := r.expand(op)
+		if !ok {
+			dir, ok = r.homeSpelled(op.raw)
+		}
+		if d, found := r.dirNamed(dir); ok && found && !slices.Contains(out, d) {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// dirNamed is p as a directory that exists, a relative one measured from the
+// directory the reading proves.
+func (r *nameReader) dirNamed(p string) (string, bool) {
+	if p == "" {
+		return "", false
+	}
+	if !filepath.IsAbs(p) {
+		if !r.known {
+			return "", false
+		}
+		p = filepath.Join(r.where.Dir, p)
+	}
+	info, err := os.Stat(p)
+	return p, err == nil && info.IsDir()
 }
 
 // substitutions are the lines inside the outermost `$(…)` and backquoted
