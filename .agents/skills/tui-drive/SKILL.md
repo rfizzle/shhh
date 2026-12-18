@@ -345,7 +345,9 @@ rather than drawing the provider's own answers to them. It also holds
 `[trust]` with `review_disabled = true`, so a scene that writes a skill or a
 suite starts on the session rather than on the trust review, unless the scene
 directory carries a file named `trust-review`, as the `trust-review-*` scenes
-do. `[behavior]` is always the last table, so a
+do, and `[lsp]` with `disabled = true`, because which language servers a host
+has changes the sentences a session writes about them and so where a capture
+wraps. `[behavior]` is always the last table, so a
 bare key appended with `>>` lands in it — `command-errors` appends
 `command_timeout_seconds = 1` that way — and never under the switch.
 

@@ -292,6 +292,10 @@ rm -f "$OUT"/*.txt "$OUT"/*.ansi "$OUT"/*.gif "$OUT"/*.cast "$OUT/shell.log"
 # for the same reason: a scene that writes a skill or a suite is about what the
 # session does with it, not about the review in front of it. A scene about the
 # review says so with a `trust-review` file beside its steps.
+#
+# Language servers are off in every scene: which ones a host has installed
+# changes the sentences a session writes about them, and a capture that wraps
+# one word later on one host is a scene that fails there alone.
 {
 	if ! grep -q '^\[[^]]*\][[:space:]]*$' "$scene/replies.txt"; then
 		printf '[summary]\ntitle = false\nresume_interval_turns = -1\n\n'
@@ -299,6 +303,7 @@ rm -f "$OUT"/*.txt "$OUT"/*.ansi "$OUT"/*.gif "$OUT"/*.cast "$OUT/shell.log"
 	if [ ! -e "$scene/trust-review" ]; then
 		printf '[trust]\nreview_disabled = true\n\n'
 	fi
+	printf '[lsp]\ndisabled = true\n\n'
 	printf '[behavior]\nprovider_retries = 0\n'
 } > "$home/config/shhh/config.toml"
 (cd "$ws" && git init -q && git -c user.email=tui@shhh -c user.name=tui commit -q --allow-empty -m init)
