@@ -1,0 +1,22 @@
+# One queue for the session, in the order the scene asks for them.
+Starting the server with its mode set.
++tool:process:{"action":"start","name":"srv","command":"sh -c 'while :; do sleep 1; done'","env":{"APP_MODE":"dev"}}
+The server is up.
+Starting one with a variable that loads code.
++tool:process:{"action":"start","name":"bad","command":"sleep 30","env":{"LD_PRELOAD":"/tmp/x.so"}}
+The refused start is recorded.
+Opening a shell on a terminal.
++tool:process:{"action":"start","name":"term","command":"sh","pty":true}
+The shell is open.
+Typing the first half of a line.
++tool:process:{"action":"input","name":"term","text":"tou"}
+Typing the rest of it.
++tool:process:{"action":"input","name":"term","text":"ch marker.txt\n"}
+The line was typed.
+Running something slow.
++tool:process:{"action":"input","name":"term","text":"sleep 30\n"}
+Now interrupting it.
++tool:process:{"action":"signal","name":"term","signal":"interrupt"}
+Reading what the shell shows.
++tool:process:{"action":"read","name":"term"}
+The interrupt is answered.

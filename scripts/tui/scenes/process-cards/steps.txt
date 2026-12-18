@@ -1,0 +1,57 @@
+# program test: TestProgram_TheManagerStopsAProcess
+#
+# The process tool's approval cards: the start card that shows the variables
+# the call sets, the start that names a variable the tool refuses and never
+# reaches a card, the card for text typed into a running program that leads
+# with the whole line a shell will read and names what was typed before it,
+# and a signal, which asks nothing. The golden for the first two cards is
+# process-start-card, and for the third process-input-card-continued.
+#
+# The manager's program test walks the route to a started process; no program
+# test types into one, so the cards' words are the goldens' and the route is
+# this scene's.
+snap 01-start "Some things worth doing first"
+keys "start the server" Enter
+snap 02-env-card "[y] allow it" "start process srv" "env       APP_MODE=dev"
+sleep 1
+keys y
+snap 03-env-started "The server is up."
+keys "start one that loads code" Enter
+snap 04-refused "The refused start is recorded." "LD_PRELOAD"
+keys "open a shell" Enter
+snap 05-shell-card "[y] allow it" "start process term"
+sleep 1
+keys y
+snap 06-shell-open "The shell is open."
+keys "type the line" Enter
+snap 07-first-input-card "type into process term" "tou"
+sleep 1
+keys y
+snap 08-second-input-card "touch marker.txt" "earlier"
+sleep 1
+keys y
+# The touch created a file, so the session notes that the tree moved and the
+# model is asked again with no line of the person's: its next call is this card.
+snap 09-slow-card "[y] allow it" "sleep 30"
+sleep 1
+keys y
+snap 11-interrupted "The interrupt is answered."
+keys "/ps" Enter
+snap 12-manager "2 processes running" "srv" "term"
+# The signal asks nothing and leaves no row of its own, so what it did is read
+# from the shell's output in the manager. Where the interrupt is delivered the
+# shell is back at a prompt after it; where the sandbox refuses it, the sleep
+# is still running. The line typed is on screen either way, and that is all
+# the capture is held to.
+keys Down
+keys Enter
+snap 13-term-output "process term (stdout)" "sleep 30"
+keys Escape
+sleep 0.5
+keys Escape
+sleep 0.5
+keys C-c
+snap 14-quit-armed "again quits"
+sleep 2.5
+press 0.3 C-c C-c
+snap 15-exit "that is everything the screen was holding"
