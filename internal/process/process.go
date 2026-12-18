@@ -12,7 +12,6 @@ package process
 
 import (
 	"context"
-	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
@@ -313,14 +312,10 @@ type proc struct {
 	done bool
 	// pending is the text typed into the process since its last line end,
 	// read as a terminal reads it. It is memory only: it is in no Info, no
-	// status, no list and no log, and it dies with the process. judged is, by
-	// digest, what pending was when each call was read, so a call read before
-	// another was written is not delivered; judgedLost says one was forgotten.
-	pending    string
-	judged     map[[sha256.Size]byte]string
-	judgedLost bool
-	exitCode   int
-	ended      time.Time
+	// status, no list and no log, and it dies with the process.
+	pending  string
+	exitCode int
+	ended    time.Time
 	// stopped says the end was asked for — a stop or a kill, by the tool or
 	// by a person — rather than the process ending by itself.
 	stopped bool
@@ -866,11 +861,7 @@ func (s *Supervisor) input(name, text string) (string, error) {
 	defer p.inputMu.Unlock()
 	p.mu.Lock()
 	pending := p.pending
-	stale := p.takeJudged(text, pending)
 	p.mu.Unlock()
-	if stale {
-		return "", fmt.Errorf("the line typed into %q changed after this call was read; send it again", name)
-	}
 	if _, err := settle(name, pending, text); err != nil {
 		return "", err
 	}
@@ -888,44 +879,15 @@ func (s *Supervisor) input(name, text string) (string, error) {
 	return fmt.Sprintf("wrote %d bytes to %s stdin", len(text), name), nil
 }
 
-// maxJudged bounds the calls a process remembers having been read.
-const maxJudged = 64
-
-// noteJudged is the text typed so far, for a call being read, and remembers
-// what it was: a call is delivered after it is read, and one read before
-// another was written would reach the program as a different line than the
-// one judged. A process that is gone or cannot be typed into has none.
-func (p *proc) noteJudged(text string) string {
+// remainder is the text typed so far, for a call being read. A process that is
+// gone or cannot be typed into has none.
+func (p *proc) remainder() string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.done || p.stdin == nil {
 		return ""
 	}
-	key := sha256.Sum256([]byte(text))
-	if _, ok := p.judged[key]; !ok && len(p.judged) >= maxJudged {
-		// Forgetting a reading must not let the call through unread: from
-		// here on a call with no reading on record is sent back to be read.
-		p.judged, p.judgedLost = nil, true
-	}
-	if p.judged == nil {
-		p.judged = map[[sha256.Size]byte]string{}
-	}
-	p.judged[key] = p.pending
 	return p.pending
-}
-
-// takeJudged reports whether text was read against a pending text other than
-// the one it is about to be written after, and forgets its reading. A call
-// nobody read is the caller's own; once a reading has been forgotten for want
-// of room, one with no reading on record is stale too. Called with p.mu held.
-func (p *proc) takeJudged(text, pending string) bool {
-	key := sha256.Sum256([]byte(text))
-	read, ok := p.judged[key]
-	delete(p.judged, key)
-	if ok {
-		return read != pending
-	}
-	return p.judgedLost
 }
 
 // read returns one byte-clamped page of a stream. A negative offset (or an

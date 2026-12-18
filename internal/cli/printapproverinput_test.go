@@ -104,6 +104,30 @@ func TestHeadlessApprover_ASplitLineIsJudgedWhole(t *testing.T) {
 	}
 }
 
+// A program that consumed typed text without a line end leaves a remainder the
+// supervisor still holds; the next call is read as itself too, so the word the
+// remainder would glue to is still judged.
+func TestHeadlessApprover_AStaleRemainderDoesNotHideTheNextWord(t *testing.T) {
+	sup := newTestProcessSupervisor(t)
+	yes := headlessApproval{opts: printOpts{yes: true}, rules: approval.Router{Denylist: []string{"touch"}}}
+	yes.run, yes.procSup = fakeRun(&[]string{}), sup
+	run := headlessApprover(context.Background(), yes)
+	if got := run(processStartCall("sh", "sh")); !strings.Contains(got, "process sh:") {
+		t.Fatalf("the process did not start: %q", got)
+	}
+	for _, text := range []string{"head -c1 >/dev/null\n", "y"} {
+		if got := run(processInputCall("sh", text)); !strings.Contains(got, "wrote") {
+			t.Fatalf("%q: %q", text, got)
+		}
+	}
+	if got := run(processInputCall("sh", "touch X\n")); !strings.Contains(got, "on the deny list") {
+		t.Errorf("the line on its own is refused whatever was left over: %q", got)
+	}
+	if got := run(processInputCall("sh", "git push --force\n")); !strings.HasPrefix(got, "error: process input denied (") {
+		t.Errorf("a force push is refused by the safety table whatever was left over: %q", got)
+	}
+}
+
 // An unattended run refuses what it cannot prove: text typed into a running
 // process is refused by default and by the allowlist's silence, refused by
 // the deny list under --yes, and written only where the blanket flag says so.

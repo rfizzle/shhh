@@ -9,8 +9,8 @@ import (
 
 // Processes wires the long-running process supervisor into the chat
 // TUI. Manage's presence marks the process tool as registered, which routes
-// start and input actions through the approval queue while status, read and
-// stop auto-run. The rest is what the process manager (`/ps`, manager.go) and
+// start and input actions through the approval queue, an input judged as a
+// command is, while status, read and stop auto-run. The rest is what the process manager (`/ps`, manager.go) and
 // the rail's PROCESSES block read and do.
 type Processes struct {
 	Manage func(args []string) string

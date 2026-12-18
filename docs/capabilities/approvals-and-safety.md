@@ -222,9 +222,11 @@ and marks what was typed before in a row of its own, in clear, only when there
 is some. A line end ends it, except one a backslash continues, which a shell
 joins to the next line. What is kept is what was written: a call that is
 refused, denied, declined or fails to write leaves it as it was, and it dies
-with the process. A call read before another was written is not delivered, and
-is read again. A program that dropped part of a line costs one extra prompt at
-worst, and a bare newline clears it. A line that would stand longer than a
+with the process. What is kept can be stale, since a program may take typed
+text without a line end, so the rules read the line both ways: joined to what
+was typed earlier, and as the call's own text alone. A word either reading
+shows is judged, so a stale remainder can cost a prompt and cannot hide the
+call's first word, and a bare newline clears it. A line that would stand longer than a
 terminal keeps, four kilobytes, without its end is refused before it is
 written, and the model is told to end it with a newline or type less at once.
 

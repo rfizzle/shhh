@@ -343,9 +343,19 @@ func (m Model) buildInputRequest(tc llm.ToolCall, call permission.Classified) (*
 	line := call.Action.Command
 	typed := process.TypedLines(call.Action.Earlier + text)
 	title := "type into process " + name
+	// Where an earlier call left a line open with a backslash, the first line
+	// as typed is that earlier text alone and hides this call's. The summary
+	// is then the line the shell will read, the joined one, which the judged
+	// reading carries after the typed one. A call that opens and continues
+	// its own line is shown as typed.
 	first := typed
-	if i := strings.IndexByte(typed, '\n'); i >= 0 {
-		first = typed[:i+1]
+	if call.Action.Earlier != "" {
+		if joined, ok := strings.CutPrefix(process.JudgedLines(call.Action.Earlier+text), typed+"\n"); ok {
+			first = joined
+		}
+	}
+	if i := strings.IndexByte(first, '\n'); i >= 0 {
+		first = first[:i+1]
 	}
 	return &approvalRequest{
 		call:    tc,

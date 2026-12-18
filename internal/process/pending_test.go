@@ -77,7 +77,7 @@ func TestSupervisor_CommandOfJoinsTheLineTypedSoFar(t *testing.T) {
 	typeInto(t, s, "sh", "tou")
 
 	line, earlier, err := lineOf(t, s, "sh", "ch X\n")
-	if err != nil || line != "touch X\n" || earlier != "tou" {
+	if err != nil || line != "touch X\n\nch X\n" || earlier != "tou" {
 		t.Fatalf("second piece: line %q earlier %q err %v", line, earlier, err)
 	}
 	// Judging commits nothing: the same call reads the same again.
@@ -93,7 +93,7 @@ func TestSupervisor_CommandOfJoinsTheLineTypedSoFar(t *testing.T) {
 	// A continued line stays open: both readings of the whole.
 	typeInto(t, s, "sh", "tou\\\n")
 	line, earlier, _ = lineOf(t, s, "sh", "ch Y\n")
-	if want := JudgedLines("tou\\\nch Y\n"); line != want || earlier != "tou\\\n" {
+	if want := JudgedLines("tou\\\nch Y\n") + "\n" + "ch Y\n"; line != want || earlier != "tou\\\n" {
 		t.Errorf("a continued line: line %q earlier %q, want %q", line, earlier, want)
 	}
 	if !strings.Contains(line, "touch Y") {
@@ -110,12 +110,40 @@ func TestSupervisor_CommandOfJoinsTheLineTypedSoFar(t *testing.T) {
 	}
 }
 
+// What is remembered may be stale: a program can consume typed text without a
+// line end (a pager's q, a read of one byte), and a remainder glued to the
+// front of the next call hides its first word from every rule that anchors on
+// a line's leading word. So with something remembered the rules read the line
+// both ways, joined and as the call alone; with nothing, only the call.
+func TestSupervisor_CommandOfReadsTheLineBothWays(t *testing.T) {
+	for _, tc := range []struct{ name, before, text, want string }{
+		{"nothing remembered", "", "touch X\n", "touch X\n"},
+		{"a stale remainder", "y", "touch X\n", "ytouch X\n\ntouch X\n"},
+		{"a stale remainder before a force push", "q", "git push --force\n", "qgit push --force\n\ngit push --force\n"},
+		{"a split word", "tou", "ch X\n", "touch X\n\nch X\n"},
+		{"a continued line", "tou\\\n", "ch X\n", JudgedLines("tou\\\nch X\n") + "\n" + "ch X\n"},
+		{"a line end clears it", "tou\n", "ls\n", "ls\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newTestSupervisor(t, nil)
+			execute(t, s, `{"action":"start","name":"sh","command":"cat"}`)
+			if tc.before != "" {
+				typeInto(t, s, "sh", tc.before)
+			}
+			line, _, err := lineOf(t, s, "sh", tc.text)
+			if err != nil || line != tc.want {
+				t.Errorf("read %q after %q as %q (%v), want %q", tc.text, tc.before, line, err, tc.want)
+			}
+		})
+	}
+}
+
 func TestSupervisor_ThreePiecesAndAnEmptyOne(t *testing.T) {
 	s := newTestSupervisor(t, nil)
 	execute(t, s, `{"action":"start","name":"sh","command":"cat"}`)
 	typeInto(t, s, "sh", "to")
 	typeInto(t, s, "sh", "u")
-	if line, earlier, _ := lineOf(t, s, "sh", "ch\n"); line != "touch\n" || earlier != "tou" {
+	if line, earlier, _ := lineOf(t, s, "sh", "ch\n"); line != "touch\n\nch\n" || earlier != "tou" {
 		t.Errorf("three pieces: %q %q", line, earlier)
 	}
 	// An empty piece is no call: it is an error, and writes nothing.
@@ -318,40 +346,6 @@ type failing struct{}
 func (failing) Write([]byte) (int, error) { return 0, errors.New("closed") }
 func (failing) Close() error              { return nil }
 
-// A call judged on a remainder that stopped being true before it was
-// delivered would be under-read, so it is not delivered: the model sends it
-// again and it is judged on the line as it now stands.
-func TestSupervisor_ACallJudgedBeforeAnotherWasWrittenIsNotDelivered(t *testing.T) {
-	s := newTestSupervisor(t, nil)
-	r, _ := recordedProcess(t, s, "sh")
-
-	// A is judged on nothing pending: "ch X\n" reads as itself.
-	a := inputCall("sh", "ch X\n")
-	if line, _, _, _ := s.CommandOf(ToolName, a); line.Line != "ch X\n" {
-		t.Fatalf("A read as %q", line.Line)
-	}
-	// B is judged and written, and now "tou" is pending.
-	typeInto(t, s, "sh", "tou")
-	// A is delivered: the program would read "touch X", which was never judged.
-	if _, err := s.Execute(a); err == nil {
-		t.Fatal("a call judged on a pending text that has changed must not be written")
-	}
-	if got := r.got.String(); got != "tou" {
-		t.Errorf("the program was given %q", got)
-	}
-	// Judged again it reads whole, and is delivered.
-	if line, earlier, _ := lineOf(t, s, "sh", "ch X\n"); line != "touch X\n" || earlier != "tou" {
-		t.Errorf("re-judged: %q %q", line, earlier)
-	}
-	if _, err := s.Execute(a); err != nil {
-		t.Errorf("a call re-judged is delivered: %v", err)
-	}
-	// A call that was never judged by this supervisor is written as before.
-	if _, err := s.Execute(inputCall("sh", "never judged\n")); err != nil {
-		t.Errorf("an unjudged call is the caller's own business: %v", err)
-	}
-}
-
 // Two calls racing on one process: the order the bytes reached the program is
 // the order they were committed in, so the pending text is the text after the
 // last line end of what was actually written.
@@ -392,7 +386,7 @@ func TestSupervisor_PiecesTypedIntoATerminalAreOneLine(t *testing.T) {
 	}
 	typeInto(t, s, "tty", "tou")
 	line, earlier, err := lineOf(t, s, "tty", "ch X\n")
-	if err != nil || line != "touch X\n" || earlier != "tou" {
+	if err != nil || line != "touch X\n\nch X\n" || earlier != "tou" {
 		t.Fatalf("second piece: %q %q %v", line, earlier, err)
 	}
 	typeInto(t, s, "tty", "ch X\n")

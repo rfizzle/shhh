@@ -3,6 +3,8 @@ package chat
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -514,6 +516,68 @@ func TestProcessTool_ASplitLineIsJudgedByTheSafetyTable(t *testing.T) {
 		t.Fatalf("a harmless split should run both pieces, got %q", got)
 	}
 	typedOutput(t, sup, "echo hi")
+}
+
+// realShellModel is liveShellModel with a real sh in place of the cat, started
+// in dir, so a line the screen lets through is really run.
+func realShellModel(t *testing.T, dir string) (Model, *process.Supervisor) {
+	t.Helper()
+	t.Setenv("SHELL", "/bin/sh")
+	sup, err := process.New(dir, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(sup.Close)
+	if _, err := sup.Execute(json.RawMessage(`{"action":"start","name":"sh","command":"sh"}`)); err != nil {
+		t.Fatal(err)
+	}
+	m := gatedModel(t, sup.WrapExecutor(nil), nil)
+	m.wiring.Processes = Processes{
+		Manage:   func([]string) string { return "process list" },
+		Command:  sup.CommandOf,
+		Snapshot: sup.Snapshot,
+		Tail:     sup.Tail,
+	}
+	return m, sup
+}
+
+// A program that consumed typed text without a line end leaves a remainder the
+// supervisor still holds. The next call is read as itself too, so a deny word
+// the remainder would glue to is still seen: "y" and then "touch X" is not
+// "ytouch X".
+func TestProcessTool_AStaleRemainderDoesNotHideTheNextWord(t *testing.T) {
+	dir := t.TempDir()
+	m, _ := realShellModel(t, dir)
+	m.policy.denylist = []string{"touch"}
+	m.policy.allCommands = true
+
+	for _, text := range []string{"head -c1 >/dev/null\n", "y"} {
+		m = driveCall(t, m, inputCall("call_a", "sh", text), "")
+		if got := lastResult(m); !strings.Contains(got, "wrote") {
+			t.Fatalf("%q should run under the grant, got %q", text, got)
+		}
+	}
+	m = driveCall(t, m, inputCall("call_b", "sh", "touch X\n"), "")
+	if got := lastResult(m); !strings.Contains(got, "on the deny list") {
+		t.Fatalf("the line on its own is refused whatever was left over, got %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "X")); err == nil {
+		t.Error("the denied command ran")
+	}
+}
+
+// The same remainder in front of a force push: the safety table still sees the
+// push and puts it to a person under the blanket grant.
+func TestProcessTool_AStaleRemainderDoesNotHideAFlaggedLine(t *testing.T) {
+	m, _ := realShellModel(t, t.TempDir())
+	m.policy.allCommands = true
+	for _, text := range []string{"head -c1 >/dev/null\n", "y"} {
+		m = driveCall(t, m, inputCall("call_a", "sh", text), "")
+	}
+	updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_b", "sh", "git push --force\n")}})
+	if updated.(Model).state != stateConfirmRun {
+		t.Fatal("a force push is asked about under the grant, whatever was left over")
+	}
 }
 
 // What was typed before this call is on the card, in clear, as its own row;
