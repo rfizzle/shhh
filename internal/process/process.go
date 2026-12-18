@@ -19,6 +19,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -310,10 +311,11 @@ type proc struct {
 
 	mu   sync.Mutex
 	done bool
-	// pending is the text typed into the process since its last line end,
-	// read as a terminal reads it. It is memory only: it is in no Info, no
-	// status, no list and no log, and it dies with the process.
-	pending  string
+	// pieces is the text typed into the process since its last line end, read
+	// as a terminal reads it, one piece for each call that left the line open.
+	// It is memory only: it is in no Info, no status, no list and no log, and
+	// it dies with the process.
+	pieces   []string
 	exitCode int
 	ended    time.Time
 	// stopped says the end was asked for — a stop or a kill, by the tool or
@@ -860,17 +862,18 @@ func (s *Supervisor) input(name, text string) (string, error) {
 	p.inputMu.Lock()
 	defer p.inputMu.Unlock()
 	p.mu.Lock()
-	pending := p.pending
+	pieces := slices.Clone(p.pieces)
 	p.mu.Unlock()
-	if _, err := settle(name, pending, text); err != nil {
+	if _, err := settle(name, pieces, text); err != nil {
 		return "", err
 	}
 	n, err := io.WriteString(p.stdin, text)
 	if n > 0 {
 		// What was written is what the program may have read, a partial
-		// write included; a refused or failed call leaves the text as it was.
+		// write included, as one piece; a refused or failed call leaves the
+		// pieces as they were.
 		p.mu.Lock()
-		p.pending = pendingAfter(pending, text[:n])
+		p.pieces = pendingPieces(pieces, text[:n])
 		p.mu.Unlock()
 	}
 	if err != nil {
@@ -879,15 +882,15 @@ func (s *Supervisor) input(name, text string) (string, error) {
 	return fmt.Sprintf("wrote %d bytes to %s stdin", len(text), name), nil
 }
 
-// remainder is the text typed so far, for a call being read. A process that is
-// gone or cannot be typed into has none.
-func (p *proc) remainder() string {
+// remainder is the pieces typed so far, for a call being read. A process that
+// is gone or cannot be typed into has none.
+func (p *proc) remainder() []string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.done || p.stdin == nil {
-		return ""
+		return nil
 	}
-	return p.pending
+	return slices.Clone(p.pieces)
 }
 
 // read returns one byte-clamped page of a stream. A negative offset (or an

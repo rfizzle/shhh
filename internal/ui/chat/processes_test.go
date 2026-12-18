@@ -603,6 +603,160 @@ func TestProcessTool_AnOpenQuoteLeftBehindDoesNotHideAGitPathWrite(t *testing.T)
 	}
 }
 
+// A byte the program consumed, left in front of a line that really is
+// continued, must not hide the word the continuation builds: the call is read
+// joined to every tail of what was typed since the line began.
+func TestProcessTool_AStaleByteBeforeAContinuationDoesNotHideTheWord(t *testing.T) {
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ws, home := filepath.Join(base, "ws"), filepath.Join(base, "home")
+	for _, d := range []string{ws, home} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("HOME", home)
+	for _, c := range []struct {
+		name   string
+		pieces []string
+		alone  string
+		// asks is whether the whole is put to a person rather than refused.
+		asks bool
+	}{
+		{"a deny-listed word", []string{"y", "tou\\\n", "ch X\n"}, "touch X\n", false},
+		{"the home directory", []string{"y", "r\\\n", "m -rf " + home + "\n"}, "rm -rf " + home + "\n", false},
+		{"a force push", []string{"y", "git push --for\\\n", "ce\n"}, "git push --force\n", true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			m, _ := realShellModel(t, ws)
+			m.wiring.Workspace = ws
+			m.policy.denylist = []string{"touch"}
+			m.policy.allCommands = true
+			var want string
+			if c.asks {
+				updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_0", "sh", c.alone)}})
+				if updated.(Model).state != stateConfirmRun {
+					t.Fatalf("on its own %q is not put to a person", c.alone)
+				}
+			} else {
+				m = driveCall(t, m, inputCall("call_0", "sh", c.alone), "")
+				want = lastResult(m)
+				if !strings.Contains(want, "error") {
+					t.Fatalf("on its own %q is not refused: %q", c.alone, want)
+				}
+			}
+			for _, text := range append([]string{"head -c1 >/dev/null\n"}, c.pieces[:len(c.pieces)-1]...) {
+				m = driveCall(t, m, inputCall("call_a", "sh", text), "")
+				if got := lastResult(m); !strings.Contains(got, "wrote") {
+					t.Fatalf("%q should run under the grant, got %q", text, got)
+				}
+			}
+			last := inputCall("call_z", "sh", c.pieces[len(c.pieces)-1])
+			if c.asks {
+				updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{last}})
+				if updated.(Model).state != stateConfirmRun {
+					t.Fatal("the line the shell reads is not put to a person")
+				}
+			} else {
+				m = driveCall(t, m, last, "")
+				if got := lastResult(m); got != want {
+					t.Errorf("the line the shell reads is not refused as it is alone: %q, want %q", got, want)
+				}
+			}
+			if _, err := os.Stat(filepath.Join(ws, "X")); err == nil {
+				t.Error("the shell ran touch")
+			}
+			if _, err := os.Stat(home); err != nil {
+				t.Errorf("the home directory is gone: %v", err)
+			}
+		})
+	}
+}
+
+// The same property through the screen's own standing answer, so a rule added
+// later is held to it without being named: whatever came before, a call is
+// never answered more leniently than the same text alone, nor than any tail of
+// what came before typed with it as one call.
+func TestProcessTool_ARememberedLineNeverWeakensTheStandingAnswer(t *testing.T) {
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ws, home := filepath.Join(base, "ws"), filepath.Join(base, "home")
+	for _, d := range []string{filepath.Join(ws, ".git", "hooks"), filepath.Join(home, ".ssh")} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	key := filepath.Join(home, ".ssh", "id_rsa")
+	if err := os.WriteFile(key, []byte("x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_DATA_HOME", filepath.Join(base, "data"))
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(base, "config"))
+	// allowed is whether the standing answer lets the last text through.
+	t.Setenv("SHELL", "/bin/sh")
+	allowed := func(t *testing.T, texts ...string) bool {
+		t.Helper()
+		sup, err := process.New(t.TempDir(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(sup.Close)
+		if _, err := sup.Execute(json.RawMessage(`{"action":"start","name":"sh","command":"cat"}`)); err != nil {
+			t.Fatal(err)
+		}
+		m := gatedModel(t, sup.WrapExecutor(nil), nil)
+		m.wiring.Processes = Processes{
+			Manage:   func([]string) string { return "process list" },
+			Command:  sup.CommandOf,
+			Snapshot: sup.Snapshot,
+			Tail:     sup.Tail,
+		}
+		m.wiring.Workspace = ws
+		m.policy.denylist = []string{"touch"}
+		m.policy.allCommands = true
+		for _, text := range texts[:len(texts)-1] {
+			m = driveCall(t, m, inputCall("call_a", "sh", text), "")
+			if got := lastResult(m); !strings.Contains(got, "wrote") {
+				t.Fatalf("setting up with %q: %q", text, got)
+			}
+		}
+		d, _, _ := m.StandingAnswer(inputCall("call_z", "sh", texts[len(texts)-1]))
+		return d == permission.Allow
+	}
+	sequences := [][]string{
+		{}, {"y"}, {"tou"}, {"echo '"}, {"y", "tou\\\n"}, {"q", "x", "tou"}, {"echo '", "tou\\\n"}, {"echo \\\n"},
+	}
+	texts := []struct{ name, text string }{
+		{"a deny-listed word", "touch X\n"},
+		{"a force push", "git push --force\n"},
+		{"a hook write", "echo owned > " + filepath.Join(ws, ".git", "hooks", "pre-commit") + "\n"},
+		{"a masked read", "cat " + key + "\n"},
+		{"a destroy of home", "rm -rf " + home + "\n"},
+		{"a continued word", "ch X\n"},
+	}
+	for _, c := range texts {
+		for _, before := range sequences {
+			t.Run(c.name+" after "+strings.Join(before, "|"), func(t *testing.T) {
+				t.Parallel()
+				with := allowed(t, append(append([]string{}, before...), c.text)...)
+				if !allowed(t, c.text) && with {
+					t.Errorf("allowed after %q, not allowed alone", before)
+				}
+				for i := range before {
+					if !allowed(t, strings.Join(before[i:], "")+c.text) && with {
+						t.Errorf("allowed after %q, not allowed typed whole with %q", before, before[i:])
+					}
+				}
+			})
+		}
+	}
+}
+
 // The same remainder in front of a force push: the safety table still sees the
 // push and puts it to a person under the blanket grant.
 func TestProcessTool_AStaleRemainderDoesNotHideAFlaggedLine(t *testing.T) {

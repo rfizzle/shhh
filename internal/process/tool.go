@@ -244,42 +244,71 @@ func pendingAfter(prev, text string) string {
 	return s
 }
 
-// settle is the pending text once text is typed after prev, or the refusal of
-// a write that would leave more than MaxPendingBytes of an unfinished line.
-// The judging door and the write both ask it, so they cannot disagree.
-func settle(name, prev, text string) (string, error) {
-	after := pendingAfter(prev, text)
-	if len(after) > MaxPendingBytes {
-		return "", fmt.Errorf("the line typed into %q would be %d bytes with no line end; end it with a newline, or type less at once", name, len(after))
+// MaxPendingPieces bounds how many calls an unfinished line may stand across.
+// Every tail of those calls is a reading of the next one, so the number is
+// kept to what one terminal line could ever need, and a write that would leave
+// more open is refused rather than any of them dropped.
+const MaxPendingPieces = 16
+
+// pendingPieces is what was typed into a program since its last line end, one
+// piece for each call that left the line open, once text is typed after prev.
+// A call that ends the line leaves nothing; one that ends a line and begins
+// another leaves what it began, as one piece; one that ends none adds itself.
+// The pieces joined are pendingAfter of the same text.
+func pendingPieces(prev []string, text string) []string {
+	joined := strings.Join(prev, "")
+	rest := pendingAfter(joined, text)
+	switch {
+	case rest == "":
+		return nil
+	case rest == TypedLines(joined+text):
+		return append(slices.Clone(prev), TypedLines(text))
+	}
+	return []string{rest}
+}
+
+// settle is the pieces left once text is typed after prev, or the refusal of
+// a write that would leave more than MaxPendingBytes of an unfinished line, or
+// more than MaxPendingPieces calls of one. The judging door and the write both
+// ask it, so they cannot disagree.
+func settle(name string, prev []string, text string) ([]string, error) {
+	after := pendingPieces(prev, text)
+	if n := len(strings.Join(after, "")); n > MaxPendingBytes {
+		return nil, fmt.Errorf("the line typed into %q would be %d bytes with no line end; end it with a newline, or type less at once", name, n)
+	}
+	if len(after) > MaxPendingPieces {
+		return nil, fmt.Errorf("the line typed into %q would stand open across %d calls with no line end; end it with a newline, or type less at once", name, len(after))
 	}
 	return after, nil
 }
 
-// readingsOf is what the rules read of text typed after pending, as a list of
-// texts each judged on its own: the line as typed and, where a backslash
-// before a newline would make a shell join two lines, the joined lines; and
-// with anything remembered, the same two of the call's own text. What is
-// remembered may be stale, since a program can take typed text without a line
-// end (a pager's q, a read of one byte), and a remainder glued to the front of
-// a call hides its first word from every rule that anchors on a line's leading
-// word, or leaves a quote open over the rest. A shell does not continue a
-// comment either, so which reading is the shell's depends on quoting and
-// comments this does not parse. The readings are never joined into one string,
-// because a quote one leaves open would swallow the next, and a word any of
-// them shows is judged: a prompt, never a gap. With nothing remembered the
-// first two are all there is.
+// readingsOf is what the rules read of text typed after pieces, as a list of
+// texts each judged on its own: the call joined to every tail of the pieces,
+// all of them first and none last, and for each the line as typed and, where a
+// backslash before a newline would make a shell join two lines, the joined
+// lines. What is remembered may be stale, since a program can take typed text
+// without a line end (a pager's q, a read of one byte), and a stale piece glued
+// to the front of a call hides its first word from every rule that anchors on
+// a line's leading word, or leaves a quote open over the rest; it may also sit
+// in front of a line that really is continued, so a tail that starts after it
+// is read as well. A shell does not continue a comment either, so which
+// reading is the shell's depends on quoting and comments this does not parse.
+// The readings are never joined into one string, because a quote one leaves
+// open would swallow the next, and a word any of them shows is judged: a
+// prompt, never a gap. With nothing remembered the first two are all there is.
 // See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
-func readingsOf(pending, text string) []string {
+func readingsOf(pieces []string, text string) []string {
 	var out []string
 	add := func(s string) {
 		if s != "" && !slices.Contains(out, s) {
 			out = append(out, s)
 		}
 	}
-	wholes := []string{text}
-	if pending != "" {
-		wholes = []string{pending + text, text}
+	var wholes []string
+	for i := range pieces {
+		wholes = append(wholes, strings.Join(pieces[i:], "")+text)
 	}
+	wholes = append(wholes, text)
 	for _, whole := range wholes {
 		typed := TypedLines(whole)
 		add(typed)
@@ -306,19 +335,19 @@ func (s *Supervisor) CommandOf(name string, args json.RawMessage) (c calltier.Co
 	var a toolArgs
 	if json.Unmarshal(args, &a) == nil && a.Action == "input" {
 		_, text, err := InputSummary(args)
-		pending := ""
+		var pieces []string
 		if p, perr := s.get(a.Name); err == nil && perr == nil {
-			pending = p.remainder()
+			pieces = p.remainder()
 		}
 		if err == nil {
-			_, err = settle(a.Name, pending, text)
+			_, err = settle(a.Name, pieces, text)
 		}
 		// A terminal makes a line end of a carriage return, so the line the
 		// rules read has each one as a newline; the bytes written are the
 		// text verbatim. Over-reading on a pipe costs a prompt, never a gap.
 		// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
-		readings := readingsOf(pending, text)
-		c = calltier.Contribution{Typed: true, Earlier: pending}
+		readings := readingsOf(pieces, text)
+		c = calltier.Contribution{Typed: true, Earlier: strings.Join(pieces, "")}
 		if len(readings) > 0 {
 			c.Line, c.Also = readings[0], readings[1:]
 		}

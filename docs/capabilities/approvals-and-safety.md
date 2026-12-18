@@ -223,15 +223,25 @@ is some. A line end ends it, except one a backslash continues, which a shell
 joins to the next line. What is kept is what was written: a call that is
 refused, denied, declined or fails to write leaves it as it was, and it dies
 with the process. What is kept can be stale, since a program may take typed
-text without a line end, so the rules read the line both ways: joined to what
-was typed earlier, and as the call's own text alone. The two are separate
-readings, each given to every rule that refuses (the deny list, the safety
-table, what a line destroys, the protected and git-run paths, the working
-scope), and the strictest answer stands, so a quote or a comment the earlier
-text left open hides nothing in the call. A stale remainder can cost a prompt
-and cannot hide any part of the call, and a bare newline clears it. A line that
-would stand longer than a terminal keeps, four kilobytes, without its end is refused before it is
-written, and the model is told to end it with a newline or type less at once.
+text without a line end, and one stale byte may sit in front of a line that
+really is continued. So what was typed since the line began is kept call by
+call, and the rules read the call joined to every tail of those calls, the
+whole of them first and none last, each as typed and with its backslash
+continuations joined. The readings are separate, each given to every rule that
+refuses (the deny list, the safety table, what a line destroys, the protected
+and git-run paths, the working scope), and the strictest answer stands, so a
+quote or a comment the earlier text left open hides nothing in the call, and
+neither does a stale byte in front of a word a continuation builds. A stale
+remainder can cost a prompt.
+
+A line end clears what was kept, except a line end a backslash continues: an
+odd run of backslashes before a newline leaves the line open, because a shell
+joins what follows it, so a remainder that ends in one is not cleared by a
+bare newline; a newline not preceded by an odd run of backslashes is. The
+program may have taken the remainder, and nothing here can tell. A line that
+would stand longer than a terminal keeps, four kilobytes, without its end, or
+across more than sixteen calls, is refused before it is written, and the model
+is told to end it with a newline or type less at once.
 
 The rules read typed text as written. What an interactive program does with it
 afterwards is beyond them: a shell's aliases, its history expansion (`!!` and

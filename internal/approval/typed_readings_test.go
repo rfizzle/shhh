@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/rfizzle/shhh/internal/permission"
@@ -14,13 +15,17 @@ import (
 // refusedBy is whether anything the standing rules and the safety table read
 // refuses this classified call: the deny list and what a line destroys, the
 // path rules, and a flag that puts the call to a person or refuses it where
-// there is none.
+// there is none. The two doors' own decisions are held to the same property in
+// the cli and chat packages, where no rule needs to be named.
 func refusedBy(r Router, c permission.Classified) bool {
 	call := CallOf(process.ToolName, c)
 	if _, ok := r.Rule(call); ok {
 		return true
 	}
 	if _, ok := r.Masked(call); ok {
+		return true
+	}
+	if _, ok := r.NamedProgram(call); ok {
 		return true
 	}
 	if _, ok := r.Disposable(call); ok {
@@ -97,7 +102,12 @@ func TestRouter_ARememberedLineNeverWeakensAVerdict(t *testing.T) {
 	}
 	r := Router{Scope: sc, Workspace: ws, Denylist: []string{"touch"}}
 
-	remembered := []string{"", "y", "tou", "echo '", `echo "`, "echo $'", "# ", "a;", "tou\\\n"}
+	// What was typed since the line began is a sequence of pieces, one for
+	// each call that left it open.
+	remembered := [][]string{
+		nil, {"y"}, {"tou"}, {"echo '"}, {`echo "`}, {"echo $'"}, {"# "}, {"a;"}, {"tou\\\n"},
+		{"y", "tou\\\n"}, {"q", "x", "tou"}, {"echo '", "tou\\\n"}, {"y", "r\\\n"},
+	}
 	for _, c := range []struct {
 		name, text string
 		// refused is whether the text on its own is refused, so a row that
@@ -112,29 +122,31 @@ func TestRouter_ARememberedLineNeverWeakensAVerdict(t *testing.T) {
 		{"a read of a masked path", "cat " + key + "\n", true},
 		{"a destroy of the home directory", "rm -rf " + home + "\n", true},
 		{"a harmless line", "echo hi\n", false},
+		// Harmless alone; what the pieces before it build is not.
+		{"a word the pieces build", "ch X\n", false},
+		{"a command the pieces build", "m -rf " + home + "\n", false},
 	} {
 		for _, before := range remembered {
-			t.Run(c.name+" after "+before, func(t *testing.T) {
+			t.Run(c.name+" after "+strings.Join(before, "|"), func(t *testing.T) {
 				t.Parallel()
 				alone := refusedBy(r, classifyIn(t, shellSupervisor(t), c.text))
 				if alone != c.refused {
 					t.Fatalf("the text alone: refused %v, want %v", alone, c.refused)
 				}
-				whole := refusedBy(r, classifyIn(t, shellSupervisor(t), before+c.text))
-
 				s := shellSupervisor(t)
-				if before != "" {
-					typedInto(t, s, before)
+				for _, piece := range before {
+					typedInto(t, s, piece)
 				}
 				with := refusedBy(r, classifyIn(t, s, c.text))
 				if alone && !with {
 					t.Errorf("after %q the text is not refused, and on its own it is", before)
 				}
-				if whole && !with {
-					t.Errorf("after %q the text is not refused, and typed whole as one call it is", before)
-				}
-				if !alone && !whole && with && before == "" {
-					t.Errorf("a line with nothing before it is refused though neither reading is")
+				// Typed as one call with the pieces, or with any tail of them.
+				for i := range before {
+					whole := refusedBy(r, classifyIn(t, shellSupervisor(t), strings.Join(before[i:], "")+c.text))
+					if whole && !with {
+						t.Errorf("after %q the text is not refused, and typed whole with %q it is", before, before[i:])
+					}
 				}
 			})
 		}

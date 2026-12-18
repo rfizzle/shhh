@@ -202,6 +202,149 @@ func TestHeadlessApprover_AnOpenQuoteLeftBehindDoesNotHideAPath(t *testing.T) {
 	}
 }
 
+// A byte the program consumed, left in front of a line that really is
+// continued, must not hide the word the continuation builds: the call is read
+// joined to every tail of what was typed since the line began, not only to all
+// of it. A real sh under --yes; what the shell would have run is checked on
+// disk.
+func TestHeadlessApprover_AStaleByteBeforeAContinuationDoesNotHideTheWord(t *testing.T) {
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ws, home := filepath.Join(base, "ws"), filepath.Join(base, "home")
+	for _, d := range []string{ws, home} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("HOME", home)
+	t.Setenv("SHELL", "/bin/sh")
+	sc, problems := scope.New(ws)
+	if sc == nil {
+		t.Fatal(problems)
+	}
+	for _, c := range []struct {
+		name   string
+		pieces []string
+		// alone is the same line typed as one call, which is refused.
+		alone string
+	}{
+		{"a deny-listed word", []string{"y", "tou\\\n", "ch X\n"}, "touch X\n"},
+		{"the home directory", []string{"y", "r\\\n", "m -rf " + home + "\n"}, "rm -rf " + home + "\n"},
+		{"a force push", []string{"y", "git push --for\\\n", "ce\n"}, "git push --force\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			sup, err := process.New(ws, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(sup.Close)
+			yes := headlessApproval{opts: printOpts{yes: true}, rules: approval.Router{Scope: sc, Workspace: ws, Denylist: []string{"touch"}}}
+			yes.run, yes.procSup = fakeRun(&[]string{}), sup
+			run := headlessApprover(context.Background(), yes)
+			if got := run(processStartCall("sh", "sh")); !strings.Contains(got, "process sh:") {
+				t.Fatalf("the process did not start: %q", got)
+			}
+			if got := run(processInputCall("sh", c.alone)); !strings.HasPrefix(got, "error:") {
+				t.Fatalf("on its own %q is not refused: %q", c.alone, got)
+			}
+			for _, text := range append([]string{"head -c1 >/dev/null\n"}, c.pieces[:len(c.pieces)-1]...) {
+				if got := run(processInputCall("sh", text)); !strings.Contains(got, "wrote") {
+					t.Fatalf("%q: %q", text, got)
+				}
+			}
+			last := c.pieces[len(c.pieces)-1]
+			if got := run(processInputCall("sh", last)); !strings.HasPrefix(got, "error:") {
+				t.Errorf("the line the shell reads is not refused: %q", got)
+			}
+			if _, err := os.Stat(filepath.Join(ws, "X")); err == nil {
+				t.Error("the shell ran touch")
+			}
+			if _, err := os.Stat(home); err != nil {
+				t.Errorf("the home directory is gone: %v", err)
+			}
+		})
+	}
+}
+
+// The property the readings exist for, run through the unattended door's own
+// decision instead of the rules one by one: whatever came before, a call is
+// never answered more leniently than the same text typed alone, nor than any
+// tail of what came before typed with it as one call.
+func TestHeadlessApprover_ARememberedLineNeverWeakensTheAnswer(t *testing.T) {
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ws, home := filepath.Join(base, "ws"), filepath.Join(base, "home")
+	for _, d := range []string{filepath.Join(ws, ".git", "hooks"), filepath.Join(home, ".ssh")} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	key := filepath.Join(home, ".ssh", "id_rsa")
+	if err := os.WriteFile(key, []byte("x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_DATA_HOME", filepath.Join(base, "data"))
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(base, "config"))
+	t.Setenv("SHELL", "/bin/sh")
+	sc, problems := scope.New(ws)
+	if sc == nil {
+		t.Fatal(problems)
+	}
+	verdict := func(t *testing.T, texts ...string) bool {
+		t.Helper()
+		sup, err := process.New(ws, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(sup.Close)
+		yes := headlessApproval{opts: printOpts{yes: true}, rules: approval.Router{Scope: sc, Workspace: ws, Denylist: []string{"touch"}}}
+		yes.run, yes.procSup = fakeRun(&[]string{}), sup
+		run := headlessApprover(context.Background(), yes)
+		if got := run(processStartCall("sh", "cat")); !strings.Contains(got, "process sh:") {
+			t.Fatalf("the process did not start: %q", got)
+		}
+		for _, text := range texts[:len(texts)-1] {
+			if got := run(processInputCall("sh", text)); !strings.Contains(got, "wrote") {
+				t.Fatalf("setting up with %q: %q", text, got)
+			}
+		}
+		return strings.HasPrefix(run(processInputCall("sh", texts[len(texts)-1])), "error:")
+	}
+	sequences := [][]string{
+		{}, {"y"}, {"tou"}, {"echo '"}, {"echo $'"}, {"# "}, {"y", "tou\\\n"}, {"q", "x", "tou"}, {"echo '", "tou\\\n"}, {"echo \\\n"},
+	}
+	texts := []struct{ name, text string }{
+		{"a deny-listed word", "touch X\n"},
+		{"a force push", "git push --force\n"},
+		{"a hook write", "echo owned > " + filepath.Join(ws, ".git", "hooks", "pre-commit") + "\n"},
+		{"a masked read", "cat " + key + "\n"},
+		{"a destroy of home", "rm -rf " + home + "\n"},
+		{"a continued word", "ch X\n"},
+		{"a harmless line", "echo hi\n"},
+	}
+	for _, c := range texts {
+		for _, before := range sequences {
+			t.Run(c.name+" after "+strings.Join(before, "|"), func(t *testing.T) {
+				t.Parallel()
+				with := verdict(t, append(append([]string{}, before...), c.text)...)
+				if alone := verdict(t, c.text); alone && !with {
+					t.Errorf("not refused after %q, refused alone", before)
+				}
+				for i := range before {
+					if whole := verdict(t, strings.Join(before[i:], "")+c.text); whole && !with {
+						t.Errorf("not refused after %q, refused typed whole with %q", before, before[i:])
+					}
+				}
+			})
+		}
+	}
+}
+
 // An unattended run refuses what it cannot prove: text typed into a running
 // process is refused by default and by the allowlist's silence, refused by
 // the deny list under --yes, and written only where the blanket flag says so.

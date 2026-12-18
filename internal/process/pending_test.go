@@ -156,6 +156,83 @@ func TestSupervisor_CommandOfReadsTheLineBothWays(t *testing.T) {
 	}
 }
 
+func TestPendingPieces(t *testing.T) {
+	for _, tc := range []struct {
+		prev []string
+		text string
+		want []string
+	}{
+		{nil, "tou", []string{"tou"}},
+		{nil, "tou\n", nil},
+		{[]string{"y"}, "tou\\\n", []string{"y", "tou\\\n"}},
+		{[]string{"y", "tou\\\n"}, "ch X\n", nil},
+		{[]string{"y", "tou\\\n"}, "ch X\nls", []string{"ls"}},
+		{[]string{"tou"}, "ch", []string{"tou", "ch"}},
+		{[]string{"ec"}, "ho hi\rls", []string{"ls"}},
+		// A bare newline after a backslash is a continued line, so it is kept.
+		{[]string{"echo \\"}, "\n", []string{"echo \\", "\n"}},
+		// An even run of backslashes ends the line.
+		{[]string{"echo \\"}, "\\\n", nil},
+	} {
+		if got := pendingPieces(tc.prev, tc.text); !slices.Equal(got, tc.want) {
+			t.Errorf("pendingPieces(%q, %q) = %q, want %q", tc.prev, tc.text, got, tc.want)
+		}
+	}
+}
+
+// A byte the program consumed may sit in front of a line that really is
+// continued, so the call is read joined to every tail of the pieces, the
+// stale one included and left out, and on its own.
+func TestSupervisor_CommandOfReadsEveryTailOfThePieces(t *testing.T) {
+	s := newTestSupervisor(t, nil)
+	execute(t, s, `{"action":"start","name":"sh","command":"cat"}`)
+	typeInto(t, s, "sh", "y")
+	typeInto(t, s, "sh", "tou\\\n")
+	want := []string{"ytou\\\nch X\n", "ytouch X\n", "tou\\\nch X\n", "touch X\n", "ch X\n"}
+	if got := readingsAfter(t, s, "sh", "ch X\n"); !slices.Equal(got, want) {
+		t.Errorf("read as %q, want %q", got, want)
+	}
+	// What the card shows is every piece joined, once.
+	if _, earlier, _ := lineOf(t, s, "sh", "ch X\n"); earlier != "ytou\\\n" {
+		t.Errorf("earlier = %q", earlier)
+	}
+}
+
+// A line may stay open across MaxPendingPieces calls and no more: the write
+// that would leave one more is refused with a count and no text, nothing is
+// dropped, and a line end or a restart leaves it empty.
+func TestSupervisor_InputRefusesALineLeftOpenAcrossTooManyCalls(t *testing.T) {
+	s := newTestSupervisor(t, nil)
+	execute(t, s, `{"action":"start","name":"sh","command":"cat"}`)
+	for i := 0; i < MaxPendingPieces; i++ {
+		typeInto(t, s, "sh", "a")
+	}
+	want := fmt.Sprintf("the line typed into %q would stand open across %d calls with no line end; end it with a newline, or type less at once", "sh", MaxPendingPieces+1)
+	if _, _, _, err := s.CommandOf(ToolName, inputCall("sh", "hunter2")); err == nil || err.Error() != want {
+		t.Errorf("the judging door: %v, want %q", err, want)
+	}
+	if _, err := s.Execute(inputCall("sh", "hunter2")); err == nil || err.Error() != want {
+		t.Errorf("the write: %v, want %q", err, want)
+	}
+	if _, earlier, _ := lineOf(t, s, "sh", "x"); earlier != strings.Repeat("a", MaxPendingPieces) {
+		t.Errorf("a refused write changed the pieces: %q", earlier)
+	}
+	// A call that ends the line is never refused for the count.
+	typeInto(t, s, "sh", "b\n")
+	if _, earlier, _ := lineOf(t, s, "sh", "x"); earlier != "" {
+		t.Errorf("a line end left %q", earlier)
+	}
+	// A restart under the same name begins empty.
+	for i := 0; i < 3; i++ {
+		typeInto(t, s, "sh", "a")
+	}
+	execute(t, s, `{"action":"stop","name":"sh"}`)
+	execute(t, s, `{"action":"start","name":"sh","command":"cat"}`)
+	if _, earlier, _ := lineOf(t, s, "sh", "x"); earlier != "" {
+		t.Errorf("a restarted process remembers %q", earlier)
+	}
+}
+
 func TestSupervisor_ThreePiecesAndAnEmptyOne(t *testing.T) {
 	s := newTestSupervisor(t, nil)
 	execute(t, s, `{"action":"start","name":"sh","command":"cat"}`)
