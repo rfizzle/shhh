@@ -340,10 +340,16 @@ Dropping the address is most of the answer and not all of it, because a path
 is a convention as much as an address: the agent's socket is masked as well,
 so a command that guessed where to look finds nothing there. So is every
 socket shhh itself listens on — a served session's, a terminal session's
-inbox — because whoever can connect to one is a client of the session. The
-mask names the socket and not its directory: under Seatbelt a directory mask
-stops reads and writes and not a connect, so only a socket named is out of
-reach, and under bubblewrap a directory's mask hides what is inside it as well.
+inbox — because whoever can connect to one is a client of the session. A
+process that listens on two has both masked. Each mechanism holds it its own
+way: bubblewrap puts the null device over the socket, and hides what is inside
+a directory it masks as well; Seatbelt's directory mask stops reads and writes
+and not a connect, so it refuses a connection to the socket named and, as a
+whole, to the directory terminal sessions keep their inboxes in, which is how a
+sibling session's socket is out of reach when this process cannot know its
+name; a container covers each socket inside the workspace with the null device
+when it is created. A socket a person put elsewhere is out of reach only while
+the session that listens on it masks it.
 
 Where the mechanism has namespaces to give, they go with it, for the same
 reason and at no cost: on Linux a contained command gets its own process, IPC

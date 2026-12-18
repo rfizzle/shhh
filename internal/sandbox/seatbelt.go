@@ -151,6 +151,17 @@ func seatbeltProfile(s spec) string {
 			fmt.Fprintf(&b, "(allow network-outbound\n  (remote tcp %s))\n", sbplQuote("localhost:"+port))
 		}
 	}
+	// Last of all, so that no allowance above or added later can bring it
+	// back under SBPL's later-rule-wins reading. The file masks above stop
+	// reading and writing and not a connect, and a sibling session's socket is
+	// one this process cannot name, so the directory shhh keeps its sockets in
+	// is refused for connections as a whole. Both profiles get it: the
+	// netless one's `(deny network*)` already covers it, and saying it twice
+	// costs nothing where the profile is read for what it denies.
+	// See docs/capabilities/containment.md#a-contained-command-carries-almost-no-environment.
+	for _, dir := range s.socketDirs {
+		fmt.Fprintf(&b, "(deny network-outbound\n  (remote unix-socket (subpath %s)))\n", sbplQuote(dir))
+	}
 	return b.String()
 }
 

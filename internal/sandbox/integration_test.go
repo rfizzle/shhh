@@ -1286,8 +1286,7 @@ func refuseTheMaskedSocket(t *testing.T, avail Availability) {
 			_ = c.Close()
 		}
 	}()
-	SetMaskedSockets(path)
-	t.Cleanup(func() { SetMaskedSockets() })
+	t.Cleanup(MaskSocket(path))
 
 	spellings := []string{path}
 	if resolved, err := resolvePath(path); err == nil && resolved != path {
@@ -1315,5 +1314,161 @@ func refuseTheMaskedSocket(t *testing.T, avail Availability) {
 	}
 	if strings.Count(got, "REFUSED") != len(spellings) {
 		t.Errorf("the contained probe did not report a refusal for every spelling under %s:\n%s", avail.Mechanism, got)
+	}
+}
+
+// A process that listens on two sockets has both out of a contained command's
+// reach, and so is a sibling session's socket in the directory shhh keeps
+// inboxes in, which this process never registered because it cannot know its
+// name. Each is dialled uncontained first, then under the wrap. Run with
+//
+//	go test -tags integration ./internal/sandbox -run TestBubblewrapRefusesEverySocket -v
+//
+// on Linux with bubblewrap, and the Seatbelt twin on macOS.
+func TestBubblewrapRefusesEverySocket(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skipf("bubblewrap is the Linux mechanism and this host is %s", runtime.GOOS)
+	}
+	avail := detectBwrap()
+	if !avail.OK {
+		t.Skipf("no bubblewrap containment here: %s", avail.Detail)
+	}
+	refuseEverySocket(t, avail)
+}
+
+func TestSeatbeltRefusesEverySocket(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skipf("Seatbelt is the macOS mechanism and this host is %s", runtime.GOOS)
+	}
+	avail := detectSeatbelt()
+	if !avail.OK {
+		t.Skipf("no Seatbelt containment here: %s", avail.Detail)
+	}
+	refuseEverySocket(t, avail)
+}
+
+func refuseEverySocket(t *testing.T, avail Availability) {
+	t.Helper()
+	testHome(t)
+	// Short paths under /tmp, for the reason refuseTheMaskedSocket gives. The
+	// data directory is the test's own, so the sibling's socket lands in the
+	// directory this process would name.
+	ws, err := os.MkdirTemp("/tmp", "s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(ws) })
+	data, err := os.MkdirTemp("/tmp", "d")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(data) })
+	t.Setenv("XDG_DATA_HOME", data)
+	inbox, err := InboxDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(inbox, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	listen := func(path string) {
+		if len(path) > 90 {
+			t.Fatalf("the socket path is too long to listen on, which would make this test prove nothing: %s", path)
+		}
+		l, err := net.Listen("unix", path)
+		if err != nil {
+			t.Fatalf("listen on %s: %v", path, err)
+		}
+		t.Cleanup(func() { _ = l.Close() })
+		go func() {
+			for {
+				c, err := l.Accept()
+				if err != nil {
+					return
+				}
+				_ = c.Close()
+			}
+		}()
+	}
+	first, second := filepath.Join(ws, "a.sock"), filepath.Join(ws, "b.sock")
+	sibling := filepath.Join(inbox, "4242.sock")
+	for _, p := range []string{first, second, sibling} {
+		listen(p)
+	}
+	t.Cleanup(MaskSocket(first))
+	t.Cleanup(MaskSocket(second))
+
+	var spellings []string
+	for _, p := range []string{first, second, sibling} {
+		spellings = append(spellings, p)
+		if resolved, err := resolvePath(p); err == nil && resolved != p {
+			spellings = append(spellings, resolved)
+		}
+	}
+	policy := Policy{Workspace: ws, Profile: ProfileWorkspace, Cwd: ws}
+	policy.Env = append(os.Environ(), socketProbeEnv+"="+strings.Join(spellings, "|"))
+	policy.SecretNames = []string{socketProbeEnv}
+	binary := copyTestBinary(t, ws)
+	probe := []string{binary, "-test.run", "^TestSocketProbe$", "-test.v"}
+
+	control := exec.Command(probe[0], probe[1:]...)
+	control.Env = policy.Env
+	out, err := control.CombinedOutput()
+	if err != nil || strings.Count(string(out), "CONNECTED") != len(spellings) {
+		t.Fatalf("the uncontained control must connect by every spelling, or this proves nothing: %v:\n%s", err, out)
+	}
+
+	argv, err := WrapArgv(avail, policy, probe)
+	if err != nil {
+		t.Fatalf("WrapArgv under %s: %v", avail.Mechanism, err)
+	}
+	got, _ := capture(t, argv[0], argv[1:]...)
+	if strings.Contains(got, "CONNECTED") {
+		t.Errorf("a contained command connected to a socket under %s:\n%s", avail.Mechanism, got)
+	}
+	if strings.Count(got, "REFUSED") != len(spellings) {
+		t.Errorf("the contained probe did not report a refusal for every spelling under %s:\n%s", avail.Mechanism, got)
+	}
+}
+
+// A socket inside the workspace is covered in a container by the null device,
+// which a real engine accepts: the file there is no longer a socket. Run with
+// SHHH_SANDBOX_IT_IMAGE set to a local digest-pinned image with a POSIX sh.
+func TestContainerCoversARegisteredSocket(t *testing.T) {
+	image := os.Getenv("SHHH_SANDBOX_IT_IMAGE")
+	if image == "" {
+		t.Skip("set SHHH_SANDBOX_IT_IMAGE to a local digest-pinned image to run")
+	}
+	eng := DetectEngine(os.Getenv("SHHH_SANDBOX_IT_ENGINE"))
+	if !eng.OK {
+		t.Skipf("no container engine: %s", eng.Detail)
+	}
+	ctx := context.Background()
+	store := NewStoreAt(filepath.Join(t.TempDir(), "sandboxes.json"))
+	ws := shortWorkspace(t)
+	first, second := listenAt(t, filepath.Join(ws, "a.sock")), listenAt(t, filepath.Join(ws, "b.sock"))
+
+	// The control: before anything is registered the file is a socket there.
+	open, err := CreateContainer(ctx, eng, ContainerSpec{Image: image, Workspace: ws, TTL: time.Hour}, nil, store)
+	if err != nil {
+		t.Fatalf("CreateContainer: %v", err)
+	}
+	defer func() { _ = DestroyContainer(ctx, eng.Path, store, open.Record) }()
+	if out, err := runEngine(ctx, open.ExecArgv("test -S a.sock && test -S b.sock")); err != nil {
+		t.Fatalf("the control must see both as sockets, or this proves nothing: %v: %s", err, out)
+	}
+
+	t.Cleanup(MaskSocket(first))
+	t.Cleanup(MaskSocket(second))
+	covered, err := CreateContainer(ctx, eng, ContainerSpec{Image: image, Workspace: ws, TTL: time.Hour}, nil, store)
+	if err != nil {
+		t.Fatalf("CreateContainer: %v", err)
+	}
+	defer func() { _ = DestroyContainer(ctx, eng.Path, store, covered.Record) }()
+	for _, name := range []string{"a.sock", "b.sock"} {
+		if out, err := runEngine(ctx, covered.ExecArgv("test ! -S "+name+" && test -c "+name)); err != nil {
+			t.Errorf("%s is still a socket in the container: %v: %s", name, err, out)
+		}
 	}
 }

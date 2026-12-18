@@ -41,6 +41,9 @@ type ContainerSpec struct {
 	// holds them, read on the host by CreateContainer once the workspace is
 	// resolved.
 	git spec
+	// sockets are the registered sockets inside the workspace, covered by a
+	// mount each (containerSockets).
+	sockets []string
 }
 
 // Default resource ceilings and lifetime for sandbox containers.
@@ -155,6 +158,7 @@ func createArgv(eng Engine, name string, s ContainerSpec) []string {
 	}
 	argv = append(argv, HardeningFlags(s.PidsLimit, s.Network)...)
 	argv = append(argv, gitVolumes(s.Workspace, s.git)...)
+	argv = append(argv, socketVolumes(s.Workspace, s.sockets)...)
 	return append(argv, s.run(), "sleep", "2147483647")
 }
 
@@ -199,13 +203,7 @@ func containerGit(ws string) spec {
 // read-only entries, so no bind covers one inside it.
 func gitVolumes(ws string, g spec) []string {
 	var argv []string
-	at := func(host string) (string, bool) {
-		rel, err := filepath.Rel(ws, host)
-		if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			return "", false
-		}
-		return workspaceMount + "/" + filepath.ToSlash(rel), true
-	}
+	at := func(host string) (string, bool) { return mountedAt(ws, host) }
 	for _, p := range g.gitPinned {
 		if dst, ok := at(p); ok {
 			argv = append(argv, "--volume", p+":"+dst)
@@ -214,6 +212,46 @@ func gitVolumes(ws string, g spec) []string {
 	for _, p := range g.gitReadOnly {
 		if dst, ok := at(p); ok {
 			argv = append(argv, "--volume", p+":"+dst+":ro")
+		}
+	}
+	return argv
+}
+
+// mountedAt is where a host path under the workspace lands under the
+// container's workspace mount; false for the workspace itself and for a path
+// outside it, which the container does not have.
+func mountedAt(ws, host string) (string, bool) {
+	rel, err := filepath.Rel(ws, host)
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	return workspaceMount + "/" + filepath.ToSlash(rel), true
+}
+
+// containerSockets are the registered sockets that are inside the workspace,
+// the ones the container's one mount would carry in connectable. A socket
+// outside it is not in the container. The set is the one at creation: the
+// mounts are fixed then, so a socket registered later is not covered, and the
+// listeners that matter are listening before a session opens its container.
+// See docs/capabilities/containment.md#a-contained-command-carries-almost-no-environment.
+func containerSockets(ws string) []string {
+	var out []string
+	for _, p := range MaskedSockets() {
+		if _, ok := mountedAt(ws, p); ok {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// socketVolumes cover each socket with the null device, the way bubblewrap
+// binds /dev/null over it: a connect to a file that is not a socket is
+// refused. Read-only, so the container cannot unmount-and-replace through it.
+func socketVolumes(ws string, sockets []string) []string {
+	var argv []string
+	for _, p := range sockets {
+		if dst, ok := mountedAt(ws, p); ok {
+			argv = append(argv, "--volume", "/dev/null:"+dst+":ro")
 		}
 	}
 	return argv
@@ -434,6 +472,7 @@ func CreateContainer(ctx context.Context, eng Engine, s ContainerSpec, allowlist
 	}
 	s.Workspace = ws
 	s.git = containerGit(ws)
+	s.sockets = containerSockets(ws)
 
 	id, err := newSandboxID()
 	if err != nil {

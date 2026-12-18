@@ -243,6 +243,11 @@ type spec struct {
 	// agent's, and every socket shhh itself listens on. Resolved, and only
 	// ones something is listening on.
 	sockets []string
+	// socketDirs are the directories no connection to a socket inside may be
+	// made from the command, whether or not this process listens there: a
+	// sibling session's socket is one this process cannot name. Held only by
+	// Seatbelt, which reads a directory mask as reads and writes alone.
+	socketDirs []string
 	// appleGit is the developer-toolchain git resolved before Seatbelt
 	// starts. /usr/bin/git is an xcrun shim whose private cache sits outside
 	// the contained process's temporary directory.
@@ -649,31 +654,83 @@ func containedEnv(env, secrets []string) []string {
 
 var (
 	socketsMu sync.Mutex
-	sockets   []string
+	// sockets holds one entry per registration, so a path two holders
+	// registered stays masked until both have let go.
+	sockets []maskedSocket
+	// socketSeq numbers the registrations, so a release removes its own entry
+	// and never another's.
+	socketSeq int
 )
 
-// SetMaskedSockets records the unix sockets shhh itself is listening on, so a
-// command it contains cannot connect to them. The listener sets it where it
-// starts listening and clears it on the way out; it replaces what was set
-// before.
+type maskedSocket struct {
+	id   int
+	path string
+}
+
+// MaskSocket records a unix socket shhh itself is listening on, so a command
+// it contains cannot connect to it, and returns the call that forgets it. The
+// listener registers where it starts listening and releases on the way out;
+// a process that listens on two sockets has both masked, and releasing one
+// leaves the other.
 //
 // A client of such a socket is trusted with the session by what it can
 // reach, and a contained command is the one thing that must not be able to
-// reach it. The mask is of the named sockets and not of their directory:
-// bubblewrap hides a socket inside a directory it masks, but Seatbelt's
-// directory mask stops reads and writes and not a connect
+// reach it. Seatbelt's directory mask stops reads and writes and not a
+// connect, so a socket is named here, and the directory shhh keeps its own
+// sockets in is refused for connections as a whole besides (InboxDir)
 // (docs/capabilities/containment.md#a-contained-command-carries-almost-no-environment).
-func SetMaskedSockets(paths ...string) {
+func MaskSocket(path string) (release func()) {
 	socketsMu.Lock()
 	defer socketsMu.Unlock()
-	sockets = append([]string(nil), paths...)
+	socketSeq++
+	id := socketSeq
+	sockets = append(sockets, maskedSocket{id: id, path: path})
+	return func() {
+		socketsMu.Lock()
+		defer socketsMu.Unlock()
+		sockets = slices.DeleteFunc(sockets, func(m maskedSocket) bool { return m.id == id })
+	}
+}
+
+// InboxDir is where a terminal session's inbox socket lives, one file per
+// process. It is the one directory shhh keeps sockets in that it names itself;
+// a served session's socket is wherever its person put it, which the
+// per-socket registry covers.
+func InboxDir() (string, error) {
+	dir, err := datadir.Dir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "inbox"), nil
+}
+
+// socketDirsToDeny is the directories whose sockets a contained command may
+// not connect to, spelled as the mechanism will see them: the parent resolved,
+// because the directory itself may not exist yet, and a sibling session can
+// make it after this command has started.
+func socketDirsToDeny() []string {
+	dir, err := InboxDir()
+	if err != nil {
+		return nil
+	}
+	if resolved, err := resolvePath(dir); err == nil {
+		return []string{resolved}
+	}
+	parent, err := resolvePath(filepath.Dir(dir))
+	if err != nil {
+		return nil
+	}
+	return []string{filepath.Join(parent, filepath.Base(dir))}
 }
 
 // MaskedSockets is the registered sockets that resolve, which drops one nothing
 // listens on for the reason agentSocketPath does.
 func MaskedSockets() []string {
 	socketsMu.Lock()
-	paths := append([]string(nil), sockets...)
+	paths := make([]string, 0, len(sockets))
+	for _, m := range sockets {
+		paths = append(paths, m.path)
+	}
 	socketsMu.Unlock()
 	var out []string
 	for _, p := range paths {
@@ -737,6 +794,9 @@ func agentSocketPath() string {
 // containment that is not happening.
 func resolvePolicy(p Policy, mechanism string) (spec, error) {
 	s := spec{shell: shellPath(), env: containedEnv(p.Env, p.SecretNames), sockets: socketsToMask(), privateGoCache: p.PrivateGoCache}
+	if mechanism == "sandbox-exec" {
+		s.socketDirs = socketDirsToDeny()
+	}
 	// Past the allowlist, and here rather than in a later mutator, so the
 	// report `shhh doctor` prints is what a command is told: a contained git
 	// is handed the switches every command the session runs gets, and so no

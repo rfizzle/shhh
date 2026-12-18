@@ -2,6 +2,7 @@ package sandbox
 
 import (
 	"context"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -347,6 +348,65 @@ func TestCreateContainerFailsClosed(t *testing.T) {
 	if recs, _ := store.List(); len(recs) != 0 {
 		t.Error("failed creations must not leave ownership records")
 	}
+}
+
+// A socket shhh listens on inside the workspace is covered in the container by
+// the null device over it, each one a mount of its own; one outside the
+// workspace is not in the container and is left out.
+func TestTheContainerCoversEveryRegisteredSocketInTheWorkspace(t *testing.T) {
+	testHome(t)
+	t.Setenv("SSH_AUTH_SOCK", "")
+	ws := shortWorkspace(t)
+	first, second := listenAt(t, filepath.Join(ws, "a.sock")), listenAt(t, filepath.Join(ws, "sub", "b.sock"))
+	outside := writeSocketPath(t)
+	for _, p := range []string{first, second, outside} {
+		t.Cleanup(MaskSocket(p))
+	}
+
+	eng := Engine{Name: "docker", Path: "/usr/bin/docker", OK: true}
+	s, err := ContainerSpec{Image: "wolfi-base" + testDigest, Workspace: ws}.withDefaults()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.sockets = containerSockets(ws)
+	argv := createArgv(eng, "shhh-sbx-test", s)
+
+	for _, rel := range []string{"a.sock", "sub/b.sock"} {
+		if argvIndex(argv, "--volume", "/dev/null:"+workspaceMount+"/"+rel+":ro") < 0 {
+			t.Errorf("%s is not covered in the container:\n%v", rel, argv)
+		}
+	}
+	if strings.Contains(strings.Join(argv, " "), outside) {
+		t.Errorf("a socket outside the workspace was named in the container's mounts:\n%v", argv)
+	}
+}
+
+// shortWorkspace is a resolved scratch directory with a short name: a unix
+// socket path is capped near a hundred bytes, and a test's own directory is
+// past it on macOS.
+func shortWorkspace(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "shhh-ws-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	return resolvedPath(t, dir)
+}
+
+// listenAt listens on a unix socket at path, making its directory, and
+// returns the path.
+func listenAt(t *testing.T, path string) string {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	l, err := net.Listen("unix", path)
+	if err != nil {
+		t.Skipf("no unix socket here: %v", err)
+	}
+	t.Cleanup(func() { _ = l.Close() })
+	return path
 }
 
 // A container's one mount is the workspace, and git runs what the repository

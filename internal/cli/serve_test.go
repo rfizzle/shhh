@@ -513,7 +513,6 @@ func TestServeOnSocket_RegistersItsSocketForTheMask(t *testing.T) {
 		t.Fatal(err)
 	}
 	want = filepath.Join(want, "serve.sock")
-	t.Cleanup(func() { sandbox.SetMaskedSockets() })
 
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)

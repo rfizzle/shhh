@@ -325,8 +325,7 @@ func TestARegisteredSocketIsMaskedByBothMechanisms(t *testing.T) {
 	testHome(t)
 	t.Setenv("SSH_AUTH_SOCK", "")
 	sock := writeSocketPath(t)
-	SetMaskedSockets(sock)
-	t.Cleanup(func() { SetMaskedSockets() })
+	t.Cleanup(MaskSocket(sock))
 	policy, _ := workspacePolicy(t)
 
 	argv, err := Wrap(Availability{Mechanism: "bwrap", OK: true}, policy, "true")
@@ -349,14 +348,61 @@ func TestARegisteredSocketIsMaskedByBothMechanisms(t *testing.T) {
 	}
 }
 
+// Seatbelt's directory mask stops reads and writes and not a connect, and a
+// sibling session's socket is one this process cannot name, so the directory
+// shhh keeps inboxes in is refused for connections as a whole. It is the last
+// word in the profile, so no later allowance can bring it back, and it is
+// spelled as the resolved path whether or not the directory exists yet.
+func TestSeatbeltRefusesConnectionsIntoTheInboxDirectory(t *testing.T) {
+	testHome(t)
+	t.Setenv("SSH_AUTH_SOCK", "")
+	dir, err := InboxDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(dir), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	parent, err := resolvePath(filepath.Dir(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "(deny network-outbound\n  (remote unix-socket (subpath " + sbplQuote(filepath.Join(parent, "inbox")) + ")))\n"
+	policy, _ := workspacePolicy(t)
+
+	for _, name := range []string{"absent", "present"} {
+		if name == "present" {
+			if err := os.MkdirAll(dir, 0o700); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, p := range []Policy{policy, {Workspace: policy.Workspace, Profile: ProfileWorkspaceNetless, Cwd: policy.Cwd}} {
+			argv, err := Wrap(Availability{Mechanism: "sandbox-exec", OK: true}, p, "true")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if profile := argv[2]; !strings.HasSuffix(profile, want) {
+				t.Errorf("the inbox directory (%s) should end the profile, %s profile:\n%s", name, p.Profile, profile)
+			}
+		}
+	}
+
+	argv, err := Wrap(Availability{Mechanism: "bwrap", OK: true}, policy, "true")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(strings.Join(argv, " "), "unix-socket") {
+		t.Errorf("bubblewrap has no connect rule to carry: %v", argv)
+	}
+}
+
 // A registered path nothing listens on masks nothing, for the reason a stale
 // agent address does: bubblewrap fails the whole wrap at a mount it cannot
 // make.
 func TestAStaleRegisteredSocketMasksNothing(t *testing.T) {
 	testHome(t)
 	t.Setenv("SSH_AUTH_SOCK", "")
-	SetMaskedSockets(filepath.Join(t.TempDir(), "gone.sock"))
-	t.Cleanup(func() { SetMaskedSockets() })
+	t.Cleanup(MaskSocket(filepath.Join(t.TempDir(), "gone.sock")))
 	policy, _ := workspacePolicy(t)
 
 	argv, err := Wrap(Availability{Mechanism: "bwrap", OK: true}, policy, "true")
@@ -365,5 +411,60 @@ func TestAStaleRegisteredSocketMasksNothing(t *testing.T) {
 	}
 	if strings.Contains(strings.Join(argv, " "), "gone.sock") {
 		t.Errorf("a path nothing listens on must not be bound over: %v", argv)
+	}
+}
+
+// A process that listens on two sockets has both masked, and letting go of one
+// leaves the other: the registry adds and removes a socket, and does not
+// replace the set.
+func TestTwoRegisteredSocketsAreBothMasked(t *testing.T) {
+	testHome(t)
+	t.Setenv("SSH_AUTH_SOCK", "")
+	first, second := writeSocketPath(t), writeSocketPath(t)
+	releaseFirst := MaskSocket(first)
+	t.Cleanup(releaseFirst)
+	releaseSecond := MaskSocket(second)
+	t.Cleanup(releaseSecond)
+	policy, _ := workspacePolicy(t)
+
+	argv, err := Wrap(Availability{Mechanism: "bwrap", OK: true}, policy, "true")
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(argv, " ")
+	for _, sock := range []string{first, second} {
+		if !strings.Contains(joined, "--ro-bind /dev/null "+sock) {
+			t.Errorf("bubblewrap should mask %s: %v", sock, argv)
+		}
+	}
+
+	releaseFirst()
+	releaseFirst() // letting go twice is not letting go of the other
+	if got := MaskedSockets(); !slices.Equal(got, []string{second}) {
+		t.Errorf("after releasing the first, want only %s masked, got %v", second, got)
+	}
+	releaseSecond()
+	if got := MaskedSockets(); len(got) != 0 {
+		t.Errorf("after releasing both, still masked: %v", got)
+	}
+}
+
+// The same path registered twice is one entry, and one release of it leaves it
+// registered for the other holder.
+func TestASocketRegisteredTwiceStaysMaskedUntilBothLetGo(t *testing.T) {
+	sock := writeSocketPath(t)
+	one, two := MaskSocket(sock), MaskSocket(sock)
+	t.Cleanup(one)
+	t.Cleanup(two)
+	if got := MaskedSockets(); !slices.Equal(got, []string{sock}) {
+		t.Fatalf("want one entry for %s, got %v", sock, got)
+	}
+	one()
+	if got := MaskedSockets(); !slices.Equal(got, []string{sock}) {
+		t.Errorf("one holder letting go unmasked a socket another still holds: %v", got)
+	}
+	two()
+	if got := MaskedSockets(); len(got) != 0 {
+		t.Errorf("still masked after both let go: %v", got)
 	}
 }

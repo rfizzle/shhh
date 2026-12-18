@@ -202,8 +202,7 @@ func serveOnSocket(ctx context.Context, srv *rpc.Server, path string) error {
 	// answer its own approvals, so the containment wrap masks it for as long
 	// as it is listening
 	// (docs/capabilities/headless.md#something-else-can-drive-it).
-	sandbox.SetMaskedSockets(path)
-	defer sandbox.SetMaskedSockets()
+	defer sandbox.MaskSocket(path)()
 	return srv.Serve(ctx, l)
 }
 

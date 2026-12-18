@@ -44,11 +44,11 @@ const inboxHandOff = 5 * time.Second
 // the whole of how a sender finds it: the record says which process holds a
 // slot, and the process says where its socket is.
 func inboxPath(pid int) (string, error) {
-	dir, err := storage.Dir()
+	dir, err := sandbox.InboxDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "inbox", strconv.Itoa(pid)+".sock"), nil
+	return filepath.Join(dir, strconv.Itoa(pid)+".sock"), nil
 }
 
 // openInbox starts this session's listener and returns the lines it takes,
@@ -84,7 +84,7 @@ func openInbox(ctx context.Context, policy string) (<-chan chat.InboundLine, fun
 	// line as another session would, so the containment wrap masks this socket
 	// while it is listening
 	// (docs/capabilities/headless.md#something-else-can-drive-it).
-	sandbox.SetMaskedSockets(path)
+	unmask := sandbox.MaskSocket(path)
 	lines := make(chan chat.InboundLine, 8)
 	ctx, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
@@ -98,7 +98,7 @@ func openInbox(ctx context.Context, policy string) (<-chan chat.InboundLine, fun
 	return lines, func() {
 		cancel()
 		<-done
-		sandbox.SetMaskedSockets()
+		unmask()
 		_ = os.Remove(path)
 	}
 }

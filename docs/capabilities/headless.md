@@ -723,12 +723,15 @@ A command the session runs under a wrap mechanism (bubblewrap or Seatbelt)
 cannot open the socket: the wrap masks it, as it masks the ssh agent's, for as
 long as the server is listening
 ([`containment.md`](containment.md#a-contained-command-carries-almost-no-environment)).
-Under a container the workspace is mounted in whole and the masked sockets are
-not read, so a socket inside the workspace is connectable from there; what
-holds is that an answer is taken only from a connection the request was put to,
-under an id the command was never handed. Keep the socket outside the
-workspace. Without containment the command is the user, and could already do
-anything the user can.
+Under a container, a socket inside the workspace is covered the same way, when
+the container is created: a socket that starts listening after that is not
+covered there. Under Seatbelt a command also cannot connect to another
+session's socket in the directory terminal sessions keep their inboxes in, but
+a served socket a person put somewhere else is out of reach only of the
+session that listens on it. What holds in every case is that an answer is
+taken only from a connection the request was put to, under an id the command
+was never handed. Keep the socket outside the workspace. Without containment
+the command is the user, and could already do anything the user can.
 
 A terminal session listens too, on a socket of its own, and takes exactly one
 of these calls there: a line of text from another session, which it reads as
