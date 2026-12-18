@@ -12,6 +12,7 @@ package process
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
@@ -305,10 +306,21 @@ type proc struct {
 	// close of the master would cut off whatever the terminal still held.
 	drained chan struct{}
 
-	mu       sync.Mutex
-	done     bool
-	exitCode int
-	ended    time.Time
+	// inputMu serialises a write to stdin with the commit of what it wrote.
+	inputMu sync.Mutex
+
+	mu   sync.Mutex
+	done bool
+	// pending is the text typed into the process since its last line end,
+	// read as a terminal reads it. It is memory only: it is in no Info, no
+	// status, no list and no log, and it dies with the process. judged is, by
+	// digest, what pending was when each call was read, so a call read before
+	// another was written is not delivered; judgedLost says one was forgotten.
+	pending    string
+	judged     map[[sha256.Size]byte]string
+	judgedLost bool
+	exitCode   int
+	ended      time.Time
 	// stopped says the end was asked for — a stop or a kill, by the tool or
 	// by a person — rather than the process ending by itself.
 	stopped bool
@@ -846,10 +858,74 @@ func (s *Supervisor) input(name, text string) (string, error) {
 	if text == "" {
 		return "", fmt.Errorf("text is required (include a trailing newline to submit a line)")
 	}
-	if _, err := io.WriteString(p.stdin, text); err != nil {
+	// One write at a time, the commit with it, so the order the bytes reach
+	// the program is the order its line is remembered in. Neither s.mu nor
+	// p.mu is held across the write: a program that is not reading its stdin
+	// blocks it, and those are what every status and read waits on.
+	p.inputMu.Lock()
+	defer p.inputMu.Unlock()
+	p.mu.Lock()
+	pending := p.pending
+	stale := p.takeJudged(text, pending)
+	p.mu.Unlock()
+	if stale {
+		return "", fmt.Errorf("the line typed into %q changed after this call was read; send it again", name)
+	}
+	if _, err := settle(name, pending, text); err != nil {
+		return "", err
+	}
+	n, err := io.WriteString(p.stdin, text)
+	if n > 0 {
+		// What was written is what the program may have read, a partial
+		// write included; a refused or failed call leaves the text as it was.
+		p.mu.Lock()
+		p.pending = pendingAfter(pending, text[:n])
+		p.mu.Unlock()
+	}
+	if err != nil {
 		return "", fmt.Errorf("cannot write to stdin: %w", err)
 	}
 	return fmt.Sprintf("wrote %d bytes to %s stdin", len(text), name), nil
+}
+
+// maxJudged bounds the calls a process remembers having been read.
+const maxJudged = 64
+
+// noteJudged is the text typed so far, for a call being read, and remembers
+// what it was: a call is delivered after it is read, and one read before
+// another was written would reach the program as a different line than the
+// one judged. A process that is gone or cannot be typed into has none.
+func (p *proc) noteJudged(text string) string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.done || p.stdin == nil {
+		return ""
+	}
+	key := sha256.Sum256([]byte(text))
+	if _, ok := p.judged[key]; !ok && len(p.judged) >= maxJudged {
+		// Forgetting a reading must not let the call through unread: from
+		// here on a call with no reading on record is sent back to be read.
+		p.judged, p.judgedLost = nil, true
+	}
+	if p.judged == nil {
+		p.judged = map[[sha256.Size]byte]string{}
+	}
+	p.judged[key] = p.pending
+	return p.pending
+}
+
+// takeJudged reports whether text was read against a pending text other than
+// the one it is about to be written after, and forgets its reading. A call
+// nobody read is the caller's own; once a reading has been forgotten for want
+// of room, one with no reading on record is stale too. Called with p.mu held.
+func (p *proc) takeJudged(text, pending string) bool {
+	key := sha256.Sum256([]byte(text))
+	read, ok := p.judged[key]
+	delete(p.judged, key)
+	if ok {
+		return read != pending
+	}
+	return p.judgedLost
 }
 
 // read returns one byte-clamped page of a stream. A negative offset (or an

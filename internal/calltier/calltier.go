@@ -61,6 +61,12 @@ type Contribution struct {
 	// answers it.
 	// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
 	Typed bool
+	// Earlier, for typed text, is what was typed into the same program since
+	// its last line end, which Line begins with; empty where this call began
+	// the line. The card marks it and the rules read Line. It is text the
+	// model typed and may be a secret: it reaches no log and no record.
+	// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+	Earlier string
 	// Env is the NAME=value pairs a run carries beyond its line, sorted: the
 	// environment a started process is handed. The card shows each, and a
 	// standing rule that allows the line answers it only where it spells them.

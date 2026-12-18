@@ -78,7 +78,7 @@ func unattendedGate(webTools *web.Toolset, procSup *process.Supervisor, mcpTools
 		return headlessGate(name)
 	}}
 	if procSup != nil {
-		holds.Command = process.CommandOf
+		holds.Command = procSup.CommandOf
 	}
 	return func(tc llm.ToolCall) bool {
 		call, _ := permission.ClassifyCall(tc.Name, json.RawMessage(tc.Arguments), holds)

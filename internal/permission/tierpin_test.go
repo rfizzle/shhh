@@ -59,11 +59,11 @@ func TestClassifyCall_EveryRegisteredToolKeepsItsTier(t *testing.T) {
 	args := json.RawMessage(`{"command":"ls","path":"a.go","url":"https://example.com/x","verb":"commit"}`)
 	for _, name := range names {
 		for _, has := range []bool{false, true} {
-			answers := Answers{Command: process.CommandOf}
+			answers := Answers{Command: noProcesses.CommandOf}
 			if has {
 				answers.Has = func(string) bool { return true }
 			}
-			_, start, ok, _ := process.CommandOf(name, args)
+			_, start, ok, _ := noProcesses.CommandOf(name, args)
 			wantTier, wantKind := namedTier(name, has, ok && start)
 			if ok && !start {
 				wantTier = TierRead

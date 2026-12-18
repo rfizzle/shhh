@@ -355,6 +355,7 @@ func TestBlastRadius_ProcessStartRowReadsTheSupervisor(t *testing.T) {
 	withSupervisor := func(mechanism string) Model {
 		base.wiring.Processes = Processes{
 			Manage:    func([]string) string { return "process list" },
+			Command:   idleCommand(t),
 			Contained: func() string { return mechanism },
 		}
 		return base

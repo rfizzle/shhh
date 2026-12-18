@@ -60,7 +60,7 @@ func TestEnv_MalformedNamesAreRefused(t *testing.T) {
 // twice has one value, the same one wherever it is read.
 func TestEnv_ADuplicateNameHasOneValueEverywhere(t *testing.T) {
 	args := json.RawMessage(`{"action":"start","name":"x","command":"true","env":{"PORT":"1","PORT":"2","A":"z"}}`)
-	c, gated, ok, err := CommandOf(ToolName, args)
+	c, gated, ok, err := newTestSupervisor(t, nil).CommandOf(ToolName, args)
 	if err != nil || !gated || !ok {
 		t.Fatalf("CommandOf = %v %v %v %v", c, gated, ok, err)
 	}
@@ -83,19 +83,20 @@ func TestEnv_ADuplicateNameHasOneValueEverywhere(t *testing.T) {
 // A start's own pairs are the call's contribution, sorted, with the command
 // left bare; a start with none contributes none.
 func TestCommandOf_AStartCarriesItsPairs(t *testing.T) {
-	c, _, _, err := CommandOf(ToolName, json.RawMessage(`{"action":"start","name":"web","command":"npm run dev","env":{"PORT":"3001","NODE_ENV":"test"}}`))
+	s := newTestSupervisor(t, nil)
+	c, _, _, err := s.CommandOf(ToolName, json.RawMessage(`{"action":"start","name":"web","command":"npm run dev","env":{"PORT":"3001","NODE_ENV":"test"}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if c.Line != "npm run dev" || c.Typed || strings.Join(c.Env, "|") != "NODE_ENV=test|PORT=3001" {
 		t.Errorf("contribution = %+v", c)
 	}
-	c, _, _, _ = CommandOf(ToolName, json.RawMessage(`{"action":"start","name":"web","command":"npm run dev"}`))
+	c, _, _, _ = s.CommandOf(ToolName, json.RawMessage(`{"action":"start","name":"web","command":"npm run dev"}`))
 	if len(c.Env) != 0 {
 		t.Errorf("a start with no env carries %v", c.Env)
 	}
 	// Text typed into a process has no environment.
-	c, _, _, _ = CommandOf(ToolName, json.RawMessage(`{"action":"input","name":"sh","text":"ls\n","env":{"A":"b"}}`))
+	c, _, _, _ = s.CommandOf(ToolName, json.RawMessage(`{"action":"input","name":"sh","text":"ls\n","env":{"A":"b"}}`))
 	if len(c.Env) != 0 || !c.Typed {
 		t.Errorf("an input's contribution = %+v", c)
 	}
@@ -103,7 +104,7 @@ func TestCommandOf_AStartCarriesItsPairs(t *testing.T) {
 
 // A refusal reaches the classifier as the call's error, so no card is built.
 func TestCommandOf_ARefusedNameIsTheCallsError(t *testing.T) {
-	_, _, _, err := CommandOf(ToolName, json.RawMessage(`{"action":"start","name":"x","command":"true","env":{"LD_PRELOAD":"/x.so"}}`))
+	_, _, _, err := newTestSupervisor(t, nil).CommandOf(ToolName, json.RawMessage(`{"action":"start","name":"x","command":"true","env":{"LD_PRELOAD":"/x.so"}}`))
 	if err == nil || !strings.Contains(err.Error(), "LD_PRELOAD") {
 		t.Fatalf("error = %v, want the refusal naming LD_PRELOAD", err)
 	}

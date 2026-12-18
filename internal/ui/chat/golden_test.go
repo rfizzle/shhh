@@ -4059,6 +4059,7 @@ func TestGolden_ProcessInputCard(t *testing.T) {
 				{Role: llm.RoleUser, Content: "drive the shell"},
 			}, mockStream, Wiring{Processes: Processes{
 				Manage:   func([]string) string { return "" },
+				Command:  idleCommand(t),
 				Snapshot: func() []process.Info { return []process.Info{{Name: name, Command: command, Running: true}} },
 			}})
 			updated, _ := m.Update(tea.WindowSizeMsg{Width: width, Height: 48})
@@ -4090,6 +4091,7 @@ func TestGolden_ProcessInputFullView(t *testing.T) {
 				{Role: llm.RoleUser, Content: "drive the shell"},
 			}, mockStream, Wiring{Processes: Processes{
 				Manage:   func([]string) string { return "" },
+				Command:  idleCommand(t),
 				Snapshot: func() []process.Info { return []process.Info{{Name: "sh", Command: "sh -i", Running: true}} },
 			}})
 			updated, _ := m.Update(tea.WindowSizeMsg{Width: width, Height: 48})

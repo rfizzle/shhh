@@ -214,9 +214,19 @@ a newline or carriage return — a tab, a delete, a backspace, a kill-line, a
 literal-next, a NUL, an interrupt — is one nobody can read reliably, since
 the terminal rewrites or completes the line before the program sees it. It is
 flagged like a dangerous command: it is put to the person under every grant,
-and an unattended run refuses it even with `--yes`. Each call's text is read
-as it is given: a line built across two calls (`tou`, then `ch x`) is read by
-nobody yet, because each call is judged alone.
+and an unattended run refuses it even with `--yes`. A line built across calls
+(`tou`, then `ch x`) is read whole: shhh keeps, for each process and in memory
+only, what was typed into it since its last line end, so the line a call is
+judged on is that text joined to the call's own. The card shows the joined line
+and marks what was typed before in a row of its own, in clear, only when there
+is some. A line end ends it, except one a backslash continues, which a shell
+joins to the next line. What is kept is what was written: a call that is
+refused, denied, declined or fails to write leaves it as it was, and it dies
+with the process. A call read before another was written is not delivered, and
+is read again. A program that dropped part of a line costs one extra prompt at
+worst, and a bare newline clears it. A line that would stand longer than a
+terminal keeps, four kilobytes, without its end is refused before it is
+written, and the model is told to end it with a newline or type less at once.
 
 The rules read typed text as written. What an interactive program does with it
 afterwards is beyond them: a shell's aliases, its history expansion (`!!` and

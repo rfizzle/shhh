@@ -5,20 +5,57 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/rfizzle/llm"
+	"github.com/rfizzle/shhh/internal/calltier"
 	"github.com/rfizzle/shhh/internal/permission"
 	"github.com/rfizzle/shhh/internal/process"
 )
+
+// idleCommand is the supervisor's reading of a call with no process started:
+// every input reads as the text of its call alone.
+func idleCommand(t *testing.T) func(string, json.RawMessage) (calltier.Contribution, bool, bool, error) {
+	t.Helper()
+	sup, err := process.New(t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sup.CommandOf
+}
 
 // processModel is gatedModel with the process supervisor wired.
 func processModel(t *testing.T, executor ToolExecutor) Model {
 	t.Helper()
 	m := gatedModel(t, executor, nil)
-	m.wiring.Processes = Processes{Manage: func(args []string) string { return "process list" }}
+	m.wiring.Processes = Processes{Manage: func(args []string) string { return "process list" }, Command: idleCommand(t)}
 	return m
+}
+
+// liveShellModel is a session wired to a real supervisor with a `cat` running
+// under the name sh, on a pipe, so what the model types is really written and
+// remembered; the executor is the supervisor's own.
+func liveShellModel(t *testing.T) (Model, *process.Supervisor) {
+	t.Helper()
+	t.Setenv("SHELL", "/bin/sh")
+	sup, err := process.New(t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(sup.Close)
+	if _, err := sup.Execute(json.RawMessage(`{"action":"start","name":"sh","command":"cat"}`)); err != nil {
+		t.Fatal(err)
+	}
+	m := gatedModel(t, sup.WrapExecutor(nil), nil)
+	m.wiring.Processes = Processes{
+		Manage:   func([]string) string { return "process list" },
+		Command:  sup.CommandOf,
+		Snapshot: sup.Snapshot,
+		Tail:     sup.Tail,
+	}
+	return m, sup
 }
 
 func startCall(id, name, command string) llm.ToolCall {
@@ -380,28 +417,148 @@ func TestProcessTool_InputCardOpensTheWholeText(t *testing.T) {
 	}
 }
 
-// A line built across two input calls is read by nobody: each call is judged
-// alone, so the deny list is asked about "tou" and then about "ch DENIED-1".
-// This is pinned so that the day the supervisor joins them the test fails on
-// purpose and is rewritten to expect a refusal, rather than the gap closing
-// unremarked or being believed closed before it is.
-func TestProcessTool_ALineBuiltAcrossCallsIsNotYetJoined(t *testing.T) {
-	executed := 0
-	m := shellModel(t, func(context.Context, string, json.RawMessage) (string, error) { executed++; return "ok", nil })
-	m.policy.denylist = []string{"touch"}
-	m.policy.allCommands = true
-	for i, part := range []string{"tou", "ch DENIED-1\n"} {
-		updated, cmd := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_"+string(rune('a'+i)), "sh", part)}})
+// driveCall puts one call to the screen, answers its card with key when it
+// draws one, and delivers what the executor returns.
+func driveCall(t *testing.T, m Model, tc llm.ToolCall, key string) Model {
+	t.Helper()
+	updated, cmd := m.Update(toolCallsMsg{calls: []llm.ToolCall{tc}})
+	m = updated.(Model)
+	var cmds []tea.Cmd
+	if cmd != nil {
+		cmds = unwrapBatch(cmd)
+	}
+	if m.state == stateConfirmRun && key != "" {
+		m = handover(t, m)
+		updated, cmd = m.Update(tea.KeyPressMsg{Code: rune(key[0]), Text: key})
 		m = updated.(Model)
-		for _, c := range unwrapBatch(cmd) {
-			if msg, ok := c().(approvedToolDoneMsg); ok {
-				updated, _ = m.Update(msg)
-				m = updated.(Model)
-			}
+		cmds = nil
+		if cmd != nil {
+			cmds = unwrapBatch(cmd)
 		}
 	}
-	if executed != 2 {
-		t.Fatalf("each fragment is judged alone and allowed under the blanket grant; %d reached the process, want 2", executed)
+	for _, c := range cmds {
+		if msg, ok := c().(approvedToolDoneMsg); ok {
+			updated, _ = m.Update(msg)
+			m = updated.(Model)
+		}
+	}
+	return m
+}
+
+func lastResult(m Model) string {
+	msgs := m.Messages()
+	return msgs[len(msgs)-1].Content
+}
+
+func typedOutput(t *testing.T, sup *process.Supervisor, want string) string {
+	t.Helper()
+	var out string
+	for i := 0; i < 250; i++ {
+		out, _, _ = sup.Tail("sh")
+		if strings.Contains(out, want) {
+			return out
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatalf("the process never printed %q, it printed %q", want, out)
+	return out
+}
+
+// A line built across input calls is read whole: the deny list is asked about
+// "touch DENIED-1", the line the program reads, and not about the pieces.
+func TestProcessTool_ALineBuiltAcrossCallsIsReadWhole(t *testing.T) {
+	m, sup := liveShellModel(t)
+	m.policy.denylist = []string{"touch"}
+	m.policy.allCommands = true
+
+	m = driveCall(t, m, inputCall("call_a", "sh", "tou"), "")
+	if got := lastResult(m); !strings.Contains(got, "wrote 3 bytes") {
+		t.Fatalf("the first piece should run under the grant, got %q", got)
+	}
+	m = driveCall(t, m, inputCall("call_b", "sh", "ch DENIED-1\n"), "")
+	if got := lastResult(m); !strings.Contains(got, "on the deny list") {
+		t.Fatalf("the second piece joins the first and is refused, got %q", got)
+	}
+	// The refusal left the line as it was, so a line end clears it and the
+	// line after it is judged on its own.
+	m = driveCall(t, m, inputCall("call_c", "sh", "\n"), "")
+	if got := lastResult(m); !strings.Contains(got, "wrote 1 bytes") {
+		t.Fatalf("a bare line end should run, got %q", got)
+	}
+	m = driveCall(t, m, inputCall("call_d", "sh", "ch DENIED-1\n"), "")
+	if got := lastResult(m); !strings.Contains(got, "wrote 12 bytes") {
+		t.Fatalf("a line on its own should run, got %q", got)
+	}
+	out := typedOutput(t, sup, "ch DENIED-1")
+	if strings.Contains(out, "touch") {
+		t.Errorf("the denied word reached the process: %q", out)
+	}
+}
+
+// A split the safety table flags is put to a person under the blanket grant, and
+// one that is harmless runs.
+func TestProcessTool_ASplitLineIsJudgedByTheSafetyTable(t *testing.T) {
+	m, _ := liveShellModel(t)
+	m.policy.allCommands = true
+	m = driveCall(t, m, inputCall("call_a", "sh", "git push --for"), "")
+	updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_b", "sh", "ce\n")}})
+	if updated.(Model).state != stateConfirmRun {
+		t.Fatal("the joined line is a force push and should be asked about under the grant")
+	}
+
+	m, sup := liveShellModel(t)
+	m.policy.allCommands = true
+	m = driveCall(t, m, inputCall("call_a", "sh", "ec"), "")
+	m = driveCall(t, m, inputCall("call_b", "sh", "ho hi\n"), "")
+	if got := lastResult(m); !strings.Contains(got, "wrote 6 bytes") {
+		t.Fatalf("a harmless split should run both pieces, got %q", got)
+	}
+	typedOutput(t, sup, "echo hi")
+}
+
+// What was typed before this call is on the card, in clear, as its own row;
+// and the summary is the line the program will read.
+func TestProcessTool_InputCardShowsTheLineTypedSoFar(t *testing.T) {
+	m, _ := liveShellModel(t)
+	m = driveCall(t, m, inputCall("call_a", "sh", "ec"), "y")
+	if got := lastResult(m); !strings.Contains(got, "wrote 2 bytes") {
+		t.Fatalf("the first piece should have been approved and written, got %q", got)
+	}
+	updated, _ := m.Update(toolCallsMsg{calls: []llm.ToolCall{inputCall("call_b", "sh", "ho hi\n")}})
+	m = updated.(Model)
+	if m.state != stateConfirmRun {
+		t.Fatalf("the second piece should draw a card, state %d", m.state)
+	}
+	view := ansi.Strip(m.View().Content)
+	for _, want := range []string{`"echo hi\n"`, "earlier", `"ec"`} {
+		if !strings.Contains(view, want) {
+			t.Errorf("the card should show %q:\n%s", want, view)
+		}
+	}
+	if strings.Contains(view, `"ho hi\n"`) {
+		t.Errorf("the card should show the joined line, not the piece:\n%s", view)
+	}
+	m = handover(t, m)
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	m = updated.(Model)
+	if m.state != stateOutputFull || m.fullOutput == nil {
+		t.Fatalf("enter should open the full text, state %d", m.state)
+	}
+	if whole := strings.Join(m.fullOutput.Lines, "\n"); strings.Count(whole, `"echo hi\n"`) != 1 {
+		t.Errorf("the full view should hold the joined line once:\n%s", whole)
+	}
+}
+
+// A call the person declines, or that carries a byte a person must see, leaves
+// the line where it was.
+func TestProcessTool_ADeclinedPieceLeavesTheLineAlone(t *testing.T) {
+	m, sup := liveShellModel(t)
+	m.policy.allCommands = true
+	m = driveCall(t, m, inputCall("call_a", "sh", "tou"), "")
+	m = driveCall(t, m, inputCall("call_b", "sh", "\x03"), "n")
+	c, _, _, err := sup.CommandOf("process", json.RawMessage(inputCall("x", "sh", "ch X\n").Arguments))
+	if err != nil || c.Earlier != "tou" {
+		t.Fatalf("after a declined piece the line is %q (%v), want %q", c.Earlier, err, "tou")
 	}
 }
 

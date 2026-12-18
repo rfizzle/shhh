@@ -262,6 +262,12 @@ type Action struct {
 	// the standing rules that allow read AllowLine, which is empty for it.
 	// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
 	Typed bool
+	// Earlier, for typed text, is what was typed into the same program since
+	// its last line end, which Command begins with; empty where this call
+	// began the line. The card marks it and the rules read Command. It is
+	// text the model typed and may be a secret: it reaches no log and no record.
+	// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+	Earlier string
 	// Env is the NAME=value pairs a process start carries beyond its command,
 	// sorted. Command stays the bare command for every rule that refuses;
 	// AllowLine puts the pairs in front of it for every rule that allows.

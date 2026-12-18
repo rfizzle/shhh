@@ -1448,7 +1448,7 @@ What the assistant types into a running process is judged as its start was:
 each call's text is a line to the deny list and the safety table, no standing
 allow answers it, and a shell or interpreter the person approved is not a way
 around either. Text with control characters is always put to the person, and
-a line built across two calls is not yet joined
+a line built across several calls is read whole
 ([the rule](approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow)).
 
 A session whose commands go inside a disposable container

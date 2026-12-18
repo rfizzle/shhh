@@ -214,15 +214,57 @@ func InputSummary(args json.RawMessage) (name, text string, err error) {
 	return a.Name, a.Text, nil
 }
 
+// MaxPendingBytes bounds the text typed into a process since its last line
+// end that the supervisor keeps. Past it a terminal drops canonical input, and
+// any truncation here would read a line the program reads whole as a shorter
+// one, so a write that would leave more pending is refused instead.
+const MaxPendingBytes = 4096
+
+// pendingAfter is the text typed into a program since its last line end, once
+// text is typed after prev: both read as a terminal reads them, everything
+// after the last newline that is not continued. A newline a backslash
+// continues does not end the line, since a shell joins what follows it to
+// what came before, so a line begun in one call and finished in the next is
+// judged whole. With no line end, it is all of it.
+func pendingAfter(prev, text string) string {
+	s := TypedLines(prev + text)
+	for i := len(s) - 1; i >= 0; i-- {
+		if s[i] != '\n' {
+			continue
+		}
+		n := 0
+		for j := i - 1; j >= 0 && s[j] == '\\'; j-- {
+			n++
+		}
+		if n%2 == 0 {
+			return s[i+1:]
+		}
+	}
+	return s
+}
+
+// settle is the pending text once text is typed after prev, or the refusal of
+// a write that would leave more than MaxPendingBytes of an unfinished line.
+// The judging door and the write both ask it, so they cannot disagree.
+func settle(name, prev, text string) (string, error) {
+	after := pendingAfter(prev, text)
+	if len(after) > MaxPendingBytes {
+		return "", fmt.Errorf("the line typed into %q would be %d bytes with no line end; end it with a newline, or type less at once", name, len(after))
+	}
+	return after, nil
+}
+
 // CommandOf is a call to this tool as the approval classifier reads it: ok is
 // false for any other tool, gated is whether the call is put to a decision —
 // a start, which runs something, and an input, which types into something
 // already running; arguments that do not parse count as one, failing closed
 // as NeedsApproval does — and c and err are the call's own reading: a start's
-// line is its command, an input's is the text as written, marked typed. A
-// surface that holds this tool hands it to the classifier, which cannot
-// import it.
-func CommandOf(name string, args json.RawMessage) (c calltier.Contribution, gated, ok bool, err error) {
+// line is its command, an input's is the line the program will read, which is
+// what was typed into it since its last line end joined to the text, marked
+// typed. It commits nothing: a call is read more than once, and only a write
+// changes what was typed. A surface that holds this tool hands it to the
+// classifier, which cannot import it.
+func (s *Supervisor) CommandOf(name string, args json.RawMessage) (c calltier.Contribution, gated, ok bool, err error) {
 	if name != ToolName {
 		return calltier.Contribution{}, false, false, nil
 	}
@@ -230,11 +272,18 @@ func CommandOf(name string, args json.RawMessage) (c calltier.Contribution, gate
 	var a toolArgs
 	if json.Unmarshal(args, &a) == nil && a.Action == "input" {
 		_, text, err := InputSummary(args)
+		pending := ""
+		if p, perr := s.get(a.Name); err == nil && perr == nil {
+			pending = p.noteJudged(text)
+		}
+		if err == nil {
+			_, err = settle(a.Name, pending, text)
+		}
 		// A terminal makes a line end of a carriage return, so the line the
 		// rules read has each one as a newline; the bytes written are the
 		// text verbatim. Over-reading on a pipe costs a prompt, never a gap.
 		// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
-		return calltier.Contribution{Line: JudgedLines(text), Typed: true}, gated, true, err
+		return calltier.Contribution{Line: JudgedLines(pending + text), Typed: true, Earlier: pending}, gated, true, err
 	}
 	_, command, env, err := startParts(args)
 	return calltier.Contribution{Line: command, Env: env}, gated, true, err

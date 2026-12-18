@@ -53,7 +53,7 @@ func gateSurfaces(t *testing.T) map[string]func(name string) bool {
 		Runner:    func(context.Context, string) tools.ExecResult { return tools.ExecResult{} },
 		Ask:       true,
 		Memory:    chat.Memory{Save: func(string, string, string) (string, error) { return "", nil }},
-		Processes: chat.Processes{Manage: func([]string) string { return "" }},
+		Processes: chat.Processes{Manage: func([]string) string { return "" }, Command: noProcesses.CommandOf},
 		GatedTools: map[string]chat.GatedPreviewFunc{
 			structural.GitWriteToolName: preview,
 			web.FetchToolName:           preview,
@@ -88,7 +88,7 @@ func gateSurfaces(t *testing.T) map[string]func(name string) bool {
 				return gate(call(name))
 			}
 			c, _ := permission.ClassifyCall(name, json.RawMessage(call(name).Arguments),
-				permission.Answers{Has: approver.answers, Command: process.CommandOf})
+				permission.Answers{Has: approver.answers, Command: noProcesses.CommandOf})
 			return gate(call(name)) && c.Gated
 		},
 		"child": func(name string) bool { return gated[name] },

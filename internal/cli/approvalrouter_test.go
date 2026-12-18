@@ -132,7 +132,7 @@ func TestApprovalRouter_ScreenAndHeadlessAgreeOnEveryRule(t *testing.T) {
 				Workspace:       ws,
 				Containment:     chat.Containment{Refusal: containment},
 				Runner:          func(context.Context, string) tools.ExecResult { return tools.ExecResult{} },
-				Processes:       chat.Processes{Manage: func([]string) string { return "" }},
+				Processes:       chat.Processes{Manage: func([]string) string { return "" }, Command: noProcesses.CommandOf},
 				GatedTools: map[string]chat.GatedPreviewFunc{
 					structural.GitWriteToolName: func(args json.RawMessage) (chat.GatedPreview, error) {
 						return gitWriteGatedPreview(st, args)

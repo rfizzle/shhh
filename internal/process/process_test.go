@@ -602,7 +602,8 @@ func TestInputSummary(t *testing.T) {
 // text as written, so the deny list reads each line, and never a command line
 // under the program's name.
 func TestCommandOf_ReadsAnInputAsATypedLine(t *testing.T) {
-	c, gated, ok, err := CommandOf(ToolName, json.RawMessage(`{"action":"input","name":"sh","text":"touch DENIED-1\n"}`))
+	s := newTestSupervisor(t, nil)
+	c, gated, ok, err := s.CommandOf(ToolName, json.RawMessage(`{"action":"input","name":"sh","text":"touch DENIED-1\n"}`))
 	if err != nil || !ok || !gated || c.Line != "touch DENIED-1\n" || !c.Typed {
 		t.Errorf("an input: %+v gated=%v ok=%v err=%v", c, gated, ok, err)
 	}
@@ -626,26 +627,26 @@ func TestCommandOf_ReadsAnInputAsATypedLine(t *testing.T) {
 		"# c\\\ntouch X\n":   "# c\\\ntouch X\n\n# ctouch X\n",
 	} {
 		raw, _ := json.Marshal(map[string]string{"action": "input", "name": "sh", "text": text})
-		c, _, _, err := CommandOf(ToolName, raw)
+		c, _, _, err := s.CommandOf(ToolName, raw)
 		if err != nil || c.Line != want || !c.Typed {
 			t.Errorf("text %q read as %q (typed %v, err %v), want %q", text, c.Line, c.Typed, err, want)
 		}
 	}
-	c, gated, ok, err = CommandOf(ToolName, json.RawMessage(`{"action":"start","name":"web","command":"npm run dev"}`))
+	c, gated, ok, err = s.CommandOf(ToolName, json.RawMessage(`{"action":"start","name":"web","command":"npm run dev"}`))
 	if err != nil || !ok || !gated || c.Line != "npm run dev" || c.Typed {
 		t.Errorf("a start: %+v gated=%v ok=%v err=%v", c, gated, ok, err)
 	}
-	_, gated, ok, err = CommandOf(ToolName, json.RawMessage(`{"action":"input","name":"sh","text":""}`))
+	_, gated, ok, err = s.CommandOf(ToolName, json.RawMessage(`{"action":"input","name":"sh","text":""}`))
 	if err == nil || !ok || !gated {
 		t.Errorf("an input with no text: gated=%v ok=%v err=%v", gated, ok, err)
 	}
 	for _, verb := range []string{"status", "read", "stop"} {
-		_, gated, ok, _ = CommandOf(ToolName, json.RawMessage(`{"action":"`+verb+`","name":"sh"}`))
+		_, gated, ok, _ = s.CommandOf(ToolName, json.RawMessage(`{"action":"`+verb+`","name":"sh"}`))
 		if gated || !ok {
 			t.Errorf("%s: gated=%v ok=%v", verb, gated, ok)
 		}
 	}
-	if _, _, ok, _ := CommandOf("execute_command", json.RawMessage(`{}`)); ok {
+	if _, _, ok, _ := s.CommandOf("execute_command", json.RawMessage(`{}`)); ok {
 		t.Error("another tool's call is not this tool's")
 	}
 }

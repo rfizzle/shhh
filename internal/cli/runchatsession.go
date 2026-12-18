@@ -688,6 +688,7 @@ func (b *screenBuild) wireSurfaces(w *chat.Wiring) {
 	if procSup := ts.proc; procSup != nil {
 		w.Processes = chat.Processes{
 			Manage:    processManager(procSup),
+			Command:   procSup.CommandOf,
 			Contained: procSup.Contained,
 			Snapshot:  procSup.Snapshot,
 			Tail:      procSup.Tail,

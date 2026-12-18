@@ -426,6 +426,12 @@ func (m Model) typedRadius(req *approvalRequest) blastRadius {
 	if program := m.processProgram(req); program != "" {
 		b.fields = append(b.fields, components.CardField{Label: "program", Value: program, Tone: components.ToneChrome})
 	}
+	// What was typed into this program before this call is part of the line
+	// the person approves, so it is a row of its own, in clear, only when
+	// there is some.
+	if earlier := req.class.Action.Earlier; earlier != "" {
+		b.fields = append(b.fields, components.CardField{Label: "earlier", Value: strconv.Quote(earlier), Tone: components.ToneNeutral})
+	}
 	if n := typedLines(text); n > 1 {
 		b.fields = append(b.fields, components.CardField{Label: "lines", Value: fmt.Sprintf("%d lines", n), Tone: components.ToneNeutral})
 	}

@@ -92,7 +92,7 @@ func maskedDoors(t *testing.T, f maskedFixture) map[string]func(llm.ToolCall) do
 				Scope:     sc,
 				Workspace: f.ws,
 				Runner:    func(context.Context, string) tools.ExecResult { return tools.ExecResult{} },
-				Processes: chat.Processes{Manage: func([]string) string { return "" }},
+				Processes: chat.Processes{Manage: func([]string) string { return "" }, Command: noProcesses.CommandOf},
 			})
 			d, result, code := screen.StandingAnswer(tc)
 			return doorAnswer{result: result, refused: d == permission.Deny, code: code}

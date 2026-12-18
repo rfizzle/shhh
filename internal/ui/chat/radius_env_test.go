@@ -18,7 +18,7 @@ func startWithEnvCall(name, command string, env map[string]string) llm.ToolCall 
 func envStartModel(t *testing.T) Model {
 	t.Helper()
 	m := radiusModel(t, t.TempDir(), Containment{})
-	m.wiring.Processes = Processes{Manage: func([]string) string { return "" }}
+	m.wiring.Processes = Processes{Manage: func([]string) string { return "" }, Command: idleCommand(t)}
 	return m
 }
 

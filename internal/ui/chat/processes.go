@@ -1,14 +1,25 @@
 package chat
 
-import "github.com/rfizzle/shhh/internal/process"
+import (
+	"encoding/json"
+
+	"github.com/rfizzle/shhh/internal/calltier"
+	"github.com/rfizzle/shhh/internal/process"
+)
 
 // Processes wires the long-running process supervisor into the chat
 // TUI. Manage's presence marks the process tool as registered, which routes
-// start actions through the approval queue while status/read/input/stop
-// auto-run. The rest is what the process manager (`/ps`, manager.go) and the
-// rail's PROCESSES block read and do.
+// start and input actions through the approval queue while status, read and
+// stop auto-run. The rest is what the process manager (`/ps`, manager.go) and
+// the rail's PROCESSES block read and do.
 type Processes struct {
 	Manage func(args []string) string
+	// Command is the supervisor's reading of a call to the process tool: an
+	// input is read as the line typed into the process so far joined to the
+	// call's own text. A wiring with Manage set and Command nil classifies an
+	// input as another kind of action, which is asked in every mode and refused
+	// read-only and unattended: closed, never a reading of the call alone.
+	Command func(name string, args json.RawMessage) (calltier.Contribution, bool, bool, error)
 	// Contained names the containment mechanism a start actually runs
 	// under, empty when nothing contains one. It is the supervisor's own
 	// answer and not the runner's: the two command paths are wired from one

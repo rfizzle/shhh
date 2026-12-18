@@ -341,7 +341,7 @@ func (m Model) buildInputRequest(tc llm.ToolCall, call permission.Classified) (*
 	// read, and which may hold a joined reading after the typed one) and the
 	// lines as typed (typed, which the card and its full view draw once).
 	line := call.Action.Command
-	typed := process.TypedLines(text)
+	typed := process.TypedLines(call.Action.Earlier + text)
 	title := "type into process " + name
 	first := typed
 	if i := strings.IndexByte(typed, '\n'); i >= 0 {
@@ -365,7 +365,7 @@ func (m Model) buildInputRequest(tc llm.ToolCall, call permission.Classified) (*
 func (m Model) holds() permission.Answers {
 	h := permission.Answers{Has: m.answers, Redirects: m.approval.redirects}
 	if m.wiring.Processes.Manage != nil {
-		h.Command = process.CommandOf
+		h.Command = m.wiring.Processes.Command
 	}
 	return h
 }

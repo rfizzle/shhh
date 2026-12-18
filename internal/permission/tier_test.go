@@ -2,6 +2,7 @@ package permission
 
 import (
 	"encoding/json"
+	"os"
 	"testing"
 
 	"github.com/rfizzle/shhh/internal/process"
@@ -10,8 +11,18 @@ import (
 	"github.com/rfizzle/shhh/internal/web"
 )
 
+// noProcesses is a supervisor that holds no process, so every input reads as
+// the text of its call alone.
+var noProcesses = func() *process.Supervisor {
+	s, err := process.New(os.TempDir(), nil)
+	if err != nil {
+		panic(err)
+	}
+	return s
+}()
+
 // answersEvery is a surface that holds every tool, the process tool included.
-var answersEvery = Answers{Has: func(string) bool { return true }, Command: process.CommandOf}
+var answersEvery = Answers{Has: func(string) bool { return true }, Command: noProcesses.CommandOf}
 
 // The classifier's own reading of each kind of call: what it is answered as,
 // what the policy is asked about, and the error a call with nothing to ask

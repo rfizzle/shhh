@@ -26,6 +26,7 @@ func TestGolden_ProcessStartCard(t *testing.T) {
 				},
 				Processes: Processes{
 					Manage:    func([]string) string { return "" },
+					Command:   idleCommand(t),
 					Contained: func() string { return "bwrap" },
 				},
 			})

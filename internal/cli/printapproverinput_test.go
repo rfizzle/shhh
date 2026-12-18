@@ -49,6 +49,61 @@ func TestHeadlessApprover_ARefusedInputIsNotWrittenToTheLog(t *testing.T) {
 	}
 }
 
+// A line typed in pieces is judged whole: what is refused as a whole line is
+// refused when its last piece arrives, and a refused piece leaves nothing of
+// itself behind.
+func TestHeadlessApprover_ASplitLineIsJudgedWhole(t *testing.T) {
+	sup := newTestProcessSupervisor(t)
+	yes := headlessApproval{opts: printOpts{yes: true}, rules: approval.Router{Denylist: []string{"touch"}}}
+	yes.run, yes.procSup = fakeRun(&[]string{}), sup
+	run := headlessApprover(context.Background(), yes)
+	if got := run(processStartCall("sh", "cat")); !strings.Contains(got, "process sh:") {
+		t.Fatalf("the process did not start: %q", got)
+	}
+
+	path := filepath.Join(t.TempDir(), "shhh.log")
+	logs.To(path)
+	first := run(processInputCall("sh", "tou"))
+	second := run(processInputCall("sh", "ch DENIED-1\n"))
+	logs.To("")
+	written, _ := os.ReadFile(path)
+	if !strings.Contains(first, "wrote 3 bytes") {
+		t.Errorf("the first piece: %q", first)
+	}
+	if !strings.Contains(second, "on the deny list") {
+		t.Errorf("the second piece joins the first and is refused: %q", second)
+	}
+	if strings.Contains(string(written), "tou") || strings.Contains(string(written), "DENIED") {
+		t.Errorf("the log carries the typed text:\n%s", written)
+	}
+	// The refusal left the line open at "tou", so a line end closes it and the
+	// next line is judged alone.
+	if got := run(processInputCall("sh", "\n")); !strings.Contains(got, "wrote 1 bytes") {
+		t.Errorf("a bare line end: %q", got)
+	}
+
+	if got := run(processInputCall("sh", "git push --for")); !strings.Contains(got, "wrote") {
+		t.Fatalf("an unfinished flagged line is not itself flagged: %q", got)
+	}
+	if got := run(processInputCall("sh", "ce\n")); !strings.HasPrefix(got, "error: process input denied (") {
+		t.Errorf("the joined force push is refused by the safety table: %q", got)
+	}
+	if got := run(processInputCall("sh", "\n")); !strings.Contains(got, "wrote 1 bytes") {
+		t.Errorf("a bare line end: %q", got)
+	}
+	if got := run(processInputCall("sh", "ec")); !strings.Contains(got, "wrote 2 bytes") {
+		t.Errorf("ec: %q", got)
+	}
+	if got := run(processInputCall("sh", "ho hi\n")); !strings.Contains(got, "wrote 6 bytes") {
+		t.Errorf("a harmless split writes both pieces: %q", got)
+	}
+
+	long := run(processInputCall("sh", strings.Repeat("a", 4097)))
+	if want := `error: the line typed into "sh" would be 4097 bytes with no line end; end it with a newline, or type less at once`; long != want {
+		t.Errorf("the over-long line: %q, want %q", long, want)
+	}
+}
+
 // An unattended run refuses what it cannot prove: text typed into a running
 // process is refused by default and by the allowlist's silence, refused by
 // the deny list under --yes, and written only where the blanket flag says so.

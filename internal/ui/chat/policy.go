@@ -345,6 +345,7 @@ func (m Model) approvalAction(req *approvalRequest) permission.Action {
 		// line by every rule that refuses and answers to no standing rule that
 		// allows.
 		a.Typed = req.class.Action.Typed
+		a.Earlier = req.class.Action.Earlier
 		// A start's environment is part of what a standing rule answers.
 		a.Env = req.class.Action.Env
 		a.Irreplaceable = m.rules().Irreplaceable(ruleCall(req))

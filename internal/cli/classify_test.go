@@ -14,6 +14,10 @@ import (
 	"github.com/rfizzle/shhh/internal/web"
 )
 
+// noProcesses is a supervisor that holds no process, so every input reads as
+// the text of its call alone.
+var noProcesses = &process.Supervisor{}
+
 // registeredTiers is the tier of every tool name a toolset registers, on the
 // surface that registered it: one that answers for the tools it gates and for
 // nothing else. A name missing from it fails the test below, so a new tool
@@ -102,9 +106,9 @@ func TestClassifyCall_EveryRegisteredNameHasItsTier(t *testing.T) {
 		name    string
 		answers permission.Answers
 	}{
-		{"answers for what it gates", permission.Answers{Has: func(n string) bool { return registeredTiers[n] != permission.TierRead }, Command: process.CommandOf}},
-		{"answers for everything", permission.Answers{Has: func(string) bool { return true }, Command: process.CommandOf}},
-		{"answers for nothing", permission.Answers{Command: process.CommandOf}},
+		{"answers for what it gates", permission.Answers{Has: func(n string) bool { return registeredTiers[n] != permission.TierRead }, Command: noProcesses.CommandOf}},
+		{"answers for everything", permission.Answers{Has: func(string) bool { return true }, Command: noProcesses.CommandOf}},
+		{"answers for nothing", permission.Answers{Command: noProcesses.CommandOf}},
 	}
 	modes := []permission.Mode{permission.ModeManual, permission.ModeAcceptEdits, permission.ModeAuto, permission.ModeReadOnly, permission.ModePlan}
 	for _, name := range names {

@@ -218,7 +218,7 @@ type headlessApproval struct {
 func headlessApprover(ctx context.Context, r headlessApproval) func(llm.ToolCall) string {
 	holds := permission.Answers{Has: r.answers, Redirects: r.redirects}
 	if r.procSup != nil {
-		holds.Command = process.CommandOf
+		holds.Command = r.procSup.CommandOf
 	}
 	// The two ways of running a command differ only here: what the refusal
 	// calls the call, what a malformed call is told, and what runs once it
