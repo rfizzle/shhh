@@ -140,6 +140,30 @@ func TestSignal_AWrappedStartOnThisMachineIsReached(t *testing.T) {
 	})
 }
 
+// A mechanism whose wrapper is a process of its own, in the program's group,
+// would end with an interrupt and take the program with it, so an interrupt is
+// refused there and says which mechanism; a terminate is allowed.
+func TestSignal_AnInterruptIsRefusedWhereTheWrapperWouldEndWithIt(t *testing.T) {
+	s := newTestSupervisor(t, nil)
+	s.SetContainment(Containment{Mechanism: "testwrap", InterruptEndsWrapper: true,
+		Wrap: func(_ string, _, _ []string) ([]string, []string, error) {
+			return []string{"/bin/sh", "-c", `trap "echo got-int" INT; echo ready; while :; do sleep 0.1; done`}, nil, nil
+		}})
+	execute(t, s, startCallJSON("wrapped", "ignored", false))
+	waitFor(t, "ready", func() bool {
+		return strings.Contains(execute(t, s, `{"action":"read","name":"wrapped"}`), "ready")
+	})
+	want := `interrupt is not available under the testwrap mechanism (process "wrapped" runs there): the signal would also end its wrapper, and the program with it; stop it instead`
+	if err := executeErr(t, s, signalCall("wrapped", "interrupt")); err == nil || err.Error() != want {
+		t.Fatalf("error = %v, want %q", err, want)
+	}
+	if strings.Contains(execute(t, s, `{"action":"read","name":"wrapped"}`), "got-int") || !running(t, s, "wrapped") {
+		t.Fatal("a refused interrupt must send nothing")
+	}
+	execute(t, s, signalCall("wrapped", "terminate"))
+	waitFor(t, "the process to exit", func() bool { return !running(t, s, "wrapped") })
+}
+
 // A signal is not typed text: what was typed before it is still remembered
 // after it, since a program may not have discarded the line, and forgetting it
 // would read the next call as less than the program reads.

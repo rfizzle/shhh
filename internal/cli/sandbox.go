@@ -227,7 +227,8 @@ func buildContainmentFor(cfg config.Config, sc *scope.Scope, sup *process.Superv
 	// mechanism a declared secret already uses.
 	if sup != nil {
 		sup.SetContainment(process.Containment{
-			Mechanism: avail.Mechanism,
+			Mechanism:            avail.Mechanism,
+			InterruptEndsWrapper: avail.InterruptEndsWrapper(),
 			Wrap: func(dir string, argv, env []string) ([]string, []string, error) {
 				p, err := policyNow()
 				if err != nil {

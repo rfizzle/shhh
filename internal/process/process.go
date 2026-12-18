@@ -147,6 +147,11 @@ type Containment struct {
 	// end at the client. Nil means Wrap serves both, as it does where the
 	// wrapper runs the program on the terminal it is given.
 	WrapTTY func(dir string, argv, env []string) (wrapped, stop []string, err error)
+	// InterruptEndsWrapper says the wrapper is a process of its own, in the
+	// program's group, that a signal to the group also ends, and that takes
+	// the program with it when it goes. An interrupt cannot be delivered there
+	// without ending what it was meant to interrupt, so it is refused.
+	InterruptEndsWrapper bool
 }
 
 // inForce reports whether this containment can actually wrap a start. A
@@ -293,6 +298,9 @@ type proc struct {
 	stopExec []string
 	stopEnv  []string
 	tty      bool
+	// wrapper names the mechanism whose wrapper an interrupt would end, empty
+	// where it would not (Containment.InterruptEndsWrapper).
+	wrapper string
 	// stopOnce runs the attached stop once when a stop and the session's
 	// end both ask for it.
 	stopOnce sync.Once
@@ -557,7 +565,11 @@ func (s *Supervisor) start(name, command, cwd string, extraEnv map[string]string
 	// about to replace.
 	argv := shell.Execution().Argv(command)
 	var stopExec []string
+	var wrapper string
 	if contain := s.containment(); contain.inForce() {
+		if contain.InterruptEndsWrapper {
+			wrapper = contain.Mechanism
+		}
 		wrap := contain.Wrap
 		if tty && contain.WrapTTY != nil {
 			wrap = contain.WrapTTY
@@ -617,6 +629,7 @@ func (s *Supervisor) start(name, command, cwd string, extraEnv map[string]string
 		stopExec: stopExec,
 		stopEnv:  cmd.Env,
 		tty:      tty,
+		wrapper:  wrapper,
 		stdout:   newStreamBuf(s.ringBytes, s.spoolBytes, s.scrub),
 		stderr:   newStreamBuf(s.ringBytes, s.spoolBytes, s.scrub),
 		exited:   make(chan struct{}),
@@ -781,7 +794,10 @@ func (s *Supervisor) stop(name string) (string, error) {
 // typed text and remembers the line: a signal is not typed text, so what was
 // typed before it stays as it was, since a program may not have discarded it.
 // A process in a container is not reached by a signal to its client, and the
-// second exec that stop uses does not carry one, so it is refused.
+// second exec that stop uses does not carry one, so it is refused. Where the
+// wrapper is a process of its own in the program's group (bubblewrap), an
+// interrupt also ends the wrapper and its die-with-parent takes the program, so
+// the interrupt is refused there and a terminate, which ends it anyway, is not.
 // See docs/capabilities/containment.md#a-started-process-is-contained-too.
 func (s *Supervisor) signal(name, sig string) (string, error) {
 	which, err := parseSignal(sig)
@@ -797,6 +813,10 @@ func (s *Supervisor) signal(name, sig string) (string, error) {
 	}
 	if p.stopExec != nil {
 		return "", fmt.Errorf("signal is not available under the container mechanism (process %q runs there); stop it instead", name)
+	}
+	if which == sigInterrupt && p.wrapper != "" {
+		return "", fmt.Errorf("interrupt is not available under the %s mechanism (process %q runs there): "+
+			"the signal would also end its wrapper, and the program with it; stop it instead", p.wrapper, name)
 	}
 	if which == sigInterrupt && p.tty && p.stdin != nil {
 		if _, err := io.WriteString(p.stdin, interruptChar); err != nil {

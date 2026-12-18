@@ -1463,7 +1463,11 @@ which the terminal turns into the signal for whatever is in its foreground: a
 shell is returned to its prompt and the program it was running is the one
 interrupted, and a program that has taken the terminal's own keys receives the
 character as it would from a person. A terminate on a terminal goes to the
-group. The call answers at once with one line; what the program does about it is
+group. Where the mechanism's wrapper is a process of its own in the program's
+group, as bubblewrap's is, an interrupt would end the wrapper too and the
+program with it, so it is refused there and a terminate, which ends the process
+anyway, is not; Seatbelt starts the program in place of its wrapper, so an
+interrupt works. The call answers at once with one line; what the program does about it is
 read afterwards. A signal is not typed text, so it leaves what was typed before
 it as it was. A process in a container is not signalled: the signal would reach
 the exec's client and not the program, and the call says it is not available

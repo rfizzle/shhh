@@ -166,6 +166,13 @@ type Availability struct {
 	Detail    string
 }
 
+// InterruptEndsWrapper says the mechanism's wrapper stays a process of its own
+// in the program's group: bubblewrap does, and dies with an interrupt sent to
+// the group, taking the program with it (--die-with-parent). Seatbelt's
+// sandbox-exec and env each exec the next program in place (seatbelt.go,
+// seatbeltPrefix), so the recorded process is the program itself.
+func (a Availability) InterruptEndsWrapper() bool { return a.Mechanism == "bwrap" }
+
 // Detect probes for a containment mechanism: bubblewrap with unprivileged
 // user namespaces on Linux, Seatbelt (sandbox-exec) on macOS. Anything else
 // reports honestly unavailable.
