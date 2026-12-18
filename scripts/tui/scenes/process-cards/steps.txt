@@ -35,11 +35,15 @@ keys y
 snap 09-slow-card "[y] allow it" "sleep 30"
 sleep 1
 keys y
-snap 11-interrupted "The interrupt is answered."
+# The signal asks nothing and draws a row of its own under the sentence that
+# introduced it. Where the interrupt is sent the row says so, and where the
+# sandbox refuses it the row is the refusal, so the capture is held to the
+# sentence both outcomes draw.
+snap 11-interrupted "The interrupt is answered." "Now interrupting it."
 keys "/ps" Enter
 snap 12-manager "2 processes running" "srv" "term"
-# The signal asks nothing and leaves no row of its own, so what it did is read
-# from the shell's output in the manager. Where the interrupt is delivered the
+# What the signal did is also read from the shell's output in the manager.
+# Where the interrupt is delivered the
 # shell is back at a prompt after it; where the sandbox refuses it, the sleep
 # is still running. The line typed is on screen either way, and that is all
 # the capture is held to.
