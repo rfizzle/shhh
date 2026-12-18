@@ -267,6 +267,12 @@ func pendingPieces(prev []string, text string) []string {
 	return []string{rest}
 }
 
+// endTheLine is what a refusal for an unfinished line tells the model to do.
+// Some text and a newline in one call ends the line whatever it was left at; a
+// bare newline does not where the line ends in a backslash, since a shell
+// joins what follows it, so that newline would be one more piece.
+const endTheLine = "end it with some text and a newline in one call, or type less at once"
+
 // settle is the pieces left once text is typed after prev, or the refusal of
 // a write that would leave more than MaxPendingBytes of an unfinished line, or
 // more than MaxPendingPieces calls of one. The judging door and the write both
@@ -274,10 +280,10 @@ func pendingPieces(prev []string, text string) []string {
 func settle(name string, prev []string, text string) ([]string, error) {
 	after := pendingPieces(prev, text)
 	if n := len(strings.Join(after, "")); n > MaxPendingBytes {
-		return nil, fmt.Errorf("the line typed into %q would be %d bytes with no line end; end it with a newline, or type less at once", name, n)
+		return nil, fmt.Errorf("the line typed into %q would be %d bytes with no line end; "+endTheLine, name, n)
 	}
 	if len(after) > MaxPendingPieces {
-		return nil, fmt.Errorf("the line typed into %q would stand open across %d calls with no line end; end it with a newline, or type less at once", name, len(after))
+		return nil, fmt.Errorf("the line typed into %q would stand open across %d calls with no line end; "+endTheLine, name, len(after))
 	}
 	return after, nil
 }

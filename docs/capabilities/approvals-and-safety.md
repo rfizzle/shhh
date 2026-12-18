@@ -225,13 +225,16 @@ refused, denied, declined or fails to write leaves it as it was, and it dies
 with the process. What is kept can be stale, since a program may take typed
 text without a line end, and one stale byte may sit in front of a line that
 really is continued. So what was typed since the line began is kept call by
-call, and the rules read the call joined to every tail of those calls, the
-whole of them first and none last, each as typed and with its backslash
+call, and the rules read the call joined to what each earlier call left open,
+from the start of any of those calls, each as typed and with its backslash
 continuations joined. The readings are separate, each given to every rule that
 refuses (the deny list, the safety table, what a line destroys, the protected
 and git-run paths, the working scope), and the strictest answer stands, so a
-quote or a comment the earlier text left open hides nothing in the call, and
-neither does a stale byte in front of a word a continuation builds. A stale
+quote or a comment the earlier text left open hides none of the call's own
+bytes. A program that consumed only part of what one call typed, and left the
+rest of that call's line open, leaves a reading the rules do not make, so a
+word built across that call and the next can be missed: this reading is a best
+effort over what was written, and containment is the boundary. A stale
 remainder can cost a prompt.
 
 A line end clears what was kept, except a line end a backslash continues: an
@@ -241,7 +244,8 @@ bare newline; a newline not preceded by an odd run of backslashes is. The
 program may have taken the remainder, and nothing here can tell. A line that
 would stand longer than a terminal keeps, four kilobytes, without its end, or
 across more than sixteen calls, is refused before it is written, and the model
-is told to end it with a newline or type less at once.
+is told to end it with some text and a newline in one call, or type less at
+once, since a bare newline after a backslash only continues the line.
 
 The rules read typed text as written. What an interactive program does with it
 afterwards is beyond them: a shell's aliases, its history expansion (`!!` and

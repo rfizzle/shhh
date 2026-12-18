@@ -207,7 +207,7 @@ func TestSupervisor_InputRefusesALineLeftOpenAcrossTooManyCalls(t *testing.T) {
 	for i := 0; i < MaxPendingPieces; i++ {
 		typeInto(t, s, "sh", "a")
 	}
-	want := fmt.Sprintf("the line typed into %q would stand open across %d calls with no line end; end it with a newline, or type less at once", "sh", MaxPendingPieces+1)
+	want := fmt.Sprintf("the line typed into %q would stand open across %d calls with no line end; end it with some text and a newline in one call, or type less at once", "sh", MaxPendingPieces+1)
 	if _, _, _, err := s.CommandOf(ToolName, inputCall("sh", "hunter2")); err == nil || err.Error() != want {
 		t.Errorf("the judging door: %v, want %q", err, want)
 	}
@@ -230,6 +230,40 @@ func TestSupervisor_InputRefusesALineLeftOpenAcrossTooManyCalls(t *testing.T) {
 	execute(t, s, `{"action":"start","name":"sh","command":"cat"}`)
 	if _, earlier, _ := lineOf(t, s, "sh", "x"); earlier != "" {
 		t.Errorf("a restarted process remembers %q", earlier)
+	}
+}
+
+// The refusal has to say what ends the line in either state. Where the open
+// line ends in a backslash a bare newline continues it, so it would be one
+// piece more and is itself refused; some text and a newline in one call ends
+// it in both.
+func TestSupervisor_TheRefusalSaysWhatEndsALineInEitherState(t *testing.T) {
+	const sentence = "the line typed into %q would stand open across %d calls with no line end; end it with some text and a newline in one call, or type less at once"
+	for _, tc := range []struct {
+		name   string
+		pieces []string
+		// refused is a call the state refuses.
+		refused string
+	}{
+		{"open at a letter", slices.Repeat([]string{"a"}, MaxPendingPieces), "hunter2"},
+		{"open at a backslash", append(slices.Repeat([]string{"a"}, MaxPendingPieces-1), "\\"), "\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newTestSupervisor(t, nil)
+			execute(t, s, `{"action":"start","name":"sh","command":"cat"}`)
+			for _, piece := range tc.pieces {
+				typeInto(t, s, "sh", piece)
+			}
+			want := fmt.Sprintf(sentence, "sh", MaxPendingPieces+1)
+			if _, err := s.Execute(inputCall("sh", tc.refused)); err == nil || err.Error() != want {
+				t.Errorf("%q: %v, want %q", tc.refused, err, want)
+			}
+			// What the sentence says ends it, does.
+			typeInto(t, s, "sh", "x\n")
+			if _, earlier, _ := lineOf(t, s, "sh", "y"); earlier != "" {
+				t.Errorf("some text and a newline left %q open", earlier)
+			}
+		})
 	}
 }
 
@@ -312,7 +346,7 @@ func TestSupervisor_InputRefusesALineLongerThanATerminalKeeps(t *testing.T) {
 	if cerr == nil || ierr == nil || cerr.Error() != ierr.Error() {
 		t.Fatalf("the door's error %v and the write's %v should be one sentence", cerr, ierr)
 	}
-	want := fmt.Sprintf("the line typed into %q would be %d bytes with no line end; end it with a newline, or type less at once", "sh", MaxPendingBytes+1)
+	want := fmt.Sprintf("the line typed into %q would be %d bytes with no line end; end it with some text and a newline in one call, or type less at once", "sh", MaxPendingBytes+1)
 	if cerr.Error() != want {
 		t.Errorf("sentence = %q, want %q", cerr, want)
 	}

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rfizzle/llm"
 	"github.com/rfizzle/shhh/internal/approval"
@@ -102,7 +103,7 @@ func TestHeadlessApprover_ASplitLineIsJudgedWhole(t *testing.T) {
 	}
 
 	long := run(processInputCall("sh", strings.Repeat("a", 4097)))
-	if want := `error: the line typed into "sh" would be 4097 bytes with no line end; end it with a newline, or type less at once`; long != want {
+	if want := `error: the line typed into "sh" would be 4097 bytes with no line end; end it with some text and a newline in one call, or type less at once`; long != want {
 		t.Errorf("the over-long line: %q, want %q", long, want)
 	}
 }
@@ -265,6 +266,48 @@ func TestHeadlessApprover_AStaleByteBeforeAContinuationDoesNotHideTheWord(t *tes
 				t.Errorf("the home directory is gone: %v", err)
 			}
 		})
+	}
+}
+
+// A byte a program consumed from inside one call is not read around. The rules
+// read a call joined to what each earlier call left open, from the start of
+// any of those calls; a program that took only part of what one call typed and
+// left the rest of that call's line open leaves a reading they do not make, so
+// a word built across that call and the next is missed. That is where this
+// reading stops, and containment is the boundary, so this pins today's
+// behaviour: a change that closes the gap has to change this test.
+// See docs/capabilities/approvals-and-safety.md#a-deny-list-is-answered-before-anything-can-allow.
+func TestHeadlessApprover_AByteConsumedFromInsideOneCallIsNotReadAround(t *testing.T) {
+	ws := t.TempDir()
+	t.Setenv("SHELL", "/bin/sh")
+	sup, err := process.New(ws, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(sup.Close)
+	yes := headlessApproval{opts: printOpts{yes: true}, rules: approval.Router{Workspace: ws, Denylist: []string{"touch"}}}
+	yes.run, yes.procSup = fakeRun(&[]string{}), sup
+	run := headlessApprover(context.Background(), yes)
+	if got := run(processStartCall("sh", "sh")); !strings.Contains(got, "process sh:") {
+		t.Fatalf("the process did not start: %q", got)
+	}
+	// head takes the y; the shell keeps tou and its continuation, which the
+	// supervisor remembers as one piece that begins with the y.
+	for _, text := range []string{"head -c1 >/dev/null\n", "ytou\\\n", "ch X\n"} {
+		if got := run(processInputCall("sh", text)); !strings.Contains(got, "wrote") {
+			t.Fatalf("%q: %q", text, got)
+		}
+	}
+	made := false
+	for i := 0; i < 200 && !made; i++ {
+		if _, err := os.Stat(filepath.Join(ws, "X")); err == nil {
+			made = true
+		} else {
+			time.Sleep(20 * time.Millisecond)
+		}
+	}
+	if !made {
+		t.Error("the shell did not run touch; if the gap is closed, this test and the document say so")
 	}
 }
 
