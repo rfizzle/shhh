@@ -347,8 +347,10 @@ a directory it masks as well; Seatbelt's directory mask stops reads and writes
 and not a connect, so it refuses a connection to the socket named and, as a
 whole, to the directory terminal sessions keep their inboxes in, which is how a
 sibling session's socket is out of reach when this process cannot know its
-name; a container covers each socket inside the workspace with the null device
-when it is created. A socket a person put elsewhere is out of reach only while
+name, and the mask over that directory holds whatever the working scope says
+about the directory above it; a container covers each socket inside the
+workspace with the null device when it is created, and covers the inbox
+directory whole with an empty filesystem where the workspace holds it. A socket a person put elsewhere is out of reach only while
 the session that listens on it masks it.
 
 Where the mechanism has namespaces to give, they go with it, for the same

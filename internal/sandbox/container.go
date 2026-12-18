@@ -6,9 +6,11 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -42,8 +44,10 @@ type ContainerSpec struct {
 	// resolved.
 	git spec
 	// sockets are the registered sockets inside the workspace, covered by a
-	// mount each (containerSockets).
+	// mount each (containerSockets); masks are directories covered whole by
+	// a tmpfs (containerMasks).
 	sockets []string
+	masks   []string
 }
 
 // Default resource ceilings and lifetime for sandbox containers.
@@ -159,6 +163,7 @@ func createArgv(eng Engine, name string, s ContainerSpec) []string {
 	argv = append(argv, HardeningFlags(s.PidsLimit, s.Network)...)
 	argv = append(argv, gitVolumes(s.Workspace, s.git)...)
 	argv = append(argv, socketVolumes(s.Workspace, s.sockets)...)
+	argv = append(argv, maskVolumes(s.Workspace, s.masks)...)
 	return append(argv, s.run(), "sleep", "2147483647")
 }
 
@@ -228,20 +233,80 @@ func mountedAt(ws, host string) (string, bool) {
 	return workspaceMount + "/" + filepath.ToSlash(rel), true
 }
 
-// containerSockets are the registered sockets that are inside the workspace,
-// the ones the container's one mount would carry in connectable. A socket
-// outside it is not in the container. The set is the one at creation: the
-// mounts are fixed then, so a socket registered later is not covered, and the
-// listeners that matter are listening before a session opens its container.
+// containerMasks are the directories under the workspace that an empty
+// tmpfs covers in the container: the directory inbox sockets live in, where
+// the workspace holds it. A terminal session opens its own inbox after its
+// container is made, and a sibling's is never known here, so covering each
+// socket by name would miss both; the directory is covered whole. It is made
+// first, because a mount over a path that is not there would make it in the
+// checkout. A workspace that does not hold it gets nothing.
 // See docs/capabilities/containment.md#a-contained-command-carries-almost-no-environment.
-func containerSockets(ws string) []string {
+func containerMasks(ws string) []string {
+	dir, err := InboxDir()
+	if err != nil {
+		return nil
+	}
+	if !within(resolveLoosely(dir), ws) {
+		return nil
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil
+	}
+	resolved, err := resolvePath(dir)
+	if err != nil {
+		return nil
+	}
+	return []string{resolved}
+}
+
+// resolveLoosely resolves the symlinks in the part of path that exists and
+// keeps the rest as written, which is where a directory that is yet to be made
+// will be.
+func resolveLoosely(path string) string {
+	rest := ""
+	for p := path; ; p = filepath.Dir(p) {
+		if resolved, err := resolvePath(p); err == nil {
+			return filepath.Join(resolved, rest)
+		}
+		if filepath.Dir(p) == p {
+			return path
+		}
+		rest = filepath.Join(filepath.Base(p), rest)
+	}
+}
+
+// containerSockets are the registered sockets that are inside the workspace,
+// the ones the container's one mount would carry in connectable, less those
+// inside a directory the container covers whole. A socket outside the
+// workspace is not in the container. The set is the one at creation: the
+// mounts are fixed then, so a socket registered later is not covered. That is
+// why the inbox directory, which a terminal session opens after its container
+// is made, is covered whole (containerMasks) and not socket by socket.
+// See docs/capabilities/containment.md#a-contained-command-carries-almost-no-environment.
+func containerSockets(ws string, masks []string) []string {
 	var out []string
 	for _, p := range MaskedSockets() {
-		if _, ok := mountedAt(ws, p); ok {
-			out = append(out, p)
+		if _, ok := mountedAt(ws, p); !ok {
+			continue
 		}
+		if slices.ContainsFunc(masks, func(m string) bool { return within(p, m) }) {
+			continue
+		}
+		out = append(out, p)
 	}
 	return out
+}
+
+// maskVolumes are the tmpfs mounts for the directories containerMasks named,
+// each at its place under the workspace mount.
+func maskVolumes(ws string, masks []string) []string {
+	var argv []string
+	for _, p := range masks {
+		if dst, ok := mountedAt(ws, p); ok {
+			argv = append(argv, "--tmpfs", dst)
+		}
+	}
+	return argv
 }
 
 // socketVolumes cover each socket with the null device, the way bubblewrap
@@ -472,7 +537,8 @@ func CreateContainer(ctx context.Context, eng Engine, s ContainerSpec, allowlist
 	}
 	s.Workspace = ws
 	s.git = containerGit(ws)
-	s.sockets = containerSockets(ws)
+	s.masks = containerMasks(ws)
+	s.sockets = containerSockets(ws, s.masks)
 
 	id, err := newSandboxID()
 	if err != nil {

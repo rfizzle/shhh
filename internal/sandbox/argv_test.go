@@ -396,6 +396,71 @@ func TestSeatbeltRefusesConnectionsIntoTheInboxDirectory(t *testing.T) {
 	}
 }
 
+// The directory sockets of other sessions live in is masked from a contained
+// command whatever the grants and the workspace say about the directory above
+// it: a person who answered for the data directory did not answer for another
+// session's door, and a writable data directory would otherwise let a command
+// move a socket out from under a rule that names the directory.
+func TestTheInboxDirectoryIsMaskedWhereverTheDataDirectoryIsGranted(t *testing.T) {
+	variants := []struct {
+		name  string
+		setup func(t *testing.T, data string, p *Policy)
+	}{
+		{"ordinary", func(*testing.T, string, *Policy) {}},
+		{"workspace inside the data directory", func(t *testing.T, data string, p *Policy) {
+			p.Workspace = mkdir(t, filepath.Join(data, "work"))
+			p.Cwd = p.Workspace
+		}},
+		{"a grant that is the data directory", func(t *testing.T, data string, p *Policy) {
+			p.WriteExtra = []string{data}
+		}},
+		{"a grant inside the data directory", func(t *testing.T, data string, p *Policy) {
+			p.WriteExtra = []string{mkdir(t, filepath.Join(data, "grant"))}
+		}},
+	}
+	for _, v := range variants {
+		t.Run(v.name, func(t *testing.T) {
+			testHome(t)
+			t.Setenv("SSH_AUTH_SOCK", "")
+			policy, _ := workspacePolicy(t)
+			inbox, err := InboxDir()
+			if err != nil {
+				t.Fatal(err)
+			}
+			data := mkdir(t, filepath.Dir(inbox))
+			v.setup(t, data, &policy)
+			// The directory is made by the wrap, so it does not have to exist.
+			resolvedData, err := resolvePath(data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := filepath.Join(resolvedData, "inbox")
+
+			argv, err := Wrap(Availability{Mechanism: "bwrap", OK: true}, policy, "true")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if argvIndex(argv, "--tmpfs", want) < 0 {
+				t.Errorf("bubblewrap should hide the inbox directory %s:\n%v", want, argv)
+			}
+
+			argv, err = Wrap(Availability{Mechanism: "sandbox-exec", OK: true}, policy, "true")
+			if err != nil {
+				t.Fatal(err)
+			}
+			masked := false
+			for _, form := range strings.Split(argv[2], "\n(") {
+				if strings.HasPrefix(form, "deny file-read* file-write*") && strings.Contains(form, "(subpath "+sbplQuote(want)+")") {
+					masked = true
+				}
+			}
+			if !masked {
+				t.Errorf("Seatbelt should deny files under the inbox directory %s:\n%s", want, argv[2])
+			}
+		})
+	}
+}
+
 // A registered path nothing listens on masks nothing, for the reason a stale
 // agent address does: bubblewrap fails the whole wrap at a mount it cannot
 // make.

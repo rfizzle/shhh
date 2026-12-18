@@ -704,23 +704,31 @@ func InboxDir() (string, error) {
 	return filepath.Join(dir, "inbox"), nil
 }
 
-// socketDirsToDeny is the directories whose sockets a contained command may
-// not connect to, spelled as the mechanism will see them: the parent resolved,
-// because the directory itself may not exist yet, and a sibling session can
-// make it after this command has started.
-func socketDirsToDeny() []string {
+// inboxDirToMask is the resolved directory other sessions' inbox sockets live
+// in, which a contained command may neither reach nor connect into, whatever
+// the grants or the workspace say about the data directory above it: a person
+// who answered for that directory did not answer for another session's door.
+// It is made first where a mechanism is about to wrap a command, because a
+// mask needs somewhere to land and a sibling can create the directory after
+// this command has started. The session's own listener is outside containment
+// and is not affected. A report, which wraps nothing, names it only where it
+// exists. "" when there is no such directory.
+// See docs/capabilities/containment.md#a-contained-command-carries-almost-no-environment.
+func inboxDirToMask(mechanism string) string {
 	dir, err := InboxDir()
 	if err != nil {
-		return nil
+		return ""
 	}
-	if resolved, err := resolvePath(dir); err == nil {
-		return []string{resolved}
+	if mechanism == "bwrap" || mechanism == "sandbox-exec" {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			return ""
+		}
 	}
-	parent, err := resolvePath(filepath.Dir(dir))
+	resolved, err := resolvePath(dir)
 	if err != nil {
-		return nil
+		return ""
 	}
-	return []string{filepath.Join(parent, filepath.Base(dir))}
+	return resolved
 }
 
 // MaskedSockets is the registered sockets that resolve, which drops one nothing
@@ -794,8 +802,9 @@ func agentSocketPath() string {
 // containment that is not happening.
 func resolvePolicy(p Policy, mechanism string) (spec, error) {
 	s := spec{shell: shellPath(), env: containedEnv(p.Env, p.SecretNames), sockets: socketsToMask(), privateGoCache: p.PrivateGoCache}
-	if mechanism == "sandbox-exec" {
-		s.socketDirs = socketDirsToDeny()
+	inbox := inboxDirToMask(mechanism)
+	if mechanism == "sandbox-exec" && inbox != "" {
+		s.socketDirs = []string{inbox}
 	}
 	// Past the allowlist, and here rather than in a later mutator, so the
 	// report `shhh doctor` prints is what a command is told: a contained git
@@ -889,6 +898,12 @@ func resolvePolicy(p Policy, mechanism string) (spec, error) {
 	deny := append(fixedDenyPaths(), p.DenyExtra...)
 	deny = append(deny, ungrantedCredentialPaths(s.write, s.workspace)...)
 	deny = append(deny, ungrantedShhhPaths(s.write, s.workspace)...)
+	// After the data directory's own entry so the mask over the inbox
+	// directory lands inside it, and whether or not a grant took that entry
+	// out.
+	if inbox != "" {
+		deny = append(deny, inbox)
+	}
 
 	denySeen := map[string]bool{}
 	for _, d := range deny {

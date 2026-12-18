@@ -1333,7 +1333,23 @@ func TestBubblewrapRefusesEverySocket(t *testing.T) {
 	if !avail.OK {
 		t.Skipf("no bubblewrap containment here: %s", avail.Detail)
 	}
-	refuseEverySocket(t, avail)
+	refuseEverySocket(t, avail, "")
+}
+
+// The same claim where the data directory is not masked as a whole: the
+// workspace inside it, and a working-scope grant of it. A sibling's inbox is
+// then out of reach only because the inbox directory is masked by itself.
+func TestBubblewrapRefusesASiblingsSocketWhereTheDataDirectoryIsGranted(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skipf("bubblewrap is the Linux mechanism and this host is %s", runtime.GOOS)
+	}
+	avail := detectBwrap()
+	if !avail.OK {
+		t.Skipf("no bubblewrap containment here: %s", avail.Detail)
+	}
+	for _, where := range []string{"workspace-in-data", "grant-of-data"} {
+		t.Run(where, func(t *testing.T) { refuseEverySocket(t, avail, where) })
+	}
 }
 
 func TestSeatbeltRefusesEverySocket(t *testing.T) {
@@ -1344,21 +1360,33 @@ func TestSeatbeltRefusesEverySocket(t *testing.T) {
 	if !avail.OK {
 		t.Skipf("no Seatbelt containment here: %s", avail.Detail)
 	}
-	refuseEverySocket(t, avail)
+	refuseEverySocket(t, avail, "")
 }
 
-func refuseEverySocket(t *testing.T, avail Availability) {
+// refuseEverySocket puts two registered sockets and a sibling's unregistered
+// inbox socket to the wrap. where names the placement: "" is the ordinary
+// layout, with the data directory in a host temporary directory, which the
+// mechanisms hide on their own account; "workspace-in-data" and
+// "grant-of-data" put the data directory somewhere they do not (under the
+// home, short enough to listen in), with the workspace inside it or the
+// directory itself granted, so only the inbox directory's own mask can hide
+// the sibling's socket.
+func refuseEverySocket(t *testing.T, avail Availability, where string) {
 	t.Helper()
-	testHome(t)
-	// Short paths under /tmp, for the reason refuseTheMaskedSocket gives. The
-	// data directory is the test's own, so the sibling's socket lands in the
-	// directory this process would name.
-	ws, err := os.MkdirTemp("/tmp", "s")
-	if err != nil {
-		t.Fatal(err)
+	root := "/tmp"
+	if where != "" {
+		// Before testHome moves HOME away.
+		home, err := os.UserHomeDir()
+		if err != nil {
+			t.Fatal(err)
+		}
+		root = home
 	}
-	t.Cleanup(func() { _ = os.RemoveAll(ws) })
-	data, err := os.MkdirTemp("/tmp", "d")
+	testHome(t)
+	// Short paths, for the reason refuseTheMaskedSocket gives. The data
+	// directory is the test's own, so the sibling's socket lands in the
+	// directory this process would name.
+	data, err := os.MkdirTemp(root, ".sd")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1370,6 +1398,19 @@ func refuseEverySocket(t *testing.T, avail Availability) {
 	}
 	if err := os.MkdirAll(inbox, 0o700); err != nil {
 		t.Fatal(err)
+	}
+	var ws string
+	if where == "workspace-in-data" {
+		ws = filepath.Join(filepath.Dir(inbox), "w")
+		if err := os.MkdirAll(ws, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	} else {
+		ws, err = os.MkdirTemp("/tmp", "s")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.RemoveAll(ws) })
 	}
 
 	listen := func(path string) {
@@ -1407,6 +1448,9 @@ func refuseEverySocket(t *testing.T, avail Availability) {
 		}
 	}
 	policy := Policy{Workspace: ws, Profile: ProfileWorkspace, Cwd: ws}
+	if where == "grant-of-data" {
+		policy.WriteExtra = []string{filepath.Dir(inbox)}
+	}
 	policy.Env = append(os.Environ(), socketProbeEnv+"="+strings.Join(spellings, "|"))
 	policy.SecretNames = []string{socketProbeEnv}
 	binary := copyTestBinary(t, ws)

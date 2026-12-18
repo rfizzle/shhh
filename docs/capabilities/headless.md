@@ -725,7 +725,8 @@ long as the server is listening
 ([`containment.md`](containment.md#a-contained-command-carries-almost-no-environment)).
 Under a container, a socket inside the workspace is covered the same way, when
 the container is created: a socket that starts listening after that is not
-covered there. Under Seatbelt a command also cannot connect to another
+covered there, except in the directory terminal sessions keep their inboxes
+in, which is covered whole. Under Seatbelt a command also cannot connect to another
 session's socket in the directory terminal sessions keep their inboxes in, but
 a served socket a person put somewhere else is out of reach only of the
 session that listens on it. What holds in every case is that an answer is

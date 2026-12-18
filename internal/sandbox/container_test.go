@@ -368,7 +368,7 @@ func TestTheContainerCoversEveryRegisteredSocketInTheWorkspace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.sockets = containerSockets(ws)
+	s.sockets = containerSockets(ws, nil)
 	argv := createArgv(eng, "shhh-sbx-test", s)
 
 	for _, rel := range []string{"a.sock", "sub/b.sock"} {
@@ -378,6 +378,37 @@ func TestTheContainerCoversEveryRegisteredSocketInTheWorkspace(t *testing.T) {
 	}
 	if strings.Contains(strings.Join(argv, " "), outside) {
 		t.Errorf("a socket outside the workspace was named in the container's mounts:\n%v", argv)
+	}
+}
+
+// A workspace above the data directory carries the directory inbox sockets live
+// in into the container, whether or not the session's own inbox was open when
+// the container was made: it is covered by an empty tmpfs at its place under
+// the mount. A workspace that does not hold it gets nothing.
+func TestTheContainerHidesTheInboxDirectoryWhereTheWorkspaceHoldsIt(t *testing.T) {
+	home := testHome(t)
+	t.Setenv("SSH_AUTH_SOCK", "")
+	eng := Engine{Name: "docker", Path: "/usr/bin/docker", OK: true}
+	build := func(ws string) []string {
+		s, err := ContainerSpec{Image: "wolfi-base" + testDigest, Workspace: ws}.withDefaults()
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.masks = containerMasks(ws)
+		return createArgv(eng, "shhh-sbx-test", s)
+	}
+
+	above := build(resolvedPath(t, home))
+	if argvIndex(above, "--tmpfs", workspaceMount+"/.local/share/shhh/inbox") < 0 {
+		t.Errorf("the inbox directory under the workspace is not hidden:\n%v", above)
+	}
+	if info, err := os.Stat(filepath.Join(home, ".local", "share", "shhh", "inbox")); err != nil || !info.IsDir() {
+		t.Errorf("the directory the mount covers must exist on the host: %v", err)
+	}
+
+	elsewhere := build(shortWorkspace(t))
+	if strings.Contains(strings.Join(elsewhere, " "), "--tmpfs") {
+		t.Errorf("a workspace that does not hold the inbox directory got a tmpfs:\n%v", elsewhere)
 	}
 }
 
